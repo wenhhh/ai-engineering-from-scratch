@@ -1,40 +1,40 @@
-# Tìm kiếm và tìm kiếm thông tin
+# 信息检索与搜索(Tận dụng và tìm kiếm thông tin)
 
-> BM25 chính xác nhưng hỏng. Thiết bị dày đặc ném một mạng lưới rộng nhưng bỏ lỡ từ khóa. Hybrid là mặc định 2026. Mọi thứ khác đều được điều chỉnh.
+> BM25  xác định nhưng yếu, 密检索覆盖广却会漏关键词──混合检索 là lựa chọn mặc định của năm 2026, phần còn lại là调优──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 04 (GloVe, FastText, Subword)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 04（GloVe、FastText 与子词，Subword）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Người dùng gõ "điều xảy ra nếu ai đó nói dối để kiếm tiền" và hy vọng sẽ tìm ra quy định thực sự bao gồm điều đó: "Gụ 420 IPC". Một tìm kiếm từ khóa bỏ qua hoàn toàn (không có từ vựng được chia sẻ).
+Người dùng nhậpwhat happens if someone lies to get money(有人骗钱会怎样),希望找到实际适用的法条 Section 420 IPC──关键词搜索完全漏掉它,因为没有共同词汇;若嵌没在法律文本上训练,语义搜索也会漏掉──
 
-IR là đường ống dưới mỗi hệ thống RAG, mỗi thanh tìm kiếm, tìm kiếm mờ của mỗi trang web tài liệu. Kiến trúc 2026 hoạt động trong sản xuất không phải là một phương pháp duy nhất.
+信息检索(Information retrieval,IR) là mỗi hệ thống RAG, khung tìm kiếm, trạm tài liệu tìm kiếm một cách mơ hồ về dòng chảy phía sau.
 
-Bài học này xây dựng từng mảnh và tên mà thất bại mỗi bắt.
+Bài học này xây dựng từng phần, và chỉ ra mỗi phần giải quyết những thất bại.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Hybrid retrieval: BM25 + dense + RRF + cross-encoder rerank](../assets/retrieval.svg)
+![混合检索：BM25 + 稠密检索 + RRF + 交叉编码器重排](../assets/retrieval.svg)
 
-Bốn lớp, chọn những lớp mà anh cần.
+共四层,按需选用──
 
-1. **Sparse retrieval (BM25).**Nhanh chóng, chính xác trong sự phù hợp chính xác, khủng khiếp trong ngữ nghĩa chạy qua một chỉ số đảo ngược Sub-10ms mỗi truy vấn trên hàng triệu tài liệu có bạn tham chiếu quy định, mã sản phẩm, thông điệp lỗi, tên thực thể đúng.
-2. **Dense retrieval.**Mã hóa truy vấn và tài liệu thành vector. Tìm kiếm hàng xóm gần nhất. Chụp các cụm từ và sự tương đồng ngữ nghĩa. Chưa có sự phù hợp chính xác từ khóa khác nhau bằng một ký tự. 50-200ms cho mỗi truy vấn với FAISS hoặc một vector DB.
-3. **Fusion.**Thủy lại danh sách xếp hạng từ hiếm và dày đặc. Phối hợp xếp hạng tương đối (RRF) là mặc định dễ dàng vì nó bỏ qua điểm số thô (có sống trong các cân bằng khác nhau) và chỉ sử dụng các vị trí xếp hạng. Phối hợp trọng lượng là một lựa chọn khi bạn biết một tín hiệu thống trị cho miền của bạn.
-4. **Cross-encoder rerank.**Hãy lấy top-30 từ fusion. chạy một cross-encoder (query + document cùng nhau, ghi điểm mỗi cặp). Giữ top-5. Cross-encoder chậm hơn mỗi cặp so với bi-encoder nhưng chính xác hơn nhiều. Bạn giảm giá bằng cách chỉ chạy chúng trên top-30.
+1. **稀疏检索（Sparse retrieval，BM25）。**速度快,精确匹配准,语义能力差,运行于倒排索引(Inverted index) ⋅ trên hàng triệu bài viết trên mỗi truy vấn dưới 10ms,擅长法条引用、产品代码、错误消息、命名实体──
+2. **稠密检索（Dense retrieval）。**Quá trình sẽ được mã hóa với các tài liệu để sao, thực hiện các tìm kiếm gần đây, nắm bắt các từ ngữ và ngữ nghĩa tương tự.
+3. **融合（Fusion）。**合并稀疏与密排序列表──倒数排名融合(Reciprocal Rank Fusion, RRF) là một lựa chọn đơn giản, bởi vì nó bỏ qua số lượng phần tử ban đầu khác nhau, chỉ sử dụng vị trí排名──
+4. **交叉编码器重排（Cross-encoder rerank）。**取融合后前30项,将查询和文档联合输入交叉编码器,逐对评分,保留前5项――交叉编码器每对处理比双编码器慢,但确实多;只处理前30项可摊薄成本――
 
-Việc lấy lại ba chiều (BM25 + dày + học-sparse như SPLADE) vượt qua hai chiều trong các chỉ số chuẩn năm 2026 nhưng cần cơ sở hạ tầng cho các chỉ số học-sparse. Đối với hầu hết các đội, xếp hạng lại hai chiều cộng với mã hóa chéo là điểm tốt nhất.
+三路检索(BM25 + 密 + SPLADE等学习式稀疏检索) trong năm 2026基准中胜过两路, nhưng cần phải học式稀疏索引基础设施―― đối với đa số đội, hai đường tăng交叉编码器重排 là phù hợp với cân bằng――
 
 ```figure
 gx-hybrid-retrieval
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: BM25 từ đầu
+### 步骤 1: từ zero thực hiện BM25(BM25 từ đầu)
 
 ```python
 import math
@@ -87,9 +87,9 @@ class BM25:
         return scored[:top_k]
 ```
 
-Hai tham số đáng biết.`k1=1.5`điều khiển độ bão hòa tần số thuật ngữ; cao hơn có nghĩa là trọng lượng nhiều hơn khi lặp lại thuật ngữ. `b=0.75`Điều khiển bình thường hóa chiều dài; 0 bỏ qua chiều dài tài liệu, 1 bình thường hóa hoàn toàn.
+Hai yếu tố đáng hiểu:`k1=1.5`控制词频和(Term-frequency saturation),越高越重视重复;`b=0.75`Control length 归纳化,0 忽略文档长度,1 完全归纳化──默认值来自Robertson 原论文建议,通常无需调整──
 
-### Bước 2: lấy lại dày đặc với một bộ mã hóa đôi
+### 步骤 2: 双编码器密检索(Tại lấy mật độ với một bộ mã hóa)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -109,9 +109,9 @@ def dense_search(encoder, embeddings, query, top_k=10):
     return [(float(sims[i]), int(i)) for i in order]
 ```
 
-L2- bình thường hóa các nhúng nhúng vì vậy điểm sản phẩm bằng cosine. `all-MiniLM-L6-v2`là 384 chiều, nhanh, và đủ mạnh để lấy lại tiếng Anh.`paraphrase-multilingual-MiniLM-L12-v2`Để có độ chính xác cao nhất,`bge-large-en-v1.5`hoặc `e5-large-v2`- Tôi không biết.
+Đối với việc nhúng làm L2 归结, làm cho điểm积 bằng với sự tương tự của các弦.`all-MiniLM-L6-v2`为 384 维, tốc độ nhanh,足以胜任多数英语检索──多语言用 `paraphrase-multilingual-MiniLM-L12-v2`; theo đuổi tỷ lệ độ chính xác cao nhất`bge-large-en-v1.5`Hoặc`e5-large-v2`
 
-### Bước 3: Sự hợp nhất cấp bậc
+### 步骤 3:倒数排名融合(Thiết hợp cấp độ tương đối)
 
 ```python
 def reciprocal_rank_fusion(rankings, k=60):
@@ -123,9 +123,9 @@ def reciprocal_rank_fusion(rankings, k=60):
     return [(score, doc_idx) for doc_idx, score in fused]
 ```
 
-- `k=60`liên tục đến từ giấy RRF gốc.`k`làm phẳng hơn sự đóng góp của sự khác biệt cấp bậc; thấp hơn `k`60 là tiêu chuẩn mặc định được xuất bản và hiếm khi cần điều chỉnh.
+常量 `k=60`Từ RRF`k`越高,排名差异的贡献越平缓;`k`越低,靠前排名越占主导──60 là giá trị mặc định của xuất bản, thường không cần điều chỉnh──60
 
-### Bước 4: Tìm kiếm lai + xếp hạng lại
+### 步骤 4: Mixed search与重排 (Phát tìm kiếm liên kết + xếp hạng lại)
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -144,91 +144,91 @@ def hybrid_search(query, bm25, encoder, dense_embeddings, corpus, top_k=5, pool_
     return reranked[:top_k]
 ```
 
-BM25 tìm thấy sự phù hợp từ điển. Thiết bị mật độ tìm thấy sự phù hợp ngữ nghĩa. RRF hợp nhất hai thứ hạng mà không cần phải chuẩn lập điểm số. Cross-encoder ghi lại top-30 bằng cách sử dụng cặp truy vấn-tài liệu cùng nhau, thu thập sự liên quan tinh tế của các bi-encoder bị bỏ lỡ. Giữ top-5.
+Để kết hợp ba giai đoạn: BM25 找词汇匹配, 密检索找语义匹配, RRF 无分数校准便可融合两排名――交叉编码器将查询与文档联合输入,对前30项重新评分,捕捉双编码器遗漏的细粒度相关性,最终保留前5项――
 
-### Bước 5: đánh giá
+### 步骤 5: đánh giá
 
-| Metric | Meaning |
+| 指标 | 含义 |
 |--------|---------|
-| Recall@k | Of queries where the correct document exists, how often is it in the top-k? |
-| MRR (Mean Reciprocal Rank) | Average of 1/rank of first relevant document. |
-| nDCG@k | Accounts for relevance gradations, not just binary relevant/not. |
+| 前 k 项召回率（Recall@k） | 对存在正确文档的查询，正确文档有多大比例进入前 k 项？ |
+| 平均倒数排名（Mean Reciprocal Rank，MRR） | 第一个相关文档的 1/rank 的平均值。 |
+| 前 k 项归一化折损累计增益（nDCG@k） | 考虑相关性等级，而不只是相关或不相关的二元判断。 |
 
-Đặc biệt là cho RAG,**Recall@k**của bộ truy cập là số quan trọng nhất. Người đọc của bạn không thể trả lời nếu đoạn văn đúng không trong bộ truy cập.
+Đối với RAG, kiểm tra thiết bị.**Recall@k**Đó là giá trị số quan trọng nhất.
 
-Mẹo gỡ lỗi: cho các truy vấn thất bại, phân biệt các thứ hạng hiếm và dày đặc. Nếu một tìm thấy tài liệu đúng và người khác không tìm thấy, bạn có một sự không phù hợp từ vựng (sửa: thêm nửa thiếu) hoặc sự mơ hồ ngữ nghĩa (sửa: nhúng tốt hơn hoặc một trình xếp hạng lại).
+调试提示: đối với các truy vấn thất bại, so với đối với sự hiếm疏与密排名── nếu một bên tìm thấy tài liệu chính xác, người kia không tìm thấy, có thể là từ ngữ không phù hợp, có thể bổ sung thiếu một loại khác của truy vấn; cũng có thể là ngữ义歧义, có thể thay đổi tốt hơn nhúng hoặc加重排器──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 年技术:
 
-| Scale | Stack |
+| 规模 | 技术栈 |
 |-------|-------|
-| 1k-100k docs | In-memory BM25 + `all-MiniLM-L6-v2` embeddings + RRF. No separate DB. |
-| 100k-10M docs | FAISS or pgvector for dense + Elasticsearch / OpenSearch for BM25. Run in parallel. |
-| 10M+ docs | Qdrant / Weaviate / Vespa / Milvus with hybrid support. Cross-encoder rerank on top-30. |
-| Best-quality frontier | Three-way (BM25 + dense + SPLADE) + ColBERT late-interaction reranking |
+| 1k-100k 篇文档 | 内存 BM25 + `all-MiniLM-L6-v2` 嵌入 + RRF，无须独立数据库。 |
+| 100k-10M 篇文档 | FAISS 或 pgvector 负责稠密检索，Elasticsearch / OpenSearch 负责 BM25，两者并行运行。 |
+| 10M+ 篇文档 | 使用支持混合检索的 Qdrant / Weaviate / Vespa / Milvus，对前 30 项交叉编码器重排。 |
+| 追求前沿最高质量 | 三路（BM25 + 稠密 + SPLADE）加 ColBERT 后期交互（Late-interaction）重排 |
 
-Bất cứ điều gì bạn chọn, ngân sách để đánh giá. Nhận lại điểm chuẩn trước khi đánh giá chính xác RAG đầu đến cuối. Một người đọc không thể sửa chữa những gì người tìm lại đã bỏ lỡ.
+无论 lựa chọn nào, phải đánh giá ngân sách còn lại.                                                                                                                                                                                                                                                        
 
-### Những bài học khó khăn từ sản xuất RAG năm 2026
+### 2026 年生产 RAG 的实践教训(Những bài học khó khăn)
 
-- **80% of RAG failures trace to ingestion and chunking, not the model.**Các nhóm dành hàng tuần để trao đổi LLM và điều chỉnh các yêu cầu trong khi việc tìm lại lặng lặng trả lại bối cảnh sai lầm mỗi truy vấn thứ ba.
-- **Chunking strategy matters more than chunk size.**Các phân chia kích thước cố định phá vỡ các bảng, mã và tiêu đề tổ hợp. Tiếng nói nhận thức là mặc định; phân tích dựa trên ngữ nghĩa hoặc LLM trả tiền cho các tài liệu kỹ thuật và hướng dẫn sản phẩm.
-- **Parent-doc pattern.**Nhận lại các mảnh nhỏ "child" để chính xác. Khi nhiều trẻ em từ cùng một phần cha mẹ xuất hiện, hãy thay đổi trong khối cha mẹ để giữ được ngữ cảnh. Điều này liên tục nâng cao chất lượng trả lời mà không cần đào tạo lại.
-- **k_rerank=3 is usually optimal.**Mỗi phần thêm vào trong quá khứ mà thêm chi phí token và thời gian trễ tạo mà không nâng cao chất lượng trả lời. Nếu k=8 vẫn tốt hơn k=3 cho bạn, reanker đang hoạt động kém.
-- **HyDE / query expansion.**Tạo ra một câu trả lời giả thuyết từ câu hỏi, nhúng vào đó, lấy lại. Cắt cầu khoảng cách cụm từ giữa câu hỏi ngắn và tài liệu dài.
-- **Context budget under 8K tokens.**Những cú đánh liên tục ở giới hạn đó có nghĩa là ngưỡng tái xếp hạng quá lỏng lẻo.
-- **Version everything.**Các yêu cầu, quy tắc chia nhỏ, mô hình nhúng, xếp hạng lại. Bất kỳ sự lở hở nào lặng lẽ phá vỡ chất lượng câu trả lời. Cổng CI về độ trung thành, độ chính xác ngữ cảnh và tỷ lệ câu hỏi không trả lời chặn sự lùi lại trước khi người dùng nhìn thấy chúng.
-- **Three-way retrieval (BM25 + dense + learned-sparse like SPLADE) outperforms two-way**trên các tiêu chuẩn 2026 đặc biệt là cho các truy vấn trộn các từ chính xác với ngữ nghĩa.
+- **80% 的 RAG 失效可追溯到数据摄取（Ingestion）和分块（Chunking），而不是模型。**团队花数周换 LLM、调提示词,检索却每三查询就然回一次错误上下文──先修分块──
+- **分块策略比分块大小更重要。**定长切分会破坏表格、代码和嵌套标题──默认采用感知句子边界的切分;技术文档和产品手册值得用语义或LLM 分块──
+- **父文档模式（Parent-doc pattern）。**检索较小子块提高精确率; khi nhiều块 của cùng một chương xuất hiện, thay đổi cho các khối giữ trên dưới đây, không cần phải tái đào tạo để cải thiện chất lượng câu trả lời bền vững。
+- **k_rerank=3 通常最优。**超出后每多块都会增加词元成本和生成延迟,但不会改善答案质量──如果 k=8 仍然优于 k=3,说明重排器表现不足──
+- **假设文档嵌入（HyDE）或查询扩展（Query expansion）。**Theo câu hỏi tạo ra câu trả lời giả tưởng, nhúng vào nó, khắc phục sự khác biệt về câu hỏi ngắn và từ ngữ trong hồ sơ dài, không cần phải đào tạo để nâng cao tỷ lệ chính xác.
+- **上下文预算小于 8K 词元。**持续触及这一上限, nghĩa là trọng排器值太宽──
+- **一切纳入版本管理。**提示词、分块规则、嵌入模型、重排器, bất kỳ chuyển động nào đều sẽ 然破坏答案质量── đối với độ trung thành、上下文精确率、未回答问题率设置CI 门禁, 阻止返回在用户看到前后──
+- **三路检索（BM25 + 稠密 + SPLADE 等学习式稀疏）在 2026 年基准中胜过两路**, đặc biệt là hỗn hợp đặc biệt từ ngữ và ngữ nghĩa của truy vấn.
 
-Thiết kế thu hồi đúng cách làm giảm ảo giác 70-90% theo các phép đo ngành công nghiệp năm 2026. Hầu hết các lợi ích hiệu suất RAG đến từ việc thu hồi tốt hơn, chứ không phải điều chỉnh mô hình.
+Theo các phép đo ngành công nghiệp năm 2026, thiết kế kiểm tra hợp lý có thể giảm 70-90% của sự hiện tượng.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-retrieval-picker.md`- Có thể là:
+保存为 `outputs/skill-retrieval-picker.md`- Có thể là:
 
 ```markdown
 ---
 name: retrieval-picker
-description: Pick a retrieval stack for a given corpus and query pattern.
+description: 为给定语料库和查询模式选择检索（Retrieval）技术栈。
 version: 1.0.0
 phase: 5
 lesson: 14
 tags: [nlp, retrieval, rag, search]
 ---
 
-Given requirements (corpus size, query pattern, latency budget, quality bar, infra constraints), output:
+根据需求（语料库规模、查询模式、延迟预算、质量要求、基础设施约束），输出：
 
-1. Stack. BM25 only, dense only, hybrid (BM25 + dense + RRF), hybrid + cross-encoder rerank, or three-way (BM25 + dense + learned-sparse).
-2. Dense encoder. Name the specific model. Match to language(s), domain, and context length.
-3. Reranker. Name the specific cross-encoder model if used. Flag that rerank adds 30-100ms latency on top-30.
-4. Evaluation plan. Recall@10 is the primary retriever metric. MRR for multi-answer. Baseline first, incremental improvements measured against it.
+1. 技术栈：仅 BM25、仅稠密检索、混合（BM25 + 稠密 + RRF）、混合加交叉编码器重排，或三路（BM25 + 稠密 + 学习式稀疏）。
+2. 稠密编码器：给出具体模型名称，与语言、领域和上下文长度匹配。
+3. 重排器：若使用，给出具体交叉编码器模型。指出对前 30 项重排会增加 30-100ms 延迟。
+4. 评估计划：Recall@10 是检索器主要指标，多答案用 MRR。先建基线，再相对它测量增量改进。
 
-Refuse to recommend dense-only for corpora with named entities, error codes, or product SKUs unless the user has evidence dense handles exact matches. Refuse to skip reranking for high-stakes retrieval (legal, medical) where the final top-5 decides the user's answer.
+语料含命名实体、错误代码或产品 SKU 时，拒绝推荐纯稠密检索，除非用户证明它能处理精确匹配。在法律、医学等高风险检索中，若最终前 5 项决定用户答案，拒绝跳过重排。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thực hiện`hybrid_search`trên một tập hợp 500 tài liệu. kiểm tra 20 câu hỏi. So sánh nhớ ở 5 giữa chỉ BM25, chỉ mật, và lai.
-2. **Medium.**Thêm tính toán MRR. Đối với mỗi truy vấn thử nghiệm với tài liệu chính xác được biết, tìm xếp hạng tài liệu chính xác trong xếp hạng BM25, mật và lai.
-3. **Hard.**Định chỉnh một bộ mã hóa dày đặc trên miền của bạn bằng cách sử dụng MultipleNegativesRankingLoss (Sentence Transformers). Xây dựng một bộ đào tạo từ 500 cặp truy vấn-tài liệu. So sánh pre- và post-fine-tune recall.
+1. **简单。**Trong 500 bài văn bản trên ngữ cảnh thực hiện trên`hybrid_search`,测试 20 câu hỏi, so sánh với chỉ số BM25 纯密 混合三种方法前5次召回率
+2. **中等。**加入 MRR 计算. 加入 MRR 计算. 加入 MRR 计算. 加入 MRR 计算. 加入 MRR 计算.
+3. **困难。**Sử dụng Quản lý thay đổi câu của nhiều tiêu cựcTỷ lệ mất mát trong lĩnh vực của bạn từ 500 truy vấn  hồ sơ về tập hợp đào tạo xây dựng, so sánh tỷ lệ triệu tập trước sau.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BM25 | Keyword search | Okapi BM25. Scores documents by term frequency, IDF, and length. |
-| Dense retrieval | Vector search | Encode query + doc into vectors, find nearest neighbors. |
-| Bi-encoder | Embedding model | Encodes query and doc independently. Fast at query time. |
-| Cross-encoder | Reranker model | Encodes query + doc together. Slow but accurate. |
-| RRF | Rank fusion | Combine two rankings by summing `1/(k + rank)`. |
-| Recall@k | Retrieval metric | Fraction of queries where a relevant doc is in the top-k. |
+| BM25 | 关键词搜索 | Okapi BM25，根据词频、IDF 和长度为文档评分。 |
+| 稠密检索（Dense retrieval） | 向量搜索 | 将查询与文档编码为向量，查找最近邻。 |
+| 双编码器（Bi-encoder） | 嵌入模型 | 独立编码查询与文档，查询时快。 |
+| 交叉编码器（Cross-encoder） | 重排模型 | 联合编码查询与文档，慢但准确。 |
+| 倒数排名融合（RRF） | 排名融合 | 将 `1/(k + rank)` 求和以组合两份排名。 |
+| 前 k 项召回率（Recall@k） | 检索指标 | 相关文档进入前 k 项的查询比例。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Robertson and Zaragoza (2009). The Probabilistic Relevance Framework: BM25 and Beyond](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf) điều trị BM25 cuối cùng.
-- [Karpukhin et al. (2020). Dense Passage Retrieval for Open-Domain QA](https://arxiv.org/abs/2004.04906) DPR, bộ mã hóa hai chữ theo luật.
-- [Formal et al. (2021). SPLADE: Sparse Lexical and Expansion Model](https://arxiv.org/abs/2107.05720) máy thu hồi nhỏ gọn học tập đóng lại khoảng cách bằng dense.
-- [Cormack, Clarke, Büttcher (2009). Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) Bảng giấy RRF.
-- [Khattab and Zaharia (2020). ColBERT: Efficient and Effective Passage Search](https://arxiv.org/abs/2004.12832) Khôi phục tương tác muộn.
+- [Robertson 与 Zaragoza（2009）：概率相关性框架，BM25 及其扩展（The Probabilistic Relevance Framework: BM25 and Beyond）](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf):权威 BM25 讲解。
+- [Karpukhin 等（2020）：开放域问答的稠密段落检索（Dense Passage Retrieval for Open-Domain QA）](https://arxiv.org/abs/2004.04906):DPR,经典双编码器──
+- [Formal 等（2021）：SPLADE，稀疏词汇与扩展模型（Sparse Lexical and Expansion Model）](https://arxiv.org/abs/2107.05720): thu nhỏ và 密检索差距的学习式稀疏检索器
+- [Cormack、Clarke、Büttcher（2009）：倒数排名融合优于 Condorcet 与单独排名学习方法（Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods）](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf):RRF 论文。
+- [Khattab 与 Zaharia（2020）：ColBERT，高效有效的段落搜索（Efficient and Effective Passage Search）](https://arxiv.org/abs/2004.12832):后期交互检索──

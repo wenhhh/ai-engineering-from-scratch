@@ -1,39 +1,39 @@
-# GloVe, FastText, và Subword Embeddings
+# GloVe、FastText 与子词嵌入(GloVe, FastText, và Subword Embeddings)
 
-> Word2Vec đào tạo một việc nhúng mỗi từ. GloVe đã tính toán các matrix co-occurrence. FastText nhúng các mảnh. BPE nối với các bộ chuyển đổi.
+> Word2Vec 为每个词训练一个嵌入;GloVe 分解共现矩阵;FastText 嵌入词的组成片段;BPE 则连接到变压器──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 03 (Word2Vec from Scratch)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 03（从零实现 Word2Vec，Word2Vec from Scratch）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Word2Vec đã để lại hai câu hỏi mở.
+Word2Vec ở lại hai vấn đề chưa được giải quyết.
 
-Đầu tiên, có một dòng nghiên cứu song song phân tích các matrix co-occurrence trực tiếp (LSA, HAL) thay vì làm cập nhật các biểu đồ bỏ qua trực tuyến. Phương pháp lặp lại của Word2Vec có cơ bản tốt hơn, hoặc sự khác biệt là một tác phẩm tạo ra cách xử lý hai phương pháp có tính? **GloVe**trả lời rằng: các yếu tố tử liệu với một lỗ được lựa chọn cẩn thận phù hợp hoặc đánh bại Word2Vec, và chi phí ít hơn để đào tạo.
+Đầu tiên, có một bài viết trên một phương pháp nghiên cứu trực tiếp phân tích các mô hình hiện tại (đặc biệt là LSA, HAL, thay vì thực hiện mô hình nhảy chữ trên mạng)**GloVe** Đưa ra câu trả lời: cho các mô hình phân giải lựa chọn thích hợp của lỗ, có thể cạnh tranh thậm chí thắng Word2Vec, chi phí đào tạo còn thấp hơn.
 
-Thứ hai, không có phương pháp nào có câu chuyện cho những từ mà nó chưa từng thấy.`Zoomer-approved`- `dogecoin`, bất kỳ từ chính xác được đặt ra tuần trước, mọi hình thức cong cong của một gốc hiếm.**FastText**Fixed this by embedding character n-grams: một từ là tổng của các phần của nó, bao gồm cả các morphemes, vì vậy ngay cả từ ngoài từ vựng cũng có một vector hợp lý.
+Thứ hai, hai phương pháp này không thể xử lý những từ chưa từng thấy:`Zoomer-approved``dogecoin`、上周刚创的专名词,以及稀有词根的各种折曲变形式──**FastText**通过嵌入字符 n 元组 (N-gram) 解决这个问题:词是其组成部分之和,其中包括语素 (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n)  (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n) (n)
 
-Thứ ba, khi những người biến đổi đến, câu hỏi đã thay đổi một lần nữa.**Byte-pair encoding (BPE)**và họ hàng của nó giải quyết điều này bằng cách học một từ vựng của các đơn vị chữ phụ thường xuyên bao gồm mọi thứ.
+Thứ ba, Transformer xuất hiện, vấn đề thay đổi một lần nữa.**字节对编码（Byte-pair encoding，BPE）**及其近亲通过学习覆盖一切的高频子词单元词表解决了这个问题──所有现代大语言模型 (LLM) 使用的现代分词器都是子词分词器──
 
-Bài học này sẽ đi qua cả ba, sau đó giải thích nên tìm đến ai cho khi nào.
+本课依次介绍三者,再解释何时该选择哪一种──
 
-## Khái niệm
+## 概念(The Concept)
 
-**GloVe (Global Vectors).**Xây dựng các từ từ co-occurrence matrix `X`nơi `X[i][j]`là bao nhiêu lần từ `j`xuất hiện trong ngữ cảnh của từ `i`- Đường dẫn tàu như vậy`v_i · v_j + b_i + b_j ≈ log(X[i][j])`- Chất cân, đôi đôi thường xuyên không chiếm ưu thế.
+**GloVe（Global Vectors，全局向量）。**构建词与词的共现矩阵 `X`, trong số đó `X[i][j]`表示词 `j`Trong từ `i`Trong các bài viết trên, có thể thấy các bài tập được tập trung vào các nhóm.`v_i · v_j + b_i + b_j ≈ log(X[i][j])` đối với mất mát, tránh cao频词 đối với kết quả chủ đạo
 
-**FastText.**Một từ là tổng số n-gram của ký tự cộng với chính từ. `where`trở thành `<wh, whe, her, ere, re>, <where>`. Từ vector là tổng số các vector thành phần đó.`whereupon`) được tạo thành từ n-gram được biết đến.
+**FastText。**Một từ là ký tự của nó n 元组与整个词自身之和──`where`变为 `<wh, whe, her, ere, re>, <where>`◊ Từ向量 là những từ cấu thành từ và, theo cách huấn luyện của Word2Vec.`whereupon`) cũng có thể được biết đến với các nguyên组组合 xuất hiện.
 
-**BPE (Byte-Pair Encoding).**Bắt đầu với một từ vựng của các byte (hoặc ký tự) riêng lẻ. Đếm từng cặp lân cận trong corpus. Thủy cặp thường xuyên nhất thành một token mới.`k`Kết quả: một từ vựng của `k + 256`token nơi các chuỗi thường xuyên (`ing`- `tion`- `the`(văn) là các biểu tượng đơn lẻ và các từ hiếm được chia thành các mảnh quen thuộc.
+**字节对编码（Byte-Pair Encoding，BPE）。**Từ đơn chữ hoặc từ hình thành từ, bắt đầu, mỗi đối tượng trong bộ nhớ ngôn ngữ tương ứng, sẽ cao nhất thường xuyên một đối tượng hợp hợp thành từ mới, lặp lại `k`Kết quả là bao gồm các biểu tượng cơ bản cộng với`k`次合并(从字节开始时为 `k + 256`个词元) 的词表:高频序列`ing``tion``the`(văn) trở thành một từ đơn lẻ, hiếm có từ bị chia thành từng đoạn.
 
 ```figure
 n5-subword-merge
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### GloVe: tính toán các matrix co-occurrence
+### GloVe:分解共现矩阵 (Để tính toán các matrix co-occurrence)
 
 ```python
 import numpy as np
@@ -81,9 +81,9 @@ def glove_train(vocab, pair_counts, dim=16, epochs=100, lr=0.05, x_max=100, alph
     return W + W_tilde
 ```
 
-Hai mảnh chuyển động đáng để đặt tên.`f(x) = (x/x_max)^alpha`trọng lượng thấp đôi rất thường xuyên (như `(the, and)`) để họ không thống trị tổn thất.`W`(trung tâm) và `W_tilde`(context) bảng. Kết hợp cả hai là một trò lừa được công bố mà có xu hướng vượt qua chỉ bằng một.
+Có hai phần quan trọng đáng chú ý.`f(x) = (x/x_max)^alpha`降低极高频词对(如 `(the, and)`(văn) của trọng lượng, tránh chúng gây mất mát.`W`(中心词) 与 `W_tilde`(上下文) 两张表之和──将两者相加是已发表的技巧,往往优于只使用其中一个表──
 
-### FastText: các bản nhúng có ý thức về các từ phụ
+### FastText:感知子词的嵌入 (đã được biết đến với các từ ngữ)
 
 ```python
 def char_ngrams(word, n_min=3, n_max=6):
@@ -100,7 +100,7 @@ def char_ngrams(word, n_min=3, n_max=6):
 {'<where>', '<wh', 'whe', 'her', 'ere', 're>', '<whe', 'wher', 'here', 'ere>', '<wher', 'where', 'here>'}
 ```
 
-Mỗi từ được đại diện bởi bộ n-gram của nó (thường là 3 đến 6 ký tự).
+Mỗi từ từ từ n tập hợp 元组 biểu thị, thường dài từ 3 đến 6 ký tự. Từ nhúng là những n tập hợp n tập hợp nó và.
 
 ```python
 def fasttext_vector(word, ngram_table):
@@ -111,9 +111,9 @@ def fasttext_vector(word, ngram_table):
     return np.sum(vecs, axis=0)
 ```
 
-Đối với một từ không nhìn thấy, bạn vẫn nhận được một vector miễn là một số n-gram của nó được biết. `whereupon`cổ phiếu `<wh`- `her`- `ere`, và`<where`với `where`, nên hai cánh đất gần nhau.
+Đối với những từ chưa thấy, miễn là một phần trong số đó n 元组 đã biết, vẫn có thể tạo ra khối lượng.`whereupon`Với`where`共享 `<wh``her``ere`和 `<where`Vì vậy, hai bên trong không gian gần nhau.
 
-### BPE: từ vựng phụ học
+### BPE:学习子词表 (đọc từ ngữ phụ)
 
 ```python
 def learn_bpe(corpus, k_merges):
@@ -172,13 +172,13 @@ def apply_bpe(word, merges):
 ['low', 'est</w>']
 ```
 
-Lần lặp đầu tiên kết hợp cặp lân cận phổ biến nhất.`low`- `est`- `tion`) trở thành các token đơn lẻ và các từ hiếm gặp phá vỡ sạch.
+Đầu tiên, kết hợp với các đơn vị gần nhau với nhau.`low``est``tion`(văn) sẽ trở thành một từ đơn lẻ, những từ hiếm có sẽ được tách ra rõ ràng.
 
-Các token GPT / BERT / T5 thực sự học được 30k-100k hợp nhất. Kết quả: bất kỳ văn bản nào được token hóa thành một chuỗi dài hạn hạn của các ID được biết đến, không có OOV bao giờ.
+Thực tế GPT / BERT / T5 分词器学习 30k-100k 次合并── kết quả là bất kỳ văn bản nào có thể được chuyển đổi thành chuỗi ID đã biết về độ dài có giới hạn, không còn xuất hiện từ表外词──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Thực tế, bạn hiếm khi tự huấn luyện những thứ này.
+Thực tế, bạn rất ít tự tập luyện những mô hình này, thay vì tải trước tập luyện kiểm tra điểm (checkpoint)
 
 ```python
 import fasttext.util
@@ -188,7 +188,7 @@ print(ft.get_word_vector("whereupon").shape)
 print(ft.get_word_vector("zoomerapproved").shape)
 ```
 
-Đối với token hóa các từ phụ theo kiểu BPE trong thời đại biến thể:
+Trong thời đại biến thể, BPE 式子词分词可这样使用:
 
 ```python
 from transformers import AutoTokenizer
@@ -201,61 +201,61 @@ print(tok.tokenize("unbelievably tokenized"))
 ['un', 'bel', 'iev', 'ably', 'Ġtoken', 'ized']
 ```
 
-- `Ġ`Prefix đánh dấu ranh giới từ (một quy ước GPT-2).
+`Ġ`Trước đây, đây là một trong những định nghĩa của GPT-2.
 
-### Khi nào để chọn
+### 何時選擇哪一种 (Khi nào chọn)
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Pretrained general-purpose word vectors, no OOV tolerance needed | GloVe 300d |
-| Pretrained general-purpose word vectors, must handle misspellings / neologisms / morphologically rich languages | FastText |
-| Anything going into a transformer (training or inference) | Whatever tokenizer the model shipped with. Never swap. |
-| Training your own language model from scratch | Train a BPE or SentencePiece tokenizer on your corpus first |
-| Production text classification with a linear model | Still TF-IDF. Lesson 02. |
+| 需要预训练通用词向量，不要求容忍词表外词 | GloVe 300d |
+| 需要预训练通用词向量，必须处理拼写错误、新造词或形态丰富的语言 | FastText |
+| 任何要输入 Transformer 的内容，无论训练还是推理 | 使用模型配套分词器，绝不替换。 |
+| 从零训练自己的语言模型 | 先在语料库上训练 BPE 或 SentencePiece 分词器 |
+| 使用线性模型的生产文本分类 | 仍然选择 TF-IDF，见第 02 课。 |
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-embeddings-picker.md`- Có thể là:
+保存为 `outputs/skill-embeddings-picker.md`- Có thể là:
 
 ```markdown
 ---
 name: tokenizer-picker
-description: Pick a tokenization approach for a new language model or text pipeline.
+description: 为新的语言模型或文本流水线选择分词（Tokenization）方法。
 version: 1.0.0
 phase: 5
 lesson: 04
 tags: [nlp, tokenization, embeddings]
 ---
 
-Given a task and dataset description, you output:
+根据任务和数据集描述，输出：
 
-1. Tokenization strategy (word-level, BPE, WordPiece, SentencePiece, byte-level). One-sentence reason.
-2. Vocabulary size target (e.g., 32k for an English-only LM, 64k-100k for multilingual).
-3. Library call with the exact training command. Name the library. Quote the arguments.
-4. One reproducibility pitfall. Tokenizer-model mismatch is the single most common silent production bug; call out which pair must be used together.
+1. 分词策略（词级、BPE、WordPiece、SentencePiece、字节级），用一句话说明原因。
+2. 目标词表大小，例如纯英语语言模型为 32k，多语言为 64k-100k。
+3. 库调用及精确的训练命令，给出库名并列出参数。
+4. 一个可复现性陷阱。分词器与模型不匹配是最常见的静默生产缺陷，应指出哪一对必须配套使用。
 
-Refuse to recommend training a custom tokenizer when the user is fine-tuning a pretrained LLM. Refuse to recommend word-level tokenization for any model targeting production inference. Flag non-English / multi-script corpora as needing SentencePiece with byte fallback.
+用户微调（Fine-tuning）预训练 LLM 时，拒绝推荐训练自定义分词器。拒绝为任何面向生产推理的模型推荐词级分词。指出非英语或多书写系统语料库需要带字节回退（Byte fallback）的 SentencePiece。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`char_ngrams("playing")`và `char_ngrams("played")`- tính toán sự chồng chéo Jaccard của hai bộ n-gram.`pla`- `lay`- `play`), đó là lý do tại sao FastText chuyển giao tốt qua các biến thể hình thái.
-2. **Medium.**Tăng `learn_bpe`để theo dõi sự tăng trưởng từ vựng. ghi mã thông báo-per-corpus-character như là một hàm số hợp nhất. Bạn nên thấy nén nhanh ban đầu, như bắt đầu gần ~2-3 chars mỗi mã thông báo.
-3. **Hard.**Hãy tập 1k-mích BPE trên toàn bộ tác phẩm của Shakespeare. So sánh các biểu tượng từ thông thường so với các danh từ hiếm. đo mức trung bình biểu tượng mỗi từ trước và sau. Viết ra những gì đã làm bạn ngạc nhiên.
+1. **简单。**运行 `char_ngrams("playing")`和 `char_ngrams("played")`,计算两个 n 元组集合的 Jaccard 重叠度──你应该看到大量共享片段(`pla``lay``play`), đây chính là lý do FastText có thể di chuyển hiệu quả giữa các biến thể khác nhau.
+2. **中等。**扩展 `learn_bpe`以跟踪词表增长──绘制 từng chữ ngữ đối ứng với số chữ số theo đường cong thay đổi số lần và lần. Bạn nên thấy khi bắt đầu nén nhanh, sau đó dần dần gần mỗi chữ khoảng 2-3 chữ số.
+3. **困难。**Trong tập thể Shakespeare tập luyện một tập hợp 1k lần BPE── so sánh từ thông thường với từ đặc biệt hiếm có, đo trước sau trung bình mỗi từ từ số lượng, viết lệnh cho bạn bất ngờ phát hiện──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Co-occurrence matrix | Word-word frequency table | `X[i][j]` = how often word `j` appears in a window around word `i`. |
-| Subword | Piece of a word | A character n-gram (FastText) or learned token (BPE/WordPiece/SentencePiece). |
-| BPE | Byte-pair encoding | Iterative merging of most-frequent adjacent pairs until vocabulary hits target size. |
-| OOV | Out of vocabulary | Word the model has never seen. Word2Vec/GloVe fail. FastText and BPE handle it. |
-| Byte-level BPE | BPE on raw bytes | GPT-2's scheme. Vocabulary starts with 256 bytes, so nothing is ever OOV. |
+| 共现矩阵（Co-occurrence matrix） | 词与词的频率表 | `X[i][j]` = 词 `j` 在词 `i` 周围窗口内出现的频率。 |
+| 子词（Subword） | 词的一部分 | 字符 n 元组（FastText），或学习得到的词元（BPE/WordPiece/SentencePiece）。 |
+| 字节对编码（BPE） | 字节对编码 | 迭代合并最高频的相邻单元对，直到词表达到目标大小。 |
+| 词表外（OOV） | 不在词表中 | 模型从未见过的词。Word2Vec/GloVe 无法处理，FastText 和 BPE 可以。 |
+| 字节级 BPE（Byte-level BPE） | 在原始字节上执行 BPE | GPT-2 的方案。词表从 256 个字节开始，因此不会有词表外输入。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Pennington, Socher, Manning (2014). GloVe: Global Vectors for Word Representation](https://nlp.stanford.edu/pubs/glove.pdf) tờ GloVe, bảy trang, vẫn là nguồn gốc tốt nhất của sự mất mát.
-- [Bojanowski et al. (2017). Enriching Word Vectors with Subword Information](https://arxiv.org/abs/1607.04606) FastText.
-- [Sennrich, Haddow, Birch (2016). Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909) bài báo giới thiệu BPE cho NLP hiện đại.
-- [Hugging Face tokenizer summary](https://huggingface.co/docs/transformers/tokenizer_summary) cách BPE, WordPiece và SentencePiece thực sự khác nhau trong thực tế.
+- [Pennington、Socher、Manning（2014）：GloVe，用于词表示的全局向量（Global Vectors for Word Representation）](https://nlp.stanford.edu/pubs/glove.pdf):GloVe 论文,共七页, cho đến nay vẫn là lời khuyên tốt nhất về hàm mất mát.
+- [Bojanowski 等（2017）：用子词信息丰富词向量（Enriching Word Vectors with Subword Information）](https://arxiv.org/abs/1607.04606):FastText 论文。
+- [Sennrich、Haddow、Birch（2016）：使用子词单元进行稀有词神经机器翻译（Neural Machine Translation of Rare Words with Subword Units）](https://arxiv.org/abs/1508.07909):将 BPE 引入现代 NLP 的论文──
+- [Hugging Face 分词器概览（Tokenizer summary）](https://huggingface.co/docs/transformers/tokenizer_summary):BPE、WordPiece 和 SentencePiece trong thực tế ứng dụng khác biệt.

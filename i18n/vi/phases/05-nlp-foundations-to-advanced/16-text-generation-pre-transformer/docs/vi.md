@@ -1,76 +1,76 @@
-# Tạo văn bản trước khi chuyển đổi  N-gram Language Models
+# Transformer 之前的文本生成:N 元语法语言模型(Tổ biến trước khi chuyển biến  N-gram Language Models)
 
-> Nếu một từ là đáng ngạc nhiên, mô hình là xấu. Sự bối rối làm cho một số ngạc nhiên. Nhấp nhàng giữ cho nó hữu hạn.
+> Một từ để làm cho mô hình bất ngờ,说明 mô hình không đủ tốt.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 2 · 14 (Naive Bayes)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 01（文本处理 Text Processing）、阶段 2 · 14（朴素贝叶斯 Naive Bayes）
+**Time:** 约 45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Trước khi biến đổi, trước khi RNN, trước khi nhúng từ, một mô hình ngôn ngữ dự đoán từ tiếp theo bằng cách đếm số lần nó sau từ trước `n-1`đếm "mẹ" → "ngồi" 47 lần, "mẹ" → " nhảy" 12 lần, "mẹ" → "tủ lạnh" 0 lần. bình thường để có được phân bố xác suất.
+Trong khi đó, các mô hình ngôn ngữ thông qua thống kê một từ liên kết trong`n-1`个词后面的频率来预测 下一个词――统计发现,猫 → sat 出现 47 次,猫 → 跳 出现 12 次,猫 → 冰箱 出现 0 次――归结后便得到概率分布──
 
-Đây là mô hình ngôn ngữ n-gram. Nó chạy mọi bộ nhận dạng ngôn ngữ, mỗi bộ kiểm tra đánh vần, và mọi hệ thống dịch thuật máy dựa trên cụm từ năm 1980 đến năm 2015. Nó vẫn chạy khi bạn cần mô hình ngôn ngữ giá rẻ trên thiết bị.
+Đây là mô hình ngôn ngữ N 元语法 (N-gram Language Model) từ năm 1980 đến năm 2015, nó hỗ trợ tất cả các bộ nhận dạng tiếng nói, kiểm tra chữ và hệ thống dịch thuật máy dựa trên ngôn ngữ ngắn.
 
-Vấn đề thú vị là phải làm gì với n-gram không thấy. Một mô hình dựa trên số liệu thô gán xác suất không cho bất cứ điều gì mà nó không thấy, điều này là thảm họa vì các câu dài và gần như mọi câu dài chứa ít nhất một chuỗi không thấy. Năm mươi năm nghiên cứu làm trơn đã khắc phục điều đó.
+Vấn đề thú vị nằm ở cách xử lý các n nguyên ngữ không được thấy. Mô hình tính toán nguyên thủy phân phối số không có xác suất, điều này sẽ gây ra hậu quả thảm họa: câu dài, hầu như mỗi câu dài ít nhất có chứa một chuỗi chưa thấy.
 
-## Khái niệm
+## 概念(The Concept)
 
-![N-gram model: count, smooth, generate](../assets/ngram.svg)
+![N 元语法模型：计数、平滑、生成](../assets/ngram.svg)
 
-### Trò chơi dự đoán
+### 预测游戏(The Prediction Game)
 
-Trước khi bất kỳ thiết bị nào tồn tại, một thí nghiệm đã xác định mô hình ngôn ngữ là gì. Hãy bao phủ chữ cái tiếp theo của một câu tiếng Anh. Hãy yêu cầu ai đó đoán nó, một đoán một lần, cho đến khi họ làm đúng. Hãy ghi lại số lượng đoán. Hãy lặp lại cho vài trăm chữ cái.
+Trước khi các cơ chế này xuất hiện, một thí nghiệm đã xác định được mô hình ngôn ngữ là gì.
 
-Số lượng đoán không phải là thứ thường. Chúng là một mã hóa lại không mất mát của văn bản: trao chuỗi đếm cho một người đoán thứ hai, giống nhau và họ có thể tái cấu trúc mọi chữ cái, bởi vì ở mỗi vị trí họ biết chính xác những đoán nào đi trước. Một thông điệp bạn có thể mã hóa lại bằng ít biểu tượng hơn mang lại ít thông tin hơn cho mỗi biểu tượng, vì vậy số liệu thống kê đoán đặt một giới hạn cho sự nhập khẩu của tiếng Anh.
+Ước tính số lần không phải là chi tiết vô quan trọng. Chúng là mã hóa lại không mất văn bản: trao chuỗi số lần cho một người đoán hoàn toàn giống nhau, người khác có thể xây dựng lại mỗi chữ cái, vì ở mỗi vị trí đều chắc chắn biết được thứ tự đoán. Có thể sử dụng ít hơn các mã mã hóa lại thông tin, mỗi mã mang lại ít hơn thông tin, do đó số lượng số lượng đoán đưa ra giới hạn trên tiếng Anh.
 
-Shannon đã thực hiện điều này vào năm 1951 và có một số mà vẫn thống trị lĩnh vực.`log2(27) ≈ 4.75`Các con người đoán với 100 chữ cái của ngữ cảnh hạ cánh giữa 0,6 và 1,3 bit mỗi chữ cái. tiếng Anh là khoảng ba phần tư các chuyển động buộc.
+Shannon đã thực hiện thí nghiệm này vào năm 1951, có một giá trị số vẫn ảnh hưởng đến lĩnh vực này.`log2(27) ≈ 4.75`Có 100 chữ cái trên các chữ cái dưới đây, kết quả nằm giữa mỗi chữ cái 0.6 đến 1.3 chữ cái giữa các chữ cái dưới đây. Trong tiếng Anh có khoảng 3/4 lựa chọn được giới hạn trên các chữ cái dưới đây. Trước khi bất kỳ mô hình nào có khả năng học ngôn ngữ, cấu trúc này đã được đo lường.
 
-Mỗi mô hình ngôn ngữ kể từ đó là một người chơi cơ học của trò chơi này, và mỗi số đánh giá trong bài học này là trò chơi ghi điểm:
+Mỗi mô hình ngôn ngữ sau đó là người chơi máy của trò chơi, mỗi số đánh giá trong bài học này là điểm số của trò chơi:
 
-- **Cross-entropy loss**là số lượng bit trung bình mà mô hình cần cho mỗi biểu tượng.
-- **Perplexity**là `2^bits`(hoặc `e^nats`): yếu tố phân nhánh vẫn đối mặt với mô hình sau khi phỏng đoán.
-- **Context length is the player's memory.**Một mô hình trigram chơi với hai token bộ nhớ. Một biến thể chơi cùng một trò chơi với 100K token. Các quy tắc không bao giờ thay đổi; người chơi đã tốt hơn.
+- **交叉熵损失（Cross-Entropy Loss）**là mô hình mã hóa số lượng bit trung bình cần thiết cho mỗi ký hiệu.
+- **困惑度（Perplexity）** `2^bits`(hoặc `e^nats`), cho thấy mô hình hoàn thành đoán vẫn đối mặt với các yếu tố phân chia. Trong 27 ký hiệu, sự bối rối trên 27 ký hiệu; mỗi ký tự cần 1 比特 của người chơi, sự bối rối là 2.
+- **上下文长度就是玩家的记忆。**Trí元语法模型的记忆只有两个词,Transformer使用了100K个词的记忆玩同一个游戏――规则从未改变,只是玩家变强了――
 
-Một đơn vị chuyển đổi sang đường đua: điểm số của trò chơi cho mỗi chữ cái trong bit (`log2`), trong khi các công thức n-gram dưới đây ghi điểm cho mỗi từ biểu tượng trong nats (logbock tự nhiên)  và kể từ sự bối rối `e^H`trong nats bằng nhau `2^H`trong bit, hai quan điểm là cùng một thước đo trong các đơn vị khác nhau.
+chú ý thay đổi đơn vị: trò chơi này theo chữ cái`log2`N = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n = n =`e^H`Như là tính toán riêng.`2^H`, hai quan điểm là cùng một phép đo, chỉ đơn vị khác nhau.
 
 ```figure
 prediction-game
 ```
 
-**N-gram probability:** `P(w_i | w_{i-n+1}, ..., w_{i-1})`- Đặt lại .`n`(thường là 3 cho trigram, 4 cho 4 gram).
+**N 元语法概率（N-gram Probability）：**`P(w_i | w_{i-n+1}, ..., w_{i-1})`❖ Đặt `n`, thường là 3 , 4 , theo số lượng tính toán:
 
-```text
-P(w | context) = count(context, w) / count(context)
+```math
+P(w \mid \text{context}) = \frac{\mathop{\mathrm{count}}(\text{context}, w)}{\mathop{\mathrm{count}}(\text{context})}
 ```
 
-**The zero-count problem.**Bất kỳ n-gram nào không được nhìn thấy trong đào tạo đều có xác suất bằng không. Một nghiên cứu năm 2007 trên Brown corpus cho thấy rằng ngay cả một mô hình 4 gram có 30% 4 gram không được nhìn thấy trong đào tạo. Bạn không thể đánh giá trên bất kỳ văn bản thực nào mà không làm trơn.
+**零计数问题（Zero-Count Problem）。**Một nghiên cứu năm 2007 trên Brown 语料库 phát hiện ra rằng, ngay cả khi sử dụng mô hình ngôn ngữ bốn元, vẫn còn 30% ngôn ngữ bốn元 không xuất hiện trong các bài tập. Không làm trơn, không thể đánh giá trên bất kỳ văn bản thực nào.
 
-**Smoothing approaches, in order of sophistication:**
+**按复杂程度递增的平滑方法（Smoothing）：**
 
-1. **Laplace (add-one).**Thêm 1 vào mỗi con số.
-2. **Good-Turing.**Đổi lại khối lượng xác suất từ các sự kiện tần số cao hơn đến những sự kiện không thể thấy dựa trên tần số tần số.
-3. **Interpolation.**Kết hợp n-gram, (n-1)-gram, vv, ước tính với trọng lượng có thể điều chỉnh.
-4. **Backoff.**Nếu n-gram có số không, hãy giảm xuống (n-1) -gram.
-5. **Absolute discounting.**Giảm giảm giá cố định `D`Từ mọi thứ, phân phối lại cho những gì không thể thấy được.
-6. **Kneser-Ney.**Sự giảm giá tuyệt đối cộng với một lựa chọn thông minh cho mô hình thứ tự thấp hơn: sử dụng * xác suất tiếp tục * (nhiều ngữ ngữ ngữ một từ xuất hiện) thay vì tần số nguyên liệu.
+1. **拉普拉斯平滑（Laplace，加一）。**Đưa cho mỗi con số thêm 1... đơn giản, nhưng hiệu quả đối với những sự kiện hiếm gặp rất kém...
+2. **Good-Turing。**Theo tần suất của tần suất, phân bổ chất lượng xác suất từ các sự kiện cao tần suất sang các sự kiện chưa thấy.
+3. **插值（Interpolation）。**用可调权重组合 N 元语法、(N-1) 元语法等估值──
+4. **回退（Backoff）。**Nếu N 元语法计数为零,就退回 (N-1) 元语法──Katz 回退会对此进行归结──
+5. **绝对折扣（Absolute Discounting）。**Từ tất cả các tính toán giảm giá cố định`D`, phân bổ lại chất lượng xác suất phát hành cho các sự kiện chưa thấy.
+6. **Kneser-Ney。**绝对折扣,加上对低阶模型的巧妙选择:使用*续接概率(延续概率) *,即一个词出现多少种上下文中,而不是原始频率──
 
-Sự hiểu biết của Kneser-Ney rất sâu sắc. "San Francisco" là một chữ lớn phổ biến. Unigram "Francisco" xuất hiện chủ yếu sau "San. " Sự giảm giá tuyệt đối ngây thơ cho "Francisco" xác suất unigram cao (vì số lượng là cao). Kneser-Ney nhận thấy rằng "Francisco" chỉ xuất hiện trong một bối cảnh và giảm khả năng tiếp tục của nó tương ứng. Kết quả: một biểu tượng lớn mới kết thúc bằng "Francisco" có được xác suất thấp thích hợp.
+Kneser-Ney's洞见很深刻──San Francisco是常见的二元语法──单词 Francisco 主要出现了San 之后──朴素绝对折扣会给Francisco 很高的概率,因为其计数很高──Kneser-Ney lưu ý Francisco chỉ xuất hiện trong một kiểu trên, do đó làm giảm tỷ lệ tiếp nối──结果是:
 
-**Evaluation: perplexity.**Tỷ lệ nhân của tỷ lệ trung bình âm tính log-cho khả năng mỗi từ trên một tập hợp thử nghiệm được tổ chức. thấp hơn là tốt hơn. Một sự bối rối của 100 có nghĩa là mô hình là bối rối như nó sẽ chọn đồng đều trong số 100 từ.
+**评估：困惑度（Perplexity）。**Trong tập bài kiểm tra đã bỏ ra, tính toán mỗi từ có trung bình âm tính đối với số giống như, lấy lại chỉ số, càng thấp càng tốt, gây bối rối là 100, có nghĩa là mức độ bối rối của mô hình tương đương với sự lựa chọn trung bình giữa 100 từ.
 
-```text
-perplexity = exp(- (1/N) * Σ log P(w_i | context_i))
+```math
+\text{perplexity} = \exp\left(-\frac{1}{N} \sum_i \log P(w_i \mid \text{context}_i)\right)
 ```
 
 ```figure
 ngram-backoff
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: đếm trigram
+### 步骤 1: 三元语法计数(Trigram Count)
 
 ```python
 from collections import Counter, defaultdict
@@ -96,9 +96,9 @@ def raw_probability(ngrams, contexts, context, word):
     return ngrams.get(ctx + (word,), 0) / contexts[ctx]
 ```
 
-Input là một danh sách các câu được token hóa. Output là n-gram và contexts. `<s>`và `</s>`là giới hạn của câu.
+输入是分词后的句子列表,输出是 N 元语法计数和上下文计数──`<s>`和 `</s>`Đó là giới hạn của nó.
 
-### Bước 2: Lượt nhẵn Laplace
+### 步骤 2: 拉普拉斯平滑(Laplace Smoothing)
 
 ```python
 def laplace_probability(ngrams, contexts, vocab_size, context, word):
@@ -108,9 +108,9 @@ def laplace_probability(ngrams, contexts, vocab_size, context, word):
     return numerator / denominator
 ```
 
-Thêm 1 vào mỗi đếm, làm cho khối lượng của các sự kiện không thể nhìn thấy được phân bổ quá mức, làm tổn thương những sự kiện hiếm gặp.
+ Giúp cho mỗi số cộng 1. Mặc dù đạt được sự bình thường, nhưng phân bổ cho xác suất của các sự kiện chưa thấy chất lượng quá cao, cũng sẽ làm tổn hại cho các sự kiện được biết nhưng hiếm.
 
-### Bước 3: Kneser-Ney (những chữ cái lớn, được phân tích)
+### 步骤 3:Kneser-Ney(二元语法、插值形式)
 
 ```python
 def kneser_ney_bigram_model(corpus_tokens, discount=0.75):
@@ -152,9 +152,9 @@ def kneser_ney_bigram_model(corpus_tokens, discount=0.75):
     return prob
 ```
 
-Ba phần di chuyển.`continuation_prob`"Thật ngữ này xuất hiện trong bao nhiêu ngữ cảnh khác nhau?" (khiến đổi Kneser-Ney).`lambda_prev`là khối lượng được giải phóng bởi giá giảm, được sử dụng để cân nặng backkoff.
+Có ba phần.`continuation_prob`捕获这个词出现了多少种不同上下文中, đây là sáng tạo của Kneser-Ney.`lambda_prev`là chất lượng xác suất của việc giảm giá, được sử dụng để tăng quyền trở lại.
 
-### Bước 4: tạo văn bản bằng cách lấy mẫu
+### 步骤 4: thông qua采样生成文本(Mặt mẫu)
 
 ```python
 import random
@@ -178,9 +178,9 @@ def generate(prob_fn, vocab, prefix, max_len=30, seed=0):
     return tokens
 ```
 
-Các mẫu tương ứng với xác suất. luôn cho ra hiệu suất khác nhau cho mỗi hạt. Đối với hiệu suất giống như chùm tìm kiếm, chọn argmax tại mỗi bước (cười tham) và thêm một nút ngẫu nhiên nhỏ (giới nhiệt).
+Theo tỷ lệ tỷ lệ, các giống khác nhau sẽ có được các kết quả khác nhau. Để có được các kết quả tương tự như các khối tìm kiếm, bạn có thể chọn argmax, và thêm vào một số nhỏ tùy thuộc điều chỉnh, tức là nhiệt độ.
 
-### Bước 5: bối rối
+### 步骤 5:困惑度(Khác bối rối)
 
 ```python
 import math
@@ -198,59 +198,59 @@ def perplexity(prob_fn, sentences):
     return math.exp(-total_log_prob / total_tokens)
 ```
 
-Với Brown corpus, một mô hình KN 4 gram được điều chỉnh tốt đạt độ phức tạp khoảng 140. Một biến thể LM đạt 15-30 trên cùng bộ thử nghiệm. khoảng cách là khoảng 10x.
+Trong bộ 语料库 Brown,调优良好的四元 KN 模型困惑度约为140──Transformer 语言模型在同一测试集上可达到1530──差距约为10倍,这是领域转向新方法的原因──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Classical NLP teaching.**Sự tiếp xúc rõ ràng nhất với sự trơn tru, MLE, và sự bối rối mà bạn có thể nhận được.
-- **KenLM.**Tác phẩm n-gram thư viện. được sử dụng như một rescorer trong các hệ thống nói chuyện và MT nơi độ trễ thấp quan trọng.
-- **On-device autocomplete.**Mô hình hình âm âm trong bàn phím.
-- **Baselines.**Luôn tính toán một n-gram LM phức tạp trước khi tuyên bố LM thần kinh của bạn tốt.
+- **经典 NLP 教学。**Đó là cách hiểu rõ ràng nhất về sự bối rối.
+- **KenLM。**生产级 N 元语法库,在重视低延迟的语音和机器翻译系统中充当重评分器(Rescorer) 』
+- **端侧自动补全（On-Device Autocomplete）。**Mô hình ngôn ngữ trong 键盘, cho đến nay.
+- **基线（Baselines）。**Trong tuyên bố mô hình ngôn ngữ thần kinh hoạt động tốt trước khi,总必须先计算N 元语法语言模型的困惑度──如果Transformer 没有显著优于KN,就说明出问题──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/prompt-lm-baseline.md`- Có thể là:
+保存为 `outputs/prompt-lm-baseline.md`- Có thể là:
 
 ```markdown
 ---
 name: lm-baseline
-description: Build a reproducible n-gram language model baseline before training a neural LM.
+description: 在训练神经语言模型之前，构建可复现的 N 元语法语言模型基线。
 phase: 5
 lesson: 16
 ---
 
-Given a corpus and target use (next-word prediction, rescoring, perplexity baseline), output:
+给定语料库和目标用途（预测下一个词、重评分、困惑度基线），输出：
 
-1. N-gram order. Trigram for general English, 4-gram if corpus is large, 5-gram for speech rescoring.
-2. Smoothing. Modified Kneser-Ney is the default; Laplace only for teaching.
-3. Library. `kenlm` for production, `nltk.lm` for teaching, roll your own only to learn.
-4. Evaluation. Held-out perplexity with consistent tokenization between train and test sets.
+1. N 元语法阶数（N-gram Order）。普通英语使用三元语法，语料库很大时使用四元语法，语音重评分使用五元语法。
+2. 平滑（Smoothing）。默认使用改进 Kneser-Ney；拉普拉斯平滑仅用于教学。
+3. 库（Library）。生产环境使用 `kenlm`，教学使用 `nltk.lm`，只有为了学习才自己实现。
+4. 评估（Evaluation）。报告留出集困惑度，训练集与测试集保持一致的分词方式。
 
-Refuse to report perplexity computed with different tokenization between systems being compared — perplexity numbers are comparable only under identical tokenization. Flag OOV rate in test set; KN handles OOV poorly unless you reserve a special <UNK> token during training.
+拒绝报告所比较系统使用不同分词方式计算出的困惑度：只有在分词完全相同时，困惑度数值才可比较。标注测试集的词表外词（OOV）比例；除非训练时预留特殊的 <UNK> 词元，否则 KN 对 OOV 的处理效果很差。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Hãy tập một chữ trigram LM trên một tập thể Shakespeare 1000 câu. tạo ra 20 câu. Chúng sẽ có khả năng tại địa phương nhưng không phù hợp trên toàn cầu. Đây là bản demo truyền thống.
-2. **Medium.**Thực hiện sự bối rối cho mô hình KN của bạn trên một phân chia Shakespeare kéo dài. So sánh với Laplace. Bạn nên thấy sự bối rối KN thấp hơn 30-50%.
-3. **Hard.**Xây dựng một trình chỉnh đúc chữ trigram: với một từ bị đánh dấu sai và bối cảnh của nó, tạo ra các sửa đổi và xếp hạng theo xác suất ngữ cảnh theo LM. Đánh giá trên các chữ viết Birkbeck (thường).
+1. **简单。**Trong tập hợp 1000 câu của Shakespeare 语料库 trên tập luyện mô hình ngôn ngữ tiếng Pháp, tạo ra 20 câu.
+2. **中等。**Trong phân loại dữ liệu Shakespeare, để KN mô hình thực hiện sự bối rối tính toán, và so sánh với Lapras.
+3. **困难。**构建三元语法拼写纠错器:给定拼错的词及其上下文,生成修正候选,按语言模型中的上下文概率排序──在公开的Birkbeck 拼写语料库上评估──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| N-gram | Word sequence | Sequence of `n` consecutive tokens. |
-| Smoothing | Avoiding zeros | Reallocating probability mass so unseen events get non-zero probability. |
-| Perplexity | LM quality metric | `exp(-average log-prob)` on held-out data. Lower is better. |
-| Backoff | Fallback to shorter context | If trigram count is zero, use bigram. Katz backoff formalizes this. |
-| Kneser-Ney | Best smoothing for n-grams | Absolute discounting + continuation probability for the lower-order model. |
-| Continuation probability | KN-specific | `P(w)` weighted by number of contexts `w` appears in, not by raw count. |
-| Entropy of text | Information per symbol | Average bits needed to encode the next symbol given the context. Shannon's 1951 estimate for printed English with up to 100 letters of context: 0.6-1.3 bits/letter, measured before any model existed. |
+| N 元语法（N-gram） | 词序列 | 连续 `n` 个词元组成的序列。 |
+| 平滑（Smoothing） | 避免零概率 | 重新分配概率质量，使未见事件获得非零概率。 |
+| 困惑度（Perplexity） | 语言模型质量指标 | 在留出数据上计算 `exp(-average log-prob)`，越低越好。 |
+| 回退（Backoff） | 退回较短上下文 | 三元语法计数为零时，使用二元语法。Katz 回退将其形式化。 |
+| Kneser-Ney | 最好的 N 元语法平滑方法 | 绝对折扣加上用于低阶模型的续接概率。 |
+| 续接概率（Continuation Probability） | KN 特有 | `P(w)` 按 `w` 出现的上下文数量加权，而不是按原始计数加权。 |
+| 文本熵（Entropy of Text） | 每个符号的信息量 | 给定上下文，编码下一个符号所需的平均比特数。Shannon 在 1951 年对印刷英语的估计，使用最多 100 个字母的上下文，得到每字母 0.6–1.3 比特；这一测量早于任何模型。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Shannon (1951). Prediction and Entropy of Printed English](https://www.princeton.edu/~wbialek/rome/refs/shannon_51.pdf) thí nghiệm trò chơi đoán định nghĩa mục tiêu mà mỗi mô hình ngôn ngữ vẫn tối ưu hóa.
-- [Jurafsky and Martin — Speech and Language Processing, Chapter 3 (2026 draft)](https://web.stanford.edu/~jurafsky/slp3/3.pdf) xử lý và làm trơn các LM n-gram theo quy định.
-- [Chen and Goodman (1998). An Empirical Study of Smoothing Techniques for Language Modeling](https://dash.harvard.edu/handle/1/25104739)- tờ báo đã xác định Kneser-Ney là tốt nhất n-gram smoother.
-- [Kneser and Ney (1995). Improved Backing-off for M-gram Language Modeling](https://ieeexplore.ieee.org/document/479394) giấy KN gốc.
-- [KenLM](https://kheafield.com/code/kenlm/) sản xuất nhanh n-gram LM, vẫn được sử dụng vào năm 2026 cho các ứng dụng nhạy cảm với độ trễ.
+- [Shannon（1951）：印刷英语的预测与熵（Prediction and Entropy of Printed English）](https://www.princeton.edu/~wbialek/rome/refs/shannon_51.pdf): Guess game experiment, đã định nghĩa tất cả các mô hình ngôn ngữ cho đến nay vẫn đang được tối ưu hóa.
+- [Jurafsky 与 Martin：《语音与语言处理》（Speech and Language Processing）第 3 章，2026 年草稿](https://web.stanford.edu/~jurafsky/slp3/3.pdf)N 元语法语言模型与平滑方法的经典讲解──
+- [Chen 与 Goodman（1998）：语言建模平滑技术的实证研究（An Empirical Study of Smoothing Techniques for Language Modeling）](https://dash.harvard.edu/handle/1/25104739)Định nghĩa: 确立 Kneser-Ney 为最佳N 元语法平滑方法的论文──
+- [Kneser 与 Ney（1995）：M 元语法语言建模的改进回退方法（Improved Backing-off for M-gram Language Modeling）](https://ieeexplore.ieee.org/document/479394):原始 KN 论文。
+- [KenLM](https://kheafield.com/code/kenlm/):快速的生产级 N 元语法语言模型,2026 年 vẫn được sử dụng trong ứng dụng nhạy cảm chậm.

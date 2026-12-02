@@ -1,38 +1,38 @@
-# Phân tích cảm xúc
+# 情感分析(Sentiment Analysis)
 
-> Nhiệm vụ NLP theo quy luật. Hầu hết những gì bạn cần biết về phân loại văn bản cổ điển được hiển thị ở đây.
+> 经典 NLP 任务──传统文文分类需要掌握大部分知识,都能在这里看到──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 2 · 14 (Naive Bayes)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 2 · 14（朴素贝叶斯，Naive Bayes）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-"Món ăn không ngon lắm". Tốt hay xấu?
+Món ăn không tuyệt vời.(món ăn không sao.
 
-Một nhà phê bình nói rằng họ thích hoặc không thích một thứ gì đó. Đánh dấu câu. Lý do nó trở thành nhiệm vụ NLP công giáo là mỗi trường hợp dễ nhìn ẩn một trường hợp khó khăn. Phản ứng đảo chiều ý nghĩa. Sự khinh bỉ đảo ngược nó. "Không tệ chút nào" là tích cực mặc dù hai từ có mã âm. Emoji mang theo nhiều tín hiệu hơn văn bản xung quanh.`tight`trong bài đánh giá âm nhạc`tight`trong cuộc xem xét thời trang).
+情感判断听起来简单:评论员说喜欢或不喜欢某种东西,给句标标个标签即可──它之所以成为经典的NLP 任务,是因为每种看似简单的情况背后都藏藏着难例──否定会翻转含义,反也会使它反转──不坏虽然有两个带负意义的词,整体却是正面的──表情符号带带来的信号可能比周围文字还多──领域词汇也很重要:音乐评论中的词汇`tight`Trong khi đó,`tight`Không giống nhau.
 
-Sentiment là một phòng thí nghiệm làm việc cho NLP cổ điển. Nếu bạn hiểu tại sao mỗi dòng cơ sở ngây thơ có một chế độ thất bại cụ thể, bạn sẽ hiểu tại sao mọi mô hình giàu có hơn đã được phát minh ra. Bài học này xây dựng một dòng cơ sở Bayes ngây thơ từ đầu, thêm sự lùi lại hậu cần, và đặt tên những cái bẫy làm cho tình cảm sản xuất trở thành vấn đề cấp độ tuân thủ.
+情感分析 là một thực tế thực tế của NLP truyền thống.  hiểu mỗi đơn giản cơ sở (Baseline) tại sao sẽ thất bại theo một cách cụ thể,就能理解为什么需要发明更强的模型.  Bán bài học từ零实现朴素贝叶斯基线,加入逻辑归归 (Logistic regression),并指出哪些陷使生产情感分析成为需要按照规范标准处理的问题.
 
-## Khái niệm
+## 概念(The Concept)
 
-Tâm lý cổ điển là một công thức hai bước.
+传统情感分析分两步──
 
-1. **Represent.**Chuyển văn bản thành một vector tính năng.
-2. **Classify.**Đưa ra một mô hình tuyến tính (Naive Bayes, sự lùi hậu cần, SVM) trên các ví dụ được dán nhãn.
+1. **表示（Represent）。**把文本转换为特征向量,使用词袋(BoW)、TF-IDF 或 n 元词组(n-gram)。
+2. **分类（Classify）。**Trong mô hình biểu thị được thiết kế trên mô hình xích đạo, ví dụ: đơn giản Bayes, logic regression hoặc hỗ trợ mô hình máy (SVM)
 
-Bayes ngây thơ là mô hình ngu ngốc nhất có thể làm việc.`P(word | positive)`và `P(word | negative)`Trong khi đó, các phương pháp phân loại có thể được sử dụng để phân tích các tính năng của các chữ cái.
+朴贝叶斯 là mô hình dễ thực hiện đơn giản nhất. Nó giả định được đặt nhãn, mỗi đặc điểm độc lập với nhau; từ ước tính số.`P(word | positive)`Với`P(word | negative)`, lý thuyết sẽ tăng tỷ lệ. giả định độc lập của  đơn giản  này rõ ràng không phù hợp với thực tế, kết quả là khá kỳ lạ.
 
-Sự lùi hậu cần sửa chữa giả định độc lập. Nó học được trọng lượng cho mỗi tính năng, bao gồm cả trọng lượng âm. `not good`Bayes ngây thơ không thể làm điều đó cho các hình ảnh mà nó chưa bao giờ dán nhãn.
+Logica regression sửa đổi giả thuyết độc lập. Nó cho mỗi đặc điểm học tập trọng lượng, bao gồm cả trọng lượng负.`not good`作为二元词组特征会得到负权重. Đối với các từ组二元 chưa từng được đánh dấu, đơn giản là BYES không làm đến điểm này.
 
 ```figure
 sentiment-logits
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: một bộ dữ liệu mini thực sự
+### 步骤 1: thực tế迷你数据集(Một bộ dữ liệu mini thực sự)
 
 ```python
 POSITIVE = [
@@ -52,9 +52,9 @@ NEGATIVE = [
 ]
 ```
 
-Công việc thực sự sử dụng hàng chục ngàn ví dụ (IMDb, SST-2, độ cực của Yelp).
+Đây là một trong những cách để sử dụng dữ liệu nhỏ. Thực tế, nó sử dụng hàng ngàn mẫu, như IMDb, SST-2, và các nguyên tắc toán học là hoàn toàn giống nhau.
 
-### Bước 2: Bayes đa số ngây thơ từ đầu
+### 步骤 2: Từ零实现多项式朴素贝叶斯(Multinomial Naive Bayes từ đầu)
 
 ```python
 import math
@@ -90,9 +90,9 @@ def predict_nb(doc, class_priors, class_word_probs):
     return max(scores, key=scores.get)
 ```
 
-Đơn giản hóa phụ gia (alpha = 1.0) là Đơn giản hóa Laplace. Không có nó, một từ không được nhìn thấy trong một lớp có xác suất bằng không và nhật ký nổ ra. `alpha=0.01`là phổ biến trong thực tế. `alpha=1.0`là trường học không được dạy.
+加性平滑(Additive smoothing) 在 alpha=1.0 时就是拉普拉斯平滑 (Laplace smoothing) ⋅没有它,某类别中未见过的词概率为零,取对数就会出问题──实践中常用`alpha=0.01`,教学默认使用 `alpha=1.0`
 
-### Bước 3: Khản hồi hậu cần từ đầu
+### 步骤 3: Từ zero实现逻辑回归(Logistic regression từ đầu)
 
 ```python
 import numpy as np
@@ -121,13 +121,13 @@ def predict_lr(X, w, b):
     return (sigmoid(X @ w + b) >= 0.5).astype(int)
 ```
 
-L2 điều chỉnh quan trọng ở đây. các tính năng văn bản là hiếm; mà không có L2 mô hình ghi nhớ các ví dụ đào tạo.`0.01`và âm thanh.
+L2 正则化(L2 regularisation) ở đây rất quan trọng.`0.01`开始调参。
 
-### Bước 4: xử lý từ chối (cơ chế thất bại)
+### 步骤 4: xử lý từ chối tình huống này thất bại
 
-Hãy xem xét "không tốt" và "không xấu". Một phân loại BoW thấy `{not, good}`và `{not, bad}`và học hỏi từ những người xuất hiện nhiều hơn trong huấn luyện.`not_good`và `not_bad`Và nó học được những đặc điểm khác nhau.
+考虑không tốt和không xấu──词袋分类器看的是`{not, good}`Với`{not, bad}`, sẽ dựa trên tập luyện trong nhóm nào xuất hiện nhiều hơn để học.`not_good`和 `not_bad`, coi chúng là các đặc điểm khác nhau, thường là đủ.
 
-Một phương pháp khắc phục khó khăn hơn có hiệu quả khi bạn không có bigram: **negation scoping**. Đơn vị tiền ký sau từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ`NOT_`cho đến dấu chấm tiếp theo.
+Nếu không có từ ngữ hai元, có một cách thô hơn nhưng hiệu quả hơn:**否定作用域标记（Negation scoping）**                                                                                                                                                                                                                                                              `NOT_`, cho đến điểm tiếp theo cho đến điểm tiếp theo.
 
 ```python
 NEGATION_WORDS = {"not", "no", "never", "nor", "none", "nothing", "neither"}
@@ -155,21 +155,21 @@ def apply_negation(tokens):
 ['not', 'NOT_good', 'NOT_at', 'NOT_all', '.', 'but', 'funny']
 ```
 
-Giờ thì`good`và `NOT_good`3 dòng xử lý trước, độ chính xác có thể đo lường nhảy trên các điểm chuẩn cảm xúc.
+现在 `good`Với`NOT_good`Các phân loại có thể cung cấp cho chúng trọng lượng ngược lại.
 
-### Bước 5: Các số liệu đánh giá quan trọng
+### 步骤 5: quan trọng đánh giá chỉ số
 
-Sự chính xác đơn độc là sai lầm nếu các lớp không cân bằng. Các quan điểm cảm xúc thực sự thường là 70-80% tích cực hoặc 70-80% tiêu cực; một phân loại đa số liên tục có độ chính xác 80% và không có giá trị.
+Khi phân loại không cân bằng, chỉ có tỷ lệ xác định sẽ tạo ra sai lầm. Thuật ngữ cảm xúc thực thường có 70-80% mẫu hình chính xác hoặc 70-80% mẫu tiêu cực.
 
-- **Per-class precision and recall.**Một cặp cho mỗi lớp, và phân tích chúng để có được một số duy nhất tôn trọng sự cân bằng của lớp.
-- **Macro-F1 (primary metric for imbalanced data).**Tỷ lệ trung bình điểm F1 cho mỗi lớp, cân nặng bằng nhau. Sử dụng nó thay vì độ chính xác khi các lớp không cân bằng.
-- **Weighted-F1 (alternative).**Tương tự như macro nhưng cân nặng theo tần số lớp. báo cáo cùng với macro-F1 khi sự mất cân bằng có ý nghĩa kinh doanh.
-- **Confusion matrix.**Luôn kiểm tra trước khi tin tưởng bất kỳ métric scalar nào; nó cho thấy cặp lớp nào mô hình nhầm lẫn.
-- **Per-class error samples.**Hãy rút ra 5 dự đoán sai lầm cho mỗi lớp học. Hãy đọc chúng. Không gì thay thế việc đọc sai lầm thực tế.
+- **每类精确率与召回率（Per-class precision and recall）。**Mỗi nhóm, lấy trung bình lớn (Macro-average) có thể được xem xét như một số lượng đơn lẻ của các nhóm cân bằng.
+- **宏平均 F1（Macro-F1，不平衡数据的主要指标）。**Các loại F1 phân số của bình đẳng quyền trung bình.
+- **加权 F1（Weighted-F1，备选指标）。**Khi không cân bằng có ý nghĩa kinh doanh, báo cáo với trung bình F1
+- **混淆矩阵（Confusion matrix）。**报告原始计数―― 在信任任何标标标前都应检查它, nó có thể tiết lộ mô hình trộn lẫn hai loại nào──
+- **每类错误样本（Per-class error samples）。**Mỗi lớp rút ra 5 个错误预测并阅读──没有什么能替代阅读真错──
 
-Đối với dữ liệu mất cân bằng nghiêm trọng (> tỷ lệ 95-5), báo cáo **AUROC**và **AUPRC**AUPRC nhạy cảm hơn với tầng lớp thiểu số, đó là điều bạn thường quan tâm (như spam, gian lận, cảm xúc hiếm hoi).
+Đối với dữ liệu bất cân nặng ( tỷ lệ lớn hơn 95-5), báo cáo**ROC 曲线下面积（AUROC）**和**精确率–召回率曲线下面积（AUPRC）**, thay vì tỷ lệ xác thực. AUPRC nhạy cảm hơn với các nhóm thiểu số, trong khi nhóm thiểu số thường là những gì bạn quan tâm, chẳng hạn như thư rác, lừa đảo, tình cảm hiếm hoi.
 
-**Common bug to avoid.**Báo cáo micro-F1 thay vì macro-F1 trên dữ liệu không cân bằng cung cấp một số có vẻ cao bởi vì nó bị chi phối bởi lớp đa số.
+**应避免的常见错误。**Trong dữ liệu không cân bằng, báo cáo trung bình nhỏ F1 (Micro-F1) thay vì trung bình lớn F1, sẽ được thống trị bởi đa số các loại và có vẻ như có tỷ lệ rất cao.
 
 ```python
 def evaluate(y_true, y_pred):
@@ -183,9 +183,9 @@ def evaluate(y_true, y_pred):
     return {"tp": tp, "fp": fp, "tn": tn, "fn": fn, "precision": precision, "recall": recall, "f1": f1}
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Scikit-learn làm nó trong sáu dòng, đúng.
+Làm gì để học được với 6 code thì có thể hoàn thành đúng.
 
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -200,61 +200,61 @@ pipe.fit(X_train, y_train)
 print(pipe.score(X_test, y_test))
 ```
 
-Ba điều cần chú ý.`stop_words=None`giữ sự phủ nhận. `ngram_range=(1, 2)`thêm các biểu tượng lớn như vậy `not_good`trở thành một tính năng. `sublinear_tf=True`Những dấu hiệu này là sự khác biệt giữa một đường cơ sở chính xác 75% và một đường cơ sở chính xác 85% trên SST-2.
+chú ý 3 điểm:`stop_words=None`保留否定词;`ngram_range=(1, 2)`加入二元词组,使 `not good`成为特征(skikit-learn 用空格连接两个词);`sublinear_tf=True`抑制重复词──Thês ba关, chính là sự khác biệt giữa SST-2 trên tỷ lệ xác thực 75% của đường gốc và 85% của đường gốc──
 
-### Khi nào để tìm một bộ biến đổi
+### 何时使用 Transformer(Khi để đạt đến một biến thể)
 
-- Chẩn đoán sự ngạo mạn, mô hình cổ điển thất bại ở đây.
-- Những bài đánh giá dài nơi tình cảm thay đổi giữa tài liệu.
-- "Hình ảnh rất tuyệt, nhưng pin rất tệ". Bạn cần phải gán cảm xúc cho các khía cạnh.
-- Các ngôn ngữ không phải tiếng Anh, nguồn lực thấp. BERT đa ngôn ngữ cung cấp cho bạn một đường cơ sở không chụp miễn phí.
+- 反检测(Sarkast detection) : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : 
+- 文档中途情感发生变变长评论──
+- 基于方面情感分析 (基于方面情感分析) Camera rất tuyệt nhưng pin rất tệ. (相机 rất tốt, nhưng电池 rất kém.
+- Không tiếng Anh, ngôn ngữ có nguồn lực thấp, nhiều ngôn ngữ, có thể cung cấp trực tiếp không mẫu, không có nguồn lực.
 
-Nếu bạn cần bất kỳ điều gì trên, hãy vượt qua giai đoạn 7 (cấp sâu biến áp). Nếu không, Bayes ngây thơ hoặc sự lùi lại hậu cần trên TF-IDF cộng với các bigram cộng với xử lý phủ nhận là cơ sở sản xuất của bạn vào năm 2026.
+Nếu cần phải đề cập đến năng lực, nhảy trực tiếp đến giai đoạn 7 (Transformer deep into resolution) ⋅ nếu không, TF-IDF 加二元词组、否定处理,再配朴素贝叶斯或逻辑归归,就是你的2026年生产基线──
 
-### Trầm lẫy tái tạo (một lần nữa)
+### Nói về cái bẫy tái hiện (The reproducibility trap)
 
-Việc đào tạo lại các mô hình cảm xúc là thói quen. Việc đánh giá lại chúng không phải là. Số liệu chính xác được báo cáo trong các giấy sử dụng phân chia cụ thể, xử lý trước cụ thể, các mã hóa cụ thể. Nếu bạn so sánh mô hình mới của bạn với một đường cơ sở mà không sử dụng đường ống giống nhau, bạn sẽ nhận được các điểm phân tích gây hiểu lầm. Luôn tái tạo đường cơ sở trên đường ống của bạn, chứ không phải số giấy.
+Một mô hình cảm xúc mới được đào tạo là một hoạt động thông thường, nhưng không phải là một đánh giá lại. Tỷ lệ chính xác của bài luận sử dụng phân vùng dữ liệu cụ thể, xử lý trước và phân từ cụ thể. Nếu so sánh mô hình mới với dòng chữ không sử dụng dòng chảy hoàn toàn giống nhau, giá trị khác biệt sẽ sai lầm bạn.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/prompt-sentiment-baseline.md`- Có thể là:
+保存为 `outputs/prompt-sentiment-baseline.md`- Có thể là:
 
 ```markdown
 ---
 name: sentiment-baseline
-description: Design a sentiment analysis baseline for a new dataset.
+description: 为新数据集设计情感分析（Sentiment analysis）基线。
 phase: 5
 lesson: 05
 ---
 
-Given a dataset description (domain, language, size, label granularity, latency budget), you output:
+根据数据集描述（领域、语言、规模、标签粒度、延迟预算），输出：
 
-1. Feature extraction recipe. Specify tokenizer, n-gram range, stopword policy (usually keep), negation handling (scoped prefix or bigrams).
-2. Classifier. Naive Bayes for baseline, logistic regression for production, transformer only if the domain needs sarcasm / aspects / cross-lingual.
-3. Evaluation plan. Report precision, recall, F1, confusion matrix, and per-class error samples (not just scalars).
-4. One failure mode to monitor post-deployment. Domain drift and sarcasm are the top two.
+1. 特征提取方案：指定分词器、n 元词组范围、停用词策略（通常保留）、否定处理（作用域前缀或二元词组）。
+2. 分类器：基线用朴素贝叶斯，生产用逻辑回归；只有领域需要反讽、方面分析或跨语言能力时才用 Transformer。
+3. 评估计划：报告精确率、召回率、F1、混淆矩阵和每类错误样本，而不只是标量。
+4. 部署后应监控的一种失效情况。领域漂移（Domain drift）和反讽是最主要的两种。
 
-Refuse to recommend dropping stopwords for sentiment tasks. Refuse to report accuracy as the sole metric when classes are imbalanced (e.g., 90% positive). Flag subword-rich languages as needing FastText or transformer embeddings over word-level TF-IDF.
+拒绝为情感任务推荐移除停用词。类别不平衡（如 90% 正面）时，拒绝只报告准确率。指出子词丰富的语言需要 FastText 或 Transformer 嵌入，而不是词级 TF-IDF。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thêm `apply_negation`như một bước xử lý trước trong đường ống học scikit và đo đạc F1 delta trên một bộ dữ liệu cảm xúc nhỏ.
-2. **Medium.**Thực hiện sự lùi lại hậu cần cân bằng lớp học (thành `class_weight="balanced"`để học scikit-, hoặc lấy gradient tự mình). đo tác động đến sự mất cân bằng lớp 90-10 tổng hợp.
-3. **Hard.**Xây dựng một máy dò khạo báng bằng cách đào tạo một bộ phân loại thứ hai về các dư lượng của mô hình cảm xúc. Tài liệu thiết lập thí nghiệm của bạn. Hãy cảnh báo người đọc khi độ chính xác của bạn thấp hơn sự ngẫu nhiên (thực suất trên khạo báng 2 lớp là ~ 50% và hầu hết các nỗ lực đầu tiên hạ cánh ở đó).
+1. **简单。**Trong một chút học 流水线中将 `apply_negation`Ngoài ra, trong các bước xử lý trước, F1 thay đổi trong tập dữ liệu tình cảm nhỏ.
+2. **中等。**实现类别加权逻辑归归(Trong lớp trọng lượng hậu cần regression):给 little-learn 传入 `class_weight="balanced"`, hoặc tự hướng gradient                                                                                                                                                                                                                                                            
+3. **困难。**Trong mô hình cảm xúc còn lại, tập luyện các phân loại thứ hai, xây dựng các kiểm tra phản, lập trình các thí nghiệm ghi chép.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Polarity | Positive or negative | Binary label; sometimes extended to neutral or fine-grained (5-star). |
-| Aspect-based sentiment | Per-aspect polarity | Attribute sentiment to specific entities or attributes mentioned in text. |
-| Negation scoping | Reversing nearby tokens | Prefix tokens after "not" with `NOT_` until punctuation. |
-| Laplace smoothing | Adding 1 to counts | Prevents zero-probability features in Naive Bayes. |
-| L2 regularization | Shrinking weights | Adds `lambda * sum(w^2)` to loss. Essential for sparse text features. |
+| 极性（Polarity） | 正面或负面 | 二元标签，有时扩展为中性或更细粒度标签，如五星评分。 |
+| 基于方面的情感分析（Aspect-based sentiment） | 每个方面的极性 | 将情感归属到文本提及的具体实体或属性。 |
+| 否定作用域标记（Negation scoping） | 翻转附近词元 | 给“not”之后的词元加 `NOT_` 前缀，直到标点。 |
+| 拉普拉斯平滑（Laplace smoothing） | 计数加 1 | 防止朴素贝叶斯出现零概率特征。 |
+| L2 正则化（L2 regularization） | 缩小权重 | 在损失中加入 `lambda * sum(w^2)`，对稀疏文本特征至关重要。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Pang and Lee (2008). Opinion Mining and Sentiment Analysis](https://www.cs.cornell.edu/home/llee/opinion-mining-sentiment-analysis-survey.html) cuộc khảo sát cơ bản. dài, nhưng bốn phần đầu tiên bao gồm tất cả mọi thứ cổ điển.
-- [Wang and Manning (2012). Baselines and Bigrams: Simple, Good Sentiment and Topic Classification](https://aclanthology.org/P12-2018/) tờ báo cho thấy Bigrams + Naive Bayes khó đánh bại bằng văn bản ngắn.
-- [scikit-learn text feature extraction docs](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction) tham chiếu cho `CountVectorizer`- `TfidfVectorizer`, và mỗi nút mà bạn sẽ điều chỉnh.
+- [Pang 与 Lee（2008）：观点挖掘与情感分析（Opinion Mining and Sentiment Analysis）](https://www.cs.cornell.edu/home/llee/opinion-mining-sentiment-analysis-survey.html):奠基性综述,篇幅长, nhưng phần trước đã bao gồm toàn bộ nội dung của phương pháp truyền thống.
+- [Wang 与 Manning（2012）：基线与二元词组，简单而有效的情感和主题分类（Baselines and Bigrams: Simple, Good Sentiment and Topic Classification）](https://aclanthology.org/P12-2018/): trình bày 2元词组加朴素贝叶斯 trong văn bản ngắn khó vượt qua bài luận.
+- [scikit-learn 文本特征提取文档](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction)- Có thể là:`CountVectorizer``TfidfVectorizer`及各调节参数的参考──

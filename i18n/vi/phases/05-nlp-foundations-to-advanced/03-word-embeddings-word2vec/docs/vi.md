@@ -1,48 +1,48 @@
-# Word Embeddings  Word2Vec từ đầu
+# Từ từ: từ零实现 Word2Vec(Word Embeddings  Word2Vec từ Scratch)
 
-> Một từ là công ty mà nó giữ. Hãy tập trung vào ý tưởng đó và hình học sẽ rơi ra.
+> 认识一个词, để xem nó với ai đi kèm.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 3 · 03 (Backpropagation from Scratch)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 3 · 03（从零实现反向传播，Backpropagation from Scratch）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-TF-IDF biết `dog`và `puppy`là những từ khác nhau. nó không biết chúng có nghĩa gần như cùng một điều.`dog`không thể nói chung đến một đánh giá về `puppy`Bạn có thể viết qua nó bằng cách liệt kê các từ đồng nghĩa, nhưng điều đó không có trong các thuật ngữ hiếm, thuật ngữ miền, và mọi ngôn ngữ bạn không dự đoán.
+TF-IDF 知道 `dog`和 `puppy`là những từ khác nhau, nhưng không biết chúng có nghĩa gần.`dog`Các phân loại trên không thể được phổ biến về`puppy`Các từ ngữ có thể được khắc phục tạm thời, nhưng đối với các từ hiếm, ngôn ngữ không được dự đoán, phương pháp này sẽ không hiệu quả.
 
-Anh muốn một đại diện ở đâu?`dog`và `puppy`- Không gian gần nhau.`king - man + woman`Đất gần đó`queen`Một người mẫu được đào tạo`dog`chuyển một số tín hiệu đến `puppy`miễn phí.
+Bạn cần một cách biểu diễn, để `dog`Với`puppy`Trong không gian gần nhau, để `king - man + woman`落在 `queen`附近,使在 `dog`Mô hình trên được đào tạo không phải chi phí phụ`puppy`迁移部分信号――
 
-Word2Vec đã cho chúng ta không gian đó. Mạng lưới thần kinh hai lớp, hàng nghìn tỷ token được phát hành vào năm 2013. Kiến trúc này gần như đơn giản đáng xấu hổ. Kết quả đã định hình lại NLP trong một thập kỷ.
+Word2Vec đã cho chúng ta không gian như thế này: hai tầng mạng thần kinh, một bài tập quy mô hàng triệu từ, được xuất bản vào năm 2013.
 
-## Khái niệm
+## 概念(The Concept)
 
-**Distributional hypothesis**(Tất cả hai từ này được viết trong năm 1957): "Bạn sẽ biết một từ từ từ những người mà nó giữ".
+**分布假说（Distributional hypothesis）**(Tất cả là 1957): nhận biết một từ, để xem nó với ai đi kèm.
 
-Word2Vec có hai hương vị, cả hai đều khai thác ý tưởng đó.
+Word2Vec có hai hình thức, tất cả sử dụng ý tưởng này.
 
-- **Skip-gram.**Với một từ trung tâm, hãy dự đoán những từ xung quanh. `cat -> (the, sat, on)`với kích thước cửa sổ 2.
-- **CBOW (continuous bag of words).**Với những từ xung quanh, hãy dự đoán trung tâm.`(the, sat, on) -> cat`- Tôi không biết.
+- **跳字模型（Skip-gram）。**给定中心词,预测周围的词──窗户大小为2 时,`cat -> (the, sat, on)`
+- **连续词袋（Continuous bag of words，CBOW）。**给定周围的词,预测中心词――`(the, sat, on) -> cat`
 
-Skip-gram là chậm hơn để đào tạo nhưng xử lý từ hiếm hơn.
+跳字模型训练较慢, nhưng xử lý từ hiếm có tốt hơn, do đó trở thành một lựa chọn默认.
 
-Mạng lưới có một lớp ẩn mà không có tính không tuyến tính. Input là một vector nóng trên từ vựng. Output là một softmax trên từ vựng. Sau khi đào tạo, bạn ném ra lớp xuất.
+网络只有一个隐藏层(Hidden layer),没有非线性──输入是词表上的独热向量(One-hot vector),输出是词表上的软max──训练后丢弃输出层,隐藏层权重就是嵌入(Embedding)──
 
 ```
-one-hot(center) ── W ──▶ hidden (d-dim) ── W' ──▶ softmax(vocab)
+one-hot(center) ── W ──▶ 隐藏层 hidden (d-dim) ── W' ──▶ softmax(vocab)
                           ^
-                          this is the embedding
+                          这里就是嵌入（embedding）
 ```
 
-Trù: Softmax trên 100k từ là quá đắt tiền. Word2Vec sử dụng **negative sampling**để biến nó thành một nhiệm vụ phân loại nhị phân. Dự đoán "có bao nhiêu từ ngữ trong ngữ cảnh xuất hiện gần từ trung tâm này, có hay không".
+                                                                                                                                                                                                                                                              **负采样（Negative sampling）**Để chuyển đổi thành nhiệm vụ phân loại hai, dự đoán trên đây là từ dưới đây có xuất hiện ở đây từ trung tâm gần đây── mỗi từ đào tạo chỉ dùng cho một số lượng nhỏ không chung hiện tại từ tiêu cực, thay vì tính toán cho toàn bộ từ表 mềm tối đa──
 
 ```figure
 word-vector-arithmetic
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: các cặp đào tạo từ một corpus
+### 步骤 1: từ语料库生成训练词对(Tập huấn cặp từ một tập hợp)
 
 ```python
 def skipgram_pairs(docs, window=2):
@@ -64,11 +64,11 @@ def skipgram_pairs(docs, window=2):
  ...]
 ```
 
-Mỗi cặp (trung tâm, ngữ cảnh) trong cửa sổ là một ví dụ đào tạo tích cực.
+窗口内每个(中心词,上下文词)词对都是一个正正训练样本──
 
-### Bước 2: nhúng bảng
+### 步骤 2:嵌入表(Tảng nhúng)
 
-Hai cái.`W`là bảng nhúng từ trung tâm (một bạn giữ). `W'`là bảng từ ngữ ngữ cảnh (thường bị loại bỏ, đôi khi trung bình với `W`().
+Sử dụng hai mô hình:`W`là một biểu tượng của từ "trọng tâm", cũng như biểu tượng "trọng giữ cuối cùng";`W'`là trên, thường bị bỏ rơi, đôi khi với`W`取平均──
 
 ```python
 import numpy as np
@@ -81,11 +81,11 @@ def init_embeddings(vocab_size, dim, seed=0):
     return W, W_prime
 ```
 
-Từ vựng kích thước 10k và dim 100 là thực tế; cho việc giảng dạy, 50 từ vựng x 16 dim là đủ để xem hình học.
+Sử dụng nhỏ tự nhiên bắt đầu hóa: 10k 词表,10k 维是实际可用规模; trong học tập, 50 词 × 16 维就足以观察几何结构.
 
-### Bước 3: mục tiêu lấy mẫu tiêu cực
+### 步骤 3:负采样目标(Negative sampling objective)
 
-Đối với mỗi cặp tích cực `(center, context)`, mẫu `k`Từ ngẫu nhiên từ từ vựng như âm.`W[center] · W'[context]`là cao cho tích cực và thấp cho tiêu cực.
+Đối với mỗi chữ đúng`(center, context)`, Từ từ biểu diễn theo cách thức`k`个词作为负例──训练模型,使点积 `W[center] · W'[context]`Trong trường hợp hợp hợp dương cao hơn, trong trường hợp âm thấp hơn.
 
 ```python
 def sigmoid(x):
@@ -111,9 +111,9 @@ def train_pair(W, W_prime, center_idx, context_idx, negative_indices, lr):
     W[center_idx] -= lr * grad_center
 ```
 
-Công thức ma thuật: mất hậu cần trên cặp dương (nhiều cần sigmoid gần 1) cộng với mất hậu cần trên cặp âm (nhiều cần sigmoid gần 0).
+关键公式是:正例词对的逻辑损失; 想记牢,就用纸笔亲自推一遍;
 
-### Bước 4: tập luyện trên một bộ đồ chơi
+### 步骤 4: Trong bộ ấu hình chơi ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình ấu hình
 
 ```python
 def train(docs, dim=16, window=2, k_neg=5, epochs=100, lr=0.05, seed=0):
@@ -134,9 +134,9 @@ def train(docs, dim=16, window=2, k_neg=5, epochs=100, lr=0.05, seed=0):
     return vocab, W
 ```
 
-Sau đủ thời gian trên một tập hợp lớn, những từ chia sẻ bối cảnh có những nhúng cốt tương tự. trên một tập hợp đồ chơi, bạn thấy hiệu ứng yếu. trên hàng tỷ token, bạn thấy nó đáng kể.
+Trong các bộ phận ngôn ngữ lớn, sau khi tập luyện đủ nhiều vòng, các từ chia sẻ trên các bài viết dưới đây sẽ có các từ nhúng trung tâm tương tự.
 
-### Bước 5: thủ thuật tương tự
+### 步骤 5:类比技巧(Mối lừa tương tự)
 
 ```python
 def nearest(vocab, W, target_vec, topk=5, exclude=None):
@@ -162,18 +162,18 @@ def analogy(vocab, W, a, b, c, topk=5):
     return nearest(vocab, W, v, topk=topk, exclude={vocab[a], vocab[b], vocab[c]})
 ```
 
-Trên các vector Google News 300d được đào tạo trước:
+Trong bài tập trước 300d Google News 向量上:
 
 ```python
 >>> analogy(vocab, W, "man", "king", "woman")
 [('queen', 0.71), ('monarch', 0.62), ('princess', 0.59), ...]
 ```
 
-`king - man + woman = queen`Không phải vì người mẫu biết hoàng gia là gì, vì người dẫn đường là người có quyền.`(king - man)`bắt được thứ gì đó như " hoàng gia", và thêm nó vào `woman`đất gần vùng đất nữ hoàng.
+`king - man + woman = queen`Không phải vì mô hình biết nhà vua là gì, mà vì khối lượng.`(king - man)`n nắm bắt những đặc tính giống như nhà vua, thêm vào `woman`上便落到王室女性对应的区域附近.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Viết Word2Vec từ đầu là dạy.`gensim`- Tôi không biết.
+Từ viết Word2Vec là để dạy; sản xuất NLP sử dụng `gensim`
 
 ```python
 from gensim.models import Word2Vec
@@ -198,70 +198,70 @@ print(model.wv["cat"])
 print(model.wv.most_similar("cat", topn=3))
 ```
 
-Để làm việc thực sự, bạn hầu như không bao giờ tự đào tạo Word2Vec. Bạn tải xuống các vector được đào tạo trước.
+Trong thực tế, bạn hầu như không tự tập Word2Vec, mà tải xuống tập luyện trước.
 
-- **GloVe** Phương pháp phân tích các yếu tố tử liệu đồng xuất hiện của Stanford. 50d, 100d, 200d, 300d điểm kiểm soát.
-- **fastText** Word2Vec mở rộng của Facebook nhúng n-gram ký tự. xử lý từ ngoài từ vựng bằng cách soạn các từ phụ. Bài học 04.
-- **Pretrained Word2Vec on Google News** 300d, từ vựng 3M, được xuất bản năm 2013.
+- **GloVe**Stanford  đề xuất của cộng hiện矩阵分解(Co-occurrence-matrix factorization) phương pháp, cung cấp 50d、100d、200d、300d 检查点,通用覆盖较好──第 04 课专门介绍 GloVe──
+- **fastText**Facebook đối với Word2Vec mở rộng,为字符 n 元组(Character n-gram) tạo được嵌入, thông qua组合子词处理词表外词──见第04 课──
+- **Google News 上的预训练 Word2Vec**:300d,3M 词表, xuất bản năm 2013, cho đến nay vẫn có người tải xuống hàng ngày.
 
-### Khi Word2Vec vẫn thắng vào năm 2026
+### 2026 năm Word2Vec  vẫn thắng xuất hiện场景(Khi Word2Vec vẫn thắng vào năm 2026)
 
-- Đọc về các bản tóm tắt y tế trong một giờ trên máy tính xách tay, có được các vector chuyên dụng không có mô hình tổng quát.
-- Kỹ thuật tính năng theo kiểu tương tự. `gender_vector = mean(man - woman pairs)`- Trả nó ra từ những từ khác để có được một trục trung lập về giới tính.
-- 100d đủ nhỏ để vẽ qua PCA hoặc t-SNE và thực sự thấy các cụm hình thành.
-- Bất cứ nơi nào, suy luận phải chạy trên thiết bị mà không có GPU. Word2Vec tìm kiếm là một hàng lấy.
+- 轻量领域专业检查―― 在笔记本电脑上使用医学摘要训练一小时,就能获得通用模型无法捕捉的专业向量――
+- 类比式特征工程 (Phương pháp kỹ thuật tính năng tương tự)`gender_vector = mean(man - woman pairs)` Từ các từ khác, giảm nó, có thể có được axis trung lập giới tính.
+- 可解释性(Tác giải) ⋅100d 足够小, có thể sử dụng phân tích thành phần chính (PCA) hoặc t-SNE 绘图, thực sự xem的形成──
+- Bất cứ thứ gì cũng phải được chạy trên thiết bị không có GPU.
 
-### Khi Word2Vec thất bại
+### Word2Vec 的失效场景(Trong nơi Word2Vec thất bại)
 
-Bức tường đa sắc.`bank`có một vector. `river bank`và `financial bank`Hãy chia sẻ nó.`table`Một bộ phân loại dòng chảy xuống không thể phân biệt các giác quan từ vector.
+Một từ nhiều nghĩa (polyseemia) là một trở ngại.`bank`Chỉ có một khối lượng,`river bank`和 `financial bank`Cùng dùng nó.`table`Các bảng điện tử và các thiết bị có nghĩa là cùng một khối lượng.
 
-Các bản nhúng ngữ cảnh (ELMo, BERT, mọi biến thể kể từ đó) giải quyết vấn đề này bằng cách tạo ra một vector khác nhau cho mỗi sự xuất hiện của từ dựa trên bối cảnh xung quanh.
+上下文嵌入(Contextual embedding), bao gồm ELMo、BERT và các biến thể sau đó, thông qua mỗi lần xuất hiện của từ ngữ trên lưỡi xuống đã giải quyết vấn đề này. Từ Word2Vec đến chuyển động của BERT, chính là từ静态 đến上下文化.
 
-Vấn đề không có từ vựng là sự thất bại khác.`Zoomer-approved`nếu nó không có trong dữ liệu đào tạo. Không có sự lùi. fastText sửa chữa điều này bằng cách tạo thành từ phụ (đọc 04).
+Một vấn đề khác là không có dữ liệu đào tạo.`Zoomer-approved`,Word2Vec 就从未见过它,也没有回归办法──快速文字 用子词组合解决这个问题 (第4 课)
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-embedding-probe.md`- Có thể là:
+保存为 `outputs/skill-embedding-probe.md`- Có thể là:
 
 ```markdown
 ---
 name: embedding-probe
-description: Inspect a word2vec model. Run analogies, find neighbors, diagnose quality.
+description: 检查 word2vec 模型，执行类比（Analogy）、查找邻居并诊断质量。
 version: 1.0.0
 phase: 5
 lesson: 03
 tags: [nlp, embeddings, debugging]
 ---
 
-You probe trained word embeddings to verify they are working. Given a `gensim.models.KeyedVectors` object and a vocabulary, you run:
+你探查训练好的词嵌入，验证它们能否正常工作。给定 `gensim.models.KeyedVectors` 对象和词表，执行：
 
-1. Three canonical analogy tests. `king : man :: queen : woman`. `paris : france :: tokyo : japan`. `walking : walked :: swimming : ?`. Report the top-1 result and its cosine.
-2. Five nearest-neighbor tests on domain-specific words the user supplies. Print top-5 neighbors with cosines.
-3. One symmetry check. `similarity(a, b) == similarity(b, a)` to within float precision.
-4. One degenerate check. If any embedding has a norm below 0.01 or above 100, the model has a training bug. Flag it.
+1. 三项经典类比测试：`king : man :: queen : woman`、`paris : france :: tokyo : japan`、`walking : walked :: swimming : ?`。报告排名第 1 的结果及其余弦值。
+2. 对用户提供的领域专用词执行五项最近邻（Nearest-neighbor）测试，打印前 5 个邻居及其余弦值。
+3. 一项对称性检查：在浮点精度范围内满足 `similarity(a, b) == similarity(b, a)`。
+4. 一项退化检查：若任意嵌入的范数（Norm）低于 0.01 或高于 100，说明模型有训练缺陷，应标记出来。
 
-Refuse to declare a model good on analogy accuracy alone. Analogy benchmarks are gameable and do not transfer to downstream tasks. Recommend intrinsic + downstream evaluation together.
+拒绝仅凭类比准确率就判定模型良好。类比基准可以被针对性优化，且不能迁移到下游任务。建议结合内在评估（Intrinsic evaluation）与下游评估（Downstream evaluation）。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thực hiện vòng tròn huấn luyện trên một bộ phận nhỏ (20 câu về mèo và chó).`nearest(vocab, W, W[vocab["cat"]])`trả lại `dog`Nếu không, tăng thời đại hoặc từ vựng.
-2. **Medium.**Thêm mẫu phụ của các từ thường xuyên.`10^-5`được loại bỏ từ các cặp đào tạo với xác suất tương xứng với tần suất của chúng.
-3. **Hard.**Tập một mô hình trên 20 Newsgroups corpus.`he - she`và `doctor - nurse`. Dự án các từ nghề trên cả hai trục. báo cáo các nghề có khoảng cách thiên vị lớn nhất. Đây là loại hình của các nhà nghiên cứu công bằng thăm dò sử dụng.
+1. **简单。**Trong một bộ bài viết nhỏ, bài viết được viết trên:`nearest(vocab, W, W[vocab["cat"]])`返回的前 3 名中包含 `dog`Nếu không tăng số vòng huấn luyện hoặc từ表大小。
+2. **中等。**添加高频词下采样(Subsampling): 频率高于 `10^-5`Từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ
+3. **困难。**Trong 20 Newsgroups 语料库上训练模型, tính toán hai phân biệt axis:`he - she`和 `doctor - nurse`                                                                                                                                                                                                                                                              
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Word embedding | Word as a vector | A dense, low-dim (typically 100-300) representation learned from context. |
-| Skip-gram | Word2Vec trick | Predict context words from center word. Slower than CBOW, better for rare words. |
-| Negative sampling | Training shortcut | Replace softmax over full vocab with binary classification against `k` random words. |
-| Static embedding | One vector per word | Same vector regardless of context. Fails on polysemy. |
-| Contextual embedding | Context-sensitive vector | Different vector for each occurrence based on surrounding words. What transformers produce. |
-| OOV | Out of vocabulary | Word not seen in training. Word2Vec cannot produce a vector for these. |
+| 词嵌入（Word embedding） | 用向量表示词 | 从上下文学习的稠密低维表示，通常为 100-300 维。 |
+| 跳字模型（Skip-gram） | Word2Vec 技巧 | 根据中心词预测上下文词，比 CBOW 慢，但更适合稀有词。 |
+| 负采样（Negative sampling） | 训练捷径 | 用针对 `k` 个随机词的二分类替代整个词表上的 softmax。 |
+| 静态嵌入（Static embedding） | 每个词一个向量 | 无论上下文如何都使用同一个向量，无法处理一词多义。 |
+| 上下文嵌入（Contextual embedding） | 对上下文敏感的向量 | 根据周围的词，为每次出现生成不同向量；Transformer 生成的就是这种表示。 |
+| 词表外（OOV） | 不在词表中 | 训练中未见过的词，Word2Vec 无法为其生成向量。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Mikolov et al. (2013). Distributed Representations of Words and Phrases and their Compositionality](https://arxiv.org/abs/1310.4546) giấy lấy mẫu âm.
-- [Rong, X. (2014). word2vec Parameter Learning Explained](https://arxiv.org/abs/1411.2738) dẫn xuất rõ ràng nhất của các gradient, nếu toán học của giấy gốc cảm thấy dày đặc.
-- [gensim Word2Vec tutorial](https://radimrehurek.com/gensim/models/word2vec.html) cài đặt đào tạo sản xuất thực sự hoạt động.
+- [Mikolov 等（2013）：词与短语的分布式表示及其组合性（Distributed Representations of Words and Phrases and their Compositionality）](https://arxiv.org/abs/1310.4546):负采样论文,篇幅短, dễ đọc.
+- [Rong, X.（2014）：word2vec 参数学习详解（word2vec Parameter Learning Explained）](https://arxiv.org/abs/1411.2738)Nếu nội dung toán học của bài viết gốc khó đọc, đây cung cấp hướng dẫn độ rõ ràng nhất.
+- [gensim Word2Vec 教程](https://radimrehurek.com/gensim/models/word2vec.html): thực tế hiệu quả đào tạo thiết lập

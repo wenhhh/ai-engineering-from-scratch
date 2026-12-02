@@ -1,41 +1,41 @@
-# Mô hình theo trình tự
+# 序列到序列模型(Mô hình theo trình tự)
 
-> Hai người RNN giả vờ là một người dịch, và cái nút thắt họ gặp là lý do sự chú ý tồn tại.
+> Hai RNN 尝试充当翻译器──它们遇到的瓶, chính là nguyên nhân cho sự xuất hiện của cơ chế chú ý──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 08 (CNNs + RNNs for Text), Phase 3 · 11 (PyTorch Intro)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 08（用于文本的 CNN 与 RNN，CNNs + RNNs for Text），阶段 3 · 11（PyTorch 入门，PyTorch Intro）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Việc phân loại lập bản đồ một chuỗi dài biến cho một nhãn duy nhất. Dịch bản đồ một chuỗi dài biến cho một chuỗi dài khác.
+分类把变长序列映射为单标,翻译则把变长序列映射为另一个变长序列──输入和输出使用不同词表,可能属于不同语言,长度也不保证相同──
 
-Kiến trúc seq2seq (Sutskever, Vinyals, Le, 2014) đã phá vỡ điều này bằng một công thức đơn giản cố ý. Hai RNN. Một đọc câu nguồn và tạo ra một vector ngữ cảnh kích thước cố định.
+序列到序列(Sequence-to-sequence,seq2seq)架构(Sutskever、Vinyals、Le,2014) sử dụng một giải pháp đơn giản: hai RNN, một读取源句并生成定长上下文向量, một读取该向量,逐词元生成目标句──就是第08 课写的代码,只是组合方式不同──
 
-Điều này đáng để nghiên cứu vì hai lý do. Thứ nhất, nút bốc vắc-tơ ngữ cảnh là thất bại hữu ích nhất về mặt giáo dục trong NLP. Nó thúc đẩy mọi thứ sự chú ý và các bộ biến đổi đều giỏi. Thứ hai, công thức đào tạo (bắt buộc giáo viên, lấy mẫu theo lịch trình, tìm kiếm chùm khi suy luận) vẫn áp dụng cho mọi hệ thống thế hệ hiện đại bao gồm LLM.
+Có hai lý do đáng nghiên cứu nó. Thứ nhất, trên dưới đây là một ví dụ về sự thất bại có giá trị giáo dục cao nhất trong NLP, có thể giải thích chú ý và biến đổi tại sao lại giỏi những điều đó. Thứ hai, các chương trình đào tạo trong chương trình huấn luyện là những gì mà giáo viên buộc phải làm.
 
-## Khái niệm
+## 概念(The Concept)
 
-**Encoder.**Một RNN đọc câu nguồn.**context vector** một bản tóm tắt quy mô cố định của toàn bộ đầu vào.
+**编码器（Encoder）。**读取源句的RNN, cuối cùng ẩn tình là**上下文向量（Context vector）**, tức là toàn bộ thông tin nhập được định nghĩa. Về lý thuyết, ngoài hình thức ban đầu của văn bản gốc, thông tin nên không bị mất.
 
-**Decoder.**Một RNN khác được khởi tạo từ vector ngữ cảnh. Tại mỗi bước nó lấy token được tạo trước đó như là đầu vào và tạo ra phân phối trên từ vựng mục tiêu. Sample hoặc argmax để chọn token tiếp theo. Đưa nó lại.`<EOS>`token được tạo ra hoặc chiều dài tối đa được đạt.
+**解码器（Decoder）。**Sử dụng trên dưới văn bản các khối lượng khởi tạo RNN khác. Mỗi bước vào từ trước được tạo ra để nhập, xuất ra trên bảng mục tiêu từ phân bố, sử dụng mẫu hoặc argmax  chọn một từ sau, tái phản để nhập.`<EOS>`Hoặc đạt được độ dài tối đa.
 
-**Training:**Lỡ entropy chéo ở mỗi bước giải mã, tổng hợp qua chuỗi.
+**训练（Training）：**Mỗi giải mã bước tính toán交叉损失 (cross-entropy loss), dọc theo chuỗi tìm kiếm và, sau đó làm tiêu chuẩn thời gian đối với hai mạng làm ngược chiều truyền tải (backpropagation through time)
 
-**Teacher forcing.**Trong quá trình đào tạo, đầu vào của máy giải mã theo từng bước `t`là biểu tượng thực tại tại vị trí`t-1`, không phải dự đoán trước của máy giải mã. Điều này ổn định đào tạo; nếu không có nó, sai lầm sớm rơi vào tình trạng ngập và mô hình không bao giờ học.**exposure bias**- Tôi không biết.
+**教师强制（Teacher forcing）。**训练时,解码器在步骤 `t`Đăng nhập là vị trí`t-1`Từ ngữ của thực tế, chứ không phải của bản thân mình. Điều này giúp tập luyện ổn định; nếu không, các sai lầm sớm được truyền bá, mô hình không thể học được.**暴露偏差（Exposure bias）**
 
-**The bottleneck.**Tất cả những gì mà bộ mã hóa đã học về nguồn phải được nén vào một vector ngữ cảnh. Các câu dài mất chi tiết. Các từ hiếm bị mờ. Việc sắp xếp lại (chat noir vs. black cat) phải được ghi nhớ, không phải tính toán.
+**瓶颈（The bottleneck）。**编码器 từ nguồn văn học đến tất cả mọi thứ, tất cả phải được áp vào một trên 下文向量。长句丢失细节,稀有词变模糊,词序调整(chat noir 与黑猫) chỉ có thể dựa trên trí nhớ, chứ không phải tính toán。
 
-Sự chú ý (câu 10) khắc phục điều này bằng cách cho phép máy giải mã xem * mỗi * trạng thái ẩn của bộ giải mã, không chỉ là trạng thái cuối cùng. Đó là toàn bộ độ.
+注意力(第 10 课) Hãy để giải mã器查看编码器的*每个*隐藏状态, chứ không chỉ là cuối cùng, từ đó giải quyết vấn đề này.
 
 ```figure
 lstm-gates
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: một bộ mã hóa
+### 步骤 1:编码器(Một bộ mã hóa)
 
 ```python
 import torch
@@ -54,9 +54,9 @@ class Encoder(nn.Module):
         return outputs, hidden
 ```
 
-`outputs`có hình dạng`[batch, seq_len, hidden_dim]` một trạng thái ẩn cho mỗi vị trí đầu vào. `hidden`có hình dạng`[1, batch, hidden_dim]` bước cuối cùng. Bài học 08 nói "lập lại các đầu ra để phân loại". Ở đây chúng ta giữ trạng thái ẩn cuối cùng như là vector ngữ cảnh, và bỏ qua các đầu ra từng bước.
+`outputs`hình dạng`[batch, seq_len, hidden_dim]`, mỗi nhập vị trí một trạng thái ẩn.`hidden`hình dạng`[1, batch, hidden_dim]`, đối với bước cuối cùng.  Section 8 课说分类时对输出做池化,这里则保留最后隐藏状态作为上下文向量,忽略逐步输出.
 
-### Bước 2: một máy giải mã
+### 步骤 2:解码器(Một trình giải mã)
 
 ```python
 class Decoder(nn.Module):
@@ -73,9 +73,9 @@ class Decoder(nn.Module):
         return logits, hidden
 ```
 
-Các mã hóa được gọi là một bước một lần. Nhập: một loạt các mã thông báo đơn lẻ và trạng thái ẩn hiện tại.
+解码器每次调用推进一步──输入 là một tập hợp từ ngữ và hiện tại ẩn trạng,输出 là logs biểu表 từ ngữ của next một từ ngữ và更新后的 ẩn trạng──
 
-### Bước 3: vòng đào tạo với giáo viên buộc
+### 步骤 3:带教师强制的训练循环(Bộ tập luyện với giáo viên buộc)
 
 ```python
 def train_batch(encoder, decoder, src, tgt, bos_id, optimizer, teacher_forcing_ratio=0.9):
@@ -101,9 +101,9 @@ def train_batch(encoder, decoder, src, tgt, bos_id, optimizer, teacher_forcing_r
     return loss.item() / tgt_len
 ```
 
-Hai nút đáng để đặt tên.`ignore_index=0`bỏ qua lỗ trên mã đệm. `teacher_forcing_ratio`là xác suất sử dụng token thực so với dự đoán của mô hình tại mỗi bước. Bắt đầu từ 1.0 (bắt buộc giáo viên đầy đủ) và giảm xuống đến ~0.5 qua đào tạo để đóng cửa khoảng cách thiên vị tiếp xúc.
+2 yếu tố có giá trị được giải thích:`ignore_index=0`跳过填充词元的损失;`teacher_forcing_ratio`là tỷ lệ dự đoán thực tế thay vì mô hình. Từ 1.0, bắt đầu bắt đầu bắt đầu bắt đầu bắt đầu bắt đầu, trong đào tạo dần giảm xuống khoảng 0.5, để giảm sự phân biệt phơi sáng.
 
-### Bước 4: vòng suy luận (cười tham)
+### Bước 4: tham lam, tham lam)
 
 ```python
 @torch.no_grad()
@@ -122,24 +122,24 @@ def greedy_decode(encoder, decoder, src, bos_id, eos_id, max_len=50):
     return torch.cat(output_ids, dim=1)
 ```
 
-Việc giải mã tham lam chọn token có khả năng cao nhất ở mỗi bước. Nó có thể đi lang thang: một khi bạn cam kết với một token, bạn không thể giải quyết nó. **Beam search**giữ cho hàng đầu...`k`Dòng phân tích sống và chọn điểm số cao nhất hoàn chỉnh ở cuối.
+贪心解码(Greedy decoding) Mỗi bước chọn概率最高的词元, nhưng có thể偏离方向: một khi được chọn thì không thể nhận được.**束搜索（Beam search）**保留前 `k`个部分序列, cho đến cuối cùng lại chọn điểm cao nhất của toàn bộ序列──常用束宽为 3-5──
 
-### Bước 5: nút chai, được chứng minh
+### 步骤 5:演示瓶(The bottleneck, được chứng minh)
 
-Trình luyện mô hình để làm việc sao chép đồ chơi: nguồn `[a, b, c, d, e]`, mục tiêu`[a, b, c, d, e]`- Tăng chiều dài chuỗi.
+Trong nhiệm vụ chơi game`[a, b, c, d, e]`, mục tiêu cũng vậy `[a, b, c, d, e]` dần tăng độ dài của chuỗi, tỷ lệ quan sát
 
 ```
-seq_len=5   copy accuracy: 98%
-seq_len=10  copy accuracy: 91%
-seq_len=20  copy accuracy: 62%
-seq_len=40  copy accuracy: 23%
+seq_len=5   复制准确率: 98%
+seq_len=10  复制准确率: 91%
+seq_len=20  复制准确率: 62%
+seq_len=40  复制准确率: 23%
 ```
 
-Một trạng thái ẩn GRU duy nhất không thể ghi nhớ một đầu vào 40 token mà không mất. Thông tin ở đó ở mỗi bước mã hóa, nhưng máy giải mã chỉ nhìn thấy trạng thái cuối cùng.
+Một GRU  trạng thái ẩn không thể nhớ được 40 từ nhập. Thông tin tồn tại trong mỗi bước của bộ lập trình, nhưng bộ giải mã chỉ nhìn thấy trạng thái cuối cùng.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch đã có `nn.Transformer`và `nn.LSTM`- dựa trên các mẫu seq2seq.`transformers`các máy tính thư viện đầy đủ các mô hình mã hóa-chế vị (BART, T5, mBART, NLLB) được đào tạo trên hàng tỷ token.
+PyTorch 提供基于 `nn.Transformer`和 `nn.LSTM`模板──Hugging Face 的 模板`transformers`库 cung cấp các mô hình mã hóa hoàn chỉnh được đào tạo trên hàng tỷ từ, chẳng hạn như BART、T5、mBART、NLLB。
 
 ```python
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
@@ -152,66 +152,66 @@ out = model.generate(**src, max_new_tokens=50, num_beams=4)
 print(tok.decode(out[0], skip_special_tokens=True))
 ```
 
-Các bộ mã hóa-chế vị hiện đại đã loại bỏ RNN cho các bộ biến đổi. Hình dạng cấp cao (chế vị mã hóa, mã hóa, tạo mã thông báo theo mã thông báo) giống nhau với giấy seq2seq 2014. Cơ chế bên trong mỗi khối khác nhau.
+现代编码器解码器用变压器 取代 RNN──高层结构, tức编码器、解码器、逐词元生成, giống như bài luận 2014 seq2seq; khác nhau với các mô-đun trong cơ chế──
 
-### Khi nào vẫn cần tìm ra seq2seq dựa trên RNN
+### 何时仍使用基于RNN的 seq2seq(Khi nào vẫn cần tiếp cận seq2seq dựa trên RNN)
 
-Hầu như không bao giờ, đối với các dự án mới.
+Các dự án mới hầu như không chọn nó, ngoại lệ cụ thể bao gồm:
 
-- Truyền dịch trực tuyến nơi bạn tiêu thụ đầu vào một token một lúc với bộ nhớ bị giới hạn.
-- Tạo văn bản trên thiết bị nơi chi phí bộ nhớ biến đổi là cấm kỵ.
-- Nghĩ về rào cản mã hóa và giải mã là cách nhanh nhất để hiểu tại sao các bộ biến đổi thắng.
+- Trong có giới trong lưu trữ từng từ tiêu dùng nhập khẩu.
+- Transformer trong bộ nhớ không thể chịu được chi phí thiết bị
+- Học... hiểu 编码器 解码器瓶, là hiểu 变形 为何胜出最快路
 
-### Sự thiên vị phơi nhiễm và giảm thiểu của nó
+### 暴露偏差及其缓解办法 (khả năng giảm thiểu sự thiên vị về tiếp xúc)
 
-- **Scheduled sampling.**Tỷ lệ buộc giáo viên trong quá trình đào tạo để mô hình học cách phục hồi khỏi những sai lầm của mình.
-- **Minimum risk training.**Trén theo điểm số BLEU ở mức câu thay vì sự tham gia chéo ở mức token.
-- **Reinforcement learning fine-tuning.**Hãy thưởng cho máy phát ra chuỗi bằng một số liệu được sử dụng trong LLM RLHF hiện đại.
+- **计划采样（Scheduled sampling）。**trước từ trong quá trình tập luyện, giảm tỷ lệ giáo viên bắt buộc, để mô hình học học tập phục hồi khỏi những sai lầm của mình.
+- **最小风险训练（Minimum risk training）。**基于句级 BLEU 分数而非词元级交叉训练, gần hơn với mục tiêu thực tế.
+- **强化学习微调（Reinforcement learning fine-tuning）。**用标标奖序列生成器,现代 LLM 的人类反强化学习(RLHF) sẽ sử dụng nó。
 
-Cả ba vẫn áp dụng cho thế hệ dựa trên biến thể.
+三种方法也都适用于基于变压器的生成.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/prompt-seq2seq-design.md`- Có thể là:
+保存为 `outputs/prompt-seq2seq-design.md`- Có thể là:
 
 ```markdown
 ---
 name: seq2seq-design
-description: Design a sequence-to-sequence pipeline for a given task.
+description: 为给定任务设计序列到序列（Sequence-to-sequence）流水线。
 phase: 5
 lesson: 09
 ---
 
-Given a task (translation, summarization, paraphrase, question rewrite), output:
+根据任务（翻译、摘要、释义改写、问题改写），输出：
 
-1. Architecture. Pretrained transformer encoder-decoder (BART, T5, mBART, NLLB) is the default. RNN-based seq2seq only for specific constraints.
-2. Starting checkpoint. Name it (`facebook/bart-base`, `google/flan-t5-base`, `facebook/nllb-200-distilled-600M`). Match the checkpoint to task and language coverage.
-3. Decoding strategy. Greedy for deterministic output, beam search (width 4-5) for quality, sampling with temperature for diversity. One sentence justification.
-4. One failure mode to verify before shipping. Exposure bias manifests as generation drift on longer outputs; sample 20 outputs at the 90th-percentile length and eyeball.
+1. 架构：默认使用预训练 Transformer 编码器–解码器（BART、T5、mBART、NLLB），仅在特定约束下选 RNN seq2seq。
+2. 起始检查点：给出名称（`facebook/bart-base`、`google/flan-t5-base`、`facebook/nllb-200-distilled-600M`），与任务和语言覆盖匹配。
+3. 解码策略：确定性输出用贪心，质量优先用束搜索（束宽 4-5），多样性优先用带温度的采样，用一句话解释。
+4. 交付前应验证的一种失效情况：暴露偏差表现为较长输出的生成漂移，抽取 20 个长度位于第 90 百分位的输出，人工检查。
 
-Refuse to recommend training a seq2seq from scratch for under a million parallel examples. Flag any pipeline that uses greedy decoding for user-facing content as fragile (greedy repeats and loops).
+平行样本不足一百万时，拒绝推荐从零训练 seq2seq。对使用贪心解码生成用户可见内容的流水线，指出其脆弱性，因为贪心会重复、陷入循环。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thực hiện nhiệm vụ sao chép đồ chơi. Tập một GRU seq2seq trên các cặp đầu vào-kết ra nơi mục tiêu bằng với nguồn. đo độ chính xác ở độ dài 5, 10, 20.
-2. **Medium.**Thêm mã hóa tìm kiếm chùm với chiều rộng chùm 3. đo BLEU trên một bộ phận song song nhỏ chống lại tham lam. Tài liệu nơi tìm kiếm chùm thắng (thường là token cuối cùng) và nơi nó không tạo ra sự khác biệt.
-3. **Hard.**- Đúng rồi.`facebook/bart-base`trên một bộ dữ liệu phác thảo 10k-pair. So sánh đầu ra chùm-4 của mô hình được điều chỉnh tốt với đầu ra cơ bản của mô hình. báo cáo BLEU và chọn 10 ví dụ chất lượng.
+1. **简单。**实现玩具复制任务,在目标等于源输出对上训练 GRU seq2seq,测量长度 5、10、20 时的准确率,复现瓶──
+2. **中等。**添加束宽为 3 的束搜索解码── 在小型平行语料上测量 BLEU,与贪心比较──记录束搜索在哪些位置胜出,通常是最后几个词,以及哪里没有差异──
+3. **困难。**Trong 10k cho các bản dịch chuyển dữ liệu`facebook/bart-base`❖ đối với các đầu vào, so sánh mô hình nhỏ调 với mô hình cơ bản, báo cáo BLEU, và chọn 10 ví dụ định tính.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Encoder | Input RNN | Reads source. Produces per-step hidden states and a final context vector. |
-| Decoder | Output RNN | Initialized from context vector. Generates target tokens one at a time. |
-| Context vector | The summary | Final encoder hidden state. Fixed size. The bottleneck attention solves. |
-| Teacher forcing | Use true tokens | Feed the ground-truth previous token at training time. Stabilizes learning. |
-| Exposure bias | Train/test gap | Model trained on true tokens never practiced recovering from its own mistakes. |
-| Beam search | Better decoding | Keep top-k partial sequences alive at each step instead of committing greedily. |
+| 编码器（Encoder） | 输入 RNN | 读取源，生成逐步隐藏状态及最终上下文向量。 |
+| 解码器（Decoder） | 输出 RNN | 从上下文向量初始化，逐个生成目标词元。 |
+| 上下文向量（Context vector） | 摘要 | 编码器最终隐藏状态，大小固定，正是注意力解决的瓶颈。 |
+| 教师强制（Teacher forcing） | 使用真实词元 | 训练时输入真实的前一词元，使学习稳定。 |
+| 暴露偏差（Exposure bias） | 训练与测试差距 | 用真实词元训练的模型从未练习如何从自身错误中恢复。 |
+| 束搜索（Beam search） | 更好的解码 | 每步保留前 k 个部分序列，而非贪心地直接选定。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Sutskever, Vinyals, Le (2014). Sequence to Sequence Learning with Neural Networks](https://arxiv.org/abs/1409.3215) giấy gốc của nó.
-- [Cho et al. (2014). Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation](https://arxiv.org/abs/1406.1078) giới thiệu GRU và khung mã hóa-chế vị mã hóa.
-- [Bahdanau, Cho, Bengio (2014). Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473) giấy chú ý. Đọc ngay sau bài học này.
-- [PyTorch NLP from Scratch tutorial](https://pytorch.org/tutorials/intermediate/seq2seq_translation_tutorial.html) buildable seq2seq + code chú ý.
+- [Sutskever、Vinyals、Le（2014）：使用神经网络进行序列到序列学习（Sequence to Sequence Learning with Neural Networks）](https://arxiv.org/abs/1409.3215):seq2seq 原始论文,共四页──
+- [Cho 等（2014）：使用 RNN 编码器–解码器学习短语表示以进行统计机器翻译（Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation）](https://arxiv.org/abs/1406.1078): giới thiệu GRU với mã hóa 解码器框架
+- [Bahdanau、Cho、Bengio（2014）：联合学习对齐与翻译的神经机器翻译（Neural Machine Translation by Jointly Learning to Align and Translate）](https://arxiv.org/abs/1409.0473): chú ý bài viết, 本课后马上阅读。
+- [PyTorch 从零实现 NLP 教程（NLP from Scratch）](https://pytorch.org/tutorials/intermediate/seq2seq_translation_tutorial.html): có thể xây dựng theo dõi thêm chú ý

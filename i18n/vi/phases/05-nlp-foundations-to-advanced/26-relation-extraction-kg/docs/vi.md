@@ -1,60 +1,60 @@
-# Xây dựng biểu đồ kiến thức
+# 关系抽取与知识图谱构建(Quý hệ khai thác & kiến thức đồ thị xây dựng)
 
-> NER tìm thấy các thực thể. thực thể liên kết được neo chúng. Khóa kết nối tìm thấy các cạnh giữa chúng. Hình đồ kiến thức là tổng số các nút, cạnh và nguồn gốc của chúng.
+> NER tìm vật thể, các vật thể liên kết sẽ xác định chúng, các mối quan hệ rút ra tìm thấy các bên trong vật thể.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 06 (NER), Phase 5 · 25 (Entity Linking)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 06（命名实体识别 NER）、阶段 5 · 25（实体链接 Entity Linking）
+**Time:** 约 60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một nhà phân tích đọc: "Tim Cook trở thành CEO của Apple vào năm 2011".
+分析师读读:Tim Cook trở thành CEO của Apple vào năm 2011 có bốn sự thật:
 
 - `(Tim Cook, role, CEO)`
 - `(Tim Cook, employer, Apple)`
 - `(Tim Cook, start_date, 2011)`
 - `(Apple, type, Organization)`
 
-Relation Extraction (RE) biến văn bản tự do thành cấu trúc ba `(subject, relation, object)`- Tóm lại trên một tập hợp và bạn có một biểu đồ kiến thức. Tóm lại và truy vấn và bạn có một nền luận điểm cho RAG, phân tích, hoặc kiểm toán tuân thủ.
+关系抽取(Relation Extraction,RE)将自由文本转为结构化三元组 `(subject, relation, object)` Sự tập hợp các ngôn ngữ được thu thập theo bản đồ kiến thức, thêm các câu hỏi, được hỗ trợ theo các RAG, phân tích hoặc kiểm toán hợp pháp.
 
-Vấn đề năm 2026: LLM rút ra các mối quan hệ nhiệt tình. quá nhiệt tình. Họ ảo giác về ba lần mà văn bản nguồn không hỗ trợ. Nếu không có nguồn gốc, bạn không thể phân biệt ba lần thực sự từ tiểu thuyết có thể tin được. Câu trả lời năm 2026 là đường ống dẫn neo và xác minh theo kiểu AEVS.
+Câu hỏi năm 2026: LLM  tích cực thu hút mối quan hệ, thậm chí quá tích cực, sẽ tạo ra các mô hình hình 3元组 không được văn bản hỗ trợ.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Text → triples → knowledge graph](../assets/relation-extraction.svg)
+![文本 → 三元组 → 知识图谱](../assets/relation-extraction.svg)
 
-**Triple form.** `(subject_entity, relation_type, object_entity)`. Các mối quan hệ đến từ một ontology đóng (chất tính của Wikidata, FIBO, UMLS) hoặc một tập mở (tương tự OpenIE, bất cứ điều gì có thể).
+**三元组形式（Triple Form）。**`(subject_entity, relation_type, object_entity)` liên quan đến từ封闭本体 (nghĩa là: Closed Ontology), ví dụ: Wikidata 属性、FIBO、UMLS, hoặc từ tập hợp mở, tức là OpenIE 风格、不限定关系。
 
-**Three extraction approaches.**
+**三种抽取方法。**
 
-1. **Rule / pattern-based.**Các mẫu Hearst: "X như Y" → `(Y, isA, X)`Thêm Regex thủ công, thô lỗ, chính xác, có thể giải thích được.
-2. **Supervised classifier.**Với hai sự đề cập của thực thể trong một câu, dự đoán mối quan hệ từ một tập cố định.
-3. **Generative LLM.**Hãy yêu cầu mô hình phát ra 3 lần, hoạt động ngoài hộp, cần nguồn gốc, hoặc ảo giác những thứ có vẻ hợp lý.
+1. **基于规则或模式（Rule / Pattern-Based）。**Hearst 模式:X như Y → `(Y, isA, X)`, viết lại đúng quy tắc, nhưng rõ ràng và có thể giải thích.
+2. **监督分类器（Supervised Classifier）。**给定句中两个实体提及, từ cố định集合预测关系──在 TACRED、ACE、KBP 上训练, là tiêu chuẩn của năm 20152022──
+3. **生成式 LLM（Generative LLM）。**提示模型输出三元组,开箱即用──需要来源,否则会编制看似合理的垃圾信息──
 
-**AEVS (Anchor-Extraction-Verification-Supplement, 2026).**Quadro giảm ảo giác hiện tại:
+**AEVS（锚定—抽取—验证—补充，Anchor-Extraction-Verification-Supplement，2026）。**Các hình ảnh hiện tại:
 
-- **Anchor.**Xác định từng khoảng thời gian thực thể và khoảng thời gian từ ngữ liên quan với vị trí chính xác.
-- **Extract.**Tạo ba liên kết với các vòng neo.
-- **Verify.**Đáp lại từng phần tử ba trở lại với văn bản nguồn; từ chối bất cứ điều gì không được hỗ trợ.
-- **Supplement.**Một thẻ bảo hiểm đảm bảo không có khoảng cách neo được giảm.
+- **锚定（Anchor）。**识别所有实体片段和关系短语片段的精确位置──
+- **抽取（Extract）。**生成链接到定片段的三元组──
+- **验证（Verify）。**Để mỗi bộ ba thành phần phù hợp với văn bản nguồn, từ chối không hỗ trợ nội dung.
+- **补充（Supplement）。**Thực hiện kiểm tra, đảm bảo không bỏ qua bất kỳ đoạn nào.
 
-Tâm giác giảm mạnh, đòi hỏi tính toán nhiều hơn nhưng có thể kiểm tra được.
+幻觉显著减少──计算更多,但可审计──
 
-**The open-vs-closed tradeoff.**
+**开放与封闭的权衡（Open / Closed）。**
 
-- **Closed ontology.**Danh sách các tính năng cố định (ví dụ, 11,000+ tính năng của Wikidata). Có thể dự đoán được. Có thể tìm kiếm được. Khó để phát minh.
-- **Open IE.**Bất kỳ câu nào cũng trở thành mối quan hệ, nhớ lại cao, độ chính xác thấp, rối loạn để hỏi.
+- **封闭本体。**Dưới đây là các danh sách thuộc tính cố định, ví dụ như 11,000 thuộc tính khác nhau của Wikidata.
+- **开放信息抽取（Open IE）。**Bất cứ động từ nào cũng có thể trở thành mối quan hệ.
 
-KG sản xuất thường trộn lẫn: mở IE cho khám phá, sau đó hợp nhất các mối quan hệ vào một ontology đóng trước khi hợp nhất vào biểu đồ chính.
+Các bản đồ kiến thức sản xuất thường sử dụng hỗn hợp: khai trương thông tin để tìm ra, tái định hình hóa các mối quan hệ thành bản chất đóng kín, hợp tác với bản đồ chủ nhân.
 
 ```figure
 relation-triples
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Lấy lấy dựa trên mẫu
+### 步骤 1: dựa trên mô hình抽取(Phát Extraction dựa trên mô hình)
 
 ```python
 PATTERNS = [
@@ -65,25 +65,25 @@ PATTERNS = [
 ]
 ```
 
-Nhìn xem`code/main.py`Các mẫu Hearst vẫn được chuyển vào các đường ống cụ thể vì chúng có thể gỡ lỗi.
+完整玩具抽取器见                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     `code/main.py`❖Hearst 模式由于便于调试, vẫn được sử dụng trong lĩnh vực chuyên dụng流水线。
 
-### Bước 2: Định dạng quan hệ giám sát
+### 步骤 2:监督序列到序列关系抽取(Tám sát Xác quan Seq2Seq)
 
 ```python
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
 tok = AutoTokenizer.from_pretrained("Babelscape/rebel-large")
-model = AutoModelForSequenceClassification.from_pretrained("Babelscape/rebel-large")
+model = AutoModelForSeq2SeqLM.from_pretrained("Babelscape/rebel-large")
 
 text = "Tim Cook was born in Alabama. He later became CEO of Apple."
 encoded = tok(text, return_tensors="pt", truncation=True)
 output = model.generate(**encoded, max_length=200)
-triples = tok.batch_decode(output, skip_special_tokens=False)
+decoded = tok.batch_decode(output, skip_special_tokens=False)
 ```
 
-REBEL là một bộ thu thập mối quan hệ seq2seq: text in, triples out, đã trong ID thuộc tính Wikidata. Được điều chỉnh tốt trên dữ liệu giám sát từ xa.
+REBEL là một bộ sưu tập liên quan dựa trên BART: nó tạo ra ba nhóm thay vì đối với vật thể đối với phân loại.`<triplet>``<subj>`和 `<obj>`标记, do đó theo những dấu hiệu này phân chia như các máy phân tích trong mô hình bài làm) là có thể nhận được `(subject, relation, object)`Nó được điều chỉnh trên dữ liệu giám sát từ xa, là tiêu chuẩn mở quyền trọng lực.
 
-### Bước 3: Phân xuất bằng LLM với việc neo
+### Bước 3: Tạo ra một chương trình LLM
 
 ```python
 prompt = f"""Extract (subject, relation, object) triples from the text.
@@ -100,9 +100,9 @@ Only include triples fully supported by the text. No inference beyond what is st
 """
 ```
 
-Hãy kiểm tra mọi lần quay lại với nguồn.`text[start:end] != triple_entity`Đây là bước "thêm nhận" AEVS dưới dạng tối thiểu.
+Sẽ trả lại mỗi đoạn phim với nguồn văn bản kiểm tra.`text[start:end] != triple_entity`Kết quả đều bị từ chối. Đây là hình thức tối thiểu của các bước xác nhận AEVS.
 
-### Bước 4: canonicalize vào một ontology đóng
+### 步骤 4: quy định hóa đến đóng đóng trong chính xác
 
 ```python
 RELATION_MAP = {
@@ -120,9 +120,9 @@ def canonicalize(relation):
     return None   # drop unmapped open relations or route to manual review
 ```
 
-Việc thi công thường chiếm 60-80% công việc kỹ thuật.
+Quy định thường chiếm 60~80% công việc xây dựng, để dành ngân sách cho nó.
 
-### Bước 5: xây dựng một biểu đồ nhỏ và truy vấn
+### Bước 5: xây dựng mô hình nhỏ và truy vấn
 
 ```python
 triples = extract(text)
@@ -138,79 +138,79 @@ def neighbors(node, relation=None):
 print(neighbors("Tim Cook", relation="P108"))    # -> [(P108, Apple)]
 ```
 
-Đây là nguyên tử của mỗi hệ thống RAG-over-KG. Skala nó bằng các cửa hàng ba RDF (Blazegraph, Virtuoso), đồ thị thuộc tính (Neo4j), hoặc các cửa hàng đồ thị tăng vector.
+Đây là mỗi đơn vị cơ bản của hệ thống RAG dựa trên bản đồ kiến thức. Có thể thông qua RDF.
 
-## Những bẫy
+## 陷(Thân thủng)
 
-- **Coreference before RE.**"Ông ấy đã thành lập Apple"  RE cần biết "Ông ấy" là ai.
-- **Entity canonicalization.**"Apple Inc" và "Apple" phải giải quyết cho cùng một nút.
-- **Hallucinated triples.**LLM phát ra ba lần văn bản không hỗ trợ.
-- **Relation canonicalization drift.**Các mối quan hệ IE mở không nhất quán ("được sinh ra, " "từ, " " là người bản địa của").
-- **Temporal errors.**"Tim Cook là CEO của Apple"  đúng bây giờ, sai trong năm 2005.`P580`giờ bắt đầu, `P582`thời gian kết thúc trong Wikidata).
-- **Domain mismatch.**REBEL được đào tạo trên Wikipedia. Các văn bản pháp lý, y học và khoa học thường cần mô hình RE được điều chỉnh tốt.
+- **关系抽取前先共指消解。** Ông ấy đã thành lập Apple, máy rút cần biết  ông ấy là ai.
+- **实体规范化（Entity Canonicalization）。**Apple Inc和Apple phải được giải quyết cho cùng một phần.
+- **三元组幻觉（Hallucinated Triples）。**LLM 输出文本不支持的三元组,应强制片段验证.
+- **关系规范化漂移。**开放信息抽取的关系不一致, ví dụ: 出生于来自是......本地人──需要归归归规范ID,否则图谱无法查询──
+- **时间错误（Temporal Errors）。**Tim Cook là CEO của Apple, hiện tại为真,2005年为假.`P580`Và kết thúc thời gian `P582`
+- **领域不匹配（Domain Mismatch）。**REBEL trên Wikipedia 上训练──法律、医学和科学文本往往需要领域微调关系抽取模型──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 năm của công nghệ:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Fast production, general domain | REBEL or LlamaPred with Wikidata canonicalization |
-| Domain-specific (biomed, legal) | SciREX-style domain fine-tune + custom ontology |
-| LLM-prompted, audited output | AEVS pipeline: anchor → extract → verify → supplement |
-| High-volume news IE | Pattern-based + supervised hybrid |
-| Building a KG from scratch | Open IE + manual canonicalization pass |
-| Temporal KG | Extract with qualifiers (start/end time, point in time) |
+| 快速生产、通用领域 | REBEL 或 LlamaPred，结合 Wikidata 规范化 |
+| 生物医学、法律等专用领域 | SciREX 风格领域微调 + 自定义本体 |
+| LLM 提示、需审计输出 | AEVS 流水线：锚定 → 抽取 → 验证 → 补充 |
+| 大规模新闻信息抽取 | 模式与监督混合 |
+| 从零构建知识图谱 | 开放信息抽取 + 人工规范化 |
+| 时序知识图谱 | 带限定符抽取，包括起止时间和时间点 |
 
-Mô hình tích hợp: NER → coref → thực thể liên kết → khai thác mối quan hệ → bản đồ ontology → tải đồ thị. Mỗi giai đoạn là một cổng chất lượng tiềm năng.
+集成模式:NER → 共指消解 → 实体链接 → 关系抽取 → 本体映射 → 图谱加载──每一段都可设定质量检查──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-re-designer.md`- Có thể là:
+保存为 `outputs/skill-re-designer.md`- Có thể là:
 
 ```markdown
 ---
 name: re-designer
-description: Design a relation extraction pipeline with provenance and canonicalization.
+description: 设计带来源追踪与规范化的关系抽取流水线。
 version: 1.0.0
 phase: 5
 lesson: 26
 tags: [nlp, relation-extraction, knowledge-graph]
 ---
 
-Given a corpus (domain, language, volume) and downstream use (KG-RAG, analytics, compliance), output:
+给定语料库（领域、语言、处理量）和下游用途（KG-RAG、分析、合规），输出：
 
-1. Extractor. Pattern-based / supervised / LLM / AEVS hybrid. Reason tied to precision vs recall target.
-2. Ontology. Closed property list (Wikidata / domain) or open IE with canonicalization pass.
-3. Provenance. Every triple carries source char-span + doc id. Non-negotiable for audit.
-4. Merge strategy. Canonical entity id + relation id + temporal qualifiers; dedup policy.
-5. Evaluation. Precision / recall on 200 hand-labelled triples + hallucination-rate on LLM-extracted sample.
+1. 抽取器（Extractor）。模式、监督、LLM 或 AEVS 混合方案，结合精确率与召回率目标说明理由。
+2. 本体（Ontology）。封闭属性列表（Wikidata / 领域），或附带规范化步骤的开放信息抽取。
+3. 来源追踪（Provenance）。每个三元组携带源字符片段与文档 ID，这是审计的硬性要求。
+4. 合并策略（Merge Strategy）。规范实体 ID + 关系 ID + 时间限定符，以及去重策略。
+5. 评估（Evaluation）。在 200 个人工标注三元组上测量精确率与召回率，并在 LLM 抽取样本上测量幻觉率。
 
-Refuse any LLM-based RE pipeline without span verification (source provenance). Refuse open-IE output flowing into a production graph without canonicalization. Flag pipelines with no temporal qualifier on time-bounded relations (employer, spouse, position).
+拒绝没有片段验证（来源追踪）的 LLM 关系抽取流水线。拒绝将未经规范化的开放信息抽取结果流入生产图谱。对雇主、配偶、职位等有时间范围的关系缺少时间限定符的流水线提出警示。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đưa máy lấy mẫu vào `code/main.py`5 câu trong một bài báo.
-2. **Medium.**Sử dụng REBEL (hoặc một LLM nhỏ) trên cùng một câu. So sánh ba lần. Phân tích nào có độ chính xác cao hơn? nhớ lại cao hơn?
-3. **Hard.**Xây dựng đường ống AEVS: trích xuất bằng LLM + xác minh khoảng thời gian so với nguồn. đo tỷ lệ ảo giác trước so với sau bước xác minh trên 50 câu kiểu Wikipedia.
+1. **简单。**Trong 5 câu chuyện trên mạng`code/main.py`Trung ương mô hình máy rút, kiểm tra nhân tạo tỉ lệ xác định
+2. **中等。**Trong cùng một câu sử dụng REBEL hoặc LLM nhỏ, so sánh 3 nhóm.
+3. **困难。**构建 AEVS 流水线: dùng LLM 抽取,再对照源文本验证片段── 在 50 个 Wikipedia 风格句子上,测量验证前后的幻觉率──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Triple | Subject-relation-object | `(s, r, o)` tuple that is the atomic unit of a KG. |
-| Open IE | Extract anything | Open-vocabulary relation phrases; high recall, low precision. |
-| Closed ontology | Fixed schema | Bounded set of relation types (Wikidata, UMLS, FIBO). |
-| Canonicalization | Normalize everything | Map surface names / relations to canonical ids. |
-| AEVS | Grounded extraction | Anchor-Extraction-Verification-Supplement pipeline (2026). |
-| Provenance | Source-of-truth link | Every triple carries a doc id + char-span to its source. |
-| Distant supervision | Cheap labels | Align text with an existing KG to create training data. |
+| 三元组（Triple） | 主体—关系—客体 | `(s, r, o)` 元组，知识图谱的原子单位。 |
+| 开放信息抽取（Open IE） | 什么都抽取 | 开放词表的关系短语，召回高、精确率低。 |
+| 封闭本体（Closed Ontology） | 固定模式 | 有界的关系类型集合，例如 Wikidata、UMLS、FIBO。 |
+| 规范化（Canonicalization） | 全部统一 | 将表层名称和关系映射为规范 ID。 |
+| AEVS | 有依据的抽取 | 锚定—抽取—验证—补充流水线（2026）。 |
+| 来源追踪（Provenance） | 真实来源链接 | 每个三元组携带源文档 ID 与字符片段。 |
+| 远程监督（Distant Supervision） | 低成本标签 | 将文本与现有知识图谱对齐，创建训练数据。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Mintz et al. (2009). Distant supervision for relation extraction without labeled data](https://www.aclweb.org/anthology/P09-1113.pdf) giấy giám sát từ xa.
-- [Huguet Cabot, Navigli (2021). REBEL: Relation Extraction By End-to-end Language generation](https://aclanthology.org/2021.findings-emnlp.204.pdf) SEQ2SEQ RE ngựa lao động.
-- [Wadden et al. (2019). Entity, Relation, and Event Extraction with Contextualized Span Representations (DyGIE++)](https://arxiv.org/abs/1909.03546) chung IE.
-- [AEVS — Anchor-Extraction-Verification-Supplement framework](https://www.mdpi.com/2073-431X/15/3/178) Thiết kế giảm ảo giác năm 2026.
-- [Wikidata SPARQL tutorial](https://www.wikidata.org/wiki/Wikidata:SPARQL_tutorial) truy vấn đồ thị kinh điển.
+- [Mintz 等（2009）：无标注数据的关系抽取远程监督（Distant supervision for relation extraction without labeled data）](https://www.aclweb.org/anthology/P09-1113.pdf):远程监督论文──
+- [Huguet Cabot、Navigli（2021）：REBEL：通过端到端语言生成抽取关系（Relation Extraction By End-to-end Language generation）](https://aclanthology.org/2021.findings-emnlp.204.pdf):seq2seq 关系抽取主力──
+- [Wadden 等（2019）：使用上下文化片段表示抽取实体、关系与事件（Entity, Relation, and Event Extraction with Contextualized Span Representations，DyGIE++）](https://arxiv.org/abs/1909.03546): tập hợp thông tin rút lấy:
+- [AEVS：锚定—抽取—验证—补充框架（Anchor-Extraction-Verification-Supplement）](https://www.mdpi.com/2073-431X/15/3/178):2026 幻觉缓解设计
+- [Wikidata SPARQL 教程](https://www.wikidata.org/wiki/Wikidata:SPARQL_tutorial): quy định quy mô truy vấn

@@ -1,41 +1,41 @@
-# Hệ thống trả lời câu hỏi
+# 问答系统(Question Answering Systems)
 
-> Ba hệ thống hình thành QA hiện đại. Extractive tìm thấy khoảng thời gian. lấy lại tăng cường chúng đất trong tài liệu. Generative sản xuất câu trả lời. Mỗi trợ lý AI hiện đại là một hỗn hợp của ba.
+> Ba hệ thống đã tạo ra câu trả lời hiện đại: tìm kiếm qua chiều dài, tìm kiếm tăng cường dựa trên tài liệu, tạo ra các câu trả lời xuất hiện.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 11 (Machine Translation), Phase 5 · 10 (Attention Mechanism)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 11（机器翻译，Machine Translation），阶段 5 · 10（注意力机制，Attention Mechanism）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Người dùng gõ "Lần đầu tiên iPhone ra mắt khi nào?" và mong đợi "Ngày 29 tháng 6 năm 2007". Không phải "lịch sử của Apple dài và đa dạng". Không phải "2007" ngồi cách ly mà không có câu. Một câu trả lời trực tiếp, có nền tảng, chính xác.
+Người dùng输入Lúc nào iPhone đầu tiên ra mắt?(lần đầu tiên iPhone 何时上市?),期望得到6月29日) (2007年6月29日) 
 
-Ba kiến trúc đã thống trị QA trong thập kỷ qua.
+Trong thập kỷ qua có 3 loại kiến trúc chủ đạo câu hỏi trả lời
 
-- **Extractive QA.**Với một câu hỏi và một đoạn văn được biết có chứa câu trả lời, tìm các chỉ số bắt đầu và kết thúc của khoảng thời gian trả lời trong đoạn văn.
-- **Open-domain QA.**Không có đoạn văn được đưa ra. Nhận đoạn văn liên quan trước, sau đó lấy hoặc tạo ra một câu trả lời. Đây là nền tảng của mọi đường ống dẫn RAG ngày nay.
-- **Generative / Closed-book QA.**Một mô hình ngôn ngữ lớn trả lời từ bộ nhớ thông số của nó không có truy xuất nhanh nhất trong suy luận, ít nhất đáng tin cậy trên các sự kiện.
+- **抽取式问答（Extractive QA）。** Đặt câu hỏi và đã được biết bao gồm câu trả lời, tìm ra câu trả lời trong đoạn trả lời qua đường dẫn khởi đầu.
+- **开放域问答（Open-domain QA）。**Không cung cấp đoạn, kiểm tra trước đoạn liên quan, tái đề xuất hoặc tạo ra câu trả lời.
+- **生成式或闭卷问答（Generative / Closed-book QA）。**Đại ngôn ngữ模型 từ参数记忆 (khả năng nhớ parameter) trả lời, không làm kiểm tra.
 
-Xu hướng năm 2026 là lai: lấy lại một vài đoạn tốt nhất, sau đó yêu cầu một mô hình tạo ra câu trả lời dựa trên những đoạn đó. Đó là RAG, và bài học 14 bao gồm một nửa chiều sâu về việc lấy lại. Bài học này xây dựng một nửa QA.
+2026 趋势是混合:检索最好的几个段落,再提示生成模型以它们为基础作答――这就是检索增强生成(RAG) ・第 14 课深入介绍检索部分,本课构建问答部分──
 
-## Khái niệm
+## 概念(The Concept)
 
-![QA architectures: extractive, retrieval-augmented, generative](../assets/qa.svg)
+![问答架构：抽取式、检索增强式、生成式](../assets/qa.svg)
 
-**Extractive.**Câu hỏi mã hóa và đoạn đường cùng với một biến thể (các bộ phận của BERT). Đào tạo hai đầu tiên dự đoán các chỉ số bắt đầu và kết thúc của câu trả lời.
+**抽取式（Extractive）。**Sử dụng BERT Family Transformer 联合编码问题与段落,训练两个头预测答案的开始和结束词元索引,损失是有效位置上的交叉──输出是段落中的跨度──其构成决定它不会产生幻觉,也无法处理段落答不了的问题──
 
-**Retrieval-augmented (RAG).**Hai giai đoạn, đầu tiên, một chiếc Retriever tìm thấy đỉnh...`k`Các đoạn văn từ một tập thể. Thứ hai, một người đọc (từ hoặc tạo) tạo ra câu trả lời bằng cách sử dụng những đoạn văn đó.
+**检索增强式（Retrieval-augmented，RAG）。**分两阶段:检索器(Retriever) trước từ 语料库找出前 `k`个段落,阅读器,读者,可以是抽取式或生成式,再使用这些段落产出答案──拆分让两者能独立训练和评估,现代RAG 常在中间加重排器,Renanker)
 
-**Generative.**Một LLM chỉ có trình giải mã (GPT, Claude, Llama) trả lời từ các trọng lượng học. Không có bước lấy lại. xuất sắc về kiến thức chung, thảm họa về các sự kiện hiếm hoặc gần đây. Tỷ lệ ảo giác tương phản với tần số thực tế trong dữ liệu trước khi tập luyện.
+**生成式（Generative）。**仅解码器 LLM(GPT、Claude、Llama) từ học quyền trọng đáp, không kiểm tra bước.
 
 ```figure
 qa-span
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: QA khai thác với mô hình được đào tạo trước
+### 步骤 1: dùng mô hình trước khi được đào tạo để làm việc (抽取式问答)
 
 ```python
 from transformers import pipeline
@@ -56,9 +56,9 @@ print(answer)
 {'score': 0.98, 'start': 57, 'end': 70, 'answer': 'June 29, 2007'}
 ```
 
-`deepset/roberta-base-squad2`được đào tạo trên SQuAD 2.0, bao gồm các câu hỏi không có câu trả lời.`question-answering`pipeline trả lại khoảng thời gian ghi điểm cao nhất ngay cả khi điểm số null của mô hình thắng  nó không * không * tự động trả lại câu trả lời trống. Để có được hành vi "không trả lời" rõ ràng, vượt qua `handle_impossible_answer=True`cho cuộc gọi đường ống: đường ống sau đó trả lời trống chỉ khi điểm không vượt quá mỗi điểm span.`score`trường dù sao.
+`deepset/roberta-base-squad2`Trong các bài tập trên SQuAD 2.0 về câu hỏi không có câu trả lời, dù trong trường hợp mặc định,`question-answering`流水线 vẫn quay trở lại cao nhất分跨度,* sẽ không* tự động quay trở lại空答案──要显然支持无答案,调用时传入 `handle_impossible_answer=True`, sau đó chỉ có số điểm trả lời không còn hơn tất cả các điểm trả lời không còn hơn khi trả lời không còn.`score`字段。
 
-### Bước 2: một đường ống tăng cường thu hồi (phác thảo)
+### 步骤 2:检索增强流水线示意(Một đường ống tăng cường thu hồi)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -91,9 +91,9 @@ def answer(question):
 print(answer("When was the first iPhone released?"))
 ```
 
-Các đoạn đường ống dẫn hai giai đoạn. Density retriever (Sentence-BERT) tìm thấy các đoạn văn liên quan theo sự tương đồng ngữ nghĩa. Extractive reader (RoBERTa-SquAD) kéo khoảng câu trả lời từ các đoạn văn trên kết hợp.
+Đây là hai giai đoạn dòng nước. 密检索器. 密检索器. Dense retriever,Sentence-BERT) theo ngữ nghĩa tương tự tìm kiếm các đoạn liên quan, rút ra các đọc máy.
 
-### Bước 3: tạo ra với RAG
+### 步骤 3:结合 RAG 的生成(Tạo ra với RAG)
 
 ```python
 def rag_generate(question, llm):
@@ -108,90 +108,90 @@ Answer using only the context above. If the context does not contain the answer,
     return llm(prompt)
 ```
 
-Mô hình prompt là quan trọng. Nói rõ ràng cho mô hình để đặt nền trong bối cảnh và trả lời "Tôi không biết" khi bối cảnh không đủ làm giảm tỷ lệ ảo giác 40-60% so với việc nhắc nhở ngây thơ. Mô hình phức tạp hơn thêm trích dẫn, điểm độ tin cậy và thu hoạch cấu trúc.
+提示模式 rất quan trọng. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很复杂. 提示模式很复杂. 信息不足. 信息不足. 信息不足. 信息不足. 信息不足. 信息不足. 信息不足. 信息不足. 信息不足. 信息不足. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息. 信息.  信息. 信息.                                                                                                             
 
-### Bước 4: đánh giá phản ánh thế giới thực
+### 步骤 4:贴近现实的评估 (Học đánh giá phản ánh thế giới thực)
 
-SQUAD sử dụng **Exact Match (EM)**và **token-level F1**- Tôi không biết. EM là một sự phù hợp nghiêm ngặt sau khi bình thường hóa (bản chữ dưới, dấu chấm thoát, loại bỏ các mục)  hoặc dự đoán phù hợp chính xác hoặc nó ghi điểm 0. F1 được tính toán qua sự chồng chéo giữa dự đoán và tham chiếu và cung cấp tín dụng một phần. Cả hai đoạn phần tín dụng thấp: "Ngày 29 tháng 6 năm 2007" so với "Ngày 29 tháng 6 năm 2007" thường nhận được 0 EM (sự bình thường hóa của sự phá vỡ trật tự) nhưng vẫn kiếm được F1 đáng kể từ các token chồng chéo.
+SQUAD 使用**精确匹配（Exact Match，EM）**和**词元级 F1（Token-level F1）** EM trong quá trình phân tích được kết hợp nghiêm ngặt, bước là chuyển小写、去标点、去冠词, hoặc hoàn toàn phù hợp, hoặc có được零分。 F1 根据预测与参考的词元重叠计算,给予部分分数。
 
-Đối với sản xuất QA:
+生产问答应评估:
 
-- **Answer accuracy**(Điều trị của LLM hoặc đánh giá của con người, vì các số liệu không nắm bắt sự tương đương ngữ nghĩa).
-- **Citation accuracy.**Bài trích dẫn có thực sự hỗ trợ câu trả lời không? Không có gì khác để tự động kiểm tra với chuỗi phù hợp giữa các trích dẫn được tạo và các đoạn trích dẫn được lấy lại.
-- **Refusal calibration.**Khi câu trả lời không nằm trong các đoạn trích được tìm thấy, hệ thống có nói đúng "Tôi không biết" không?
-- **Retrieval recall.**Trước khi đánh giá người đọc, hãy đo lường xem người tìm kiếm có được lối đi đúng vào phía trên không.`k`Một người đọc không thể sửa chữa một đoạn văn bị mất.
+- **答案准确率（Answer accuracy）。**bởi LLM hoặc phán đoán nhân tạo, vì chỉ số không thể nắm bắt ngữ义等价.
+- **引用准确率（Citation accuracy）。**引用段落是否实际支持答案?
+- **拒答校准（Refusal calibration）。**答案不在检索段落中时,系统能否正确说我不知道?
+- **检索召回率（Retrieval recall）。**评估阅读器前,先测检索器 liệu sẽ chính xác段落纳入前 `k`Kết quả là, người đọc không thể bù đắp được sự thiếu hụt của đoạn văn.
 
-### RAGAS: khung đánh giá sản xuất năm 2026
+### RAGAS:2026 年生产评估框架 (RAGAS)
 
-`RAGAS`được xây dựng đặc biệt cho các hệ thống RAG và là mặc định vận chuyển vào năm 2026. Nó có bốn chiều mà không cần tham chiếu vàng:
+`RAGAS`专为RAG 系统设计,是2026年交付默认框架,无需标准参考即可对四维度评分:
 
-- **Faithfulness.**Mỗi câu hỏi trong câu trả lời có xuất phát từ bối cảnh được lấy lại không?
-- **Answer relevance.**Câu trả lời có giải quyết câu hỏi không? được đo bằng cách tạo ra các câu hỏi giả thuyết từ câu trả lời và so sánh với câu hỏi thực.
-- **Context precision.**Trong số các mảnh thu hồi, phần nào thực sự có liên quan?
-- **Context recall.**Bộ thu hồi có chứa tất cả thông tin cần thiết không?
+- **忠实性（Faithfulness）。**答案每项陈述是否来自检索上下文?
+- **答案相关性（Answer relevance）。**答案是否回应问题? Từ câu trả lời tạo ra những câu hỏi giả tưởng, so sánh lại với những câu hỏi thực tế.
+- **上下文精确率（Context precision）。**Phụ lục trong khối thực tế có liên quan tỷ lệ.
+- **上下文召回率（Context recall）。**Kết quả tìm kiếm có chứa tất cả thông tin cần thiết không? tỷ lệ gọi lại thấp có nghĩa là máy đọc không thể thành công.
 
-Đánh giá không tham khảo cho phép bạn đánh giá lưu lượng sản xuất trực tiếp mà không có câu trả lời vàng được chọn. Layer LLM-as-judge trên cùng cho các câu hỏi mở khi métrics phù hợp chính xác là vô dụng.
+无参考评分让你无需整理标准答案,就能评估真实生产流量──对精确匹配无用的开放式问题,再叠加 LLM 评审(LLM-as-judge)──
 
-`pip install ragas`Đưa máy thu hồi + đọc, lấy 4 scalar cho mỗi truy vấn, cảnh báo về sự lùi lại.
+`pip install ragas` Kết nối các máy kiểm tra và đọc, mỗi truy vấn được bốn tiêu chuẩn, đối với cảnh sát.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- Cổ hàng năm 2026.
+2026 年技术:
 
-| Use case | Recommended |
+| 用例 | 推荐 |
 |---------|-------------|
-| Given passage, find answer span | `deepset/roberta-base-squad2` |
-| Over a fixed corpus, closed-book not acceptable | RAG: dense retriever + LLM reader |
-| Real-time over a document store | RAG with hybrid (BM25 + dense) retriever + reranker (lesson 14) |
-| Conversational QA (follow-up questions) | LLM with conversation history + RAG on each turn |
-| Highly factual, regulated domains | Extractive over an authoritative corpus; never generative alone |
+| 给定段落，寻找答案跨度 | `deepset/roberta-base-squad2` |
+| 固定语料库，不接受闭卷作答 | RAG：稠密检索器 + LLM 阅读器 |
+| 文档存储上的实时问答 | RAG 加混合检索器（BM25 + 稠密）与重排器，见第 14 课 |
+| 对话式问答，包含追问 | LLM 带对话历史，每轮结合 RAG |
+| 高事实性、受监管领域 | 从权威语料抽取，绝不单独使用生成式 |
 
-Quản lý chất lượng trích xuất đã trở nên không hiện đại vào năm 2026 bởi vì RAG với LLM xử lý nhiều trường hợp hơn. Nó vẫn được đưa ra trong các bối cảnh mà cần trích dẫn theo nghĩa đen: nghiên cứu pháp lý, tuân thủ quy định, công cụ kiểm toán.
+Năm 2026 câu hỏi rút ra không còn phổ biến nữa, vì kết hợp với RAG của LLM có thể bao gồm nhiều tình huống hơn.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-qa-architect.md`- Có thể là:
+保存为 `outputs/skill-qa-architect.md`- Có thể là:
 
 ```markdown
 ---
 name: qa-architect
-description: Choose QA architecture, retrieval strategy, and evaluation plan.
+description: 选择问答（QA）架构、检索策略与评估计划。
 version: 1.0.0
 phase: 5
 lesson: 13
 tags: [nlp, qa, rag]
 ---
 
-Given requirements (corpus size, question type, factuality constraint, latency budget), output:
+根据需求（语料库规模、问题类型、事实性约束、延迟预算），输出：
 
-1. Architecture. Extractive, RAG with extractive reader, RAG with generative reader, or closed-book LLM. One-sentence reason.
-2. Retriever. None, BM25, dense (name the encoder), or hybrid.
-3. Reader. SQuAD-tuned model, LLM by name, or "domain-fine-tuned DistilBERT."
-4. Evaluation. EM + F1 for extractive benchmarks; answer accuracy + citation accuracy + refusal calibration for production. Name what you are measuring and how you are measuring it.
+1. 架构：抽取式、带抽取式阅读器的 RAG、带生成式阅读器的 RAG，或闭卷 LLM，用一句话说明原因。
+2. 检索器：无、BM25、稠密检索（给出编码器名称）或混合。
+3. 阅读器：SQuAD 微调模型、明确名称的 LLM，或“领域微调的 DistilBERT”。
+4. 评估：抽取式基准用 EM + F1；生产用答案准确率、引用准确率、拒答校准。说明测什么、如何测。
 
-Refuse closed-book LLM answers for regulatory or compliance-sensitive questions. Refuse any QA system without a retrieval-recall baseline (you cannot evaluate the reader without knowing the retriever surfaced the right passage). Flag questions that require multi-hop reasoning as needing specialized multi-hop retrievers like HotpotQA-trained systems.
+对监管或合规敏感问题，拒绝闭卷 LLM 回答。拒绝没有检索召回基线的 QA 系统，因为不知道检索器是否找到了正确段落，就无法评估阅读器。指出需要多跳推理（Multi-hop reasoning）的问题，应使用 HotpotQA 训练系统等专用多跳检索器。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thiết lập đường ống khai thác SQuAD trên 10 đoạn Wikipedia. Làm thủ công 10 câu hỏi. đo số câu trả lời đúng bao nhiêu lần. Bạn nên thấy 7-9 đúng nếu các đoạn và câu hỏi sạch sẽ.
-2. **Medium.**Thêm một phân loại từ chối. Khi điểm thu hồi cao nhất dưới ngưỡng (chẳng hạn là 0,3 cosine), trả lại "Tôi không biết" thay vì gọi cho người đọc.
-3. **Hard.**Xây dựng một đường ống RAG trên một tập hợp tài liệu 10.000 tùy chọn của bạn. Thực hiện thu thập lai (BM25 + dày) bằng sự hợp nhất RRF (xem bài học 14). đo độ chính xác trả lời với và không có bước lai. Tài liệu loại câu hỏi nào có lợi nhiều nhất.
+1. **简单。**Trong 10 đoạn Wikipedia được xây dựng trên SQuAD 抽取流水线, viết tay 10 câu hỏi, đo tỷ lệ câu trả lời chính xác.
+2. **中等。**添加拒答分类器──最高检索分数低于值,例如余弦相似度 0.3 时,返回我不知道,不调用阅读器──在留出集上调节值──
+3. **困难。**Trong tự chọn 10.000 bài viết tài liệu thu thập dữ liệu xây dựng RAG, thực hiện BM25 tăng密 kiểm tra kiểm tra hỗn hợp, và sử dụng số lượng xếp hạng hợp nhất (RRF) hợp nhất, xem Chương 14 课―― đo có không hỗn hợp các bước xác thực tỷ lệ trả lời, ghi nhận các loại bài toán được hưởng lợi nhất.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Extractive QA | Find the answer span | Predict start and end indices of the answer within a given passage. |
-| Open-domain QA | QA over a corpus | No given passage; must retrieve then answer. |
-| RAG | Retrieve then generate | Retrieval-augmented generation. Retriever + reader pipeline. |
-| SQuAD | Canonical benchmark | Stanford Question Answering Dataset. EM + F1 metrics. |
-| Hallucination | Made-up answer | Reader output not supported by retrieved context. |
-| Refusal calibration | Know when to shut up | System correctly says "I don't know" when unable to answer. |
+| 抽取式问答（Extractive QA） | 找答案跨度 | 预测给定段落内答案的起止索引。 |
+| 开放域问答（Open-domain QA） | 语料库上的问答 | 不给定段落，必须先检索再作答。 |
+| 检索增强生成（RAG） | 先检索再生成 | 检索增强生成，由检索器与阅读器组成流水线。 |
+| SQuAD | 经典基准 | Stanford 问答数据集（Stanford Question Answering Dataset），使用 EM + F1 指标。 |
+| 幻觉（Hallucination） | 编造答案 | 阅读器输出没有检索上下文支持。 |
+| 拒答校准（Refusal calibration） | 知道何时不作答 | 无法回答时，系统正确地说“我不知道”。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Rajpurkar et al. (2016). SQuAD: 100,000+ Questions for Machine Comprehension of Text](https://arxiv.org/abs/1606.05250) giấy chuẩn.
-- [Karpukhin et al. (2020). Dense Passage Retrieval for Open-Domain QA](https://arxiv.org/abs/2004.04906)DPR, máy thu hồi mật độ của QA.
-- [Lewis et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401) tờ báo đặt tên RAG.
-- [Gao et al. (2023). Retrieval-Augmented Generation for Large Language Models: A Survey](https://arxiv.org/abs/2312.10997) khảo sát toàn diện RAG.
+- [Rajpurkar 等（2016）：SQuAD，用于文本机器理解的 100,000+ 个问题（100,000+ Questions for Machine Comprehension of Text）](https://arxiv.org/abs/1606.05250):基准论文──
+- [Karpukhin 等（2020）：开放域问答的稠密段落检索（Dense Passage Retrieval for Open-Domain QA）](https://arxiv.org/abs/2004.04906):DPR,经典QA 密检索器──
+- [Lewis 等（2020）：知识密集型 NLP 任务的检索增强生成（Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks）](https://arxiv.org/abs/2005.11401):命名 RAG 的论文──
+- [Gao 等（2023）：大语言模型的检索增强生成综述（Retrieval-Augmented Generation for Large Language Models: A Survey）](https://arxiv.org/abs/2312.10997):全面的RAG 综述──

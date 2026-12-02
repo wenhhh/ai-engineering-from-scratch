@@ -1,44 +1,46 @@
-# Thùng từ, TF-IDF và biểu diễn văn bản
+# 词袋、TF-IDF 与文本表示(Thùng từ, TF-IDF, và đại diện văn bản)
 
-> TF-IDF vẫn đánh bại các nhiệm vụ được xác định rõ ràng vào năm 2026.
+> Trước tiên tính toán, suy nghĩ lại. Đến năm 2026, trên nhiệm vụ rõ ràng, TF-IDF vẫn có thể vượt qua việc tích hợp.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 2 · 02 (Linear Regression from Scratch)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 01（文本处理，Text Processing），阶段 2 · 02（从零实现线性回归，Linear Regression from Scratch）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mô hình cần số, anh có dây.
+Mô hình cần số, còn bạn trong tay là chữ.
 
-Mỗi đường ống NLP phải trả lời cùng một câu hỏi. Làm thế nào để biến một dòng token dài biến thành một vector kích thước cố định mà một trình phân loại có thể tiêu thụ. Câu trả lời đầu tiên mà trường đáp lại là câu trả lời ngu ngốc nhất.
+Mỗi 条自然语言处理 (NLP)流水线 phải trả lời cùng một câu hỏi: làm thế nào để chuyển đổi độ dài biến thể từ từ từ từ thành định chiều dài có thể sử dụng trong phân loại?
 
-Dòng vector đó đã mang lại nhiều NLP sản xuất hơn bất kỳ mô hình nhúng nào. Trình lọc spam, phân loại chủ đề, phát hiện bất thường nhật ký, xếp hạng tìm kiếm (trước BM25), làn sóng đầu tiên của phân tích cảm xúc, thập kỷ đầu tiên của các tiêu chuẩn NLP học thuật. 2026 các học viên vẫn tiếp cận nó trước tiên trong các nhiệm vụ phân loại hẹp. Nó nhanh chóng, có thể giải thích và thường không thể phân biệt với mô hình tích hợp các tham số 400M trong các nhiệm vụ mà sự hiện diện của từ ngữ là điều quan trọng.
+Phương pháp sản xuất NLP có nhiều ứng dụng hơn bất kỳ mô hình nhúng nào: phân loại thư rác, phân loại tạp chí khác thường, phân tích cảm xúc trước BM25 và phân tích cảm xúc sớm, cũng như phân tích cơ sở học thuật của NLP trong thập kỷ đầu tiên. Đến năm 2026, các nhà thực hành vẫn chọn nó trước trong các nhiệm vụ phân loại rõ ràng. Nó sẽ nhanh chóng giải thích; khi nhiệm vụ chỉ quan tâm đến việc một từ có xuất hiện hay không, hiệu quả thường là 400M.
 
-Bài học này xây dựng túi từ, sau đó là TF-IDF, từ đầu. sau đó cho thấy scikit-learn làm điều tương tự trong ba dòng. sau đó đặt tên chế độ thất bại khiến bạn tìm kiếm các bản nhúng.
+本课先从零实现词袋 (Bāg of Words, BoW), tái实现 TF-IDF; tiếp theo trình bày một chút-làm thế nào để làm việc tương tự bằng 3行代码, cuối cùng giải thích những tình huống thất bại sẽ thúc đẩy bạn thay đổi cài đặt.
 
-## Khái niệm
+## 概念(The Concept)
 
-**Bag of Words (BoW)**cho mỗi tài liệu, đếm bao nhiêu lần mỗi từ vựng xuất hiện. chiều dài vector là kích thước từ vựng. vị trí `i`là số từ `i`- Tôi không biết.
+**词袋（Bag of Words，BoW）**舍弃顺序――对每篇文档,统计词表中每词出现的次数――向量长度就是词表大小,位置`i`存放词 `i`Số lượng:
 
-**TF-IDF**Một từ xuất hiện trong mọi tài liệu là không thông tin, vì vậy hãy giảm nó. Một từ hiếm trên toàn bộ bộ các tập hợp nhưng thường xuyên trong một tài liệu là tín hiệu, vì vậy hãy tăng nó.
+**词频–逆文档频率（Term Frequency–Inverse Document Frequency，TF-IDF）**重新加权词袋── trong mỗi tài liệu có chứa lượng thông tin từ thấp nên giảm trọng lượng; trong toàn bộ bộ bộ thư viện ngôn ngữ hiếm có, nhưng trong một tài liệu có chứa các tín hiệu từ thường xuyên xuất hiện nên tăng trọng lượng──
 
+```math
+\begin{aligned}
+\text{TF-IDF}(w, d) &= \text{TF}(w, d) \cdot \text{IDF}(w) \\
+&= \frac{\mathop{\mathrm{count}}(w \text{ in } d)}{|d|} \cdot \log\frac{N}{\mathop{\mathrm{df}}(w)}
+\end{aligned}
 ```
-TF-IDF(w, d) = TF(w, d) * IDF(w)
-             = count(w in d) / |d| * log(N / df(w))
-```
 
-Ở đâu `TF`là tần số thuật ngữ trong tài liệu, `df`là tần số tài liệu (nhiều tài liệu bao nhiêu chứa từ),`N`là tổng số tài liệu.`log`giữ trọng lượng giới hạn cho các từ ở khắp mọi nơi.
+Trong số đó `TF`是文档内词频(Từ tần số),`df`là văn bản频率(Tần số tài liệu, tức là bao nhiêu篇文档包含该词),`N`Đó là tổng số tài liệu.`log`Quyền hạn của từ phổ biến vẫn còn trong phạm vi giới hạn.
 
-Cấu trúc: cả hai tạo ra các vector hiếm có với trục giải thích. Bạn có thể xem trọng lượng của một phân loại được đào tạo và đọc những từ đẩy một tài liệu hướng tới mỗi lớp. Bạn không thể làm điều này với một nhúng BERT 768 chiều.
+关键性质:两者都会生成坐标轴可解释的稀疏向量 (稀疏向量) . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
 
 ```figure
 bow-tfidf
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: xây dựng từ vựng
+### 步骤 1:构建词表(Xây dựng từ vựng)
 
 ```python
 def build_vocab(docs):
@@ -50,9 +52,9 @@ def build_vocab(docs):
     return vocab
 ```
 
-Nhập: danh sách các tài liệu được token hóa (bất kỳ token level nào sẽ làm được; `code/main.py`trong bài học này sử dụng một biến thể chữ nhỏ đơn giản).`{word: index}`Thiết lập lệnh nhập ổn định nghĩa là chữ index 0 là từ đầu tiên được nhìn thấy trong tài liệu đầu tiên.
+输入: đã分词文档的列表,任意词级分词器均可;本课 `code/main.py`Sử dụng một phiên bản viết nhỏ đơn giản hơn.`{word: index}`字典──稳定的插入顺序 nghĩa là chỉ số 0 đối với các từ gặp nhất trong các tài liệu.
 
-### Bước 2: túi từ
+### 步骤 2:词袋(Bộ túi từ)
 
 ```python
 def bag_of_words(docs, vocab):
@@ -71,9 +73,9 @@ def bag_of_words(docs, vocab):
 [[1, 1, 1, 1, 0], [2, 0, 0, 0, 1]]
 ```
 
-Các hàng là tài liệu, cột là chỉ số từ vựng.`[i][j]`là "tôi bao nhiêu lần từ `j`xuất hiện trong tài liệu `i`. " Doc 1 đã có `cat`2 lần vì nó đã làm.`ran`không lần vì nó không làm.
+行对应文档,列对应词表索引──元素 `[i][j]`表示词 `j`Trong tài liệu`i`Trong số lần xuất hiện ──文档 1 的 `cat`计数 là hai lần, vì nó thực sự xuất hiện hai lần;`ran`计数为零, vì nó không xuất hiện.
 
-### Bước 3: Tần suất thuật ngữ và tần suất tài liệu
+### 步骤 3:词频与文档频率(Từ và tài liệu thường xuyên)
 
 ```python
 import math
@@ -96,9 +98,9 @@ def inverse_document_frequency(df, n_docs):
     return [math.log((n_docs + 1) / (d + 1)) + 1 for d in df]
 ```
 
-Hai thủ thuật làm trơn đáng để đặt tên.`(n+1)/(d+1)`tránh `log(x/0)`- Đường sau`+1`đảm bảo một từ trong mỗi tài liệu vẫn có IDF 1 (không phải 0), phù hợp với mặc định của scikit-learn.`log(N/df)`Cả hai đều hoạt động, phiên bản trơn hơn là thân thiện hơn.
+Có hai kỹ thuật làm trơn:`(n+1)/(d+1)`避免 `log(x/0)`; cuối cùng của `+1`Bảo đảm trong tất cả các tài liệu có từ vẫn có IDF 1, thay vì 0, phù hợp với các học tập 默认行为──其他实现原始使用的`log(N/df)`                                                                                                                                                                                                                                                              
 
-### Bước 4: TF-IDF
+### 步骤 4: TF-IDF
 
 ```python
 def tfidf(bow_matrix):
@@ -124,9 +126,9 @@ def tfidf(bow_matrix):
 >>> tfidf(bow)
 ```
 
-Ba tài liệu, năm từ ngữ (`the`- `cat`- `sat`- `dog`- `ran` ).`the`xuất hiện trong cả ba, vì vậy IDF của nó là thấp. `dog`xuất hiện trong một, do đó IDF của nó là cao. Các vector là hiếm (những mục nhập lớn nhất là nhỏ) và các từ phân biệt đối xử pop.
+三篇文档,词表含五个词(`the``cat``sat``dog``ran`(■)`the`Trong 3 bài báo xuất hiện, do đó IDF 低;`dog`Chỉ xuất hiện trong một bài viết, do đó IDF cao. Trong bảng thực của hàng ngàn từ, các khối lượng này là hiếm.
 
-### Bước 5: L2- bình thường hóa hàng
+### 步骤 5:逐行 L2 归一化(L2 bình thường hóa hàng)
 
 ```python
 def l2_normalize(matrix):
@@ -137,11 +139,11 @@ def l2_normalize(matrix):
     return out
 ```
 
-Nếu không có bình thường hóa, một tài liệu dài hơn sẽ có một vector lớn hơn và thống trị điểm tương đồng. bình thường hóa L2 đặt mọi tài liệu trên siêu cầu đơn vị. Sự tương đồng cosine giữa các hàng bây giờ chỉ là một sản phẩm điểm.
+Không làm tròn kết hợp (normalisation) khi, hơn dài các tập tin có khối lượng lớn hơn, sẽ chủ đạo tương đồng độ phân số. L2 归结将每篇文档放到单元超球面上,此时行之间的余弦相似度.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Scikit-learn sẽ đưa ra phiên bản sản xuất.
+Làm việc nhỏ học 提供生产级实现.
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
@@ -158,39 +160,39 @@ tfidf = tfidf_vectorizer.fit_transform(docs)
 print(tfidf.toarray().round(3))
 ```
 
-`CountVectorizer`làm tokenization, từ vựng, và BoW trong một cuộc gọi. `TfidfVectorizer`Thêm trọng lượng IDF và bình thường hóa L2. Cả hai đều trả lại các matrix mỏng. Đối với 100k tài liệu, phiên bản dày đặc không phù hợp với bộ nhớ; giữ mỏng cho đến khi phân loại yêu cầu dày đặc.
+`CountVectorizer`Một lần调用完成分词、词表构建和词袋表示──`TfidfVectorizer`额外加入 IDF 加权和 L2 归结──两者都回归稀疏矩阵── đối với 100k 篇文档,密版本无法装进内存; 在分类器明确要求密数据前,一直保留稀疏表示──
 
-Những nút mà thay đổi mọi thứ:
+Các tham số có ảnh hưởng đáng kể đến kết quả:
 
-| Arg | Effect |
+| 参数 | 作用 |
 |-----|--------|
-| `ngram_range=(1, 2)` | Include bigrams. Usually boosts classification. |
-| `min_df=2` | Drop words in fewer than 2 docs. Trims vocabulary on noisy data. |
-| `max_df=0.95` | Drop words in more than 95% of docs. Approximates stopword removal without a hardcoded list. |
-| `stop_words="english"` | scikit-learn's builtin stopword list. Task-dependent — sentiment analysis should *not* drop negations. |
-| `sublinear_tf=True` | Use `1 + log(tf)` instead of raw `tf`. Helps when a term repeats many times in one doc. |
+| `ngram_range=(1, 2)` | 包含二元词组（Bigram），通常能改善分类效果。 |
+| `min_df=2` | 丢弃出现在少于 2 篇文档中的词，在噪声数据上缩减词表。 |
+| `max_df=0.95` | 丢弃出现在超过 95% 文档中的词，无须硬编码列表即可近似移除停用词。 |
+| `stop_words="english"` | 使用 scikit-learn 内置停用词列表。是否使用取决于任务，情感分析*不应*移除否定词。 |
+| `sublinear_tf=True` | 用 `1 + log(tf)` 代替原始 `tf`，适合某个词在单篇文档中反复出现的情况。 |
 
-### Khi TF-IDF vẫn thắng (từ 2026)
+### TF-IDF  vẫn thắng trường,截至 2026 年 ((Khi TF-IDF vẫn thắng)
 
-- Phát hiện spam, đánh dấu chủ đề, đánh dấu bất thường nhật ký.
-- Các chế độ dữ liệu thấp (chỉ trăm ví dụ được dán nhãn). TF-IDF cộng với sự lùi hậu cần không có chi phí trước khi đào tạo.
-- Bất cứ nơi nào thời gian trễ quan trọng. TF-IDF cộng với mô hình tuyến tính trả lời trong microsecond. Nhập một tài liệu thông qua một biến thể mất 10-100ms.
-- Hệ thống phải giải thích dự đoán của họ kiểm tra các hệ số phân loại từ tích cực cao là lý do.
+- 垃圾邮件检测、主题标注和日志异常标注── quan trọng là liệu từ có xuất hiện hay không, chứ không phải là sự khác biệt nhỏ trong ngôn ngữ──
+- 小数据场景(几百个标注样本) ――TF-IDF 加逻辑回归(Logistic regression) không có chi phí đào tạo trước――
+- 任何重视延迟的场景──TF-IDF 加线性模型可在微秒内回答,通过变压器为文档生成嵌入则需要10-100ms──
+- 必须解释预测结果的系统──查看分类器系数,正向重量最高的词就是预测原因──
 
-### Khi TF-IDF thất bại
+### TF-IDF 何时失效 ((Khi TF-IDF thất bại)
 
-Sự thất bại về mù ngữ học. Hãy xem xét hai tài liệu này:
+Một loại thất bại là đối với ngữ nghĩa nhìn không thấy.
 
-- "Trong phim không tốt cả".
-- "Tác phẩm phim rất tuyệt vời".
+-  Bộ phim không tốt cả.(这部电影一点也不好。)
+-  Bộ phim rất tuyệt vời.
 
-Một là một đánh giá tiêu cực, một là tích cực, sự chồng chéo giữa TF và IDF của họ chính xác`{the, movie, was}`Một người phân loại từ phải ghi nhớ từ đó`not`gần `good`Nó có thể học được điều này với đủ dữ liệu, nhưng không bao giờ như một mô hình hiểu tổng hợp.
+Một bài là bình luận tiêu cực, một bài là bình luận chính xác.`{the, movie, was}`词袋分类器 phải nhớ:`good` gần xuất hiện `not`会翻转标签──数据足够时它能学到这一点, nhưng luôn luôn không như hiểu được mô hình của quy tắc xử lý tự nhiên──
 
-Sự thất bại khác: từ ngoài từ vựng khi suy luận. Một mô hình BoW được đào tạo trên đánh giá IMDb không biết phải làm gì với `Zoomer-approved`Nếu token đó không xuất hiện trong đào tạo. Subword Embeddings (đọc 04) xử lý điều này. TF-IDF không thể.
+Một khác là khi có một từ xuất hiện trong quá trình diễn tả ngoài từ.`Zoomer-approved`,就不知道如何处理──子词嵌入 (第4 课) có thể đối phó,TF-IDF 不行──
 
-### Hybrid: Thiết bị nhúng trọng TF-IDF
+### 混合方案:TF-IDF 加权嵌入(TF-IDF được tích hợp trọng lượng)
 
-Các mặc định thực tế năm 2026 cho phân loại dữ liệu trung bình: sử dụng trọng lượng TF-IDF như sự chú ý hơn so với việc nhúng từ.
+2026 面向中等数据规模分类的实用默认方案:将 TF-IDF 权重用作词嵌入上的注意力 (注)
 
 ```python
 def tfidf_weighted_embedding(doc, tfidf_scores, embedding_table, dim):
@@ -209,56 +211,56 @@ def tfidf_weighted_embedding(doc, tfidf_scores, embedding_table, dim):
     return [v / total_weight for v in vec]
 ```
 
-Bạn có được khả năng ngữ nghĩa từ nhúng, và nhấn mạnh từ hiếm từ từ TF-IDF. Classifier đào tạo trên vector tập hợp. Điều này vượt qua một mình cho tình cảm, chủ đề và định mệnh phân loại dưới khoảng 50k ví dụ được dán nhãn.
+嵌入提供语义能力,TF-IDF 突出稀有词──分类器在池化(Pooling) 后的向量上训练──对于标签样本少于约50k情感、主题和意图分类,这比单独使用其中的任何一种方法效果更好──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/prompt-vectorization-picker.md`- Có thể là:
+保存为 `outputs/prompt-vectorization-picker.md`- Có thể là:
 
 ```markdown
 ---
 name: vectorization-picker
-description: Given a text-classification task, recommend BoW, TF-IDF, embeddings, or a hybrid.
+description: 根据文本分类任务，推荐词袋（BoW）、TF-IDF、嵌入（Embedding）或混合方案。
 phase: 5
 lesson: 02
 ---
 
-You recommend a text-vectorization strategy. Given a task description, output:
+你负责推荐文本向量化（Text vectorization）策略。根据任务描述，输出：
 
-1. Representation (BoW, TF-IDF, transformer embeddings, or a hybrid). Explain why in one sentence.
-2. Specific vectorizer configuration. Name the library. Quote the arguments (`ngram_range`, `min_df`, `max_df`, `sublinear_tf`, `stop_words`).
-3. One failure mode to test before shipping.
+1. 表示方式（词袋、TF-IDF、Transformer 嵌入或混合方案），用一句话解释原因。
+2. 具体向量化器配置。给出库名，列出参数（`ngram_range`、`min_df`、`max_df`、`sublinear_tf`、`stop_words`）。
+3. 交付前应测试的一种失效情况。
 
-Refuse to recommend embeddings when the user has under 500 labeled examples unless they show evidence of semantic failure in a TF-IDF baseline. Refuse to remove stopwords for sentiment analysis (negations carry signal). Flag class imbalance as needing more than a vectorizer change.
+用户标注样本少于 500 个时，拒绝推荐嵌入，除非用户提供了 TF-IDF 基线在语义上失效的证据。拒绝为情感分析移除停用词（否定词携带信号）。指出类别不平衡（Class imbalance）不能仅靠更换向量化器解决。
 
-Example input: "Classifying 30k customer support tickets into 12 categories. Most tickets are 2-3 sentences. English only. Need explainability for audit logs."
+输入示例：“将 30k 条客户支持工单分成 12 类。大多数工单有 2-3 句话。仅英语。审计日志需要可解释性。”
 
-Example output:
+输出示例：
 
-- Representation: TF-IDF. 30k examples is not small; explainability requirement rules out dense embeddings.
-- Config: `TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_df=0.95, sublinear_tf=True, stop_words=None)`. Keep stopwords because category keywords sometimes are stopwords ("not working" vs "working").
-- Failure to test: verify `min_df=3` does not drop rare category keywords. Run `get_feature_names_out` filtered by class and eyeball.
+- 表示方式：TF-IDF。30k 个样本不算少，可解释性要求排除了稠密嵌入。
+- 配置：`TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_df=0.95, sublinear_tf=True, stop_words=None)`。保留停用词，因为类别关键词有时正是停用词（“not working”与“working”）。
+- 待测失效情况：确认 `min_df=3` 不会丢弃稀有类别的关键词。运行 `get_feature_names_out`，按类别筛选后人工检查。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thực hiện`cosine_similarity(doc_vec_a, doc_vec_b)`trên các output TF-IDF chuẩn hóa L2. Kiểm tra rằng các tài liệu giống hệt có điểm số 1.0 và các tài liệu từ vựng không liên kết có điểm số 0.0.
-2. **Medium.**Thêm `n-gram`hỗ trợ`bag_of_words`- Parameter`n`tạo ra số lượng hơn `n`- Thử thử.`n=2``["the", "cat", "sat"]`tạo ra số lượng lớn cho `["the cat", "cat sat"]`- Tôi không biết.
-3. **Hard.**Xây dựng bộ lắp ráp hợp chất TF-IDF cân nặng trên bằng cách sử dụng các vector GloVe 100d (tải xuống một lần, cache). So sánh độ chính xác phân loại với TF-IDF đơn giản và các bản lắp ráp trung bình đơn giản trên bộ dữ liệu 20 Newsgroups.
+1. **简单。**Trong L2  thu nhập sau khi kết hợp TF-IDF  thực hiện trên xuất khẩu `cosine_similarity(doc_vec_a, doc_vec_b)`▽验证 cùng tài liệu điểm số là 1.0, từ表 hoàn toàn không tương quan
+2. **中等。**Vì vậy`bag_of_words`添加 `n-gram`支持──参数 `n`生成 `n`元词组的计数──测试对 `["the", "cat", "sat"]`Sử dụng `n=2`时,能得到 `["the cat", "cat sat"]`                                                                                                                                                                                                                                                              
+3. **困难。**Sử dụng GloVe 100d 向量(download一次并缓存) thực hiện các chương trình hỗn hợp TF-IDF 加权嵌入混合方案── trên 20 Newsgroups dữ liệu tập hợp, sẽ phân loại tỷ lệ chính xác với các đơn thuần TF-IDF、 đơn thuần trung bình giá trị tích hợp嵌入比较, báo cáo các phương pháp trong những trường hợp nào thắng out──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BoW | Word frequency vector | Counts of vocabulary words in one document. Throws away order. |
-| TF | Term frequency | Count of a word in a document, optionally normalized by document length. |
-| DF | Document frequency | Count of documents containing the word at least once. |
-| IDF | Inverse document frequency | `log(N / df)` smoothed. Downweights words that appear everywhere. |
-| Sparse vector | Mostly zeros | Vocabulary is typically 10k-100k words; most are absent from any given document. |
-| Cosine similarity | Vector angle | Dot product of L2-normalized vectors. 1 is identical, 0 is orthogonal. |
+| 词袋（BoW） | 词频向量 | 一篇文档中词表各词的计数，舍弃顺序。 |
+| 词频（TF） | 词出现频率 | 词在文档中的计数，可选择按文档长度归一化。 |
+| 文档频率（DF） | 文档出现频率 | 至少包含该词一次的文档数量。 |
+| 逆文档频率（IDF） | 文档频率的逆向度量 | 平滑后的 `log(N / df)`，降低到处都出现的词的权重。 |
+| 稀疏向量（Sparse vector） | 大多为零 | 词表通常含 10k-100k 个词；其中大多数不会出现在任意一篇给定文档中。 |
+| 余弦相似度（Cosine similarity） | 向量夹角 | L2 归一化向量的点积，1 表示相同，0 表示正交。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [scikit-learn — feature extraction from text](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction) tham chiếu API theo quy định, cộng với ghi chú trên mỗi nút.
-- [Salton, G., & Buckley, C. (1988). Term-weighting approaches in automatic text retrieval](https://www.sciencedirect.com/science/article/pii/0306457388900210) tờ báo đã làm cho TF-IDF trở thành khoản mặc định trong một thập kỷ.
-- ["Why TF-IDF Still Beats Embeddings" — Ashfaque Thonikkadavan (Medium)](https://medium.com/@cmtwskb/why-tf-idf-still-beats-embeddings-ad85c123e1b2) 2026 bắt đầu khi phương pháp cũ thắng và tại sao.
+- [scikit-learn：文本特征提取（Feature extraction from text）](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction): quyền API 参考,附各参数说明。
+- [Salton, G. 与 Buckley, C.（1988）：自动文本检索中的词项加权方法（Term-weighting approaches in automatic text retrieval）](https://www.sciencedirect.com/science/article/pii/0306457388900210): để TF-IDF trong thập kỷ tiếp theo trở thành một bài luận được chọn lựa
+- [为什么 TF-IDF 仍能胜过嵌入（Why TF-IDF Still Beats Embeddings），Ashfaque Thonikkadavan，Medium](https://medium.com/@cmtwskb/why-tf-idf-still-beats-embeddings-ad85c123e1b2)Từ năm 2026: 视角解释 Old method何时胜出及其原因──

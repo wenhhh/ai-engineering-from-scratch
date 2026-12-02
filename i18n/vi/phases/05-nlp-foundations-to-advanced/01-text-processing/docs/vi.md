@@ -1,43 +1,43 @@
-# Việc xử lý văn bản  Đánh dấu, phát âm, Lemmatization
+# 文本处理:分词、词干提取与词形还原(Tác phẩm xử lý  Đánh dấu, Nguồn gốc, Lemmatization)
 
-> Ngôn ngữ là liên tục, mô hình là riêng biệt, xử lý trước là cầu nối.
+> 语言是连续的,模型处理是离散数据――预处理(Preprocessing) kết nối hai cái――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 2 · 14 (Naive Bayes)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 2 · 14（朴素贝叶斯，Naive Bayes）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mô hình không thể đọc "Căn mèo đang chạy". Nó đọc số nguyên.
+模型不能直接读懂The cats were running.,它读取的是整数──
 
-Mỗi hệ thống NLP bắt đầu với cùng ba câu hỏi. Từ nào bắt đầu. Nguồn từ là gì. Làm thế nào chúng ta đối xử với "run", "run", "run" như một điều giống nhau khi nó giúp đỡ, và như những thứ khác nhau khi nó không giúp đỡ?
+Mỗi hệ thống xử lý ngôn ngữ tự nhiên (NLP) phải trả lời trước tiên ba câu hỏi: một từ bắt đầu từ đâu?
 
-Nếu bạn sai việc mã hóa và mô hình học hỏi từ rác rác.`don't`như một dấu hiệu nhưng `do n't`Nếu các bạn bị thất bại, thì các bạn sẽ bị chia rẽ.`organization`và `organ`Nếu lemmatizer của bạn cần một phần của ngữ cảnh nói nhưng bạn không vượt qua nó, động từ được coi như các từ.
+分词(Tokenization) 出错,模型就会从垃圾数据中学习──如果分词器(Tokenizer) 把 `don't`Như một từ, nhưng lại là`do n't`Như hai, tập phân chia sẽ chia rẽ. Nếu từ làm ra thì làm ra.`organization`和 `organ`归并到同一词干,主题建模(Thematic modeling) 就会失效──如果词形还原器(Lemmatizer) cần词性上下文而你未传入,动词就会被当作名词处理──
 
-Bài học này xây dựng ba bước xử lý trước từ đầu, sau đó cho thấy cách NLTK và spaCy làm việc tương tự để bạn có thể thấy sự thỏa hiệp.
+Bài học này sẽ thực hiện từ không những ba bước xử lý trước, tái trình bày NLTK và không gian làm thế nào để hoàn thành cùng một công việc, để bạn hiểu được những bước trong đó.
 
-## Khái niệm
+## 概念(The Concept)
 
-Ba hoạt động, mỗi hoạt động đều có một nhiệm vụ và một chế độ thất bại.
+Có 3 cách hoạt động có trách nhiệm, cũng có cách không hiệu quả.
 
-**Tokenization**"Token" là một từ không rõ ràng vì sự phân mảnh đúng đắn phụ thuộc vào nhiệm vụ.
+**分词（Tokenization）**将字符串拆分为词元 (Token) 词元 (Token) 词元 (Token) 刻意不限定具体单位,因为合适的粒度取决于任务:传统 NLP 使用词级单位,Transformer 使用子词(Subword),没有空格分隔的语言使用字符──
 
-**Stemming**- Đánh dấu với quy tắc, nhanh, hung hăng, ngu ngốc.`running -> run`- `organization -> organ`Cái thứ hai là chế độ thất bại.
+**词干提取（Stemming）**按规则截去后──速度快、处理激进, nhưng không hiểu语义──例如 `running -> run``organization -> organ`, ví dụ thứ hai là cách nó thất bại.
 
-**Lemmatization**Giảm từ thành từ điển của nó bằng cách sử dụng kiến thức ngữ pháp.`ran -> run`(đáng cần biết "run" là quá khứ của "run").`better -> good`(cần biết các hình thức so sánh).
+**词形还原（Lemmatization）**Sử dụng ngôn ngữ法知识将词还原为词典形式──速度较慢,但准确,需要查找表或形态分析器 (Morphological analyzer)──`ran -> run`需要知道ran是run的过去式;`better -> good`需要知道比较级别形式──
 
-Quy tắc ngón tay. Nhận tiếng khi tốc độ quan trọng và bạn có thể dung nạp tiếng ồn (tăng chỉ mục tìm kiếm, phân loại thô). Lemmatize khi ý nghĩa quan trọng (phản ứng câu hỏi, tìm kiếm ngữ nghĩa, bất cứ điều gì người dùng sẽ đọc).
+经验法则: khi tốc độ quan trọng và có thể chịu được tiếng ồn, sử dụng từ干提取, ví dụ như tìm kiếm索引、粗粒度分类; khi ngữ义 quan trọng, sử dụng từ hình trả原, ví dụ như hỏi答、语义 tìm kiếm, cũng như bất kỳ người dùng sẽ đọc nội dung。
 
 ```figure
 edit-distance
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: một token từ regex
+### 步骤 1:正则表达式词级分词器(Một từ regex tokeniser)
 
-Các token hữu ích đơn giản nhất chia thành các ký tự không chữ số trong khi giữ dấu chấm như các token của riêng mình. Không hoàn hảo, không hoàn chỉnh, nhưng nó chạy trong một dòng.
+Các chữ số không chữ số được phân chia, đồng thời sẽ được giữ lại như một từ độc lập. Nó không hoàn hảo, cũng không phải là phiên bản cuối cùng, nhưng một dòng có thể hoạt động.
 
 ```python
 import re
@@ -46,18 +46,18 @@ def tokenize(text):
     return re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?|[0-9]+|[^\sA-Za-z0-9]", text)
 ```
 
-Ba mô hình theo thứ tự ưu tiên.`don't`- `it's`) Số nguyên chất: bất kỳ ký tự không-lượng trắng nào không phải là chữ số như một biểu tượng độc lập (chỉ dấu).
+三模式按优先排列:内部可含撇号的单词`don't``it's`); đơn số; bất kỳ đơn单单非空白、非字母数字字符,作为独立词元(标点)。
 
 ```python
 >>> tokenize("The cats weren't running at 3pm.")
 ['The', 'cats', "weren't", 'running', 'at', '3', 'pm', '.']
 ```
 
-Các chế độ thất bại để nhận thấy. `3pm`chia thành `['3', 'pm']`vì chúng tôi thay đổi giữa các dòng chữ và số. đủ tốt cho hầu hết các nhiệm vụ. URL, email, hashtags tất cả đều phá vỡ.
+Lưu ý những tình huống không hiệu quả này:`3pm`会拆成`['3', 'pm']`, vì chúng ta phân biệt phù hợp với chữ nối và số nối. Đây là đủ cho hầu hết các nhiệm vụ, nhưng URL, thư điện tử và thẻ chủ đề đều bị phá hủy.
 
-### Bước 2: một Porter stemmer (chỉ bước 1a)
+### 步骤 2: Porter 词干提取器, chỉ thực hiện bước 1a
 
-Các thuật toán Porter đầy đủ có năm giai đoạn của các quy tắc. bước 1a một mình bao gồm các hậu tố tiếng Anh thường xuyên nhất và dạy các mô hình.
+完整的波特算法包含五阶段的规则──只有步骤1a就覆盖了最常见的英语后,也足以展示实现模式──
 
 ```python
 def stem_step_1a(word):
@@ -77,11 +77,11 @@ def stem_step_1a(word):
 ['caress', 'poni', 'caress', 'cat']
 ```
 
-Hãy đọc các quy tắc từ trên xuống.`ies -> i`vì thế là vì điều luật`ponies -> poni`Không .`pony`Porter thực sự có bước 1b sẽ sửa chữa điều đó các quy tắc cạnh tranh các quy tắc trước đó thắng lệnh quan trọng hơn bất kỳ quy tắc nào
+Từ trên xuống đọc quy tắc.`ies -> i`Quy tắc giải thích tại sao `ponies -> poni`, thay vì `pony`◊ toàn bộ Porter's Step 1b 会 sửa chữa điều này.
 
-### Bước 3: một máy tạo ra các hình ảnh
+### 步骤 3: dựa trên tìm kiếm của từ hình trả原器 (một tìm kiếm dựa trên lemmatizer)
 
-Lemmatization thích hợp cần hình học. Một phiên bản giảng dạy dễ xử lý sử dụng một bảng lemma nhỏ và một fallback.
+完整的词形还原需要形态学(Morphology) ―― dễ dàng để học phiên bản có thể sử dụng một张小词元原形表和回退规则──
 
 ```python
 LEMMA_TABLE = {
@@ -119,9 +119,9 @@ def lemmatize(word, pos):
 'watched'
 ```
 
-Vụ cuối cùng là khoảnh khắc giảng dạy quan trọng.`watched`Không có mặt trên bàn của chúng ta và sự thất bại của chúng ta chỉ xử lý `ing`- Lêm hóa thực sự bao gồm`ed`, động từ bất thường, đặc tính so sánh, đa số với thay đổi âm thanh (`children -> child`Đó là lý do tại sao các hệ thống sản xuất sử dụng WordNet, một nhà phân tích hình thái của spaCy, hoặc một nhà phân tích hình thái đầy đủ.
+Ví dụ cuối cùng là quan trọng:`watched`Không trong biểu diễn, và trở lại quy tắc chỉ xử lý `ing`◊ thực sự từ hình trả lại trả lại phải bao phủ `ed`、不规则动词、形容词比较级,以及伴随语音变化的复数(`children -> child`)― Đó là lý do hệ thống sản xuất sử dụng WordNet, không gian của hình thức đánh dấu hoặc phân tích hình thức hoàn chỉnh.
 
-### Bước 4: Đơn vị kết hợp chúng
+### 步骤 4:串成流水线(đồng chúng)
 
 ```python
 def preprocess(text, pos_tagger=None):
@@ -132,11 +132,11 @@ def preprocess(text, pos_tagger=None):
     return {"tokens": tokens, "stems": stems, "lemmas": lemmas}
 ```
 
-Phần còn lại là một thẻ POS. giai đoạn 5 · 07 (POS Tagging) tạo ra một. Cho đến nay, mặc định mọi thứ để `NOUN`và thừa nhận giới hạn.
+Còn thiếu một từ ngữ Tagger (POS tagger)  giai đoạn 5 · 07`NOUN`,并明确这一限制.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-NLTK và spaCy sẽ đưa ra phiên bản sản xuất.
+NLTK và spaCy cung cấp phiên bản cấp sản xuất, mỗi sử dụng một số mã có thể được điều chỉnh.
 
 ### NLTK
 
@@ -170,7 +170,7 @@ def nltk_pos_to_wordnet(tag):
 lemmas = [lemmatizer.lemmatize(t, nltk_pos_to_wordnet(tag)) for t, tag in tagged]
 ```
 
-`word_tokenize`xử lý các sự suy giảm, Unicode, các trường hợp cạnh mà Regex của bạn bỏ lỡ. `PorterStemmer`chạy tất cả năm giai đoạn. `WordNetLemmatizer`cần thẻ POS được dịch từ chương trình Penn Treebank của NLTK sang tập hợp viết tắt của WordNet.
+`word_tokenize`处理缩约词、Unicode 和正则表达式漏掉的边界情况──`PorterStemmer`执行全部五个阶段――`WordNetLemmatizer`要求把词性标签从NLTK's Penn Treebank 体系转换为WordNet's缩写集合──上述标签转换接正是大多数教程略过的部分──
 
 ### spacy
 
@@ -192,66 +192,66 @@ running  run     VERB
 .        .       PUNCT
 ```
 
-SpaceCy giấu toàn bộ đường ống sau `nlp(text)`- Đồ ký, thẻ POS, và lemmatization tất cả chạy. nhanh hơn NLTK trên quy mô. chính xác hơn ngoài hộp.
+SpaceCy sẽ đóng gói toàn bộ dòng nước trong `nlp(text)`后面,分词、词性标注和词形还原都会执行── 较大规模处理时更快,开箱即用准确性也更好,代价是单独替换组件不那么方便──
 
-### Khi nào để chọn
+### 何時選擇哪种工具 (Khi nào chọn)
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Teaching, research, swapping components | NLTK |
-| Production, multi-language, speed matters | spaCy |
-| Transformer pipeline (you'll tokenize with the model's tokenizer anyway) | Use `tokenizers` / `transformers` and skip classical preprocessing |
+| 教学、研究、替换组件 | NLTK |
+| 生产、多语言、重视速度 | spaCy |
+| Transformer 流水线（本来就会使用模型配套分词器） | 使用 `tokenizers` / `transformers`，跳过传统预处理 |
 
-### Hai chế độ thất bại không ai cảnh báo bạn về
+### Rất ít người nhắc nhở về hai cách thất bại không ai cảnh báo bạn về)
 
-Hầu hết các bài tập dạy các thuật toán và dừng lại. Hai thứ sẽ cắn một đường ống xử lý trước thực sự, và chúng hầu như không bao giờ được bao phủ.
+Phần lớn các bài giảng về thuật toán đã kết thúc.
 
-**Reproducibility drift.**NLTK và spaCy thay đổi hành vi token hóa và lemmatizer giữa các phiên bản.`['do', "n't"]`trong spaCy 2.x có thể tạo ra `["don't"]`trong 3.x. mô hình của bạn được đào tạo trên một phân phối. Inference bây giờ chạy trên một phân phối khác. độ chính xác lặng lẽ suy giảm và không ai biết tại sao. Pin thư viện phiên bản trong`requirements.txt`Viết một bài kiểm tra hồi quy trước xử lý mà đóng băng dự kiến token hóa của 20 câu mẫu.
+**可复现性漂移（Reproducibility drift）。**NLTK 和 spaCy 不同版本分词与词形复原行为会变化──在 spaCy 2.x 中产生 `['do', "n't"]`của nhập, đạt 3.x có thể xảy ra `["don't"]` Mô hình được đào tạo trên một phân bố, khi đưa ra các ý kiến đối mặt với một phân bố khác, tỷ lệ xác thực 然 giảm và lý do là không rõ `requirements.txt`Trung cố định库 phiên bản; biên tập dự đoán xử lý trở lại kiểm thử, cố định 20 个例句的预期分词结果, mỗi lần nâng cấp都运行──
 
-**Training / inference mismatch.**Trình luyện với quá trình xử lý trước (bản chữ thấp, loại bỏ từ dừng, stemming), triển khai vào đầu vào của người dùng thô, miệng núi lửa hiệu suất đồng hồ. Đây là sự thất bại NLP sản xuất phổ biến nhất. Nếu bạn xử lý trước trong quá trình đào tạo, bạn phải chạy chức năng tương tự trong quá trình suy luận.
+**训练与推理不一致（Training / inference mismatch）。**训练时采用激进预处理(转小写、移除停用词、词干提取), triển khai khi trực tiếp nhập vào văn bản gốc của người dùng, hiệu suất就会骤降―― đây là nguyên nhân gây ra thất bại phổ biến nhất trong sản xuất NLP.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Một lời nhắc có thể được sử dụng nhiều lần giúp các kỹ sư chọn một chiến lược xử lý trước mà không cần đọc ba cuốn sách giáo khoa.
+交付一个可复用提示词(Prompt), giúp kỹ sư chọn chiến lược xử lý trước, không cần phải đọc trước
 
-Cứ như `outputs/prompt-preprocessing-advisor.md`- Có thể là:
+保存为 `outputs/prompt-preprocessing-advisor.md`- Có thể là:
 
 ```markdown
 ---
 name: preprocessing-advisor
-description: Recommends a tokenization, stemming, and lemmatization setup for an NLP task.
+description: 为 NLP 任务推荐分词（Tokenization）、词干提取（Stemming）和词形还原（Lemmatization）方案。
 phase: 5
 lesson: 01
 ---
 
-You advise on classical NLP preprocessing. Given a task description, you output:
+你为传统 NLP 预处理提供建议。根据任务描述，输出：
 
-1. Tokenization choice (regex, NLTK word_tokenize, spaCy, or transformer tokenizer). Explain why.
-2. Whether to stem, lemmatize, both, or neither. Explain why.
-3. Specific library calls. Name the functions. Quote the POS-tag translation if NLTK is involved.
-4. One failure mode the user should test for.
+1. 分词方案（正则表达式、NLTK word_tokenize、spaCy 或 Transformer 分词器），并解释原因。
+2. 使用词干提取、词形还原、两者都用还是都不用，并解释原因。
+3. 具体库调用，给出函数名。若涉及 NLTK，列出词性标签（POS tag）的转换方式。
+4. 用户应测试的一种失效情况。
 
-Refuse to recommend stemming for user-visible text. Refuse to recommend lemmatization without POS tags. Flag non-English input as needing a different pipeline.
+拒绝为用户可见文本推荐词干提取。拒绝推荐不带词性标签的词形还原。指出非英语输入需要另一条流水线。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Tăng `tokenize`để giữ URL như một token.`tokenize("Visit https://example.com today.")`sẽ tạo ra một mã URL.
-2. **Medium.**Thực hiện Porter bước 1b. Nếu một từ chứa một âm và kết thúc trong `ed`hoặc `ing`, loại bỏ nó. xử lý quy tắc hai âm âm (`hopping -> hop`Không .`hopp`().
-3. **Hard.**Xây dựng một lemmatizer sử dụng WordNet như một bảng tìm kiếm nhưng rơi lại vào Porter stemmer của bạn khi WordNet không có mục nhập. đo độ chính xác trên một corpus được dán so với WordNet đơn giản và đơn giản Porter.
+1. **简单。**扩展 `tokenize`, make URL 保留为单个词元──测试:`tokenize("Visit https://example.com today.")`应产生一个URL 词元。
+2. **中等。**实现 Porter 步骤 1b。若单词包含元音且以 `ed`Hoặc`ing`结尾,移除该后──处理双辅音规则(`hopping -> hop`, thay vì `hopp`(■)
+3. **困难。**构建词形还原器, sử dụng WordNet 查表,无对应词条时回归你的 Porter 词干提取器── 在带标签的语料库上测量准确率,并与单独使用 WordNet、单独使用 Porter比较──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Token | A word | Whatever unit the model consumes. Can be word, subword, character, or byte. |
-| Stem | Root of a word | Result of rule-based suffix stripping. Not always a real word. |
-| Lemma | Dictionary form | The form you'd look up. Requires grammatical context to compute correctly. |
-| POS tag | Part of speech | Category like NOUN, VERB, ADJ. Needed to lemmatize accurately. |
-| Morphology | Word shape rules | How a word changes form based on tense, number, case. Lemmatization depends on it. |
+| 词元（Token） | 一个词 | 模型消耗的任意单位，可以是词、子词、字符或字节。 |
+| 词干（Stem） | 词根 | 按规则剥离后缀得到的结果，不一定是真实单词。 |
+| 词元原形（Lemma） | 词典形式 | 查词典时使用的形式，需要语法上下文才能正确计算。 |
+| 词性标签（POS tag） | 词性 | NOUN、VERB、ADJ 等类别，准确还原词形所必需。 |
+| 形态学（Morphology） | 单词形式规则 | 单词如何随时态、数和格改变形式；词形还原依赖它。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Porter, M. F. (1980). An algorithm for suffix stripping](https://tartarus.org/martin/PorterStemmer/def.txt) tờ giấy ban đầu, năm trang, vẫn là lời giải thích rõ ràng nhất.
-- [spaCy 101 — linguistic features](https://spacy.io/usage/linguistic-features) cách dây đường ống thực sự được dây.
-- [NLTK book, chapter 3](https://www.nltk.org/book/ch03.html) các trường hợp cạnh của token hóa mà bạn chưa nghĩ đến.
+- [Porter, M. F.（1980）：后缀剥离算法（An algorithm for suffix stripping）](https://tartarus.org/martin/PorterStemmer/def.txt):五页的原始论文, cho đến nay vẫn là giải thích rõ ràng nhất.
+- [spaCy 入门：语言特征（Linguistic features）](https://spacy.io/usage/linguistic-features):真实流水线如何接──
+- [NLTK 教材第 3 章](https://www.nltk.org/book/ch03.html)Bạn chưa bao giờ nghĩ đến tình huống phân từ giới hạn.

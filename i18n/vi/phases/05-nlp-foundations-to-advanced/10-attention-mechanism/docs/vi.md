@@ -1,68 +1,68 @@
-# Cơ chế chú ý  Sự đột phá
+# 注意力机制:关键突破(Công Trình Chúy  Sự đột phá)
 
-> Bộ giải mã ngừng nhìn vào một bản tóm tắt nén và bắt đầu nhìn vào toàn bộ nguồn.
+> 解码器 không còn dựa vào suy đoán tổng hợp, mà xem xét toàn bộ chuỗi nguồn.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 09 (Sequence-to-Sequence Models)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 09（序列到序列模型，Sequence-to-Sequence Models）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bài học 09 kết thúc với một sự thất bại đo lường. Một bộ mã hóa-bẻ khóa GRU được đào tạo trên một nhiệm vụ sao chép đồ chơi đi từ độ chính xác 89% ở độ dài 5 đến gần như xác suất ở độ dài 80. Lý do là cấu trúc, không phải là lỗi đào tạo: mỗi bit thông tin mà bộ mã hóa thu thập phải phù hợp với một trạng thái ẩn kích thước cố định, và bộ mã hóa không bao giờ thấy bất cứ điều gì khác.
+Chương 09  Bài học kết thúc bằng một trường hợp thất bại thực nghiệm: GRU 编码器 解码器 được đào tạo trong nhiệm vụ sao chép đồ chơi, tỷ lệ chính xác từ độ dài 5 时 89%, giảm xuống độ dài 80 时 gần như có mức độ thích hợp. Lý do là cấu trúc, không phải là thiếu sót trong đào tạo: mỗi điểm thông tin được lập trình viên nhận được phải được cài đặt vào một trạng thái ẩn định, giải mã器 không nhìn vào nội dung khác.
 
-Bahdanau, Cho và Bengio đã công bố một sửa chữa ba dòng vào năm 2014. Thay vì chỉ cho máy giải mã trạng thái giải mã cuối cùng, hãy giữ cho từng máy giải mã trạng thái.`i`"Đây là thời điểm của chúng ta".
+Bahdanau、Cho 和 Bengio năm 2014 đề xuất một sửa đổi về thể hiện: không chỉ cho máy giải mã trạng thái của máy giải mã cuối cùng, mà còn giữ lại từng trạng thái của máy giải mã.`i` Tỷ lệ tăng này là trên, mỗi bước giải mã đều sẽ thay đổi.
 
-Đó là ý tưởng. Transformers mở rộng nó. Sự chú ý tự tính áp dụng nó cho một chuỗi đơn lẻ. Sự chú ý đa đầu chạy nó song song. Nhưng phiên bản 2014 đã phá vỡ nút thắt, và một khi bạn có nó, tâm điểm của các transformer là kỹ thuật, không phải khái niệm.
+核心思想仅此而已──Transformer 扩展它,自注意力(Sự chú ý) 应用它用于单序列,多头注意力(多头注意力)并行运行它──但2014版已经打破瓶; sau khi hiểu nó, chuyển sang Transformer chủ yếu là thay đổi kỹ thuật, chứ không phải nhảy vọt khái niệm──
 
-## Khái niệm
+## 概念(The Concept)
 
-![Bahdanau attention: decoder queries all encoder states](../assets/attention.svg)
+![Bahdanau 注意力：解码器查询全部编码器状态](../assets/attention.svg)
 
-Ở mỗi bước giải mã `t`- Có thể là:
+Trong mỗi bước giải quyết`t`- Có thể là:
 
-1. Sử dụng trạng thái ẩn của máy giải mã trước đó `s_{t-1}`như một **query**- Tôi không biết.
-2. Đánh giá nó so với mọi trạng thái ẩn của mã hóa`h_1, ..., h_T`Một scalar cho mỗi vị trí mã hóa.
-3. Tối đa điểm để có được trọng lượng chú ý `α_{t,1}, ..., α_{t,T}`số đó là 1.
-4. Vêctơ ngữ cảnh `c_t = Σ α_{t,i} * h_i`- Tỷ lệ trung bình trọng lượng của các trạng thái mã hóa.
-5. Decoder lấy `c_t`cộng với token đầu ra trước, tạo ra token tiếp theo.
+1. 将前一解码器  trạng thái ẩn`s_{t-1}`用作**查询（Query）**
+2. Để nó ẩn với mỗi bộ lập trình`h_1, ..., h_T`评分, mỗi vị trí của máy lập trình nhận được một tiêu chuẩn.
+3. Đối với số phân số làm mềmmax, nhận được tổng cộng và trọng lượng chú ý của 1`α_{t,1}, ..., α_{t,T}`
+4. 上下文向量 `c_t = Σ α_{t,i} * h_i`, tức là mức trung bình quyền tăng của trạng thái bộ lập trình.
+5. 解码器接收 `c_t`和前一输出词元,生成下一个词元──
 
-Đường trung bình trọng lượng là điểm. Khi máy giải mã cần dịch "Je" thành "I", nó cân nặng trạng thái mã hóa trên "Je" cao và các loại khác thấp. Khi nó cần "không", nó cân nặng "pas" cao.
++ quyền trung bình là trọng điểm. 解码器需要将Je译为I时,将Je对应的编码器状态较高权重,其他位置较低; 不时,则给pas较高权重.
 
-## Các hình dạng (làm gì đó cắn tất cả mọi người)
+## 张量形状: mọi người sẽ bước trên crater ( hình dạng)
 
-Đây là nơi mọi sự thực hiện sự chú ý đều sai lần đầu tiên.
+Hầu như mọi nỗ lực để thực hiện lần đầu tiên đều xuất hiện ở đây, hãy đọc chậm.
 
-| Thing | Shape | Notes |
+| 对象 | 形状 | 说明 |
 |-------|-------|-------|
-| Encoder hidden states `H` | `(T_enc, d_h)` | If BiLSTM, `d_h = 2 * d_hidden` |
-| Decoder hidden state `s_{t-1}` | `(d_s,)` | One vector |
-| Attention score `e_{t,i}` | scalar | One per encoder position |
-| Attention weight `α_{t,i}` | scalar | After softmax over all `i` |
-| Context vector `c_t` | `(d_h,)` | Same shape as an encoder state |
+| 编码器隐藏状态 `H` | `(T_enc, d_h)` | 若为 BiLSTM，`d_h = 2 * d_hidden` |
+| 解码器隐藏状态 `s_{t-1}` | `(d_s,)` | 一个向量 |
+| 注意力分数 `e_{t,i}` | 标量 | 每个编码器位置一个 |
+| 注意力权重 `α_{t,i}` | 标量 | 对全部 `i` 做 softmax 后得到 |
+| 上下文向量 `c_t` | `(d_h,)` | 与编码器状态形状相同 |
 
-**Bahdanau (additive) score.** `e_{t,i} = v_α^T * tanh(W_a * s_{t-1} + U_a * h_i)`- Tôi không biết.
+**Bahdanau 加性评分（Additive score）。** `e_{t,i} = v_α^T * tanh(W_a * s_{t-1} + U_a * h_i)`
 
-- `s_{t-1}`có hình dạng`(d_s,)`- `h_i`có hình dạng`(d_h,)`- Tôi không biết.
-- `W_a`có hình dạng`(d_attn, d_s)`- `U_a`có hình dạng`(d_attn, d_h)`- Tôi không biết.
-- Số lượng của chúng bên trong tanh có hình dạng`(d_attn,)`- Tôi không biết.
-- `v_α`có hình dạng`(d_attn,)`. sản phẩm bên trong với `v_α`- Nó sụp đổ thành một con đường.**This is what `v_α` does.**Nó không phải là phép thuật, mà là sự chiếu biến một vector ánh sáng ánh sáng thành một điểm số scalar.
+- `s_{t-1}`hình dạng là `(d_s,)`- Tôi không biết.`h_i`hình dạng là `(d_h,)`
+- `W_a`hình dạng là `(d_attn, d_s)`- Tôi không biết.`U_a`hình dạng là `(d_attn, d_h)`
+- hình dạng của các bên trong`(d_attn,)`
+- `v_α`hình dạng là `(d_attn,)`, với `v_α`Làm trong số sau rút ngắn cho số lượng.**这就是 `v_α` 的作用。**Nó không phải là bí ẩn, chỉ là để tập trung trọng lượng chiều kích và khối lượng dự án để mô tả số lượng.
 
-**Luong (multiplicative) score.**Ba biến thể:
+**Luong 乘性评分（Multiplicative score）。**Có 3 biến thể:
 
-- `dot``e_{t,i} = s_t^T * h_i`- Cần`d_s == d_h`- Cấm nếu mã hóa của bạn là hai chiều.
-- `general``e_{t,i} = s_t^T * W * h_i`với `W`hình dạng`(d_s, d_h)`- Giảm giới hạn độ mờ bằng nhau.
-- `concat`: chủ yếu là hình thức Bahdanau. hiếm khi được sử dụng vì hai hình thức đầu tiên rẻ hơn.
+- `dot`- Có thể là:`e_{t,i} = s_t^T * h_i`, yêu cầu`d_s == d_h`, là một cái cột cứng.
+- `general`- Có thể là:`e_{t,i} = s_t^T * W * h_i`, trong số đó `W`hình dạng`(d_s, d_h)`, loại bỏ các kích thước và các ràng buộc.
+- `concat`Bản chất là Bahdanau 形式──前两种更便宜, vì vậy nó rất ít được sử dụng──
 
-**One Bahdanau / Luong gotcha worth naming.**Bahdanau sử dụng `s_{t-1}`(các trạng thái decoder * trước khi * tạo ra từ hiện tại). Luong sử dụng `s_t`(the state *after*). khi trộn chúng lại tạo ra gradient sai lầm rất khó để gỡ lỗi. chọn một giấy và bám vào quy tắc của nó.
+**一个值得说明的 Bahdanau / Luong 陷阱。**Bahdanau 使用 `s_{t-1}`,即生成当前词*之前*的解码器状态;Luong 使用 `s_t`,即*后*的状态──混用会产生难以察觉,极难调试的错误梯度──选择一篇论文,始终遵守它的约定──
 
 ```figure
 attention-heatmap
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: sự chú ý phụ gia (Bahdanau)
+### 步骤 1:加性 Bahdanau 注意力(Tăng cường chú ý)
 
 ```python
 import numpy as np
@@ -84,9 +84,9 @@ def softmax(x):
     return e / e.sum()
 ```
 
-Hãy kiểm tra hình dạng của bạn với bảng trên. `encoder_states`có hình dạng`(T_enc, d_h)`- `projected_enc`có hình dạng`(T_enc, d_attn)`- `projected_dec`có hình dạng`(d_attn,)`và phát sóng. `combined`có hình dạng`(T_enc, d_attn)`- `scores`có hình dạng`(T_enc,)`- `weights`có hình dạng`(T_enc,)`- `context`có hình dạng`(d_h,)`- Đưa đi.
+Đối với hình dạng kiểm tra trên bảng:`encoder_states`Vì vậy`(T_enc, d_h)`- Tôi không biết.`projected_enc`Vì vậy`(T_enc, d_attn)`- Tôi không biết.`projected_dec`Vì vậy`(d_attn,)`, tham gia广播.`combined`Vì vậy`(T_enc, d_attn)`- Tôi không biết.`scores`Vì vậy`(T_enc,)`- Tôi không biết.`weights`Vì vậy`(T_enc,)`- Tôi không biết.`context`Vì vậy`(d_h,)`❖ hạt nhân đối với hậu即可交付。
 
-### Bước 2: Luong dot và chung
+### 步骤 2: Long 点积与通用形式(Dot và chung)
 
 ```python
 def dot_attention(decoder_state, encoder_states):
@@ -102,11 +102,11 @@ def general_attention(decoder_state, encoder_states, W):
     return weights @ encoder_states, weights
 ```
 
-3 dòng mỗi, đó là lý do tại sao tờ giấy của Luong xuất hiện, chính xác như hầu hết các nhiệm vụ, ít mã hơn nhiều.
+Mỗi loại mã bộ. Đó chính là lý do tại sao các bài luận Luong được phổ biến: tỷ lệ độ chính xác trên hầu hết các nhiệm vụ là tương tự, mã số ít hơn nhiều.
 
-### Bước 3: ví dụ số được làm việc
+### 步骤 3: số giá trị ví dụ (Một ví dụ số được làm việc)
 
-Với ba trạng thái mã hóa (khoảng "cat", "sat", "mat") và trạng thái mã hóa phù hợp nhất với thứ nhất, sự phân phối sự chú ý tập trung vào vị trí 0. Nếu trạng thái mã hóa thay đổi để phù hợp với thứ cuối cùng, sự chú ý chuyển sang vị trí 2.
+ given three coder state, roughly to coder state, and the first state most aligned with the first state, the attention distribution will be concentrated on position 0―
 
 ```python
 H = np.array([
@@ -124,23 +124,23 @@ print("weights:", w.round(3))
 weights: [0.464 0.305 0.231]
 ```
 
-Lần đầu tiên thắng. sau đó di chuyển trạng thái decoder gần hơn đến trạng thái encoder thứ ba và xem trọng lượng chuyển đổi. Đó là nó.
+Đầu tiên, tập trung vào các công cụ giải mã, và sau đó tập trung vào các công cụ giải mã.
 
-### Bước 4: tại sao đây là cây cầu dẫn đến các bộ biến đổi
+### Bước 4: Tại sao nó kết nối với Transformer (cầu đến các bộ biến đổi)
 
-Dịch ngôn ngữ trên thành Q/K/V:
+Hãy chuyển thành Q/K/V:
 
-- **Query**= trạng thái decoder `s_{t-1}`
-- **Key**= các trạng thái mã hóa (tại điểm gì chúng ta đánh giá)
-- **Value**= các trạng thái mã hóa (tổng số và trọng lượng)
+- **查询（Query）**= 解码器 trạng thái `s_{t-1}`
+- **键（Key）**= trạng thái lập trình, tức là đối tượng đánh giá thời gian phù hợp
+- **值（Value）**= trạng thái lập trình, tức là quyền yêu cầu và đối tượng
 
-Trong sự chú ý cổ điển, chìa khóa và giá trị là cùng một thứ. Sự chú ý tự phân biệt chúng: bạn có thể truy vấn một chuỗi chống lại chính nó, với các dự đoán học được khác nhau cho K và V. Sự chú ý đa đầu chạy nó song song với các dự đoán học được khác nhau. Các bộ biến chuyển xếp chồng toàn bộ giai đoạn nhiều lần và thả RNN.
+Trong tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập
 
-Các toán học giống nhau, hình dạng giống nhau, sự nhảy vọt giáo dục từ sự chú ý Bahdanau đến sự chú ý sản phẩm điểm quy mô chủ yếu là ghi chú.
+Từ Bahdanau 注意力到缩放点积注意力(Scaled dot-product attention), học tập trên跨越主要在记号。
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch và TensorFlow sẽ đưa sự chú ý trực tiếp.
+PyTorch và TensorFlow  trực tiếp cung cấp sự chú ý.
 
 ```python
 import torch
@@ -159,64 +159,64 @@ print(output.shape, weights.shape)
 torch.Size([2, 5, 128]) torch.Size([2, 5, 10])
 ```
 
-Đó là một lớp chú ý biến đổi. Nhóm truy vấn 5 vị trí, khóa/định giá 10 vị trí, mỗi vị trí có 128 chiều, 8 đầu.`output`là các truy vấn mới tăng cường ngữ cảnh. `weights`là các 5x10 trục trọng mà bạn có thể hình dung.
+Đây là tầng chú ý của Transformer. Các khối truy vấn có 5 vị trí, các khối khóa và giá trị có 10 vị trí, mỗi 128 chiều, sử dụng 8 đầu.`output`là gia nhập vào các câu hỏi mới của văn bản,`weights`                                                                                                                                                                                                                                                              
 
-### Khi sự chú ý cổ điển vẫn quan trọng
+### 传统注意力 vẫn quan trọng场景(Khi sự chú ý cổ điển vẫn quan trọng)
 
-- Lập trình đơn, đơn lớp, dựa trên RNN làm cho mọi khái niệm trở nên rõ ràng.
-- Các nhiệm vụ theo trình trên thiết bị khi các bộ biến không phù hợp.
-- Bất kỳ bài báo nào từ năm 2014 đến 2017 bạn sẽ đọc sai nó mà không biết sự kiện của Bahdanau.
-- Phân tích sắp xếp tinh tế trong MT. Năng lượng chú ý thô là một công cụ giải thích ngay cả trên các mô hình biến thể, và đọc chúng đòi hỏi phải biết chúng là gì.
+- Giáo dục: Một đầu, một tầng, dựa trên RNN phiên bản có thể làm cho mỗi khái niệm trực tiếp có thể nhìn thấy.
+- Transformer 放不下设备端序列任务。
+- 阅读 2014-2017年的论文──不知道Bahdanau 约定就会读错──
+- 机器翻译(MT) của phân tích nhỏ đối với phân tích. Ngay cả trong Transformer trên, trọng lượng tập trung đầu tiên cũng là một công cụ có thể giải thích, đọc chúng cần phải hiểu ý nghĩa của nó.
 
-### Cái bẫy chú ý trọng lượng như giải thích
+### 将注意力权重当作解释的陷 (The attention-weight-as-explanation trap)
 
-Các trọng lượng chú ý trông có thể diễn giải được. Chúng là trọng lượng tổng hợp với một người qua các vị trí; bạn có thể vẽ chúng; cao có nghĩa là "để nhìn vào điều này".
+chú ý trọng lực nhìn có thể giải thích: chúng ở các vị trí khác nhau và có thể vẽ, trọng lực cao có nghĩa là nhìn thấy đây.
 
-Chúng không thể diễn giải được như chúng trông thấy. Jain và Wallace (2019) cho thấy rằng phân phối sự chú ý có thể được thay đổi và thay thế bằng các thay thế tùy ý mà không thay đổi dự đoán mô hình cho một số nhiệm vụ.
+Nhưng sự giải thích có thể không có bề mặt mạnh như vậy. Jayne và Wallace [1] cho thấy, trong một số nhiệm vụ, có thể thay đổi phân bố tập trung, thậm chí thay đổi thành bất kỳ phân bố khác, không thay đổi mô hình dự đoán.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/prompt-attention-shapes.md`- Có thể là:
+保存为 `outputs/prompt-attention-shapes.md`- Có thể là:
 
 ```markdown
 ---
 name: attention-shapes
-description: Debug shape bugs in attention implementations.
+description: 调试注意力（Attention）实现中的张量形状错误。
 phase: 5
 lesson: 10
 ---
 
-Given a broken attention implementation, you identify the shape mismatch. Output:
+给定有问题的注意力实现，找出形状不匹配，输出：
 
-1. Which matrix has the wrong shape. Name the tensor.
-2. What its shape should be, derived from (d_s, d_h, d_attn, T_enc, T_dec, batch_size).
-3. One-line fix. Transpose, reshape, or project.
-4. A test to catch regressions. Typically: assert `output.shape == (batch, T_dec, d_h)` and `weights.shape == (batch, T_dec, T_enc)` and `weights.sum(dim=-1) close to 1`.
+1. 哪个矩阵形状错误，给出张量名称。
+2. 根据 (d_s, d_h, d_attn, T_enc, T_dec, batch_size) 推导它应有的形状。
+3. 一行修复：转置、重塑或投影。
+4. 捕捉回归的测试，通常断言 `output.shape == (batch, T_dec, d_h)`、`weights.shape == (batch, T_dec, T_enc)` 和 `weights.sum(dim=-1) close to 1`。
 
-Refuse to recommend fixes that silently broadcast. Broadcast-hiding bugs surface later as silent accuracy degradation, the worst kind of attention bug.
+拒绝推荐依赖静默广播的修复。被广播掩盖的错误之后会以静默准确率下降出现，这是最糟糕的注意力缺陷。
 
-For Bahdanau confusion, insist the decoder input is `s_{t-1}` (pre-step state). For Luong, `s_t` (post-step state). For dot-product, flag dimension mismatch between query and key as the most common first-time error.
+若混淆 Bahdanau，要求解码器输入必须是 `s_{t-1}`（步骤前状态）；Luong 则是 `s_t`（步骤后状态）。点积注意力首次实现最常见的错误是查询与键维度不匹配，应指出它。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thực hiện`softmax`che giấu để mã hóa mã thông báo trong mã hóa nhận được trọng lượng chú ý bằng không.
-2. **Medium.**Thêm nhiều đầu chú ý đến Luong `general`hình dạng. chia.`d_h`vào`n_heads`nhóm, chạy sự chú ý mỗi đầu, kết nối.
-3. **Hard.**Trén một bộ mã hóa-chế lập GRU với sự chú ý Bahdanau vào nhiệm vụ sao chép đồ chơi từ bài học 09. Độ chính xác của bản vẽ so với chiều dài chuỗi. So sánh với đường cơ sở không chú ý. Bạn nên thấy khoảng cách mở rộng khi chiều dài tăng lên, xác nhận sự chú ý nâng nút thắt.
+1. **简单。**实现 `softmax`掩码(Masking), để làm cho bộ lập trình viên lấp đầy các từ của trọng lực tập trung vào 0, trong chuỗi thay đổi
+2. **中等。**Vì Luong `general`形式加入多头注意力,将 `d_h`拆为 `n_heads`组, mỗi đầu thực hiện chú ý 后拼接.
+3. **困难。**Trong bài học thứ 9, bài tập về nhiệm vụ sao chép đồ chơi tập luyện với Bahdanau chú ý GRU 编码器 giải mã, vẽ tỉ lệ chính xác theo đường cong thay đổi chiều dài của chuỗi, so sánh với không chú ý cơ sở. Bạn nên thấy khoảng cách tăng theo chiều dài, chứng minh chú ý làm giảm bớt chai──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Attention | Looking at things | Weighted average of a value sequence, weights computed from a query-key similarity. |
-| Query, Key, Value | QKV | Three projections: Q asks, K is what to match, V is what to return. |
-| Additive attention | Bahdanau | Feed-forward score: `v^T tanh(W q + U k)`. |
-| Multiplicative attention | Luong dot / general | Score is `q^T k` or `q^T W k`. Cheaper, same accuracy on most tasks. |
-| Alignment matrix | The pretty picture | Attention weights as a `(T_dec, T_enc)` grid. Read it to see what the model attended to. |
+| 注意力（Attention） | 看向某处 | 值序列的加权平均，权重由查询与键的相似度计算。 |
+| 查询、键、值（Query, Key, Value） | QKV | 三种投影：Q 提问，K 用于匹配，V 用于返回。 |
+| 加性注意力（Additive attention） | Bahdanau | 前馈评分：`v^T tanh(W q + U k)`。 |
+| 乘性注意力（Multiplicative attention） | Luong dot / general | 分数为 `q^T k` 或 `q^T W k`，更便宜，多数任务上准确率相同。 |
+| 对齐矩阵（Alignment matrix） | 好看的图 | 以 `(T_dec, T_enc)` 网格表示注意力权重，可读出模型关注了哪里。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Bahdanau, Cho, Bengio (2014). Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473)- Báo.
-- [Luong, Pham, Manning (2015). Effective Approaches to Attention-based Neural Machine Translation](https://arxiv.org/abs/1508.04025) ba biến thể điểm số và so sánh của chúng.
-- [Jain and Wallace (2019). Attention is not Explanation](https://arxiv.org/abs/1902.10186) cảnh báo về khả năng giải thích.
-- [Dive into Deep Learning — Bahdanau Attention](https://d2l.ai/chapter_attention-mechanisms-and-transformers/bahdanau-attention.html) chạy qua với PyTorch.
+- [Bahdanau、Cho、Bengio（2014）：联合学习对齐与翻译的神经机器翻译（Neural Machine Translation by Jointly Learning to Align and Translate）](https://arxiv.org/abs/1409.0473):原始论文──
+- [Luong、Pham、Manning（2015）：基于注意力的神经机器翻译有效方法（Effective Approaches to Attention-based Neural Machine Translation）](https://arxiv.org/abs/1508.04025):三种评分变体及其比较──
+- [Jain 与 Wallace（2019）：注意力并非解释（Attention is not Explanation）](https://arxiv.org/abs/1902.10186)Về giới hạn về tình dục có thể giải thích.
+- [《动手学深度学习》（Dive into Deep Learning）：Bahdanau 注意力](https://d2l.ai/chapter_attention-mechanisms-and-transformers/bahdanau-attention.html):可运行的 PyTorch 讲解。

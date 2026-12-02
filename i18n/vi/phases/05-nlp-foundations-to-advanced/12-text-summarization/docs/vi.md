@@ -1,39 +1,39 @@
-# Kết luận về văn bản
+# 文本摘要(Tổng luận văn bản)
 
-> Hệ thống thu thập thông tin cho bạn biết tài liệu nói gì hệ thống trừu tượng cho bạn biết tác giả có ý gì các nhiệm vụ khác nhau, các bẫy khác nhau
+> Hệ thống rút ra nói với bạn tài liệu nói gì, hệ thống tạo ra nói với bạn tác giả muốn thể hiện gì.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 11 (Machine Translation)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 11（机器翻译，Machine Translation）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một bài báo 2,000 từ sẽ được đưa vào nguồn cấp dữ liệu của bạn. Bạn cần 120 từ để nắm bắt nó. Bạn có thể chọn ba câu quan trọng nhất từ bài viết (từ) hoặc viết lại nội dung bằng những từ của riêng bạn (từ). Cả hai đều được gọi là tổng kết.
+信息流里来了一篇2000 词新闻, bạn cần sử dụng 120 词概括 nó. Bạn có thể chọn ra ba câu quan trọng nhất trong bài viết. Bạn cũng có thể sử dụng bản thân mình để viết lại nội dung.
 
-Lưu ý tổng kết trừu tượng là một vấn đề xếp hạng.`k`. Kết quả luôn là ngữ pháp bởi vì nó được nâng lên theo nghĩa đen.
+抽取式摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要 (抽取式摘要) 摘要) 摘要 (回回回回回前) 回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回回`k`个──输出直接逐字摘取, do đó ngữ pháp luôn đúng;风险是遗漏分散在全文各处内容──
 
-Kết luận trừu tượng là một vấn đề phát triển. Một bộ biến đổi tạo ra văn bản mới được điều chỉnh theo đầu vào.
+生成式摘要(Abstractive summation) là vấn đề tạo:Tình biến và nhập để tạo văn bản mới,输出流、压缩性强, nhưng có thể hình dung xuất nguồn văn không có thực tế──风险 là tự tin tạo──
 
-Bài học này xây dựng cả hai, với chế độ thất bại mỗi người sở hữu.
+Bài học này xây dựng hai phương pháp, giới thiệu các cách thất bại của riêng mình.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Extractive TextRank vs abstractive transformer](../assets/summarization.svg)
+![抽取式 TextRank 与生成式 Transformer 对比](../assets/summarization.svg)
 
-**Extractive.**Hãy xem bài viết như một biểu đồ mà các nút là câu và cạnh là sự tương đồng.**TextRank**(Mihalcea và Tarau, 2004).
+**抽取式（Extractive）。**Để xem bài viết như hình ảnh, các đoạn là câu, bên là sự tương đồng.**TextRank**(Mihalcea 与 Tarau, 2004):
 
-**Abstractive.**Định chỉnh kỹ thuật mã hóa-định dạng hóa biến đổi (BART, T5, Pegasus) trên cặp tài liệu-số tổng kết. Khi suy luận, mô hình đọc tài liệu và tạo ra tổng kết token-by-token thông qua sự chú ý qua chéo. Pegasus đặc biệt sử dụng mục tiêu trước tập lệnh khoảng cách làm cho nó xuất sắc trong việc tóm tắt mà không cần phải điều chỉnh kỹ lưỡng.
+**生成式（Abstractive）。**Trong tài liệu摘要对上微调 Transformer编码器解码器,如BART、T5、Pegasus。推理时模型读取文档,通过交叉注意力逐词元生成摘要。Pegasus 特别使用缺句预训目标(Gap-sentence预训目标),使其无需多微调就擅长摘要。
 
-Đánh giá với **ROUGE**(Recall-Oriented Understudy for Gisting Evaluation). ROUGE-1 và ROUGE-2 điểm số đơn và lớn chồng chéo. ROUGE-L điểm số dài nhất phổ biến hậu theo dõi. cao hơn là tốt hơn nhưng 40 ROUGE-L là "tốt" và 50 là "đặc biệt".`rouge-score`gói.
+Sử dụng **ROUGE（Recall-Oriented Understudy for Gisting Evaluation，面向召回的摘要评估方法）**评估──ROUGE-1 和 ROUGE-2 衡量一元、二元词组重叠,ROUGE-L 衡量最长公共子序列(Lâu nhất phổ biến hậu thế)──越高越好,40 ROUGE-L 算好,50 算出色──每篇论文都会报告三者,使用`rouge-score`包──
 
 ```figure
 summarize-collapse
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: TextRank (tài trừu tượng)
+### 步骤 1:抽取式 TextRank(TextRank, thu thập)
 
 ```python
 import math
@@ -85,9 +85,9 @@ def textrank(text, top_k=3, damping=0.85, iterations=50, epsilon=1e-4):
     return [sentences[i] for i in ranked]
 ```
 
-Hai điều đáng đặt tên. chức năng tương đồng sử dụng log-normalized word overlap, đó là biến thể TextRank gốc. Cosine của các vector TF-IDF cũng hoạt động.
+Có hai điểm đáng chú ý. Phụng tương tự sử dụng từ so sánh với số hóa, đây là biến thể TextRank nguyên thủy.
 
-### Bước 2: trừu tượng với BART
+### 步骤 2: dùng BART 生成摘要(Từ trừu tượng với BART)
 
 ```python
 from transformers import pipeline
@@ -100,9 +100,9 @@ summary = summarizer(article, max_length=120, min_length=60, do_sample=False)
 print(summary[0]["summary_text"])
 ```
 
-BART-big-CNN được điều chỉnh tốt trên CNN / DailyMail corpus. Nó tạo ra các bản tóm tắt theo kiểu tin tức ra khỏi hộp. Đối với các lĩnh vực khác (biện luận khoa học, đối thoại, pháp lý), sử dụng điểm kiểm soát Pegasus tương ứng hoặc điều chỉnh tốt dữ liệu mục tiêu của bạn.
+BART-big-CNN trên CNN/DailyMail 语料微调,开箱即可生成新闻风格摘要──
 
-### Bước 3: Đánh giá ROUGE
+### 步骤 3:ROUGE 评估(ROUGE đánh giá)
 
 ```python
 from rouge_score import rouge_scorer
@@ -112,98 +112,98 @@ scores = scorer.score(reference_summary, generated_summary)
 print({k: round(v.fmeasure, 3) for k, v in scores.items()})
 ```
 
-Không có nó, "running" và "run" được tính là từ khác nhau và ROUGE được tính dưới.
+始终启用词干提取(Voice) 否则running与run被算作不同词,ROUGE 会少算匹配──
 
-### Beyond ROUGE (2026 tổng kết eval)
+### 超越 ROUGE:2026 年摘要评估(Beyond ROUGE)
 
-ROUGE đã là chỉ số tổng hợp thống trị trong hai mươi năm và nó không đủ riêng vào năm 2026. Một phân tích meta quy mô lớn của các bài báo NLG cho thấy:
+ROUGE 主导摘要评估已经二十年, nhưng đến năm 2026, sử dụng độc lập nó đã không đủ.
 
-- **BERTScore**(sự tương đồng nhúng ngữ cảnh) đã có được sự nổi bật đến năm 2023 và hiện được báo cáo cùng với ROUGE trong hầu hết các bài báo tóm tắt.
-- **BARTScore**xử lý đánh giá như thế hệ: đánh giá tổng kết bằng cách xác định khả năng một BART được đào tạo trước đã phân bổ nó với nguồn gốc.
-- **MoverScore**(Earth Mover's Distance over contextual embeddings) đạt vị trí hàng đầu trong điểm tham khảo tổng hợp năm 2025 vì nó nắm bắt sự chồng chéo ngữ học tốt hơn ROUGE.
-- **FactCC**và **QA-based faithfulness**được phổ biến từ năm 2021 đến 2023, bây giờ thường được thay thế bởi **G-Eval**(một chuỗi GPT-4 báo động đánh giá sự liên kết, nhất quán, thông suốt, liên quan đến lý luận chuỗi suy nghĩ).
-- **G-Eval**và các cách tiếp cận LLM- thẩm phán tương tự với phán đoán của con người ~ 80% thời gian khi các rubric được thiết kế tốt.
+- **BERTScore**Sử dụng trên dưới đây kết hợp tương tự, tiếp tục phổ biến đến năm 2023, hiện nay hầu hết các bài luận tóm tắt sẽ được kết hợp với ROUGE một báo cáo.
+- **BARTScore**Sẽ đánh giá kết quả: dựa trên bài tập trước BART trong bài viết được xác định, xác suất phân tích kết luận sẽ được đánh giá.
+- **MoverScore**Sử dụng trên 下文嵌入上推土机距离(Earth Mover's Distance), vào năm 2025摘要基准中居首, vì nó hơn màu đỏ hơn có thể nắm bắt ngữ义重叠──
+- **FactCC**和**基于问答的忠实性（QA-based faithfulness）**Trong năm 2021-2023 thường见,如今常被 **G-Eval**取代──后者是GPT-4 提示链,用思维链(链思维) 推理评估连贯性、一致性、流性和相关性──
+- **G-Eval**及类似 LLM 评审方法, trong khi đánh giá tiêu chuẩn được thiết kế tốt, có khoảng 80% tình huống phù hợp với phán quyết nhân tạo.
 
-Lời khuyên sản xuất: báo cáo ROUGE-L để so sánh truyền thống, BERTScore để chồng chéo ngữ nghĩa, G-Eval để phù hợp và tính thực tế.
+生产建议: báo cáo ROUGE-L 以便历史比较,BERTScore 衡量语义重叠,G-Eval 衡量连贯性与事实性,并使用 50-100 个人工标注摘要校准──
 
-### Bước 4: vấn đề thực tế
+### 步骤 4: vấn đề thực tế (事实性问题)
 
-Các bản tóm tắt trừu tượng có xu hướng ảo giác. Các bản tóm tắt trừu tượng có nguy cơ ảo giác thấp hơn nhiều vì sản phẩm được gỡ bỏ từ nguồn, mặc dù chúng vẫn có thể gây hiểu lầm nếu các câu nguồn bị giải ngữ cảnh, lỗi thời hoặc trích dẫn không phù hợp. Đây là lý do duy nhất khiến các hệ thống sản xuất vẫn thích các phương pháp trừu tượng cho nội dung phù hợp.
+Xác định của bản phác thảo có thể được thay đổi theo thứ tự. Đây là lý do chính đáng khiến hệ thống sản xuất vẫn thích cách phác thảo về các quy định liên quan.
 
-Các loại ảo giác để đặt tên:
+需要区分的幻觉类型:
 
-- **Entity swap.**Nguồn nói "John Smith". Tổng kết nói "John Brown".
-- **Number drift.**Nguồn nói "25,000". Tổng kết nói "25 triệu".
-- **Polarity flip.**Nguồn tin nói "đã từ chối lời đề nghị".
-- **Fact invention.**Nguồn không đề cập đến CEO.
+- **实体替换（Entity swap）。**源文写John Smith,摘要写John Brown──
+- **数字漂移（Number drift）。**源文写25,000,摘要写25 triệu──
+- **极性翻转（Polarity flip）。**源文写 từ chối đề nghị(拒绝提议),摘要写 chấp nhận đề nghị(接受提议)。
+- **事实编造（Fact invention）。**源文没提 CEO,摘要却说 CEO 批准了.
 
-Các phương pháp đánh giá cho công việc này:
+Phương pháp đánh giá hiệu quả:
 
-- **FactCC.**Một phân loại nhị phân được đào tạo về liên quan giữa câu nguồn và câu tóm tắt.
-- **QA-based factuality.**Hãy hỏi một câu hỏi mô hình QA có câu trả lời trong nguồn. Nếu bản tóm tắt hỗ trợ các câu trả lời khác nhau, hãy đánh dấu.
-- **Entity-level F1.**So sánh các thực thể được đặt tên trong nguồn và tổng kết.
+- **FactCC。**Trong các bài học được tập trung trên các phương pháp phân loại, dự đoán phù hợp với thực tế hoặc không phù hợp với thực tế.
+- **基于问答的事实性（QA-based factuality）。**Đối với QA  mô hình đưa ra câu trả lời trong câu hỏi trong văn bản nguồn, nếu tóm tắt hỗ trợ các câu trả lời khác nhau, thì ghi chú:
+- **实体级 F1（Entity-level F1）。**So sánh các thực thể có tên trong bản tóm tắt với các thực thể có tên trong bản tóm tắt.
 
-Đối với bất cứ thứ gì đối mặt với người dùng mà thực tế là quan trọng (tin tức, y tế, pháp lý, tài chính), trích xuất là mặc định an toàn hơn.
+Đối với nội dung hiển thị của người dùng quan trọng về thực tế, chẳng hạn như tin tức, y học, luật, tài chính, rút ra là lựa chọn mặc định thấp hơn.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 năm của công nghệ:
 
-| Use case | Recommended |
+| 用例 | 推荐 |
 |---------|-------------|
-| News, 3-5 sentence summary, English | `facebook/bart-large-cnn` |
-| Scientific papers | `google/pegasus-pubmed` or a tuned T5 |
-| Multi-document, long-form | Any LLM with 32k+ context, prompted |
-| Dialog summarization | `philschmid/bart-large-cnn-samsum` |
-| Extractive, low hallucination risk by construction | TextRank or `sumy`'s LSA / LexRank |
+| 英语新闻，3-5 句摘要 | `facebook/bart-large-cnn` |
+| 科学论文 | `google/pegasus-pubmed` 或微调后的 T5 |
+| 多文档、长篇 | 任意支持 32k+ 上下文的 LLM，加提示词 |
+| 对话摘要 | `philschmid/bart-large-cnn-samsum` |
+| 抽取式，从机制上降低幻觉风险 | TextRank 或 `sumy` 的 LSA / LexRank |
 
-LLM có bối cảnh dài thường đánh bại các mô hình chuyên môn vào năm 2026 khi tính toán không phải là một hạn chế.
+Đến năm 2026, khi tài nguyên tính toán không giới hạn, LLM luôn vượt qua mô hình chuyên dụng.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-summary-picker.md`- Có thể là:
+保存为 `outputs/skill-summary-picker.md`- Có thể là:
 
 ```markdown
 ---
 name: summary-picker
-description: Pick extractive or abstractive, named library, factuality check.
+description: 选择抽取式或生成式摘要，给出库名，并加入事实性检查。
 version: 1.0.0
 phase: 5
 lesson: 12
 tags: [nlp, summarization]
 ---
 
-Given a task (document type, compliance requirement, length, compute budget), output:
+根据任务（文档类型、合规要求、长度、计算预算），输出：
 
-1. Approach. Extractive or abstractive. Explain in one sentence why.
-2. Starting model / library. Name it. `sumy.TextRankSummarizer`, `facebook/bart-large-cnn`, `google/pegasus-pubmed`, or an LLM prompt.
-3. Evaluation plan. ROUGE-1, ROUGE-2, ROUGE-L (use rouge-score with stemming). Plus factuality check if abstractive.
-4. One failure mode to probe. Entity swap is the most common in abstractive news summarization; flag samples where source entities do not appear in summary.
+1. 方法：抽取式或生成式，用一句话解释原因。
+2. 起始模型或库：给出名称，如 `sumy.TextRankSummarizer`、`facebook/bart-large-cnn`、`google/pegasus-pubmed`，或 LLM 提示词。
+3. 评估计划：ROUGE-1、ROUGE-2、ROUGE-L，使用带词干提取的 rouge-score。若为生成式，额外加入事实性检查。
+4. 一个待查失效情况。实体替换是生成式新闻摘要最常见的问题，标记源文实体未出现在摘要中的样本。
 
-Refuse abstractive summarization for medical, legal, financial, or regulated content without a factuality gate. Flag input over the model's context window as needing chunked map-reduce summarization (not just truncation).
+医学、法律、金融或受监管内容若没有事实性门禁，拒绝采用生成式摘要。指出超出模型上下文窗口的输入需要分块映射–归约（Map-reduce）摘要，而不只是截断。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đánh giá TextRank trên 5 bài báo tin tức. So sánh 3 câu đầu với một bản tóm tắt tham khảo. đo ROUGE-L. Bạn nên thấy 30-45 ROUGE-L trên các bài báo kiểu CNN / DailyMail.
-2. **Medium.**Thực hiện thực tế cấp thực thể: trích xuất các thực thể được đặt tên từ nguồn và tổng kết (spaCy), thu hồi tính toán các thực thể nguồn trong tổng kết và độ chính xác của các thực thể tổng kết so với nguồn. Độ chính xác cao và độ thu hồi thấp có nghĩa là an toàn nhưng ngắn gọn; độ chính xác thấp có nghĩa là các thực thể ảo giác.
-3. **Hard.**So sánh BART-chủ-CNN với LLM (Claude hoặc GPT-4) trên 50 bài báo CNN/DailyMail. báo cáo ROUGE-L, tính thực tế (bằng tổ chức F1), và chi phí cho mỗi bản tóm tắt. Tài liệu nơi mỗi người thắng.
+1. **简单。**Đối với 5 bài báo News运行 TextRank,将前3句与参考摘要比较并测量 ROUGE-L── trên CNN/DailyMail 风格文章,应看 30-45 ROUGE-L──
+2. **中等。**Thực hiện kiểm tra thực tế cấp vật thể: sử dụng không gianCy từ nguồn văn và bản tóm tắt lấy tên vật thể, tính toán nguồn vật thể trong bản tóm tắt, cũng như tỷ lệ chính xác của vật thể tóm tắt đối với nguồn văn.
+3. **困难。**Trong 50 bài viết CNN/DailyMail 文章上比较 BART-big-CNN với LLM(Claude hoặc GPT-4), báo cáo ROUGE-L 基于实体F1的事实性,以及每条摘要成本,记录各自胜利场景──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Extractive | Pick sentences | Return sentences verbatim from the source. Never hallucinates. |
-| Abstractive | Rewrite | Generate new text conditioned on source. Can hallucinate. |
-| ROUGE | Summary metric | N-gram / LCS overlap between system output and reference. |
-| TextRank | Graph-based extractive | PageRank over sentence similarity graph. |
-| Factuality | Is it right | Whether summary claims are supported by the source. |
-| Hallucination | Made-up content | Content in the summary that the source does not support. |
+| 抽取式（Extractive） | 挑选句子 | 逐字返回源文句子，绝不产生幻觉。 |
+| 生成式（Abstractive） | 重写 | 以源文为条件生成新文本，可能产生幻觉。 |
+| ROUGE | 摘要指标 | 系统输出与参考之间的 n 元词组或最长公共子序列（LCS）重叠。 |
+| TextRank | 基于图的抽取式方法 | 在句子相似度图上执行 PageRank。 |
+| 事实性（Factuality） | 是否正确 | 摘要中的陈述是否得到源文支持。 |
+| 幻觉（Hallucination） | 编造内容 | 摘要中源文不支持的内容。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Mihalcea and Tarau (2004). TextRank: Bringing Order into Texts](https://aclanthology.org/W04-3252/) giấy khai thác kinh điển.
-- [Lewis et al. (2019). BART: Denoising Sequence-to-Sequence Pre-training](https://arxiv.org/abs/1910.13461) BART giấy.
-- [Zhang et al. (2019). PEGASUS: Pre-training with Extracted Gap-sentences](https://arxiv.org/abs/1912.08777) Pegasus và mục tiêu câu không có dấu hiệu.
-- [Lin (2004). ROUGE: A Package for Automatic Evaluation of Summaries](https://aclanthology.org/W04-1013/) BÁC HN ĐH.
-- [Maynez et al. (2020). On Faithfulness and Factuality in Abstractive Summarization](https://arxiv.org/abs/2005.00661) giấy thực tế cảnh quan.
+- [Mihalcea 与 Tarau（2004）：TextRank，为文本带来秩序（Bringing Order into Texts）](https://aclanthology.org/W04-3252/):抽取式经典论文──
+- [Lewis 等（2019）：BART，去噪序列到序列预训练（Denoising Sequence-to-Sequence Pre-training）](https://arxiv.org/abs/1910.13461)BART 论文。
+- [Zhang 等（2019）：PEGASUS，通过提取缺句进行预训练（Pre-training with Extracted Gap-sentences）](https://arxiv.org/abs/1912.08777)Pegasus với mục tiêu thiếu
+- [Lin（2004）：ROUGE，摘要自动评估工具包（A Package for Automatic Evaluation of Summaries）](https://aclanthology.org/W04-1013/):RUGE 论文。
+- [Maynez 等（2020）：论生成式摘要的忠实性与事实性（On Faithfulness and Factuality in Abstractive Summarization）](https://arxiv.org/abs/2005.00661):概述事实性问题的论文

@@ -1,39 +1,39 @@
-# Truyền dịch máy
+# 机器翻译(Tác dịch máy)
 
-> Việc dịch là nhiệm vụ đã trả tiền cho nghiên cứu NLP trong ba mươi năm và vẫn trả tiền cho nó ngay bây giờ.
+> 翻译为NLP研究提供了三十年的资金支持,如今仍在继续──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 10 (Attention Mechanism), Phase 5 · 04 (GloVe, FastText, Subword)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 10（注意力机制，Attention Mechanism），阶段 5 · 04（GloVe、FastText 与子词，Subword）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mô hình đọc một câu trong một ngôn ngữ và tạo ra một câu trong một ngôn ngữ khác. Độ dài thay đổi. Tỷ tự từ thay đổi. Một số từ nguồn lập bản đồ cho nhiều từ mục tiêu và ngược lại. Các ngôn ngữ từ chối lập bản đồ một đến một. "Tôi nhớ bạn" bằng tiếng Pháp là "tu me manques"  nghĩa đen "bạn đang thiếu tôi". Không có sự sắp xếp ở mức từ tồn tại.
+模型读取一种语言的句子,生成另一种语言的句子──长度会变,词序会变,有些源词对应多个目标词,反之亦然──习语不服从一映射──I miss you 在法语中是tu me manques,字面意思是你对我有缺点──任何逐词对齐都应付不了──
 
-Truyền dịch máy là nhiệm vụ buộc NLP phát minh ra các bộ mã hóa-chế định, chú ý, biến đổi và cuối cùng là toàn bộ mô hình LLM. Mỗi bước tiến đã đến vì chất lượng dịch thuật có thể đo lường và khoảng cách giữa con người và máy tính là cứng đầu.
+机器翻译(机器翻译,MT) bắt buộc NLP phát triển 编码器解码器、注意力、Transformer, cuối cùng phát triển ra toàn bộ LLM 范式── mỗi bước tiến đều dựa trên việc dịch chất lượng có thể đo lường, trong khi sự khác biệt của người luôn khó loại bỏ──
 
-Bài học này bỏ qua bài học lịch sử và dạy đường ống làm việc của năm 2026: mã hóa-bản giải đa ngôn ngữ được đào tạo trước (NLLB-200 hoặc mBART), mã hóa từ phụ, tìm kiếm chùm, đánh giá BLEU và chrF, và một số chế độ thất bại vẫn được chuyển đến sản xuất chưa bị bắt.
+本课不讲历史,直接教授 2026 年的可用流水线:预训练多语言编码器解码器(NLLB-200或 mBART) 、子词分词、束搜索、BLEU与 chrF 评估,以及少数仍未发现就进入生产失效方式──
 
-## Khái niệm
+## 概念(The Concept)
 
-![MT pipeline: tokenize → encode → decode with attention → detokenize](../assets/mt-pipeline.svg)
+![机器翻译流水线：分词 → 编码 → 带注意力解码 → 反分词](../assets/mt-pipeline.svg)
 
-MT hiện đại là một bộ mã hóa mã hóa được đào tạo trên văn bản song song. Bộ mã hóa đọc nguồn trong mã hóa ngôn ngữ của nó. Bộ mã hóa tạo ra mục tiêu, một từ phụ một lúc, sử dụng đầu ra của bộ mã hóa thông qua sự chú ý qua chéo (câu 10). Việc mã hóa sử dụng tìm kiếm chùm để tránh bẫy mã hóa tham lam.
+现代 MT là trên bình行文本 (?? 拼文)  编码器解码器 编码器 编码器按源语言分词读取输入,解码器通过交叉注意力)  编码器通过交叉注意力(Cross-attention,第10课)  编码器输出,个个子词生成目标──解码束搜索避免贪心陷,输出经反分词(Detokenization)  再原原始大小写(Detruecasing),再与参考文文文比较评分──
 
-Ba lựa chọn hoạt động thúc đẩy chất lượng MT trong thế giới thực.
+三个操作选择决定现实中的MT质量――
 
-- **Tokenizer.**SentencePiece BPE được đào tạo trên một cơ sở ngôn ngữ hỗn hợp.
-- **Model size.**NLLB-200 600M được chưng cất phù hợp với máy tính xách tay. NLLB-200 3.3B là sản phẩm mặc định được công bố. 54.5B là giới hạn nghiên cứu.
-- **Decoding.**Độ rộng chùm 4-5 cho nội dung chung. Độ dài phạt để tránh đầu ra quá ngắn. Khóa mã hạn chế khi bạn cần sự nhất quán thuật ngữ.
+- **分词器（Tokenizer）。**Trong các ngôn ngữ hỗn hợp, tập luyện trên các ngôn ngữ hỗn hợp.
+- **模型大小（Model size）。**NLLB-200 than 600M có thể vận hành trên máy tính,NLLB-200 3.3B là sản xuất được phát hành tùy chọn,54.5B là nghiên cứu trên giới hạn.
+- **解码（Decoding）。**Thông thường sử dụng khối rộng 4-5,以长度惩罚避免输出过短.
 
 ```figure
 seq2seq-alignment
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: cuộc gọi MT được đào tạo trước
+### 步骤 1:调用预训练机器翻译模型(Một cuộc gọi MT được đào tạo trước)
 
 ```python
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
@@ -59,13 +59,13 @@ print(tok.batch_decode(out, skip_special_tokens=True)[0])
 Les chats courent.
 ```
 
-Ba điều quan trọng ở đây.`src_lang`cho tokenizer biết kịch bản và phân đoạn nào để áp dụng. `forced_bos_token_id`cho decoder biết ngôn ngữ nào để tạo. Cả hai đều là thủ thuật cụ thể của NLLB; mBART và M2M-100 sử dụng các quy ước riêng của họ và chúng không thể thay thế.
+Có ba điểm quan trọng:`src_lang`告诉分词器采用哪种书写系统和切分方式,`forced_bos_token_id`告诉解码器生成哪种语言──两者都是NLLB 专有做法;mBART và M2M-100 có quy định riêng biệt, không thể trao đổi──
 
-### Bước 2: BLEU và chrF
+### 步骤 2:BLEU 与 chrF(BLEU và chrF)
 
-BLEU đo n-gram chồng chéo giữa đầu ra và tham chiếu. Bốn kích thước n-gram tham chiếu (1-4), trung bình hình học của độ chính xác, phạt ngắn gọn cho đầu ra quá ngắn. Điểm số là trong [0, 100].
+BLEU  đo đầu ra và các từ ngữ trong các bản dịch dựa trên các từ ngữ khác nhau. Ưu điểm: 1-4 4 chiều dài, lấy tỷ lệ chính xác của các hình học trung bình, đối với quá ngắn输施短句惩罚, tỷ lệ phân số là [0, 100] Ưu điểm:
 
-chrF đo điểm F ở cấp độ ký tự. Thậm chí nhạy cảm hơn với các ngôn ngữ giàu định hình học khi số lượng BLEU thấp phù hợp.
+chrF  đo chữ cái hạng F 分数(Công điểm F cấp nhân vật) ⋅ Đối với hình dạng phong phú, BLEU dễ dàng ít tính phù hợp với ngôn ngữ, nó nhạy cảm hơn, thường là với BLEU một báo cáo ⋅
 
 ```python
 import sacrebleu
@@ -78,33 +78,33 @@ chrf = sacrebleu.corpus_chrf(hypotheses, references)
 print(f"BLEU: {bleu.score:.1f}  chrF: {chrf.score:.1f}")
 ```
 
-Luôn sử dụng `sacrebleu`Nó làm bình thường hóa token hóa để điểm số được so sánh trên các bài báo.
+始终使用 `sacrebleu` It uni uni uni uni uni分词, làm cho số lượng các bài luận khác nhau có thể so sánh.
 
-### Các cấp bậc đánh giá ba cấp (2026)
+### 三层评估体系,2026 年 (Tri cấp đánh giá bậc bậc)
 
-Phân tích MT hiện đại sử dụng ba gia đình métric bổ sung.
+现代 MT 评估 sử dụng 3 loại chỉ số bổ sung, ít nhất 2 loại được sử dụng khi giao hàng.
 
-- **Heuristic**(BLEU, chrF) nhanh, dựa trên tham chiếu, giải thích, không nhạy cảm với các câu.
-- **Learned**(COMET, BLEURT, BERTScore). mô hình thần kinh được đào tạo dựa trên phán đoán của con người; so sánh sự tương đồng ngữ nghĩa của dịch thuật với nguồn và tham chiếu. COMET có mối liên hệ cao nhất với nghiên cứu MT kể từ năm 2023 và là sản xuất mặc định năm 2026 khi chất lượng quan trọng.
-- **LLM-as-judge**(không tham chiếu). Tạo một mô hình lớn để ghi điểm dịch về độ thông thạo, thích hợp, giọng nói, thích hợp văn hóa. GPT-4 như thẩm phán phù hợp với sự đồng ý của con người ~ 80% thời gian khi rubric được thiết kế tốt. Sử dụng cho nội dung mở khi không có tham chiếu.
+- **启发式（Heuristic）**, như BLEU、chrF──速度快、依赖参考、可解释, nhưng không nhạy cảm với sự thay đổi trong văn bản, được sử dụng để so sánh lịch sử và kiểm tra trở lại──
+- **学习式（Learned）**, như COMET、BLEURT、BERTScore。 dựa trên mô hình thần kinh đào tạo đánh giá nhân tạo, so sánh ngữ nghĩa của ngữ nghĩa với nguồn ngữ、 tham khảo ngữ nghĩa.
+- **LLM 评审（LLM-as-judge）**, không cần tham khảo. Thông qua gợi ý để cho mô hình lớn về quy trình, đầy đủ, ngữ cảnh, văn hóa thích hợp đánh giá. Khi các tiêu chuẩn đánh giá được thiết kế tốt, GPT-4 đánh giá có khoảng 80% tình huống phù hợp với phán đoán nhân tạo.
 
-Lưu trữ thực tế năm 2026: `sacrebleu`cho BLEU và chrF, `unbabel-comet`Các phương pháp đo lường được đánh giá bằng 50-100 ví dụ được gắn nhãn con người trước khi tin tưởng vào dữ liệu sản xuất.
+2026 年实用技术:`sacrebleu`计算 BLEU và chrF,`unbabel-comet`计算 COMET,再用提示驱动的 LLM 提供最终面向人的信号──信任生产数据上的指标前,先用50-100个工标样本校准每个指标──
 
-Các số liệu không tham chiếu (COMET-QE, BLEURT-QE, LLM-as-judge) cho phép bạn đánh giá các bản dịch mà không có tham chiếu, điều này quan trọng đối với các cặp ngôn ngữ đuôi dài nơi không có bản dịch tham chiếu.
+无参考指标(COMET-QE、BLEURT-QE、LLM 评审)让你无需参考译文即可评估翻译,对缺少参考译文的长尾语言对特别重要──
 
-### Bước 3: những gì phá vỡ trong sản xuất
+### 步骤 3:生产中会出什么问题(Điều gì phá vỡ trong sản xuất)
 
-Các đường ống làm việc trên sẽ dịch dịch bằng cách lưu động 80% thời gian và im lặng thất bại 20% còn lại.
+Trên đây có khoảng 80% trong thời gian có thể chảy, còn lại 20% sẽ không hiệu quả.
 
-- **Hallucination.**Mô hình phát minh ra nội dung không có trong nguồn. phổ biến trong từ vựng miền không quen thuộc. triệu chứng: đầu ra là chảy nhưng tuyên bố thực tế nguồn không nêu. Giảm thiểu: mã hóa hạn chế trên các thuật ngữ miền, đánh giá của con người về nội dung được quy định, giám sát cho đầu ra lâu hơn nhiều so với đầu vào.
-- **Off-target generation.**Mô hình dịch sang ngôn ngữ sai. NLLB là đáng ngạc nhiên dễ bị điều này trên các cặp ngôn ngữ hiếm.`forced_bos_token_id`và luôn luôn giải mã bằng một kiểm tra mô hình ID ngôn ngữ trên đầu ra.
-- **Terminology drift.**"Sign up" trở thành "s'inscribe" trong doc 1 và "creer un compte" trong doc 2. Đối với văn bản UI và chuỗi đối diện người dùng, sự nhất quán quan trọng hơn chất lượng thô.
-- **Formality mismatch.**Tiêu chuẩn "tu" vs "vous" của tiếng Pháp, mức độ lịch sự của Nhật Bản. Mô hình chọn hình thức nào phổ biến hơn trong đào tạo. Đối với nội dung đối mặt với khách hàng, điều này thường sai.
-- **Length explosion on short input.**Các câu nhập rất ngắn thường tạo ra các bản dịch quá dài vì hình phạt chiều dài rơi xuống dốc dưới ~ 5 mã thông báo nguồn.
+- **幻觉（Hallucination）。**模型编编译源文中没有内容,常见于陌生领域词汇──症状是译文流,却声称源文未陈述的事实──缓解方法:
+- **目标语言偏离（Off-target generation）。**模型译成错误语言,NLLB 在稀有语言对上尤其容易出现──缓解方法:验证`forced_bos_token_id`,并始终使用语言识别模型检查解码输出──
+- **术语漂移（Terminology drift）。** Đăng ký  在文档 1 中译为s'inscribre,文档 2 中却译为creer un compte──UI 和用户可见字符串的一致性比单纯质量更重要──缓解办法:词汇表约束解码或译后编辑词典──
+- **正式程度不匹配（Formality mismatch）。**Như Pháp tu với vous、日语敬语等级── mô hình chọn tập luyện trong các hình thức phổ biến hơn, đối với khách hàng có thể thấy nội dung thường không phù hợp──缓解方法: mô hình hỗ trợ khi gợi ý trước加入正式程度词词, hoặc chỉ sử dụng các ngôn ngữ chính thức nhỏ调模型──
+- **短输入导致长度激增（Length explosion）。**极短句常生成过长译文, vì nguồn từ ít hơn khoảng 5 时, độ dài trừng phạt sẽ giảm mạnh.
 
-### Bước 4: Định chỉnh cho một tên miền
+### 步骤 4: lĩnh vực微调(Tích chỉnh tốt cho một miền)
 
-Các mô hình được đào tạo trước là người nói chung. Dịch pháp lý, y tế hoặc trò chơi đối thoại có lợi ích đáng kể từ việc điều chỉnh tinh tế trên dữ liệu song song miền.
+预训模型是通才;;法律、医学或游戏对话翻译, trong lĩnh vực bình thường dữ liệu được điều chỉnh nhỏ sau khi có thể đo lường lợi nhuận, thực hành không đặc biệt:
 
 ```python
 from transformers import Trainer, TrainingArguments
@@ -133,66 +133,66 @@ args = TrainingArguments(output_dir="out", per_device_train_batch_size=4, num_tr
 Trainer(model=model, args=args, train_dataset=ds).train()
 ```
 
-Một vài ngàn ví dụ song song chất lượng cao vượt qua vài trăm ngàn ví dụ lướt web có tiếng ồn.
+几千对高质量平行样本胜过几十万对带噪音的网页抓取样本――训练数据质量是影响生产效果最大的因素――
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Lớp sản xuất 2026 cho MT:
+2026 年机器翻译生产技术:
 
-| Use case | Recommended starting point |
+| 用例 | 推荐起点 |
 |---------|---------------------------|
-| Any-to-any, 200 languages | `facebook/nllb-200-distilled-600M` (laptop) or `nllb-200-3.3B` (production) |
-| English-centric, high quality, 50 languages | `facebook/mbart-large-50-many-to-many-mmt` |
-| Short runs, cheap inference, English-French/German/Spanish | Helsinki-NLP / Marian models |
-| Latency-critical browser-side | ONNX-quantized Marian (~50 MB) |
-| Maximum quality, willing to pay | GPT-4 / Claude / Gemini with translation prompts |
+| 200 种语言之间任意互译 | `facebook/nllb-200-distilled-600M`（笔记本电脑）或 `nllb-200-3.3B`（生产） |
+| 以英语为中心，高质量，50 种语言 | `facebook/mbart-large-50-many-to-many-mmt` |
+| 短任务、低成本推理、英法／英德／英西互译 | Helsinki-NLP / Marian 模型 |
+| 延迟关键的浏览器端场景 | ONNX 量化 Marian（约 50 MB） |
+| 追求最高质量，愿意付费 | GPT-4 / Claude / Gemini 加翻译提示词 |
 
-LLM hiện đang vượt trội hơn các mô hình MT chuyên ngành trên một số cặp ngôn ngữ từ năm 2026, đặc biệt là về nội dung ngữ pháp và ngữ cảnh dài. Sự thỏa hiệp là chi phí và độ trễ mỗi token. Chọn LLM khi chiều dài ngữ cảnh, tính nhất quán phong cách hoặc thích ứng miền thông qua việc thúc đẩy các vấn đề hơn là thông qua.
+Đến năm 2026, LLM trên một số ngôn ngữ đã vượt qua mô hình MT chuyên môn, đặc biệt là giỏi học nội dung và dài trên văn bản dưới đây.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-mt-evaluator.md`- Có thể là:
+保存为 `outputs/skill-mt-evaluator.md`- Có thể là:
 
 ```markdown
 ---
 name: mt-evaluator
-description: Evaluate a machine translation output for shipping.
+description: 评估机器翻译（Machine translation）输出是否可以交付。
 version: 1.0.0
 phase: 5
 lesson: 11
 tags: [nlp, translation, evaluation]
 ---
 
-Given a source text and a candidate translation, output:
+给定源文本和候选译文，输出：
 
-1. Automatic score estimate. BLEU and chrF ranges you would expect. State whether a reference is available.
-2. Five-point human-verifiable check list: (a) content preservation (no hallucinations), (b) correct language, (c) register / formality match, (d) terminology consistency with glossary if provided, (e) no truncation or length explosion.
-3. One domain-specific issue to probe. E.g., for legal: named entities and statute citations. For medical: drug names and dosages. For UI: placeholder variables `{name}`.
-4. Confidence flag. "Ship" / "Ship with review" / "Do not ship". Tie to the severity of issues found in step 2.
+1. 自动评分估计：预期的 BLEU 与 chrF 范围，说明是否有参考译文。
+2. 五项可人工核验的清单：（a）保留内容、没有幻觉；（b）语言正确；（c）语域及正式程度匹配；（d）提供词汇表时术语与其一致；（e）没有截断或长度激增。
+3. 一个领域专用检查点。例如法律：命名实体和法条引用；医学：药名和剂量；UI：占位变量 `{name}`。
+4. 置信标记：“Ship”（交付）/“Ship with review”（审核后交付）/“Do not ship”（不交付），与步骤 2 发现的问题严重性对应。
 
-Refuse to ship a translation without a language-ID check on output. Refuse to evaluate without a reference unless the user explicitly opts in to reference-free scoring (COMET-QE, BLEURT-QE). Flag any content over 1000 tokens as likely needing chunked translation.
+未检查输出语言 ID 时拒绝交付译文。没有参考译文时拒绝评估，除非用户明确选择无参考评分（COMET-QE、BLEURT-QE）。指出超过 1000 词元的内容可能需要分块翻译。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Dịch một đoạn văn tiếng Anh 5 câu sang tiếng Pháp và trở lại tiếng Anh bằng cách sử dụng `nllb-200-distilled-600M`- Hãy đo mức độ đi lại gần với bản gốc.
-2. **Medium.**Thực hiện kiểm tra ID ngôn ngữ trên các kết quả dịch thuật bằng cách sử dụng `fasttext lid.176`hoặc `langdetect`Tham gia vào cuộc gọi MT để các thế hệ ngoài mục tiêu được bắt trước khi quay trở lại.
-3. **Hard.**- Đúng rồi.`nllb-200-distilled-600M`trên một bộ phận miền 5000 cặp tùy chọn của bạn. đo BLEU trên một bộ kéo dài trước và sau khi điều chỉnh tinh tế. báo cáo các loại câu nào đã cải thiện và những câu nào đã giảm.
+1. **简单。**用 `nllb-200-distilled-600M`将一个五句英语段落译为法语,再译回英语──衡往返结果与原文有多接近,应看到语义保留但选词漂移──
+2. **中等。**Sử dụng `fasttext lid.176`Hoặc`langdetect`检查翻译输出的语言 ID,集成到MT 调用中,确保返回前发现错误目标语言──
+3. **困难。**Trong lĩnh vực tự chọn, 5.000 người được điều chỉnh về các thành phần`nllb-200-distilled-600M`, trong số các bài tập được kết hợp để đo lường, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, phân tích, và phân tích, và phân tích.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BLEU | Translation score | N-gram precision with brevity penalty. [0, 100]. |
-| chrF | Character F-score | Character-level F-score. More sensitive for morphologically rich languages. |
-| NMT | Neural MT | Transformer encoder-decoder trained on parallel text. The 2017+ default. |
-| NLLB | No Language Left Behind | Meta's 200-language MT model family. |
-| Constrained decoding | Controlled output | Force specific tokens or n-grams to appear / not appear in the output. |
-| Hallucination | Invented content | Model output that is not supported by the source. |
+| BLEU | 翻译分数 | 带短句惩罚的 n 元词组精确率，范围 [0, 100]。 |
+| chrF | 字符 F 分数 | 字符级 F 分数，对形态丰富的语言更敏感。 |
+| 神经机器翻译（NMT） | 神经 MT | 在平行文本上训练的 Transformer 编码器–解码器，2017 年后的默认方式。 |
+| NLLB | No Language Left Behind | Meta 的 200 语言机器翻译模型家族。 |
+| 约束解码（Constrained decoding） | 可控输出 | 强制特定词元或 n 元词组出现在或不出现在输出中。 |
+| 幻觉（Hallucination） | 编造内容 | 源文不支持的模型输出。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Costa-jussà et al. (2022). No Language Left Behind: Scaling Human-Centered Machine Translation](https://arxiv.org/abs/2207.04672) bài báo của NLLB.
-- [Post (2018). A Call for Clarity in Reporting BLEU Scores](https://aclanthology.org/W18-6319/) tại sao `sacrebleu`là cách duy nhất chính xác để báo cáo BLEU.
-- [Popović (2015). chrF: character n-gram F-score for automatic MT evaluation](https://aclanthology.org/W15-3049/) giấy chrF.
-- [Hugging Face MT guide](https://huggingface.co/docs/transformers/tasks/translation) thực tế điều chỉnh tinh tế qua đường đi.
+- [Costa-jussà 等（2022）：No Language Left Behind，扩展以人为中心的机器翻译（Scaling Human-Centered Machine Translation）](https://arxiv.org/abs/2207.04672):NLLB 论文。
+- [Post（2018）：呼吁清晰报告 BLEU 分数（A Call for Clarity in Reporting BLEU Scores）](https://aclanthology.org/W18-6319/)Tại sao ?`sacrebleu`Đó là cách duy nhất chính xác để báo cáo BLEU.
+- [Popović（2015）：chrF，用于自动 MT 评估的字符 n 元组 F 分数（Character n-gram F-score for automatic MT evaluation）](https://aclanthology.org/W15-3049/):chrF 论文。
+- [Hugging Face 机器翻译指南](https://huggingface.co/docs/transformers/tasks/translation): thực dụng nhỏ调讲解

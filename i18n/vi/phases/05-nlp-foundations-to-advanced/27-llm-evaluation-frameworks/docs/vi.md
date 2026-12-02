@@ -1,62 +1,62 @@
-# Đánh giá LLM  RAGAS, DeepEval, G-Eval
+# LLM 评估(LLM đánh giá):RAGAS、DeepEval、G-Eval
 
-> Sự phù hợp chính xác và F1 không có sự tương đương ngữ nghĩa. Phân tích của con người không có quy mô. LLM-as-judge là câu trả lời sản xuất  với đủ hiệu chuẩn để tin vào số.
+> 精确匹配和 F1 会遗漏语义等价,复核人工难以扩展── dùng LLM 作法是生产方案, nhưng phải được chuẩn bị đầy đủ,才能信任分数──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 13 (Question Answering), Phase 5 · 14 (Information Retrieval)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 13（问答 Question Answering）、阶段 5 · 14（信息检索 Information Retrieval）
+**Time:** 约 75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Hệ thống RAG của bạn trả lời: "29 tháng 6 năm 2007".
-Quý vị vàng là: "29 tháng 6 năm 2007".
-Đúng Match điểm 0. F1 điểm ~75%. Một con người sẽ ghi 100%.
+RAG 系统回答:6月29日, 2007.(2007年6月29日)
+标准参考答案是:6月29日 2007.。
+ Điểm phù hợp chính xác là 0,F1 khoảng 75%, nhưng con người sẽ cho 100% 
 
-Bây giờ nhân bằng 10.000 trường hợp thử nghiệm. nhân lần lần nữa bằng mỗi thay đổi của máy thu hồi, chunking, prompt, hoặc mô hình. Bạn cần một nhà đánh giá hiểu ý nghĩa, chạy giá rẻ trên quy mô, không nói dối về sự lùi lại, và đưa ra các chế độ thất bại đúng.
+Bây giờ hãy nhân nó với 10.000 thí nghiệm thử nghiệm, nhân lại với mỗi thay đổi của bộ sưu tập, phân đoạn, lời khuyên hoặc mô hình. Bạn cần một thiết bị đánh giá có thể hiểu ý nghĩa, có thể vận hành quy mô chi phí thấp, sẽ không ẩn  trở lại, có thể tiết lộ đúng mô hình thất bại.
 
-2026 có ba khung có chủ quyền về vấn đề này.
+Năm 2026 có ba khung chủ đạo vấn đề này:
 
-- **RAGAS.**Phân tích: Phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân tích phân (tri (tri công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công công
-- **DeepEval.**Phân tích cho LLM. G-Eval, hoàn thành nhiệm vụ, ảo giác, métrics thiên vị. CI / CD-native.
-- **G-Eval.**Một phương pháp (và một métrics DeepEval): LLM như thẩm phán với chuỗi suy nghĩ, tiêu chí tùy chỉnh, điểm số 0-1.
+- **RAGAS。**检索增强生成评估(Retrieval-Augmented Generation ASsessment) ⋅四个RAG指标:忠实性、答案相关性、上下文精确率、上下文召回率,采用NLI + LLM 裁判后端,有研究支且轻量──
+- **DeepEval。**面向 LLM pýtest, cung cấp G-Eval  nhiệm vụ hoàn thành 幻觉和偏差指标,原生适配 CI/CD──
+- **G-Eval。**Một cách, cũng là DeepEval chỉ tiêu: có tư tưởng liên kết, tự xác định tiêu chuẩn và số lượng 01 phân số LLM 裁判
 
-Cả ba đều dựa vào LLM như một thẩm phán. Bài học này xây dựng trực giác cho phương pháp và lớp tin tưởng xung quanh nó.
+三者都依赖 LLM 作法. 本课建立对该方法及其可信度保障的直观理解.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Four evaluation dimensions, LLM-as-judge architecture](../assets/llm-evaluation.svg)
+![四个评估维度与 LLM 裁判架构](../assets/llm-evaluation.svg)
 
-**LLM-as-judge.**Thay thế một số liệu tĩnh bằng một LLM ghi điểm kết quả cho một rubric.`(query, context, answer)`, yêu cầu một thẩm phán LLM: "Score 0-1 trên trung thành. " Vui lại điểm số.
+**LLM 作裁判（LLM-as-Judge）。**Sử dụng dựa trên các tiêu chuẩn đánh giá xuất phát LLM  thay thế trạng thái chỉ số `(query, context, answer)`,提示裁判 LLM:按忠实打 01 分,返回分数──
 
-Tại sao nó hoạt động: LLM ước tính phán đoán của con người với một phần nhỏ chi phí.$0.003 per scored case enables 1000-sample regression eval runs for under $5.
+Lý do hiệu quả: LLM theo chi phí thấp hơn so với nhân tạo gần như đánh giá của con người. GPT-4o-mini Mỗi đánh giá sử dụng ví dụ khoảng 0,003 USD, để 1000 mẫu trở lại đánh giá chi phí thấp hơn 5 USD.
 
-Tại sao nó thất bại lặng lẽ:
+静默失效的原因:
 
-1. **Judge bias.**Các thẩm phán thích câu trả lời dài hơn, câu trả lời từ gia đình mẫu của họ, câu trả lời phù hợp với phong cách nhanh chóng.
-2. **JSON parsing failures.**Điểm số JSON → NaN xấu → được loại trừ từ tổng hợp. Người dùng RAGAS biết nỗi đau này. Gate với try/except + mode lỗi rõ ràng.
-3. **Drift over model versions.**Tăng cấp thẩm phán thay đổi mọi số liệu.
+1. **裁判偏差（Judge Bias）。**裁判偏好长答案、同系列模型生成的答案,以及符合提示词风格的答案──
+2. **JSON 解析失败。**错误 JSON → NaN 分数 → 被然排除在汇总之外,RAGAS người dùng rất quen thuộc với vấn đề này──用试/except 与显式失败模式设置检查──
+3. **跨模型版本漂移。**升级裁判会改变所有指标──固定裁判模型及版本──
 
-**The RAG four.**
+**RAG 四项指标。**
 
-| Metric | Question | Backend |
+| 指标 | 问题 | 后端 |
 |--------|----------|---------|
-| Faithfulness | Does each claim in the answer come from the retrieved context? | NLI-based entailment |
-| Answer relevance | Does the answer address the question? | Generate hypothetical questions from answer; compare to real question |
-| Context precision | Of retrieved chunks, what fraction were relevant? | LLM-judge |
-| Context recall | Did retrieval return everything needed? | LLM-judge against gold answer |
+| 忠实性（Faithfulness） | 答案的每项主张是否来自检索上下文？ | 基于 NLI 的蕴含判断 |
+| 答案相关性（Answer Relevance） | 答案是否回应问题？ | 根据答案生成假想问题，与真实问题比较 |
+| 上下文精确率（Context Precision） | 检索块中相关块占多少？ | LLM 裁判 |
+| 上下文召回率（Context Recall） | 检索是否返回所有所需内容？ | LLM 裁判对照标准答案 |
 
-**G-Eval.**Định nghĩa một tiêu chí tùy chỉnh: "Phản ứng đã trích dẫn nguồn chính xác không?" Khung tự động mở rộng thành các bước đánh giá chuỗi suy nghĩ, sau đó đạt điểm 0-1.
+**G-Eval。**定义 tự xác định tiêu chuẩn, ví dụ: 答案是否引用正确来源──框架自动扩展为思维链评估步骤,再给出01 分──适合RAGAS chưa bao gồm lĩnh vực chuyên dụng về chất lượng chiều kích──
 
-**Calibration.**Đừng bao giờ tin vào điểm số của thẩm phán thô cho đến khi bạn có mối tương quan với nhãn của con người. Đi 100 ví dụ được dán nhãn bằng tay. Thẩm phán âm mưu vs con người. Xét số rho của Spearman. Nếu rho < 0,7, rubric thẩm phán của bạn cần phải được làm việc.
+**校准（Calibration）。**Trước khi phân tích liên quan đến nhãn nhân tạo, tôi không tin tưởng vào số lượng phân tích của các thẩm phán ban đầu.
 
 ```figure
 n5-judge-gauge
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: trung thành với NLI (tương tự như RAGAS)
+### 步骤 1: sử dụng NLI 评估忠实性(RAGAS 风格)
 
 ```python
 from typing import Callable
@@ -91,9 +91,9 @@ def faithfulness(answer: str, context: str, llm: LLM) -> float:
     return supported / len(claims)
 ```
 
-Phân tích câu trả lời thành các yêu cầu nguyên tử. NLI kiểm tra từng yêu cầu với bối cảnh được lấy lại.
+Để phân chia câu trả lời thành nguyên tử chủ yếu, theo dõi các mục tiêu sau đây:
 
-### Bước 2: đáp ứng liên quan
+### 步骤 2:答案相关性(Câu trả lời liên quan)
 
 ```python
 import numpy as np
@@ -113,9 +113,9 @@ def answer_relevance(question: str, answer: str, encoder, llm: LLM, n: int = 3) 
     return sum(sims) / len(sims)
 ```
 
-Nếu câu trả lời có nghĩa là những câu hỏi khác với câu hỏi được hỏi, sự liên quan của nó sẽ giảm đi.
+Nếu câu trả lời liên quan đến các câu hỏi khác với các câu hỏi thực tế, liên quan sẽ giảm.
 
-### Bước 3: G-Eval métric tùy chỉnh
+### 步骤 3:G-Eval tự xác định chỉ số
 
 ```python
 from deepeval.metrics import GEval
@@ -141,9 +141,9 @@ metric.measure(test)
 print(metric.score, metric.reason)
 ```
 
-Các bước đánh giá là rubric. Các bước rõ ràng ổn định hơn các lời nhắc ngầm "score 0-1".
+Những bước đánh giá này là các tiêu chuẩn đánh giá.
 
-### Bước 4: Cổng CI
+### 步骤 4:CI 检查(CI Gate)
 
 ```python
 import deepeval
@@ -161,83 +161,83 @@ def test_rag_system():
         assert rel.score >= 0.7, f"relevancy regression on {case.id}"
 ```
 
-Đưa theo dạng tập tin phytest, chạy theo mọi thông tin cộng sự, khối hợp nhất theo các sự lùi.
+Như một phần của các giao dịch, trong mỗi PR 上运行, xuất hiện trở lại để ngăn chặn hợp tác.
 
-### Bước 5: đánh giá đồ chơi từ đầu
+### Bước 5: Từ không thực hiện đánh giá đồ chơi
 
-Nhìn xem`code/main.py`- Chỉ có các ước tính trung thực (sự chồng chéo của câu trả lời với ngữ cảnh) và liên quan (sự chồng chéo của mã số câu trả lời với mã số câu hỏi). Không sản xuất.
+参见 `code/main.py`◊ chỉ sử dụng các tiêu chuẩn gần như trung thực ((phản ứng chủ đề với trên trên trên trên trên trên trên trên) và liên quan ((phản ứng từ từ và từ vấn đề của chồng lên) ◊ không được sử dụng để sản xuất, chỉ hiển thị hình thức phương pháp ◊
 
-## Những bẫy
+## 陷(Thân thủng)
 
-- **No calibration.**Một thẩm phán có tương quan 0,3 với nhãn của con người là tiếng ồn.
-- **Self-evaluation.**Sử dụng cùng một LLM để tạo ra và phán xét làm tăng điểm số 10-20%. Sử dụng một gia đình mô hình khác cho thẩm phán.
-- **Positional bias in pairwise judging.**Các thẩm phán thích lựa chọn đầu tiên được đưa ra.
-- **Raw aggregate hides failures.**Điểm trung bình 0,85 thường che giấu 5% thất bại thảm khốc.
-- **Golden dataset rot.**Các tập hợp đánh giá không được phiên bản mà lở theo thời gian phá vỡ so sánh dọc.
-- **LLM cost.**Với quy mô, thẩm phán chỉ định chi phí thống trị sử dụng mô hình rẻ nhất đáp ứng ngưỡng hiệu chuẩn GPT-4o-mini, Claude Haiku, Mistral-small.
+- **没有校准。**Chỉ có 0,3 trọng tài liên quan đến nhãn nhân tạo là tiếng ồn.
+- **自我评估（Self-Evaluation）。**Đồng LLM đồng thời tạo ra và đánh giá sẽ làm cho số lượng tăng trưởng 1020%── trọng tài sử dụng các mô hình khác nhau──
+- **成对评判的位置偏差（Positional Bias）。**裁判偏好先呈现的选项──始终随机化顺序,并对两种顺序都运行──
+- **原始汇总掩盖失败。**均分 0.85 经常掩盖 5% 的灾难性失败──始终查看底部位样本──
+- **标准数据集腐化（Golden Dataset Rot）。**Không có kiểm soát phiên bản, theo thời gian di chuyển của các cuộc đánh giá phá hủy theo hướng so sánh.
+- **LLM 成本。**规模化时裁判调用主导成本──使用满足校准值的最便宜模型, ví dụ như GPT-4o-mini、Claude Haiku、Mistral-small──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 năm của công nghệ:
 
-| Use case | Framework |
+| 用例 | 框架 |
 |---------|-----------|
-| RAG quality monitoring | RAGAS (4 metrics) |
-| CI/CD regression gates | DeepEval + pytest |
-| Custom domain criteria | G-Eval within DeepEval |
-| Online live-traffic monitoring | RAGAS with reference-free mode |
-| Human-in-the-loop spot checks | LangSmith or Phoenix with annotation UI |
-| Red-teaming / safety eval | Promptfoo + DeepEval |
+| RAG 质量监控 | RAGAS（4 项指标） |
+| CI/CD 回归检查 | DeepEval + pytest |
+| 自定义领域标准 | DeepEval 中的 G-Eval |
+| 在线真实流量监控 | RAGAS 无参考模式 |
+| 人在回路中的抽查 | 带标注界面的 LangSmith 或 Phoenix |
+| 红队 / 安全评估 | Promptfoo + DeepEval |
 
-Dòng xếp hạng điển hình: RAGAS để giám sát, DeepEval cho CI, G-Eval cho kích thước mới.
+典型技术:RAGAS làm giám sát,DeepEval làm CI,G-Eval 评估新维度──三都运行,它们的分歧有价值──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-eval-architect.md`- Có thể là:
+保存为 `outputs/skill-eval-architect.md`- Có thể là:
 
 ```markdown
 ---
 name: eval-architect
-description: Design an LLM evaluation plan with calibrated judge and CI gates.
+description: 设计具有校准裁判与 CI 检查的 LLM 评估计划。
 version: 1.0.0
 phase: 5
 lesson: 27
 tags: [nlp, evaluation, rag]
 ---
 
-Given a use case (RAG / agent / generative task), output:
+给定用例（RAG / 智能体 / 生成任务），输出：
 
-1. Metrics. Faithfulness / relevance / context-precision / context-recall + any custom G-Eval metrics with criteria.
-2. Judge model. Named model + version, rationale for cost vs accuracy.
-3. Calibration. Hand-labeled set size, target Spearman rho vs human > 0.7.
-4. Dataset versioning. Tag strategy, change log, stratification.
-5. CI gate. Thresholds per metric, regression-window logic, bottom-quantile alert.
+1. 指标（Metrics）。忠实性、相关性、上下文精确率、上下文召回率，以及附标准的自定义 G-Eval 指标。
+2. 裁判模型（Judge Model）。具体模型及版本，说明成本与准确率权衡。
+3. 校准（Calibration）。人工标注集大小，目标为相对人工的 Spearman rho > 0.7。
+4. 数据集版本控制（Dataset Versioning）。标签策略、变更日志、分层。
+5. CI 检查（CI Gate）。各指标阈值、回归窗口逻辑、底部分位告警。
 
-Refuse to rely on a judge untested against ≥50 human-labeled examples. Refuse self-evaluation (same model generates + judges). Refuse aggregate-only reporting without bottom-10% surfacing. Flag any pipeline where judge upgrade lands without parallel baseline eval.
+拒绝依赖未在至少 50 个人工标注样本上测试的裁判。拒绝同一模型生成与评分的自我评估。拒绝仅报告汇总而不展示最低 10% 样本。对裁判升级时没有并行基线评估的流水线提出警示。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Sử dụng RAGAS trên 10 ví dụ RAG với ảo giác được biết đến.
-2. **Medium.**50 câu trả lời của câu hỏi bằng số 0-1 cho sự chính xác, điểm bằng G-Eval, đo số số của Spearman giữa thẩm phán và con người.
-3. **Hard.**Xây dựng một cổng CI phiền phức nhất với DeepEval. cố tình quay lại máy tìm kiếm. Kiểm tra cổng thất bại. Thêm cảnh báo quantile dưới cùng thông qua kiểm tra ngưỡng ở mức thấp nhất 10%.
+1. **简单。**Trong 10 mẫu RAG có hình ảnh đã biết được sử dụng RAGAS, chỉ số chứng minh độ trung thực có thể nắm bắt mỗi một.
+2. **中等。**Để 50 câu hỏi trả lời Ứng dụng nhân tạo 01 正确性分数, tái sử dụng G-Eval 评分, đo trọng tài và nhân tạo giữa Spearman rho──
+3. **困难。**Sử dụng DeepEval  xây dựng các kiểm tra CI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| LLM-as-judge | Scoring with an LLM | Prompt a judge model to score outputs 0-1 given a rubric. |
-| RAGAS | The RAG metric library | Open-source eval framework with 4 reference-free RAG metrics. |
-| Faithfulness | Is the answer grounded? | Fraction of answer claims entailed by retrieved context. |
-| Context precision | Were retrieved chunks relevant? | Fraction of top-K chunks that actually mattered. |
-| Context recall | Did retrieval find everything? | Fraction of gold-answer claims supported by retrieved chunks. |
-| G-Eval | Custom LLM judge | Rubric + chain-of-thought eval steps + 0-1 score. |
-| Calibration | Trust but verify | Spearman correlation between judge score and human score. |
+| LLM 作裁判（LLM-as-Judge） | 用 LLM 评分 | 给裁判模型评分标准，提示其为输出打 0–1 分。 |
+| RAGAS | RAG 指标库 | 开源评估框架，提供 4 个无参考 RAG 指标。 |
+| 忠实性（Faithfulness） | 答案有依据吗？ | 答案主张中被检索上下文蕴含的比例。 |
+| 上下文精确率（Context Precision） | 检索块相关吗？ | 前 K 个块中真正有用的比例。 |
+| 上下文召回率（Context Recall） | 检索找全了吗？ | 标准答案主张中被检索块支持的比例。 |
+| G-Eval | 自定义 LLM 裁判 | 评分标准 + 思维链评估步骤 + 0–1 分数。 |
+| 校准（Calibration） | 信任但验证 | 裁判与人工分数之间的 Spearman 相关性。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Es et al. (2023). RAGAS: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217) báo cáo RAGAS.
-- [Liu et al. (2023). G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment](https://arxiv.org/abs/2303.16634) tờ G-Eval.
-- [DeepEval docs](https://deepeval.com/docs/metrics-introduction) mở sản xuất hàng đống.
-- [Zheng et al. (2023). Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685) thiên vị, chuẩn, giới hạn.
-- [MLflow GenAI Scorer](https://mlflow.org/blog/third-party-scorers) Khung kết hợp hợp các hệ thống RAGAS, DeepEval, Phoenix.
+- [Es 等（2023）：RAGAS：检索增强生成的自动评估（Automated Evaluation of Retrieval Augmented Generation）](https://arxiv.org/abs/2309.15217):RAGAS 论文──
+- [Liu 等（2023）：G-Eval：使用 GPT-4 实现更好人类对齐的自然语言生成评估（NLG Evaluation using GPT-4 with Better Human Alignment）](https://arxiv.org/abs/2303.16634):G-Eval 论文。
+- [DeepEval 文档](https://deepeval.com/docs/metrics-introduction): mở sản xuất công nghệ
+- [Zheng 等（2023）：使用 MT-Bench 与 Chatbot Arena 评判 LLM 裁判（Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena）](https://arxiv.org/abs/2306.05685):偏差、校准与限制──
+- [MLflow GenAI Scorer](https://mlflow.org/blog/third-party-scorers):集成 RAGAS、DeepEval、Phoenix 的统一框架──

@@ -1,23 +1,23 @@
-# Định nghĩa của đơn vị
+# 命名实体识别(Tình thức nhận dạng tên của thực thể)
 
-> Nghe dễ dàng cho đến khi bạn đối phó với ranh giới mơ hồ, các thực thể tổ và thuật ngữ miền.
+> Hãy lấy tên ra. Hãy nghe nó dễ dàng, cho đến khi gặp mờ giới hạn.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 03 (Word Embeddings)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 03（词嵌入，Word Embeddings）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-"Apple đã kiện Google về thỏa thuận tìm kiếm iPhone của mình ở Mỹ". Năm thực thể: Apple (ORG), Google (ORG), iPhone (PRODUCT), thỏa thuận tìm kiếm (có lẽ), US (GPE).
+Apple kiện Google về thỏa thuận tìm kiếm iPhone của mình ở Mỹ.(Apple 就其在美国的iPhone 搜索交易起诉 Google。) Có năm thực thể:Apple(ORG)  Google(ORG) 、iPhone(PRODUCT)  tìm kiếm thỏa thuận(也许算一个) 、US(GPE) 
 
-NER là con ngựa làm việc dưới mỗi đường ống dẫn khai thác có cấu trúc. Phân tích sơ khai, quét nhật ký tuân thủ, ẩn danh hồ sơ y tế, hiểu truy vấn tìm kiếm, cơ sở cho các phản ứng chatbot, khai thác hợp đồng pháp lý. Bạn không bao giờ hoàn toàn thấy nó; bạn luôn phụ thuộc vào nó.
+NER là cơ sở chính của mỗi dòng nước (structured extraction) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng theo cấu trúc) (được xây dựng) (được xây dựng) (được xây dựng) (được xây dựng) (được xây dựng) (được xây dựng) (được xây dựng) (được xây dựng) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ) (đ
 
-Bài học này đi theo con đường cổ điển (thương pháp dựa trên quy tắc, HMM, CRF) vào con đường hiện đại (BiLSTM-CRF, sau đó là các biến đổi).
+本课从传统路线 (规则, HMM, CRF) 走向现代路线 (BiLSTM-CRF,再到变压器) ⋅ Mỗi bước đều giải quyết một số hạn chế cụ thể của bước trước, mô hình phát triển này chính là trọng tâm của bài học.
 
-## Khái niệm
+## 概念(The Concept)
 
-**BIO tagging**(hoặc BILOU) biến khai thác thực thể thành một vấn đề gắn nhãn chuỗi.`B-TYPE`(sự khởi đầu của tổ chức), `I-TYPE`(các tổ chức bên trong), hoặc `O`(ngoài bất kỳ đơn vị nào).
+**BIO 标注（BIO tagging）**hoặc BILOU sẽ thực thể提取转化为序列标注`B-TYPE`(实体开始)`I-TYPE`(trực thể nội bộ) hoặc `O`(实体外部)
 
 ```
 Apple    B-ORG
@@ -34,23 +34,23 @@ US       B-GPE
 .        O
 ```
 
-Dòng các đơn vị đa token: `New B-GPE`- `York I-GPE`- `City I-GPE`Một mô hình hiểu được BIO có thể thu thập các khoảng thời gian tùy ý.
+多词元实体串成链:`New B-GPE``York I-GPE``City I-GPE`❖ hiểu mô hình của BIO có thể提取任意跨度 (Span) ❖
 
-Sự tiến triển kiến trúc:
+架构演进如下:
 
-- **Rule-based.**Tìm kiếm Regex + báo chí. độ chính xác cao trên các thực thể đã biết, không bao gồm các thực thể mới.
-- **HMM.**Mô hình Markov ẩn, xác suất phát hành của thẻ token, xác suất chuyển đổi từ thẻ đến thẻ, mã hóa Viterbi, được đào tạo trên dữ liệu được dán nhãn.
-- **CRF.**Field Random Conditional. Giống như HMM nhưng phân biệt đối xử, vì vậy bạn có thể trộn các tính năng tùy tiện (phụng chữ, chữ viết to, từ lân cận).
-- **BiLSTM-CRF.**Các tính năng thần kinh thay vì làm bằng tay. LSTM đọc câu cả hai hướng, lớp CRF ở trên thực thi các chuỗi thẻ nhất quán.
-- **Transformer-based.**Định chỉnh BERT với đầu phân loại token, độ chính xác tốt nhất, tính toán tốt nhất.
+- **基于规则（Rule-based）。**正则表达式加专名词典(Gazetteer)查找──已知实体精确率高, đối với实体新则完全没有覆盖──
+- **隐马尔可夫模型（Hidden Markov Model，HMM）。**建模给定标签时词元的发射概率(Thiếu dự suất phát thải), cũng như tỷ lệ chuyển đổi giữa các标签(Thiếu dự suất chuyển đổi), sử dụng Viterbi 解码, tập luyện trên dữ liệu nhãn.
+- **条件随机场（Conditional Random Field，CRF）。**类似HMM, nhưng thuộc về mô hình phân biệt đối xử, do đó có thể hỗn hợp bất kỳ đặc điểm nào, như từ hình, viết lớn, viết gần.
+- **双向 LSTM–条件随机场（BiLSTM-CRF）。**Sử dụng các đặc điểm thần kinh thay thế các đặc điểm thủ công.
+- **基于 Transformer（Transformer-based）。**加词元分类头(Token-classification head) 微调 BERT,准确率最高,计算量也最大──
 
 ```figure
 ner-bio-tagging
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Đánh dấu BIO trợ lý
+### 步骤 1:BIO 标注辅助函数(BIO tagging helpers)
 
 ```python
 def spans_to_bio(tokens, spans):
@@ -88,9 +88,9 @@ def bio_to_spans(tokens, labels):
 [(0, 1, 'ORG'), (2, 3, 'ORG'), (4, 5, 'PRODUCT')]
 ```
 
-### Bước 2: Các tính năng được làm bằng tay
+### 步骤 2: 手工特征(Các tính năng được chế tạo bằng tay)
 
-Đối với NER cổ điển (không thần kinh), các tính năng là trò chơi.
+Đối với các đặc điểm truyền thống không thần kinh NER, đặc điểm là quan trọng.
 
 ```python
 def token_features(token, prev_token, next_token):
@@ -120,9 +120,9 @@ def word_shape(word):
     return "".join(out)
 ```
 
-`word_shape("iPhone")`trả lại `xXxxxx`- `word_shape("USA-2024")`trả lại `XXX-dddd`Các mô hình vốn hóa là tín hiệu cao cho các từ chính xác.
+`word_shape("iPhone")` quay lại `xXxxxx`- Tôi không biết.`word_shape("USA-2024")` quay lại `XXX-dddd`◊ mô hình viết lớn đối với các từ đặc biệt có tác dụng gợi ý rất mạnh.
 
-### Bước 3: một quy tắc đơn giản + từ điển cơ sở
+### 步骤 3:简单的规则与词典基线(Một quy tắc đơn giản dựa trên + từ điển cơ sở)
 
 ```python
 ORG_GAZETTEER = {"Apple", "Google", "Microsoft", "OpenAI", "Meta", "Amazon", "Netflix"}
@@ -144,11 +144,11 @@ def rule_based_ner(tokens):
     return labels
 ```
 
-Các tờ báo sản xuất có hàng triệu mục được thu thập từ Wikipedia và DBpedia.`Apple`(The company vs. the fruit) là khủng khiếp. Đó là lý do tại sao các mô hình thống kê đã thắng.
+生产专名词典包含从维基百科 和 DBpedia 抓取的数百万条词条条,覆盖不错,但消歧很差,例如区分公司 `Apple`Đó là lý do mà mô hình thống kê thắng.
 
-### Bước 4: Bước CRF (phác thảo, không phải impl hoàn chỉnh)
+### 步骤 4:CRF,示意而非完整实现 (Cước 4: CRF,示意而非完整实现)
 
-CRF đầy đủ từ đầu trong 50 dòng không có sự sáng tỏ mà không có cơ sở lý thuyết xác suất.`sklearn-crfsuite`thay vào đó:
+Không có cơ sở thuyết概率, sử dụng 50 行 mã từ 0 hoàn toàn thực hiện CRF không thể giúp hiểu.`sklearn-crfsuite`- Có thể là:
 
 ```python
 import sklearn_crfsuite
@@ -178,11 +178,11 @@ X_train = [to_features(s) for s in sentences_tokenized]
 crf.fit(X_train, bio_labels_train)
 ```
 
-`c1`và `c2`là L1 và L2 đều được điều chỉnh. `all_possible_transitions=True`cho phép mô hình học các chuỗi bất hợp pháp (ví dụ:`I-ORG`sau đó`O`) không có khả năng, đó là cách mà một CRF thực thi sự phù hợp của BIO mà không cần bạn viết ra giới hạn.
+`c1`Với`c2`分别是 L1 和 L2 正则化.`all_possible_transitions=True`让模型学会非法序列(如 `O`后接 `I-ORG`(c) không có khả năng xảy ra, do đó không cần phải viết lách, CRF sẽ có thể duy trì BIO một sự kết hợp.
 
-### Bước 5: BiLSTM-CRF thêm gì
+### 步骤 5:BiLSTM-CRF 增加了什么(Điều gì một BiLSTM-CRF thêm)
 
-Các tính năng được học. Các đầu vào: token embed (GloVe hoặc fastText). LSTM đọc từ trái sang phải và phải sang trái. Các trạng thái ẩn bị kết hợp đi qua một lớp sản xuất CRF. CRF vẫn áp dụng tính nhất quán chuỗi thẻ; LSTM thay thế các tính năng thủ công bằng các tính năng được học.
+Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ: Trẻ:
 
 ```python
 import torch
@@ -203,11 +203,11 @@ class BiLSTM_CRF_Head(nn.Module):
         return emissions
 ```
 
-Đối với lớp CRF, sử dụng `torchcrf.CRF`(pip cài đặt pytorch-crf). lợi nhuận trên CRF thủ công là có thể đo lường nhưng nhỏ hơn bạn mong đợi trừ khi bạn có hàng chục ngàn câu được dán nhãn.
+CRF 层使用 `torchcrf.CRF`(pip cài đặt pytorch-crf) ⋅ tương tự so với các đặc điểm của CRF nâng cao có thể đo lường, nhưng trừ khi bạn có hàng ngàn câu đánh dấu, nếu không thì lợi nhuận sẽ so với dự kiến nhỏ ⋅
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-spaCy đưa NER cấp sản xuất ra khỏi hộp.
+Space 开箱即用地提供生产级 NER.
 
 ```python
 import spacy
@@ -225,9 +225,9 @@ iPhone               ORG
 US                   GPE
 ```
 
-Lưu ý`iPhone`được dán nhãn`ORG`thay vì`PRODUCT` Mô hình nhỏ của spaCy có sự bảo hiểm đối với các đơn vị sản phẩm yếu.`en_core_web_lg`(văn hình biến đổi)`en_core_web_trf`) làm tốt hơn nữa.
+chú ý`iPhone`Được đánh dấu`ORG`Không phải`PRODUCT`,spaCy 小模型对产品实体的覆盖较弱──大模型(`en_core_web_lg`(更好,Transformer 模型)`en_core_web_trf`(Tại đây còn tốt hơn nữa)
 
-Nhấp mặt cho NER dựa trên BERT:
+用 Hugging Face 实现 dựa trên BERT của NER:
 
 ```python
 from transformers import pipeline
@@ -243,79 +243,79 @@ print(ner("Apple sued Google over its iPhone in the US."))
  {'entity_group': 'LOC', 'word': 'US', ...}]
 ```
 
-`aggregation_strategy="simple"`nếu bạn kết hợp các token B-X, I-X liên kết thành một span. mà không có nó, bạn sẽ nhận được các nhãn cấp token và phải tự kết hợp.
+`aggregation_strategy="simple"`Sẽ nối tiếp từ B-X、I-X 词元合并 thành một跨度── không đặt nó, được là từ元级标签, cần tự làm theo
 
-### NER dựa trên LLM (tương tự là 2026)
+### 基于LLM的NER:2026年的选择(基于LLM的NER)
 
-LLM NER không bắn và ít bắn hiện nay cạnh tranh với các mô hình được điều chỉnh tốt trên nhiều lĩnh vực, và tốt hơn đáng kể khi dữ liệu được dán nhãn là hiếm.
+Hiện nay,零样本(Zero-shot) 和少样本(Few-shot) LLM NER trong nhiều lĩnh vực đã có thể cạnh tranh với mô hình nhỏ调, đánh dấu sự thiếu hụt thì rõ ràng tốt hơn.
 
-- **Zero-shot prompting.**Đưa cho LLM một danh sách các loại thực thể và một sơ đồ ví dụ.
-- **ZeroTuneBio-style prompting.**Phân tích nhiệm vụ thành khai thác ứng viên → nghĩa giải thích → phán xét → kiểm tra lại. Một lời nhắc nhiều giai đoạn (không phải một lần) nâng độ chính xác đáng kể trên NER y sinh.
-- **Dynamic prompting with RAG.**Nhận lại các ví dụ có nhãn tương tự nhất từ một bộ hạt giống nhỏ có chú thích cho mỗi cuộc gọi suy luận; xây dựng các cú nhắc vài lần trên đường bay.
-- **Per-entity-type decomposition.**Đối với các tài liệu dài, một cuộc gọi duy nhất trích xuất tất cả các loại thực thể cùng một lúc sẽ mất hồi tưởng khi chiều dài tăng lên.
+- **零样本提示（Zero-shot prompting）。**Đối với LLM  cung cấp các mô hình và mô hình dạng thực thể, yêu cầu xuất JSON ⋅ mở hộp có thể sử dụng, trong lĩnh vực mới ⋅
+- **ZeroTuneBio 式提示（ZeroTuneBio-style prompting）。**Việc phân chia nhiệm vụ cho ứng cử viên 提取 → 含义解释 → 判断 → 复查──多阶段而不是单一提示可以显著提高生物医学 NER准确率, mô hình tương tự cũng áp dụng cho pháp luật, tài chính và khoa học.
+- **结合检索增强生成（RAG）的动态提示（Dynamic prompting）。**Mỗi lần điều chỉnh, từ các giống nhỏ để phân tích tập trung các mẫu tương tự nhất, thực tế xây dựng ít mẫu gợi ý từ.
+- **按实体类型分解（Per-entity-type decomposition）。**Đối với các tài liệu dài, một lần gọi cùng một lúc rút tất cả các loại, tỷ lệ quay lại sẽ tăng và giảm theo thời gian.
 
-khuyến nghị sản xuất từ năm 2026: bắt đầu với một điểm khởi đầu bằng LLM trước khi thu thập dữ liệu đào tạo.
+截至2026年的生产建议:收集训练数据之前,先做 LLM 零样本基线――其F1 往往已经够用,到不必再微调――
 
-### Khi NER cổ điển vẫn thắng
+### 传统 NER 仍然胜出的场景(Trong đó NER cổ điển vẫn thắng)
 
-Ngay cả khi có LLM có sẵn, NER cổ điển thắng khi:
+Ngay cả khi có LLM, các tình huống sau đây vẫn phù hợp với truyền thống NER:
 
-- Ngân sách trễ dưới 50ms.
-- Bạn có hàng ngàn ví dụ được dán nhãn và cần 98% + F1.
-- Khu vực có một ontology ổn định nơi một CRF hoặc BiLSTM được đào tạo trước chuyển giao tốt.
-- Các hạn chế quy định đòi hỏi một mô hình không tạo ra trên địa điểm.
+- 延迟预算小于50ms。
+- Có hàng ngàn mẫu nhãn, và cần 98% F1+.
+- 领域本体(Ontology)稳定,预训练 CRF hoặc BiLSTM 能有效迁移──
+- 监管约束要求本地部署、非生成式模型──
 
-### Ở đâu nó rơi ra
+### 失效场景 ((Là nơi nó rơi ra)
 
-- **Domain shift.**NER có chuyên môn hợp đồng pháp lý tốt hơn một nhà báo.
-- **Nested entities.**"Bank of America Tower" là một ORG và một FASILITY. BIO tiêu chuẩn không thể đại diện cho các khoảng cách chồng chéo. Bạn cần NER nhúng (những mô hình đa vượt hoặc dựa trên khoảng cách).
-- **Long entities.**"Công ty bảo hiểm tiền gửi liên bang Hoa Kỳ". Các mô hình cấp token đôi khi chia rẽ điều này. Sử dụng `aggregation_strategy`hoặc sau quá trình.
-- **Sparse types.**Các nhãn NER y tế như DRUG_BRAND, ADVERSE_EVENT, DOSE. Các mô hình sử dụng chung không có ý tưởng. Scispacy và BioBERT là điểm khởi đầu ở đây.
+- **领域偏移（Domain shift）。**NER được đào tạo trên CoNLL sử dụng hợp đồng pháp lý, biểu hiện còn khác hơn chuyên đề từ điển.
+- **嵌套实体（Nested entities）。**Bank of America Tower đồng thời là ORG và FASILITY。 tiêu chuẩn BIO 无法表示重叠跨度, cần嵌套 NER, tức là nhiều轮或基于跨度的模型──
+- **长实体（Long entities）。**United States Federal Deposit Insurance Corporation. 词元级模型有时会把它拆开.`aggregation_strategy`Hoặc xử lý sau.
+- **稀疏类型（Sparse types）。**医学 NER 标签如Drug_BRAND、ADVERSE_EVENT、DOSE, mô hình chung không hiểu──可从Scispacy 和 BioBERT 起步──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-ner-picker.md`- Có thể là:
+保存为 `outputs/skill-ner-picker.md`- Có thể là:
 
 ```markdown
 ---
 name: ner-picker
-description: Pick the right NER approach for a given extraction task.
+description: 为给定提取任务选择合适的命名实体识别（NER）方法。
 version: 1.0.0
 phase: 5
 lesson: 06
 tags: [nlp, ner, extraction]
 ---
 
-Given a task description (domain, label set, language, latency, data volume), output:
+根据任务描述（领域、标签集、语言、延迟、数据量），输出：
 
-1. Approach. Rule-based + gazetteer, CRF, BiLSTM-CRF, or transformer fine-tune.
-2. Starting model. Name it (spaCy model ID, Hugging Face checkpoint ID, or "custom, trained from scratch").
-3. Labeling strategy. BIO, BILOU, or span-based. Justify in one sentence.
-4. Evaluation. Use `seqeval`. Always report entity-level F1 (not token-level).
+1. 方法：规则加专名词典、CRF、BiLSTM-CRF 或 Transformer 微调。
+2. 起始模型：给出名称，如 spaCy 模型 ID、Hugging Face 检查点 ID，或“自定义，从零训练”。
+3. 标注策略：BIO、BILOU 或基于跨度，用一句话说明理由。
+4. 评估：使用 `seqeval`。始终报告实体级 F1，而不是词元级 F1。
 
-Refuse to recommend fine-tuning a transformer for under 500 labeled examples unless the user already has a pretrained domain model. Flag nested entities as needing span-based or multi-pass models. Require a gazetteer audit if the user mentions "production scale" and labels are unchanged from CoNLL-2003.
+标注样本少于 500 个时，拒绝推荐微调 Transformer，除非用户已有预训练领域模型。指出嵌套实体需要基于跨度或多轮模型。用户提及“生产规模”且标签仍与 CoNLL-2003 相同时，要求审计专名词典。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thực hiện`bio_to_spans`(người ngược lại của `spans_to_bio`) và kiểm tra sự phù hợp về lại và về trên 10 câu.
-2. **Medium.**Đào tạo các sklearn-crfsuite CRF trên trên trên bộ dữ liệu NER tiếng Anh CoNLL-2003.`seqeval`Kết quả điển hình: ~ 84 F1.
-3. **Hard.**- Đúng rồi.`distilbert-base-cased`trên một tập dữ liệu NER cụ thể về lĩnh vực (tiếu y tế, pháp lý hoặc tài chính).So sánh với mô hình spaCy nhỏ.
+1. **简单。**实现 `bio_to_spans`,即 `spans_to_bio`Trong 10 câu trên, chứng chỉ quay trở lại chuyển đổi sự đồng nhất.
+2. **中等。**Trong CoNLL-2003 tiếng Anh NER 数据集上训练上述 sklearn-crfsuite CRF, sử dụng `seqeval` báo cáo các thực thể loại F1, kết quả điển hình là khoảng 84 F1。
+3. **困难。**Trong lĩnh vực y học, luật hoặc tài chính như vậy chuyên về NER`distilbert-base-cased`, với không gian 小模型比较;;记录数据泄漏;;Data leakage) kiểm tra,写下令你意外的发现;;
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| NER | Extract names | Label token spans with types (PERSON, ORG, GPE, DATE, ...). |
-| BIO | Tagging scheme | `B-X` begins, `I-X` continues, `O` outside. |
-| BILOU | Better BIO | Adds `L-X` (last), `U-X` (unit) for cleaner boundaries. |
-| CRF | Structured classifier | Models transitions between labels, not just emissions. Enforces valid sequences. |
-| Nested NER | Overlapping entities | One span is a different entity than a sub-span of it. BIO cannot express this. |
-| Entity-level F1 | Proper NER metric | Predicted span must match true span exactly. Token-level F1 overstates accuracy. |
+| 命名实体识别（NER） | 提取名称 | 为词元跨度标注类型，如 PERSON、ORG、GPE、DATE 等。 |
+| BIO 标注（BIO） | 标注方案 | `B-X` 表示开始，`I-X` 表示延续，`O` 表示外部。 |
+| BILOU 标注（BILOU） | 更好的 BIO | 增加 `L-X`（末尾）、`U-X`（单词元实体），使边界更清晰。 |
+| 条件随机场（CRF） | 结构化分类器 | 不只建模发射，还建模标签之间的转移，约束有效序列。 |
+| 嵌套 NER（Nested NER） | 重叠实体 | 一个跨度与其子跨度属于不同实体，BIO 无法表达。 |
+| 实体级 F1（Entity-level F1） | 正确的 NER 指标 | 预测跨度必须精确匹配真实跨度；词元级 F1 会夸大准确性。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Lample et al. (2016). Neural Architectures for Named Entity Recognition](https://arxiv.org/abs/1603.01360) giấy BiLSTM-CRF. Canonical.
-- [Devlin et al. (2018). BERT: Pre-training of Deep Bidirectional Transformers](https://arxiv.org/abs/1810.04805) giới thiệu mô hình phân loại token đã trở thành tiêu chuẩn.
-- [spaCy linguistic features — named entities](https://spacy.io/usage/linguistic-features#named-entities) tham chiếu thực tế cho mỗi thuộc tính trên `Doc.ents`và `Span`- Tôi không biết.
-- [seqeval](https://github.com/chakki-works/seqeval) thư viện métric đúng.
+- [Lample 等（2016）：命名实体识别的神经架构（Neural Architectures for Named Entity Recognition）](https://arxiv.org/abs/1603.01360): Classic BiLSTM-CRF 论文。
+- [Devlin 等（2018）：BERT，深度双向 Transformer 预训练（Pre-training of Deep Bidirectional Transformers）](https://arxiv.org/abs/1810.04805):介绍了后来成为标准的词元分类模式──
+- [spaCy 语言特征：命名实体（Named entities）](https://spacy.io/usage/linguistic-features#named-entities)- Có thể là:`Doc.ents`和 `Span`Các thuộc tính thực tế tham khảo:
+- [seqeval](https://github.com/chakki-works/seqeval)Đúng là, luôn sử dụng nó.

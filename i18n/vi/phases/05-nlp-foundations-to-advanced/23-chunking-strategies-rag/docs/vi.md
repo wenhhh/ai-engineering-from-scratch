@@ -1,63 +1,63 @@
-# Chiến lược làm mảnh vỡ cho RAG
+# RAG 分块策略(Chunking Chiến lược cho RAG)
 
-> Các cấu hình phân chia ảnh hưởng đến chất lượng thu hồi cũng như sự lựa chọn của mô hình nhúng (Vectara NAACL 2025).
+> phân khối cấu hình ảnh hưởng đến chất lượng kiểm tra với lựa chọn mô hình nhúng tương tự lớn (((Vectara,NAACL 2025) ⋅ phân khối làm sai, tái nhiều lần xếp hạng cũng không được cứu.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 5 · 14 (Information Retrieval), Phase 5 · 22 (Embedding Models)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 5 · 14（信息检索 Information Retrieval）、阶段 5 · 22（嵌入模型 Embedding Models）
+**Time:** 约 60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đặt một hợp đồng 50 trang vào một hệ thống RAG. Người dùng hỏi: "Điều khoản chấm dứt là gì?" Người tìm kiếm trả lại trang bìa. Tại sao? Bởi vì mô hình được đào tạo trên 512 token và điều khoản chấm dứt nằm trong 20 trang, chia rẽ qua một đoạn trang, mà không có từ khóa địa phương liên kết nó với truy vấn.
+Bạn đưa một hợp đồng 50 trang vào hệ thống RAG, người dùng hỏi: 终止条款是什么?检查器却返回封面──为什么? Vì mô hình được đào tạo trên khối 512 từ, và终止条款 nằm ở trang 20, được chia cắt, phần không còn đưa vào các từ khóa liên quan đến truy vấn──
 
-Việc sửa chữa không phải là "mua một mô hình nhúng tốt hơn". Việc sửa chữa là chunking.
+Phương pháp sửa chữa không phải là mua mô hình nhúng tốt hơn, mà là phân khối: nhiều hơn?
 
-Các điểm chuẩn tháng 2 năm 2026 cho thấy kết quả đáng ngạc nhiên:
+Kỷ nguyên tháng 2 năm 2026 đã đưa ra kết quả bất ngờ:
 
-- Nghiên cứu 2026 của Vectara: việc chia 512 token tái tạo vượt qua việc chia semantic 69% → 54% chính xác.
-- SPLADE + Mistral-8B về các vấn đề tự nhiên: sự chồng chéo đã cung cấp không lợi ích có thể đo lường.
-- Vẻng ngữ cảnh: chất lượng phản ứng giảm mạnh xung quanh 2.500 token ngữ cảnh.
+- Vectara 2026 年研究:递归 512 词元分块胜过语义分块, tỷ lệ xác thực là 69% đối với 54%。
+- Các câu hỏi tự nhiên 上的 SPLADE + Mistral-8B:重叠没有可测量的收益──
+- 上下文断崖(Context Cliff): 上下文 đạt khoảng 2.500 个词元时,响应质量急剧下降──
 
-Câu trả lời "đáng rõ ràng" (chunking ngữ nghĩa, 20% chồng chéo, 1000 token) thường sai. Bài học này xây dựng trực giác cho sáu chiến lược và cho bạn biết khi nào để đạt được.
+                                                                                                                                                                                                                                                              
 
-## Khái niệm
+## 概念(The Concept)
 
-![Six chunking strategies visualized on one passage](../assets/chunking.svg)
+![在同一段落上可视化六种分块策略](../assets/chunking.svg)
 
-**Fixed chunking.**Chia từng chữ cái hoặc mã thông báo N đơn giản nhất, phá vỡ giữa câu, nén tốt, liên kết xấu.
+**固定分块（Fixed Chunking）。**Mỗi n chữ cái hoặc từ được chia một lần, là các đường cơ bản đơn giản nhất.
 
-**Recursive.**LangChain `RecursiveCharacterTextSplitter`- Hãy thử chia tay đi.`\n\n`Đầu tiên, sau đó `\n`, sau đó `.`- Rồi không gian, rơi lại sạch sẽ, mặc định là năm 2026.
+**递归分块（Recursive Chunking）。**LangChain của `RecursiveCharacterTextSplitter`✿先尝试按 `\n\n`, tái theo`\n``.`、空格切分,能够顺回归, là chương trình được chấp thuận năm 2026―
 
-**Semantic.**Đưa vào mỗi câu. Xét tương đồng cosine giữa các câu lân cận. Chia khi tương đồng giảm xuống dưới ngưỡng. Giữ sự liên kết chủ đề. chậm hơn; đôi khi tạo ra các mảnh nhỏ 40 token làm tổn thương việc lấy lại.
+**语义分块（Semantic Chunking）。**嵌入 mỗi câu, tính toán sự tương tự của các câu lân cận, ở sự tương tự thấp hơn giá trị của các phần. 保留主题连贯性, nhưng tốc độ chậm hơn, đôi khi chỉ tạo ra 40 từ nhỏ,损失检索.
 
-**Sentence.**Chia thành giới hạn câu. Một câu mỗi phần hoặc một cửa sổ của N câu. Tương ứng với phần ngữ nghĩa lên đến ~ 5k token với một phần nhỏ chi phí.
+**句子分块（Sentence Chunking）。**Theo các cụm từ biên giới chia, mỗi khối một cụm từ hoặc N 句 cửa sổ.
 
-**Parent-document.**Cung cấp nhỏ trẻ em để lấy lại * và * phần lớn cha mẹ cho ngữ cảnh. lấy lại theo trẻ em; trả lại cha mẹ. Thảm xuống lịch sự: phần trẻ em xấu vẫn trả lại cha mẹ hợp lý.
+**父文档分块（Parent-Document）。**Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm:
 
-**Late chunking (2024).**Nhúng toàn bộ tài liệu ở cấp độ token trước, sau đó tích hợp các nhúng token vào các nhúng chip. Bảo tồn ngữ cảnh chéo-chunk. Làm việc với các nhúng ngữ cảnh dài (BGE-M3, Jina v3). tính toán cao hơn.
+**后期分块（Late Chunking，2024）。**Trước tiên dành cho toàn bộ bài viết tạo từ từ lớp nhúng, tái tạo từ từ nhúng trong khối nhúng.
 
-**Contextual retrieval (Anthropic, 2024).**Chuẩn bị từng phần với một bản tóm tắt được tạo ra bởi LLM về vị trí của nó trong tài liệu ("Bản phần này là phần 3.2 của các điều khoản chấm dứt..."). 35-50% cải thiện tìm kiếm trong chỉ số chuẩn của Anthropic.
+**上下文化检索（Contextual Retrieval，Anthropic，2024）。**Trong mỗi khối trước khi gia nhập LLM sinh thành sơ lược vị trí, ví dụ: khối này là phần 3.2 của đoạn kết thúc条款......
 
-### Quy tắc đánh bại mọi người mặc định
+### 优于任何默认值的规则 (Điều lệ đánh bại mọi lỗi)
 
-Tích kích thước phần với kiểu truy vấn:
+让分块大小匹配查询类型:
 
-| Query type | Chunk size |
+| 查询类型 | 分块大小 |
 |------------|-----------|
-| Factoid ("what is the CEO's name?") | 256-512 tokens |
-| Analytical / multi-hop | 512-1024 tokens |
-| Whole-section comprehension | 1024-2048 tokens |
+| 事实型，例如“CEO 叫什么？” | 256–512 词元 |
+| 分析型 / 多跳 | 512–1024 词元 |
+| 整节理解 | 1024–2048 词元 |
 
-Điểm chuẩn của NVIDIA năm 2026. Phần này nên đủ lớn để chứa câu trả lời cộng với bối cảnh địa phương, đủ nhỏ để các phần trả lời top-K của máy thu hồi tập trung vào câu trả lời thay vì tiếng ồn bối cảnh.
+Đây là kết quả của NVIDIA 2026 năm chuẩn bị. Các khối cần đủ lớn, dung lượng các phần mềm và phần mềm trên các phần mềm; cũng cần đủ nhỏ, để các kết quả tập trung vào các phần mềm trước K, thay vì trên các phần mềm âm thanh.
 
 ```figure
 n5-chunk-cuts
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Phân tích cố định và tái tạo
+### 步骤 1: cố định và递归分块 (Fixed and Recursive Chunking)
 
 ```python
 def chunk_fixed(text, size=512, overlap=0):
@@ -94,7 +94,7 @@ def chunk_recursive(text, size=512, seps=("\n\n", "\n", ". ", " ")):
     return chunk_fixed(text, size)
 ```
 
-### Bước 2: Phân tích ngữ nghĩa
+### 步骤 2:语义分块(Semantic Chunking)
 
 ```python
 def chunk_semantic(text, encoder, threshold=0.6, min_chars=200, max_chars=2048):
@@ -121,9 +121,9 @@ def chunk_semantic(text, encoder, threshold=0.6, min_chars=200, max_chars=2048):
     return result
 ```
 
-Định âm`threshold`quá cao → mảnh vỡ. quá thấp → một mảnh khổng lồ.
+Trong lĩnh vực của mình`threshold`Too high will produce fragments, too low will get a huge block
 
-### Bước 3: Tài liệu cha mẹ
+### 步骤 3:父文档(Tài liệu cha mẹ)
 
 ```python
 def chunk_parent_child(text, parent_size=2048, child_size=256):
@@ -149,9 +149,9 @@ def retrieve_parent(child_query, mapping, encoder, top_k=3):
     return parents
 ```
 
-Một ý kiến quan trọng: cha mẹ không có con cái. Nhiều đứa trẻ có thể tìm đến cùng một cha mẹ; trả lại tất cả sẽ lãng phí ngữ cảnh.
+关键洞见:父块去重──多个子块可以映射到同一个父块,全部返回会浪费上下文──
 
-### Bước 4: lấy lại ngữ cảnh (phát hình nhân tạo)
+### 步骤 4:上下文化检索(Anthropic 模式)
 
 ```python
 def contextualize_chunks(document, chunks, llm):
@@ -165,9 +165,9 @@ Write 50-100 words placing this chunk in the document's context."""
     return [f"{ctx}\n\n{c}" for ctx, c in zip(contexts, chunks)]
 ```
 
-Chỉ số các đoạn kết hợp. Vào thời điểm truy vấn, lấy lại lợi ích từ tín hiệu xung quanh thêm.
+Để xây dựng các khối sau nền văn hóa trên, tìm kiếm được lợi ích từ thông tin xung quanh bổ sung.
 
-### Bước 5: đánh giá
+### 步骤 5: đánh giá
 
 ```python
 def recall_at_k(queries, corpus_chunks, encoder, k=5):
@@ -181,78 +181,78 @@ def recall_at_k(queries, corpus_chunks, encoder, k=5):
     return hits / len(queries)
 ```
 
-Luôn luôn là điểm chuẩn. Chiến lược "tốt nhất" cho cơ thể của bạn có thể không phù hợp với bất kỳ bài đăng trên blog nào.
+始终做基准测试── đối với các bài viết của bạn, có thể là một cách khác với bất kỳ bài viết nào trên blog.
 
-## Những bẫy
+## 陷(Thân thủng)
 
-- **Chunking evaluated only on factoid queries.**Các truy vấn đa hop cho thấy những người chiến thắng rất khác nhau. Sử dụng một tập hợp đánh giá phân cấp kiểu truy vấn.
-- **Semantic chunking without a minimum size.**Tạo ra 40 đoạn mã thông báo làm tổn thương việc thu hồi.`min_tokens`- Tôi không biết.
-- **Overlap as cargo cult.**Các nghiên cứu năm 2026 cho thấy sự chồng chéo thường cung cấp lợi ích không và chi phí chỉ số gấp đôi.
-- **No min/max enforcement.**5 token hoặc 5000 token đều phá vỡ việc lấy lại.
-- **Cross-doc chunking.**Đừng bao giờ để một mảnh vỡ trải dài hai tài liệu.
+- **只在事实型查询上评估分块。**Nhiều cuộc khảo sát cho thấy những người chiến thắng hoàn toàn khác nhau.
+- **语义分块没有最小大小。**Sẽ gây thiệt hại 40 từ từ.`min_tokens`
+- **盲从重叠（Overlap）。**2026 năm nghiên cứu phát hiện, quá trình xếp chồng thường không có lợi nhuận, nhưng làm cho chi phí chỉ số tăng gấp đôi.
+- **不强制最小或最大大小。**5 词元和 5000 词元的块都会破坏检索,应限制范围──
+- **跨文档分块（Cross-Doc Chunking）。**绝不让一个块跨越两篇文档――始终逐个文档分块,再合并结果――
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 năm của công nghệ:
 
-| Situation | Strategy |
+| 场景 | 策略 |
 |-----------|----------|
-| First build, unknown corpus | Recursive, 512 tokens, no overlap |
-| Factoid QA | Recursive, 256-512 tokens |
-| Analytical / multi-hop | Recursive, 512-1024 tokens + parent-document |
-| Heavy cross-reference (contracts, papers) | Late chunking or contextual retrieval |
-| Conversational / dialog corpus | Turn-level chunks + speaker metadata |
-| Short utterances (tweets, reviews) | One document = one chunk |
+| 首次构建，语料未知 | 递归，512 词元，无重叠 |
+| 事实型问答 | 递归，256–512 词元 |
+| 分析型 / 多跳 | 递归，512–1024 词元 + 父文档 |
+| 大量交叉引用（合同、论文） | 后期分块或上下文化检索 |
+| 对话语料 | 按轮次分块 + 说话者元数据 |
+| 短话语（推文、评论） | 一篇文档 = 一个块 |
 
-Bắt đầu với 512 tái phát. đo recall@5 trên một tập hợp đánh giá 50 truy vấn. Tune từ đó.
+Từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-chunker.md`- Có thể là:
+保存为 `outputs/skill-chunker.md`- Có thể là:
 
 ```markdown
 ---
 name: chunker
-description: Pick a chunking strategy, size, and overlap for a given corpus and query distribution.
+description: 根据给定语料库与查询分布选择分块策略、大小和重叠。
 version: 1.0.0
 phase: 5
 lesson: 23
 tags: [nlp, rag, chunking]
 ---
 
-Given a corpus (document types, avg length, domain) and query distribution (factoid / analytical / multi-hop), output:
+给定语料库（文档类型、平均长度、领域）和查询分布（事实型 / 分析型 / 多跳），输出：
 
-1. Strategy. Recursive / sentence / semantic / parent-document / late / contextual. Reason.
-2. Chunk size. Token count. Reason tied to query type.
-3. Overlap. Default 0; justify if >0.
-4. Min/max enforcement. `min_tokens`, `max_tokens` guards.
-5. Evaluation plan. Recall@5 on 50-query stratified eval set (factoid, analytical, multi-hop).
+1. 策略（Strategy）。递归、句子、语义、父文档、后期或上下文化，说明理由。
+2. 分块大小（Chunk Size）。词元数量，结合查询类型说明理由。
+3. 重叠（Overlap）。默认 0，大于 0 时说明依据。
+4. 最小与最大大小约束。`min_tokens`、`max_tokens` 防护。
+5. 评估计划（Evaluation Plan）。在 50 查询分层评估集（事实型、分析型、多跳）上测量 Recall@5。
 
-Refuse any chunking strategy without min/max chunk size enforcement. Refuse overlap above 20% without an ablation showing it helps. Flag semantic chunking recommendations without a min-token floor.
+拒绝任何不强制最小与最大块大小的策略。没有消融实验显示收益，就拒绝超过 20% 的重叠。对没有最小词元下限的语义分块建议提出警示。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Chia một tài liệu 20 trang với cố định ((512, 0), tái tạo ((512, 0), và tái tạo ((512, 100). So sánh số lượng phần và chất lượng biên giới.
-2. **Medium.**Xây dựng một tập hợp đánh giá 30 câu hỏi trên 5 tài liệu. đo recall@5 cho tài liệu thu hồi, ngữ nghĩa và chính.
-3. **Hard.**Thực hiện tìm kiếm ngữ cảnh. đo lường sự cải thiện MRR so với dòng tiền đề tái phát. báo cáo chi phí chỉ số (call LLM) so với tăng độ chính xác.
+1. **简单。**Utilised fixed ((512, 0) ∞ recursive ((512, 0) 和 recursive ((512, 100) đối với một 20 trang tài liệu phân khối, so sánh khối lượng và giới hạn chất lượng。
+2. **中等。**围绕5篇文档构建30 查询评估集,测量递归、语义和父文档策略的回忆@5。谁胜出?
+3. **困难。**实现上下文化检索, đo lường tăng MRR của đường chuyển tiếp, báo cáo chi phí chỉ số (LLM) 调用) và tỷ lệ xác nhận lợi nhuận.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Chunk | A piece of a doc | Sub-document unit that gets embedded, indexed, and retrieved. |
-| Overlap | Safety margin | N tokens shared between adjacent chunks; often useless in 2026 benchmarks. |
-| Semantic chunking | Smart chunking | Split where adjacent-sentence embedding similarity drops. |
-| Parent-document | Two-level retrieval | Retrieve small children, return larger parents. |
-| Late chunking | Chunk after embedding | Embed full doc at token level, pool into chunk vectors. |
-| Contextual retrieval | Anthropic's trick | LLM-generated summary prepended to each chunk before indexing. |
-| Context cliff | 2500-token wall | Quality drop observed around 2.5k context tokens in RAG (Jan 2026). |
+| 块（Chunk） | 文档的一部分 | 被嵌入、索引和检索的子文档单位。 |
+| 重叠（Overlap） | 安全余量 | 相邻块共享 N 个词元；在 2026 年基准中通常无用。 |
+| 语义分块（Semantic Chunking） | 智能分块 | 在相邻句子嵌入相似度下降处切分。 |
+| 父文档（Parent-Document） | 两级检索 | 检索小子块，返回大父块。 |
+| 后期分块（Late Chunking） | 嵌入后再分块 | 先对全文做词元级嵌入，再池化成块向量。 |
+| 上下文化检索（Contextual Retrieval） | Anthropic 的技巧 | 索引前在每个块前加入 LLM 生成的摘要。 |
+| 上下文断崖（Context Cliff） | 2500 词元墙 | 2026 年 1 月观察到，RAG 在约 2.5k 上下文词元附近质量下降。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Yepes et al. / LangChain — Recursive Character Splitting docs](https://python.langchain.com/docs/how_to/recursive_text_splitter/) thất bại trong sản xuất.
-- [Vectara (2024, NAACL 2025). Chunking configurations analysis](https://arxiv.org/abs/2410.13070) chia nhỏ vấn đề như việc nhúng lựa chọn.
-- [Jina AI — Late Chunking in Long-Context Embedding Models (2024)](https://jina.ai/news/late-chunking-in-long-context-embedding-models/) tờ giấy trộn trộn.
-- [Anthropic — Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) 35-50% cải thiện việc thu hồi với các tiền đề ngữ cảnh được tạo ra bởi LLM.
-- [NVIDIA 2026 chunk-size benchmark — Premai summary](https://blog.premai.io/rag-chunking-strategies-the-2026-benchmark-guide/) kích thước phần theo loại truy vấn.
+- [Yepes 等 / LangChain：递归字符切分文档](https://python.langchain.com/docs/how_to/recursive_text_splitter/): sản xuất các chương trình
+- [Vectara（2024，NAACL 2025）：分块配置分析（Chunking Configurations Analysis）](https://arxiv.org/abs/2410.13070): chia khối và chọn nhị phân cũng quan trọng.
+- [Jina AI：长上下文嵌入模型中的后期分块（Late Chunking in Long-Context Embedding Models，2024）](https://jina.ai/news/late-chunking-in-long-context-embedding-models/):后期分块论文──
+- [Anthropic：上下文化检索（Contextual Retrieval）](https://www.anthropic.com/news/contextual-retrieval):LLM 生成的上下文前带来 3550% 检索提升──
+- [NVIDIA 2026 年分块大小基准：Premai 摘要](https://blog.premai.io/rag-chunking-strategies-the-2026-benchmark-guide/): theo yêu cầu loại chọn khối lớn.

@@ -1,64 +1,64 @@
-# Theo dõi tình trạng đối thoại
+# Đối thoại trạng thái theo dõi
 
-> "Tôi muốn một nhà hàng rẻ ở phía bắc... thực sự làm nó vừa phải... và thêm tiếng Ý". 3 lượt, 3 cập nhật trạng thái. DST giữ cho giá trị khe cắm dict đồng bộ để đặt phòng hoạt động.
+> 我想要北边一家便宜餐厅......还是改成中等价位......再加上意大利菜──三轮对话,三次状态更新──DST 保持槽位值字典同步,让预订正确执行──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 17 (Chatbots), Phase 5 · 20 (Structured Outputs)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 17（聊天机器人 Chatbots）、阶段 5 · 20（结构化输出 Structured Outputs）
+**Time:** 约 75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Trong một hệ thống đối thoại hướng đến nhiệm vụ, mục tiêu của người dùng được mã hóa như một tập hợp các cặp giá trị khe: `{cuisine: italian, area: north, price: moderate}`Mỗi lượt người dùng có thể thêm, thay đổi hoặc loại bỏ một khe. Hệ thống phải đọc toàn bộ cuộc trò chuyện và xuất trạng thái hiện tại đúng.
+Trong hệ thống trò chuyện kiểu nhiệm vụ, mục tiêu người dùng được mã hóa thành một nhóm giá trị vị trí đối với:`{cuisine: italian, area: north, price: moderate}` Người dùng mỗi vòng đều có thể thêm, sửa đổi hoặc di chuyển vị trí.
 
-Nếu bạn sai một khe máy, hệ thống sẽ đặt phòng cho một nhà hàng sai, lên lịch cho một chuyến bay sai hoặc tính phí cho một thẻ sai.
+Một khe cắm xuất hiện sai, hệ thống đặt hàng sai, sắp xếp sai chuyến bay hoặc rút tiền từ thẻ sai.
 
-Tại sao nó vẫn quan trọng vào năm 2026 mặc dù LLM:
+Ngay cả khi có LLM, nó vẫn quan trọng vào năm 2026:
 
-- Các lĩnh vực nhạy cảm với tuân thủ (các lĩnh vực ngân hàng, chăm sóc sức khỏe, đặt phòng máy bay) yêu cầu các giá trị khe cắm xác định, không phải là sản xuất dạng tự do.
-- Các đại lý sử dụng công cụ vẫn cần giải quyết khe trước khi gọi API.
-- Việc sửa đổi nhiều vòng khó hơn vẻ ngoài: "Thật sự không, hãy làm nó vào thứ Năm".
+- Các lĩnh vực nhạy cảm với quy định như ngân hàng, y tế và dự án, cần phải xác định giá trị dự án, chứ không phải tự do tạo ra.
+- Sử dụng dụng cụ của các cơ thể thông minh vẫn cần phải được điều chỉnh API trước phân tích dung lượng.
+- Nhiều lần sửa đổi hơn trông khó khăn, ví dụ:
 
-Đường ống hiện đại: khái niệm DST cổ điển + máy khai thác LLM + dây bảo vệ sản xuất có cấu trúc.
+现代流水线:经典 DST 概念 + LLM 抽取器 + 结构化输出防护。
 
-## Khái niệm
+## 概念(The Concept)
 
-![DST: dialog history → slot-value state](../assets/dst.svg)
+![DST：对话历史 → 槽位值状态](../assets/dst.svg)
 
-**Task structure.**Một sơ đồ xác định các miền (dòng ăn, khách sạn, taxi) và các khe khe (nấu ăn, khu vực, giá, người). Mỗi khe có thể trống, được lấp đầy bằng giá trị từ một bộ đóng (chi phí: {mô, trung bình, đắt}), hoặc một giá trị dạng tự do (tên: "The Copper Kettle").
+**任务结构（Task Structure）。**模式定义餐厅、酒店、出租车等领域,及菜系、地区、价格、人数等槽位── mỗi槽位 có thể为空、填入封闭集合中的价值, ví dụ giá: {mô, trung bình, đắt}, hoặc自由文本值, ví dụ tên: "The Copper Kettle"──
 
-**Two DST formulations.**
+**两种 DST 问题形式。**
 
-- **Classification.**Đối với mỗi cặp (slot, candidate_value), dự đoán có/không.
-- **Generation.**Với đối thoại, tạo ra giá trị khe như văn bản miễn phí.
+- **分类（Classification）。**Đối với mỗi vị trí và giá trị ứng cử viên, dự đoán tương ứng là có hay không, phù hợp với các vị trí biểu diễn kín, là tiêu chuẩn trước năm 2020.
+- **生成（Generation）。**给定对话,以自由文本生成槽位值,适合开放词表槽位,是现代默认方式──
 
-**Metric.**Độ chính xác mục tiêu chung (JGA) là phần của các lượt mà mỗi khe là đúng. Tất cả hoặc không có gì. MultiWOZ 2.4 đứng đầu bảng xếp hạng khoảng 83% vào năm 2026.
+**指标（Metric）。**联合目标准确率(Joint Goal Accuracy,JGA):* tất cả các*槽位均正确的轮次比例,要么全对,要么不得分──2026年 MultiWOZ 2.4 排行榜最高约为83%──
 
-**Architectures.**
+**架构（Architectures）。**
 
-1. **Rule-based (slot regex + keyword).**Nguyên tắc cơ bản mạnh mẽ cho các miền hẹp.
-2. **TripPy / BERT-DST.**Tạo bản sao dựa trên mã BERT.
-3. **LDST (LLaMA + LoRA).**LLM theo hướng dẫn với yêu cầu domain-slot. đạt chất lượng ChatGPT trên MultiWOZ 2.4.
-4. **Ontology-free (2024–26).**Trượt sơ đồ; tạo tên khe và giá trị trực tiếp.
-5. **Prompt + structured output (2024–26).**LLM với chương trình Pydantic + mã hóa hạn chế. 5 dòng mã, sẵn sàng sản xuất.
+1. **规则方法（Rule-Based，槽位正则 + 关键词）。**狭域强基线,便于调试──
+2. **TripPy / BERT-DST。**BERT 编码配合 dựa trên sản xuất bản sao, là tiêu chuẩn trước LLM 
+3. **LDST（LLaMA + LoRA）。**Sử dụng lĩnh vực 槽位提示的指令微调 LLM, đạt được ChatGPT 水平在MultiWOZ 2.4上
+4. **无本体方法（Ontology-Free，2024–2026）。**跳过模式, trực tiếp tạo dung lượng và giá trị, có thể xử lý trong lĩnh vực mở.
+5. **提示 + 结构化输出（2024–2026）。**LLM 配合 Pydantic 模式与约束解码,5 行代码即可用于生产。
 
-### Các chế độ thất bại cổ điển
+### 经典失败模式(The Classic Fail Mode)
 
-- **Co-reference across turns.**"Chúng ta hãy chọn lựa thứ nhất". Phải quyết định lựa chọn nào.
-- **Over-write vs append.**Người dùng nói "đưa thêm tiếng Ý". Bạn thay thế nhà bếp hay thêm?
-- **Implicit confirmations.**"Được rồi, ổn thôi".  Có phải nó chấp nhận đặt chỗ được đề nghị không?
-- **Correction.**"Thực sự là 7 giờ tối". Phải cập nhật thời gian mà không cần phải xóa các khe khác.
-- **Coreference to previous system utterance.**"Vâng, cái đó". Cái đó?
+- **跨轮共指。**还是第一个选项吧. 需要解析指的是哪项.
+- **覆盖还是追加。**Người dùng nói 加上意大利菜, là thay thế 菜系 hoặc thêm?
+- **隐式确认（Implicit Confirmations）。** Được rồi, khá tốt.  Có chấp nhận được đề nghị đặt phòng không?
+- **修正（Correction）。**还是改成晚上 7 点──必须更新时间,同时不清空其他槽位──
+- **指向之前系统话语的共指。**对,就那个那个是哪个?
 
 ```figure
 n5-slot-tracker
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: máy khai thác khe dựa trên quy tắc
+### 步骤 1: Trình rút slot dựa trên quy tắc
 
-Nhìn xem`code/main.py`. Quảng điển Regex + đồng nghĩa bao gồm 70% các phát biểu kinh thánh trong các lĩnh vực hẹp:
+参见 `code/main.py`△正则与同义词典能覆盖狭窄领域 70% 典型话语:
 
 ```python
 CUISINE_SYNONYMS = {
@@ -74,9 +74,9 @@ def extract_cuisine(utterance):
     return None
 ```
 
-Thậm chí, nó cũng không có nghĩa là có thể xác nhận được các dấu chấm xác định.
+超出规范词表就很脆弱, nhưng phù hợp với xác nhận vị trí xác định.
 
-### Bước 2: vòng cập nhật trạng thái
+### 步骤 2: trạng thái更新循环(State Update Loop)
 
 ```python
 def update_state(state, utterance):
@@ -91,13 +91,13 @@ def update_state(state, utterance):
     return new_state
 ```
 
-Ba biến số không biến:
+三个不变量:
 
-- Không bao giờ đặt lại một khe mà người dùng không chạm vào.
-- Sự phủ nhận rõ ràng ("không quan tâm đến món ăn") phải được xóa bỏ.
-- Việc sửa đổi người dùng ("thực sự...") phải viết lại, không phải thêm vào.
+- 绝不重置用户没有触及的槽位──
+- 显式否定, ví dụ: 菜系无所谓的, phải清空槽位──
+- Người dùng sửa đổi, ví dụ: 其实......, phải bao gồm, chứ không phải thêm.
 
-### Bước 3: DST LLM-driven với kết quả có cấu trúc
+### Bước 3:带结构化输出 LLM 驱动 DST
 
 ```python
 from pydantic import BaseModel
@@ -121,9 +121,9 @@ Update the state based on the latest user turn. Output only the JSON state."""
     return llm(prompt, response_model=RestaurantState)
 ```
 
-Instructor + Pydantic đảm bảo một đối tượng trạng thái hợp lệ không regex, không có sự không phù hợp của schema, không có khe ảo giác.
+Instructor + Pydantic 保证有效状态对象──无需正则,没有模式不匹配,也没有幻觉槽位──
 
-### Bước 4: Đánh giá JGA
+### 步骤 4:JGA  đánh giá
 
 ```python
 def joint_goal_accuracy(predicted_states, gold_states):
@@ -131,9 +131,9 @@ def joint_goal_accuracy(predicted_states, gold_states):
     return correct / len(predicted_states)
 ```
 
-Định vị: hệ thống có thể có được tất cả các khe đúng như thế nào? Đối với MultiWOZ 2.4, hệ thống 2026 hàng đầu: 80-83%. hệ thống trong lĩnh vực của bạn nên vượt quá mức đó trên từ vựng hẹp của bạn hoặc đường cơ sở LLM của bạn đánh bại bạn.
+校准: hệ thống trong tỷ lệ bao nhiêu lần trong vòng sẽ có tất cả các vị trí đều trả lời đối với? 2026 năm MultiWOZ 2.4 顶尖系统为8083%──你的领域系统在自己的狭窄词表上应超过这个水平,否则LLM 基线就胜过你──
 
-### Bước 5: sửa chữa xử lý
+### 步骤 5: xử lý sửa chữa
 
 ```python
 CORRECTION_CUES = {"actually", "no wait", "on second thought", "change that to"}
@@ -143,76 +143,76 @@ def is_correction(utterance):
     return any(cue in utterance.lower() for cue in CORRECTION_CUES)
 ```
 
-Khi phát hiện sự sửa đổi, hãy viết lại khe cập nhật cuối cùng thay vì thêm. Khó để làm đúng mà không có sự giúp đỡ của LLM. Mô hình hiện đại: luôn để LLM tái tạo toàn bộ trạng thái từ lịch sử thay vì cập nhật từng bước.
+检测到修正时,覆盖最近更新的槽位,而不是追加. Không có LLM 辅助时很难做好.
 
-## Những bẫy
+## 陷(Thân thủng)
 
-- **Full-history regeneration cost.**Để LLM tái tạo mỗi lượt chi phí O ((n2) tổng token.
-- **Schema drift.**Thêm các khe mới sau khi chơi sẽ phá vỡ dữ liệu huấn luyện cũ.
-- **Case sensitivity.**"Italy" vs "Italy" vs "ITALYAN"  bình thường ở khắp mọi nơi.
-- **Implicit inheritance.**Nếu người dùng đã xác định trước đó "cho 4 người", yêu cầu mới cho một thời gian khác không nên xóa người.
-- **Free-form vs closed-set.**Tên, thời gian và địa chỉ cần có khe tự do; nhà bếp và khu vực bị đóng.
+- **完整历史重生成成本。**Mỗi vòng để LLM tái tạo trạng thái, tổng từ元成本为 $O(n^2)$ hạn chế lịch sử hoặc trích đoạn
+- **模式漂移（Schema Drift）。**Việc tăng dung lượng sẽ phá hủy dữ liệu đào tạo cũ, phải được kiểm soát phiên bản.
+- **大小写敏感。**ItalyItalyIATAL不同,应处处归归一化──
+- **隐式继承（Implicit Inheritance）。**Người dùng đã giải thích trước đây: 4 个人,新请求改变时间不应清空的人数──始终传入完整历史──
+- **自由文本与封闭集合。**姓名、时间、地址需要自由文本槽位,菜系与地区使用封闭集合──模式中混合两者──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 năm của công nghệ:
 
-| Situation | Approach |
+| 场景 | 方法 |
 |-----------|----------|
-| Narrow domain (one or two intents) | Rule-based + regex |
-| Broad domain, labeled data available | LDST (LLaMA + LoRA on MultiWOZ-style data) |
-| Broad domain, no labels, prod-ready | LLM + Instructor + Pydantic schema |
-| Spoken / voice | ASR + normalizer + LLM-DST |
-| Multi-domain booking flow | Schema-guided LLM with per-domain Pydantic models |
-| Compliance-sensitive | Rule-based primary, LLM fallback with confirmation flow |
+| 狭窄领域（一两个意图） | 规则 + 正则 |
+| 广泛领域，有标注数据 | LDST（在 MultiWOZ 风格数据上使用 LLaMA + LoRA） |
+| 广泛领域，无标签，需生产可用 | LLM + Instructor + Pydantic 模式 |
+| 口语 / 语音 | ASR + 归一化器 + LLM-DST |
+| 多领域预订流程 | 模式引导 LLM，各领域使用独立 Pydantic 模型 |
+| 合规敏感 | 规则为主，带确认流程的 LLM 回退 |
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-dst-designer.md`- Có thể là:
+保存为 `outputs/skill-dst-designer.md`- Có thể là:
 
 ```markdown
 ---
 name: dst-designer
-description: Design a dialogue state tracker — schema, extractor, update policy, evaluation.
+description: 设计对话状态跟踪器，包括模式、抽取器、更新策略和评估。
 version: 1.0.0
 phase: 5
 lesson: 29
 tags: [nlp, dialogue, task-oriented]
 ---
 
-Given a use case (domain, languages, vocab openness, compliance needs), output:
+给定用例（领域、语言、词表开放程度、合规需求），输出：
 
-1. Schema. Domain list, slots per domain, open vs closed vocabulary per slot.
-2. Extractor. Rule-based / seq2seq / LLM-with-Pydantic. Reason.
-3. Update policy. Regenerate-whole-state / incremental; correction handling; negation handling.
-4. Evaluation. Joint Goal Accuracy on a held-out dialogue set, slot-level precision/recall, confusion on the hardest slot.
-5. Confirmation flow. When to explicitly ask the user to confirm (destructive actions, low-confidence extractions).
+1. 模式（Schema）。领域列表、每个领域的槽位、每个槽位使用开放还是封闭词表。
+2. 抽取器（Extractor）。规则、seq2seq 或 LLM 配合 Pydantic，说明理由。
+3. 更新策略（Update Policy）。重生成完整状态或增量更新，修正处理、否定处理。
+4. 评估（Evaluation）。留出对话集上的联合目标准确率、槽位级精确率与召回率，以及最难槽位的混淆情况。
+5. 确认流程（Confirmation Flow）。何时明确要求用户确认，例如破坏性操作、低置信度抽取。
 
-Refuse LLM-only DST for compliance-sensitive slots without a rule-based secondary check. Refuse any DST that cannot roll back a slot on user correction. Flag schemas without version tags.
+对于合规敏感槽位，没有规则二次检查就拒绝仅用 LLM 的 DST。拒绝任何无法在用户修正时回退槽位的 DST。对没有版本标签的模式提出警示。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Xây dựng bộ theo dõi trạng thái dựa trên quy tắc trong `code/main.py`cho 3 khe (dấu ăn, diện tích, giá).
-2. **Medium.**cùng bộ dữ liệu với Instructor + Pydantic + một LLM nhỏ. So sánh JGA. kiểm tra các lượt khó nhất.
-3. **Hard.**Thực hiện cả hai và đường: dựa trên quy tắc chính, LLM fallback khi dựa trên quy tắc phát ra < 2 khe tự tin. đo kết hợp JGA và chi phí suy luận mỗi lượt.
+1. **简单。**Vì ẩm thực, khu vực, giá 3 cái bể xây dựng`code/main.py`Trung 则状态跟踪器, trong 10 段人工构建对话上测试,测量 JGA──
+2. **中等。**Trong cùng một tập dữ liệu sử dụng Instructor + Pydantic + 小型 LLM, so sánh JGA,并检查最难的轮次──
+3. **困难。**Thực hiện hai điều này và tiến hành: quy tắc ưu tiên, khi quy tắc không thể có rõ ràng xuất khẩu ít nhất 2 vị trí, trở lại LLM.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| DST | Dialogue state tracking | Maintain the slot-value dict across dialogue turns. |
-| Slot | Unit of user intent | Named parameter the backend needs (cuisine, date). |
-| Domain | The task area | Restaurant, hotel, taxi — sets of slots. |
-| JGA | Joint Goal Accuracy | Fraction of turns where every slot is correct. All-or-nothing. |
-| MultiWOZ | The benchmark | Multi-domain WOZ dataset; standard DST evaluation. |
-| Ontology-free DST | No schema | Generate slot names and values directly, no fixed list. |
-| Correction | "Actually..." | Turn that overwrites a previously-filled slot. |
+| DST | 对话状态跟踪（Dialogue State Tracking） | 跨对话轮次维护槽位值字典。 |
+| 槽位（Slot） | 用户意图单位 | 后端所需的具名参数，例如菜系、日期。 |
+| 领域（Domain） | 任务范围 | 餐厅、酒店、出租车等槽位集合。 |
+| JGA | 联合目标准确率（Joint Goal Accuracy） | 每个槽位都正确的轮次比例，全对才计分。 |
+| MultiWOZ | 那个基准 | 多领域 WOZ 数据集，标准 DST 评估。 |
+| 无本体 DST（Ontology-Free DST） | 没有模式 | 直接生成槽位名和值，不使用固定列表。 |
+| 修正（Correction） | “其实……” | 覆盖之前已填槽位的轮次。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Budzianowski et al. (2018). MultiWOZ — A Large-Scale Multi-Domain Wizard-of-Oz](https://arxiv.org/abs/1810.00278) chỉ số chuẩn của các luật pháp.
-- [Feng et al. (2023). Towards LLM-driven Dialogue State Tracking (LDST)](https://arxiv.org/abs/2310.14970) LLaMA + LoRA điều chỉnh hướng dẫn cho DST.
-- [Heck et al. (2020). TripPy — A Triple Copy Strategy for Value Independent Neural Dialog State Tracking](https://arxiv.org/abs/2005.02877) DST dựa trên bản sao ngựa làm việc.
-- [King, Flanigan (2024). Unsupervised End-to-End Task-Oriented Dialogue with LLMs](https://arxiv.org/abs/2404.10753) Tử thần kinh không được giám sát.
-- [MultiWOZ leaderboard](https://github.com/budzianowski/multiwoz) kết quả DST theo truyền thống.
+- [Budzianowski 等（2018）：MultiWOZ：大规模多领域 Wizard-of-Oz（A Large-Scale Multi-Domain Wizard-of-Oz）](https://arxiv.org/abs/1810.00278): 经典基准――
+- [Feng 等（2023）：迈向 LLM 驱动的对话状态跟踪（Towards LLM-driven Dialogue State Tracking，LDST）](https://arxiv.org/abs/2310.14970):面向 DST 的 LLaMA + LoRA 指令调优──
+- [Heck 等（2020）：TripPy：用于值无关神经对话状态跟踪的三重复制策略（A Triple Copy Strategy for Value Independent Neural Dialog State Tracking）](https://arxiv.org/abs/2005.02877): dựa trên DST 主力
+- [King、Flanigan（2024）：使用 LLM 的无监督端到端任务型对话（Unsupervised End-to-End Task-Oriented Dialogue with LLMs）](https://arxiv.org/abs/2404.10753): dựa trên EM của không giám sát nhiệm vụ kiểu trò chuyện.
+- [MultiWOZ 排行榜](https://github.com/budzianowski/multiwoz): Klassik DST 结果──
