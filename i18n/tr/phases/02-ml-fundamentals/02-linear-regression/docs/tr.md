@@ -1,159 +1,165 @@
-# Düzsel Geri Dönüş
+# 线性回归 (Hızlı Geri Dönüş)
 
-> Düzsel geri dönüş, verilerinizi en iyi düz çizgiyi çizer. Bu makine öğrenme "hello world"ıdır.
+> 线性归归为数据拟合最合适的直线,是机器学习 (Machine Learning) hello world──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Linear Algebra, Calculus, Optimization), Phase 2 Lesson 1
-**Time:** ~90 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 1（线性代数、微积分、优化），阶段 2 第 1 课
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Orta kareler hatası için gradient düşüş güncelleme kurallarını çıkarın ve sıfırdan çizgisi geri dönüşü uygulayın
-- Bilgisayar karmaşıklığı açısından gradient düşüşü ve normal denklemle karşılaştırın ve her birini ne zaman kullanmanız gerektiği
-- Özellik standartlaması ile birden fazla doğrusal gerileme modeli oluşturun ve öğrenilen ağırlıkları yorumlayın
-- Ridge gerilemesinin (L2 düzenlenmesi) büyük ağırlıkları cezalandırarak aşırı uyumlu olmayı nasıl engellediğini açıklayın
+- 推导平均差的梯度下降更新规则,并从零实现线性回归
+- Düzgün denklemlerle karşılaştırıldığında, derecelerin düşmesi ve kendi uygulama durumlarının karmaşıklığı
+-  Standartlanmış çok yönlü geri dönüş modeli oluşturmak,                                                                                                                                                                                                                                                        
+- 解释回归(Ridge Regression) 的 L2 正则化 如何通过惩罚大权重防止过拟合
 
-## Sorun
+## 问题(Problem)
 
-Evlerin boyutları ve satış fiyatları. Yeni bir evin fiyatını tahmin etmek istersin.
+Yeni bir evin alanı tahmin fiyatına göre bir grup ev alanı ve satış fiyatı verisi var.
 
-Hattı gerileme size bu çizgiyi verir. Daha da önemlisi, tüm ML eğitim döngüsünü içeriyor: bir model tanımlamak, bir maliyet fonksiyonunu tanımlamak, parametreleri optimize etmek. Her ML algoritması aynı kalıpı takip eder. En basit durumla burada ustalaşın ve her yerde tanıyacaksınız.
+线性归归能给出这个直线――更重要的是,它引发了完整的机器学习训练循环:定义模型、定义代价函数、优化参数―― 线性归归能给出这个直线―― daha da önemlisi, tam bir makine öğrenme eğitim döngüsünü ortaya çıkardı: define model、 define price function、 optimize parameters―― her bir makine öğrenme algoritması bu modeli takip eder.
 
-Bu sadece basit sorunlar için değil. Linyer gerileme talep tahminleri, A / B test analizi, finansal modellerleme ve her gerileme görevi için bir temel olarak üretim sistemlerinde kullanılır.
+Bu sadece basit sorunlar için geçerli değildir. İsteğe yönelik tahminler, A/B test analizi ve finansal inşaat için üretim sistemleri ile geri dönüşü kullanmak için de geçerlidir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Örnek
+### Model)
 
-Düzsel gerileme giriş (x) ve çıkış (y) arasındaki düzsel bir ilişkiyi varsayır:
+线性回归假设输入($x$) ile çıkış$y$) arasında bir ilişki vardır:
 
-```
+```math
 y = wx + b
 ```
 
-- `w`(koleksiyon/eğim): x 1 arttığında y'nin değişimi
-- `b`(bias/intercept): x = 0 olduğunda y'nin değeri
+- `w`(权重/斜率,Kilo/Slope):$x$增加 1 时 $y$Değişiklik
+- `b`(偏置/截距,Bias/Intercept):$x = 0$时  $y$≈ değer
 
-Çoklu girişler (karakterlikler) için, bu aşağıdakilere kadar uzanır:
+对于多个输入(特征,Feature), genişletilmesi için:
 
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
-```
-
-Ya da vektör biçiminde: `y = w^T * x + b`
-
-Amaç: tüm eğitim örneklerinde öngörülen y'yi mümkün olduğunca gerçek y'ye yakın hale getiren w ve b değerlerini bulmak.
-
-### Maliyet işlevi (Orta Çekirde Hata)
-
-"Mümkün olduğunca yakın" ölçmek için nasıl bir sayı gerekir? Öncülüklerinizin ne kadar yanlış olduğunu anlatan tek bir sayı gerekir. En yaygın seçenek ortalama kare hatadır (MSE):
-
-```
-MSE = (1/n) * sum((y_predicted - y_actual)^2)
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-Neden kare? İki neden. Birincisi, büyük hataları küçük hatalardan daha fazla cezalandırır (10'un hatası 1'den 100 kat daha kötüdür, 10'un hatasından daha kötüdür).
+Ya da şöyle yazıyor:$y = w^T x + b$
 
-Masraf fonksiyonu bir yüzey oluşturur. Tek bir ağırlık w ve önyargı b için, MSE yüzeyi bir kase gibi görünür (konveks bir paraboloid).
+目標是找到  hedef bulmak$w$和 $b$, tüm antrenman örneklerinin tahminini yapın $y$- Evet . - Evet .$y$- Evet.
 
-### Aralıklı Düşüş
+### 代价函数:均方误差(Kost Fonksiyonu: Orta Çekirde Hata)
 
-Devamlı bir inme, tepeden aşağı adımlar atarak kavanozun dibini bulur.
+如何衡量尽可能接近? 如何衡量尽可能接近? 如何衡量尽可能接近? 如何衡量尽可能接近? 如何衡量尽可能接近? 如何衡量尽可能接近? 如何衡量尽可能接近? 如何衡量尽可能接近? 如何衡量尽可能接近? 需要使用一个数概括预测错了多少;;
+
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{predicted}} - y_{\text{actual}})^2
+```
+
+Neden karşılanacak? iki nedeni vardır. Birincisi, büyük hataların cezası daha ağırdır: 10'un cezası 1'nin 100 katı, 10 katı değil.
+
+代价函数 曲面── 单个权重 $w$Ve öne çık$b$,MSE 曲面像一碗 (凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面,凸抛物面面,凸抛物面面,凸抛物面面,凸抛物面面面,凸抛物面面,凸抛物面面,凸抛物面面面,凸抛物面面,凸抛物面面,凸抛物面面面,凸抛物面面,凸抛物面面面, etc.
+
+### 梯度下降 (Gradyen İndirimi)
+
+梯度下降通过逐步下坡寻找碗底──
 
 ```mermaid
 flowchart TD
-    A[Initialize w and b randomly] --> B[Compute predictions: y_hat = wx + b]
-    B --> C[Compute cost: MSE]
-    C --> D[Compute gradients: dMSE/dw, dMSE/db]
-    D --> E[Update parameters]
-    E --> F{Cost low enough?}
-    F -->|No| B
-    F -->|Yes| G[Done: optimal w and b found]
+    A[随机初始化 w 和 b] --> B[计算预测值：y_hat = wx + b]
+    B --> C[计算代价：MSE]
+    C --> D[计算梯度：dMSE/dw, dMSE/db]
+    D --> E[更新参数]
+    E --> F{代价足够低了吗？}
+    F -->|否| B
+    F -->|是| G[完成：找到最优 w 和 b]
 ```
 
-Değişkenler size iki şeyi söyler: her parametreyi hangi yönde hareket ettirmek ve ne kadar hareket etmek.
+梯度 size iki şeyi söyler: her parametre hangi yöne hareket etmesi gerektiği ve ne kadar hareket etmesi gerektiği.
 
-Y_hat = wx + b ile MSE için:
+- Evet .$\hat{y} = wx + b$时,MSE 的梯度为:
 
-```
-dMSE/dw = (2/n) * sum((y_hat - y) * x)
-dMSE/db = (2/n) * sum(y_hat - y)
-```
-
-Güncelleme kuralı:
-
-```
-w = w - learning_rate * dMSE/dw
-b = b - learning_rate * dMSE/db
+```math
+\begin{aligned}
+\frac{\partial \text{MSE}}{\partial w} &= \frac{2}{n} \sum (\hat{y} - y) \, x \\
+\frac{\partial \text{MSE}}{\partial b} &= \frac{2}{n} \sum (\hat{y} - y)
+\end{aligned}
 ```
 
-Öğrenme hızı adım boyutunu kontrol eder. Çok büyük: minimumı aşarsınız ve ayrılığa düşersiniz. Çok küçük: eğitim sonsuza kadar sürer. Tipik başlangıç değerleri: 0.01, 0.001, veya 0.0001.
+更新规则如下:
 
-### Normal denklem (Kuplanmış Form Çözümü)
-
-Özellikle doğrusal gerileme için, herhangi bir iterasyon olmadan en iyi ağırlıkları veren doğrudan bir formül vardır:
-
-```
-w = (X^T * X)^(-1) * X^T * y
-```
-
-Bu, bir adım içinde w için çözülecek bir matrisin tersine çevirir. Küçük veri kümeleri için mükemmel bir şekilde çalışır. Büyük veri kümeleri için (milyonlarca satır veya binlerce özellik), gradient düşüşü özellik sayısı için tercih edilir.
-
-### Çoklu Düzsel Geri Dönüş
-
-Çoklu özelliklerle, model:
-
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
+```math
+\begin{aligned}
+w &= w - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial w} \\
+b &= b - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial b}
+\end{aligned}
 ```
 
-Her şey aynı şekilde çalışır: MSE maliyet fonksiyonu, gradient düşüşü tüm ağırlıkları aynı anda güncelleyebilir. Tek fark, bir çizgi yerine bir hiper düzlem yerleştirmek.
+Öğrenme oranı (Learning Rate) kontrol gösterir.
 
-Özellik ölçeklemesi burada önemlidir. Eğer bir özellik 0'dan 1'e, diğerinden 0'dan 1.000.000'e kadar değişirse, maliyet yüzeyi uzanırken gradient düşüşü zorlanacaktır.
+### 正规方程:闭式解 (Normal denklem: Kapalı biçim çözümü)
 
-### Polinom geri dönüşü
+线性回归 için, bir formülü doğrudan kullanabilirsiniz, 代即可求出最优权重:
 
-Eğer ilişki doğrusal değilse ne olacak?
-
-```
-y = w1*x + w2*x^2 + w3*x^3 + b
+```math
+w = (X^T X)^{-1} X^T y
 ```
 
-Bu hala "lineer" geri dönüştür, çünkü model ağırlıklarda (w1, w2, w3) doğrusaldır.
+Bu yöntem, bir matçın arkasından bir adım atarak bir adım atarak çıkıyor.$w$, adaptato小数据集──大数据集(数百万行或数千特征) öncelikli olarak 梯度下降 (ağırlık) kullanılır, çünkü 矩阵, 特征数 karşısında ters gerektiren karmaşıklığa göre $O(n^3)$- Evet.
 
-Yüksek dereceleri polinomlar daha karmaşık eğriye uyum sağlayabilir, ancak aşırı uyum sağlama riski vardır. 10 dereceli bir polinom 10 nokta verisi kümesindeki her noktayı geçecek, ancak yeni veriler üzerinde kötü tahmin edecektir.
+### 多元线性回归 (Küplü Düzsel Geri Dönüş)
 
-### R-Squared puanı
+存在多特征时,模型变为:
 
-MSE size ne kadar yanıldığınızı söyler, ancak sayı y'in ölçeğine bağlıdır. R kare (R^2) ölçek bağımsız bir ölçüm verir:
-
-```
-R^2 = 1 - (sum of squared residuals) / (sum of squared deviations from mean)
-    = 1 - SS_res / SS_tot
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-- R^2 = 1.0: mükemmel tahminler
-- R^2 = 0.0: model her seferinde ortalamayı tahmin etmekten daha iyi değildir
-- R^2 < 0.0: model ortalama tahmininden daha kötüdür
+工作原理不变: MSE olarak fiyat işlevi ile, gradiente aşağı aşağı giderek tüm hakkı yenilemek. Tek fark şu anda düz düz değil, süper düz düz düzlemdir.
 
-### Düzenleme Önbellek (Ridge Regression)
+Bu nedenle, bir özellik 0 ila 1 arasında değişirse, diğer bir özellik 0 ila 1,000,000 arasında değişir.
 
-Çok sayıda özellik varsa, model büyük ağırlıklar tahsis ederek aşırı uyum sağlayabilir.
+### 多项式回归 (polinom geri dönüşü)
 
+Eğer bir ilişki doğrusal değilse, bir çok özellik oluşturarak, yine de doğrusal geri dönüşü kullanabilirsiniz:
+
+```math
+y = w_1 x + w_2 x^2 + w_3 x^3 + b
 ```
-Cost = MSE + lambda * sum(w_i^2)
+
+Bu hala 线性归归, çünkü model ağırlık hakkında$w_1, w_2, w_3$- İşe yaratan seks.$x$Bu özellikler
+
+Yüksek bir çok sayısal biçim daha karmaşık bir eğirde uyum sağlayabilir, ancak daha fazla uyum sağlayan bir risk vardır. 10 kez çok sayısal biçim 10 puan içeren bir veri kümesindeki her noktayı geçebilir, ancak yeni verileri doğru tahmin edemez.
+
+### R-Squared Score)
+
+MSE size büyük bir hata olduğunu söyler ama sayısal değerler buna bağlıdır.$y$Ölçüsü...$R^2$) ölçüsüne bağlı olmayan ölçüleri sağladı:
+
+```math
+\begin{aligned}
+R^2 &= 1 - \frac{\text{sum of squared residuals}}{\text{sum of squared deviations from mean}} \\
+&= 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}
+\end{aligned}
 ```
 
-Ceza terimi büyük ağırlıkları engeller. Hiperparametr lambda, ödemeyi kontrol eder: daha yüksek lambda daha küçük ağırlıkları ve daha fazla düzenlenmeyi ifade eder. Bu daha sonraki bir dersde derinlemesine ele alınacaktır.
+- $R^2 = 1.0$:预测完全准确
+- $R^2 = 0.0$Model: her zamanki tahmin ortalama değerinden iyi değil
+- $R^2 < 0.0$Model: Pre-estime ortalama değerinden farklı
+
+### 正则化预览:回归(Regularization Preview: Ridge Regression)
+
+Özellikleri çok zaman, model çok fazla ağırlık verildiği için fazla ağırlık ve fazla hazırlıklı olabilir.
+
+```math
+\text{Cost} = \text{MSE} + \lambda \sum w_i^2
+```
+
+惩罚项抑制大权重──超参数(Hyperparameter)$\lambda$ kontrol et:$\lambda$越大,权重越小,正则化越强──后课程会深入讲解,现在先了解这个方法及其作用即可──
 
 ```figure
 linear-regression-fit
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Örnek verileri oluştur
+### 第 1 步:生成样本数据 (önüm verilerini oluşturmak)
 
 ```python
 import random
@@ -173,7 +179,7 @@ print(f"True relationship: y = {TRUE_W}x + {TRUE_B} (+ noise)")
 print(f"First 5 points: {[(round(X[i], 2), round(y[i], 2)) for i in range(5)]}")
 ```
 
-### Adım 2: Dönüşe doğru aşağıdaki derecede sıfırdan çizgi gerileme
+### 第 2 步: 梯度下降从零实现线性归归 (sıradan çizgi geri dönüşe ve gradient düşüşe)
 
 ```python
 class LinearRegression:
@@ -226,7 +232,7 @@ print(f"True:    y = {TRUE_W}x + {TRUE_B}")
 print(f"R-squared: {model.r_squared(X, y):.4f}")
 ```
 
-### Adım 3: Normal denklem (kapalı biçimli çözüm)
+### 第 3 步:正规方程与闭式解 (Normal denklem: kapalı biçimli çözüm)
 
 ```python
 class LinearRegressionNormal:
@@ -262,7 +268,7 @@ print(f"Learned: y = {model_normal.w:.4f}x + {model_normal.b:.4f}")
 print(f"R-squared: {model_normal.r_squared(X, y):.4f}")
 ```
 
-### Adım 4: Çoklu doğrusal gerileme
+### 第4 步:多元线性回归 (çocukluk)
 
 ```python
 class MultipleLinearRegression:
@@ -351,7 +357,7 @@ print(f"Bias (standardized): {multi_model.bias:.4f}")
 print(f"R-squared: {multi_model.r_squared(X_scaled, y_scaled):.4f}")
 ```
 
-### Adım 5: Polinom geri dönüşü
+### 第 5 步:多项式回归 (polinom geri dönüşü)
 
 ```python
 class PolynomialRegression:
@@ -419,7 +425,7 @@ print("\nDegree 2 fits the true curve well. Degree 5 fits training data slightly
 print("but risks overfitting on new data.")
 ```
 
-### Adım 6: Ridge regresyonu (L2 düzenlenmesi)
+### 第 6 步:回归与L2 正则化(Ridge regression: L2 düzenlenmesi)
 
 ```python
 class RidgeRegression:
@@ -464,9 +470,9 @@ print(f"Plain weights: {[round(w, 4) for w in multi_model.weights]}")
 print("Ridge weights are smaller (shrunk toward zero) due to the L2 penalty.")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Şimdi aynı şey, üretiminde kullanacağınız scikit-learn ile de geçerli.
+Şimdi küçük bir öğrenme ile aynı işi tamamlayın, bu da üretim ortamında kullanılabileceğiniz araçtır.
 
 ```python
 from sklearn.linear_model import LinearRegression as SklearnLR
@@ -510,39 +516,39 @@ print(f"Ridge R-squared: {r2_score(y_test, ridge.predict(X_test_scaled)):.4f}")
 print(f"Ridge coefficient: {ridge.coef_[0]:.4f}")
 ```
 
-Scikit-learn'ın ve Scikit-learning'ın uygulaması aynı sonuçları verir. Farklılık: Scikit-learn kenar durumları, sayısal istikrar ve performans optimizasyonlarını ele alır.
+Çizimsel öğrenme ile aynı sonuçlar elde edilir. Fark çizimsel öğrenme ile sınır koşullarını ele alır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-regression.md`- soruna göre doğru gerileme yaklaşımını seçme becerisi
+本课产 出:
+- `outputs/skill-regression.md`Sorun Seçim Hakkında Dönüşüm Metodunun Yetenekleri
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Parçelerdaki gradient düşüşünü, stohastik gradient düşüşünü (SGD) ve mini-parçelerdeki gradient düşüşünü uygulayın. Aynı veri kümesinde yakınlaşma hızını karşılaştırın. Hangisi en hızlı yakınlaşır? Hangisinin en düzgün maliyet eğri var?
-2. Bir küp fonksiyonundan veri oluşturmak (y = ax^3 + bx^2 + cx + d + gürültü). 1, 3 ve 10 dereceye ait uyumlu polinomlar.
-3. Lasso geri dönüşü uygulayın (L1 düzenlenmesi: ceza alfa *((sümesi = çiğnemesi)). Çoklu özellikli konut verilerini çalıştırın. Hangi ağırlıkların sıfır vs. Ridge'e gittiğini karşılaştırın. L1 neden nadir çözümler üretir, L2 neden yapmaz?
+1. 实现批量梯度下降 (BATCH GRADIENT DESCENT) 随机梯度下降 (STOCHASTIC GRADIENT DESCENT, SGD) 及小批量梯度下降 (Mini-batch Gradient Descent) ⋅在同一数据集上比较收速度──哪种最快?哪种代价曲线最平滑?
+2. Üçüncü işlevi$y = ax^3 + bx^2 + cx + d + \text{noise}$) oluşturmak için,                                                                                                                                                                                                                                                             $R^2$                       $R^2$- Ne kadar zaman uyumlu olmak açıkça görüldü?
+3. 实现 Lasso 回归(Lasso Regression), L1 正则化:$\text{penalty} = \alpha \sum \lvert w_i \rvert$◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊  ◊ ◊     ◊      ◊                                                                                                                                                      
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Linear regression | "Draw a line through data" | Find weight w and bias b that minimize the sum of squared differences between wx+b and actual y values |
-| Cost function | "How bad the model is" | A function that maps model parameters to a single number measuring prediction error, which optimization minimizes |
-| Mean squared error | "Average of squared errors" | (1/n) * sum of (predicted - actual)^2, penalizing large errors disproportionately |
-| Gradient descent | "Walk downhill" | Iteratively adjust parameters in the direction that reduces the cost function, using partial derivatives |
-| Learning rate | "Step size" | A scalar that controls how much parameters change per gradient descent step |
-| Normal equation | "Solve it directly" | The closed-form solution w = (X^T X)^-1 X^T y that gives optimal weights without iteration |
-| R-squared | "How good the fit is" | The fraction of variance in y explained by the model, ranging from negative infinity to 1.0 |
-| Feature scaling | "Make features comparable" | Transforming features to similar ranges (e.g., zero mean, unit variance) so gradient descent converges faster |
-| Regularization | "Penalize complexity" | Adding a term to the cost function that shrinks weights, preventing overfitting |
-| Ridge regression | "L2 regularization" | Linear regression with a penalty of lambda * sum(w_i^2) added to MSE |
-| Polynomial regression | "Fitting curves with linear math" | Linear regression on polynomial features (x, x^2, x^3, ...), still linear in the weights |
-| Overfitting | "Memorizing training data" | Using a model so complex that it fits noise in training data and fails on new data |
+| 线性回归（Linear Regression） | “画一条穿过数据的直线” | 寻找权重 $w$ 和偏置 $b$，使 $wx+b$ 与实际 $y$ 值之差的平方和最小 |
+| 代价函数（Cost Function） | “模型有多差” | 将模型参数映射为衡量预测误差的单个数值，优化的目标是将其最小化 |
+| 均方误差（Mean Squared Error） | “误差平方的平均值” | $\frac{1}{n} \sum (\text{predicted} - \text{actual})^2$，对大误差施加不成比例的更重惩罚 |
+| 梯度下降（Gradient Descent） | “走下坡” | 利用偏导数，沿减小代价函数的方向迭代调整参数 |
+| 学习率（Learning Rate） | “步长” | 控制每一步梯度下降中参数变化幅度的标量 |
+| 正规方程（Normal Equation） | “直接求解” | 无须迭代即可求得最优权重的闭式解 $w = (X^T X)^{-1} X^T y$ |
+| 决定系数（R-squared） | “拟合得有多好” | 模型解释的 $y$ 方差所占比例，取值从负无穷到 1.0 |
+| 特征缩放（Feature Scaling） | “让特征可比” | 将特征变换到相近范围（例如零均值、单位方差），使梯度下降更快收敛 |
+| 正则化（Regularization） | “惩罚复杂度” | 在代价函数中加入收缩权重的项，以防过拟合 |
+| 岭回归（Ridge Regression） | “L2 正则化” | 在 MSE 上增加 $\lambda \sum w_i^2$ 惩罚项的线性回归 |
+| 多项式回归（Polynomial Regression） | “用线性数学拟合曲线” | 对多项式特征（$x, x^2, x^3, \ldots$）进行线性回归，模型关于权重仍是线性的 |
+| 过拟合（Overfitting） | “记住训练数据” | 模型过于复杂，拟合了训练数据的噪声，因而无法适用于新数据 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [An Introduction to Statistical Learning (ISLR)](https://www.statlearning.com/)-- ücretsiz PDF, bölümler 3 ve 6 pratik R örnekleriyle çizgisi gerileme ve düzenlenmeyi kapsar
-- [The Elements of Statistical Learning (ESL)](https://hastie.su.domains/ElemStatLearn/)-- ücretsiz PDF, ISLR'nin daha matematiksel arkadaşı, tepesi ve lasso'nun daha derin bir şekilde tedavi edilmesi ile
-- [Stanford CS229 Lecture Notes on Linear Regression](https://cs229.stanford.edu/main_notes.pdf)-- Andrew Ng'in notları normal denklem ve gradient düşüşü ilk ilkelerden elde eder
-- [scikit-learn LinearRegression documentation](https://scikit-learn.org/stable/modules/linear_model.html)-- LinearRegression, Ridge, Lasso ve ElasticNet için pratik referans kod örnekleri ile
+- [统计学习导论（An Introduction to Statistical Learning，ISLR）](https://www.statlearning.com/)PDF, Bölüm 3  6 结合 R 实践例介绍线性归归与正则化
+- [统计学习基础（The Elements of Statistical Learning，ESL）](https://hastie.su.domains/ElemStatLearn/): ücretsiz PDF, ISLR'den daha fazla matematik,  Geri dönüş ve Lasso'nun anlatımından daha fazla bilgi
+- [Stanford CS229 线性回归讲义（Lecture Notes on Linear Regression）](https://cs229.stanford.edu/main_notes.pdf)Andrew Ng'in konuşması, temel ilkelerden gelen düzenli düzen ve derecenin düşüşü
+- [scikit-learn LinearRegression 文档（documentation）](https://scikit-learn.org/stable/modules/linear_model.html): içerir LinearRegression、Ridge、Lasso、ElasticNet 代码 örneklerinin pratik referansı

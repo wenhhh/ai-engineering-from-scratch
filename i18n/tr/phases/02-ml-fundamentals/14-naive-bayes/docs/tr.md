@@ -1,247 +1,249 @@
-# Saçma Bayes
+# 朴素贝叶斯 (Naive Bayes)
 
-> "Sane" varsayımı yanlış ve yine de işe yarıyor.
+>                                                                                                                                                                                                                                                               
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-07 (classification, Bayes' theorem)
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–07 课：分类、贝叶斯定理（Classification, Bayes' Theorem）
+**Time:** 约 75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Metin sınıflandırması için Laplace düzeltmesi ile Multinomial Naive Bayes'i sıfırdan uygulayın
-- Neden saf bağımsızlık varsayımının matematiksel olarak yanlış olduğunu, ancak pratikte doğru sınıf sıralamasını ürettiğini açıklayın
-- Multinomial, Bernoulli ve Gaussian Naive Bayes varianlarını karşılaştırın ve verilen bir özellik tipi için doğru olanı seçin
-- Yüksek boyutlu nadir veriler üzerinde mantıksal gerileme karşısında Naive Bayes'i değerlendirmek ve işyerindeki önyargı-varians pazarlamasını açıklamak
+- Çizgilik (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) (s) () () (s) () (s) () () (s) (s) (en) (s) (s) (s) (en) (en) (s) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en)) (en)) (en)))) (en)
+- 解释简单独立性假设为什么在数学上不成立,但在实践中能产生正确的类排序
+- Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme: Gösterme:
+- Yüksek seviyede nadir veriler ile basit Bayes ile mantıklı geri dönüş (Logistic Regression) karşılaştırıldığında, bu farklılıkların açıklanmasını sağlayan farklılıkların ölçüleri
 
-## Sorun
+## 问题(Problem)
 
-Metinleri sınıflandırmanız gerekir. E-postaları spam veya spam olmayan olarak. Müşteri incelemeleri olumlu veya negatif olarak. Destek biletleri kategorilere. Binlerce özelliğe (her kelime için bir tane) ve sınırlı eğitim verisine sahipsiniz.
+Metin sınıflandırma: Postaları çöp posta ve normal posta olarak ayırmak, müşteri yorumlarını olumlu ve olumsuz olarak ayırmak, iş teklerini farklı sınıflara dağıtmak gerekir.
 
-Çoğu sınıflandırıcı burada boğulur. Logistik geri dönüş binlerce ağırlığı güvenilir bir şekilde tahmin etmek için yeterli örneklere ihtiyaç duyar. Karar ağaçları bir seferde bir kelime üzerine bölünür ve vahşice aşırıya çarpar. 10.000 boyutta KNN anlamsızdır çünkü her nokta diğer noktalardan eşit derecede uzakta.
+Bu nedenle, bu konudaki çoğu sınıflandırmacı zorluklarla karşı karşıya kalıyor.
 
-Naif Bayes bu işi halleder. Matematik olarak yanlış bir varsayım yapar (her bir özelliğin sınıf verilmiş diğer tüm özelliğe bağımsız olması), ve özellikle küçük eğitim setleri ile metin sınıflandırması üzerindeki "akıllı" modellerden daha üstün bir performans sergiliyor. Verileri tek bir atışla geçirir. Milyonlarca özelliklere kadar ölçeklendiriyor. Bu, olasılık tahminlerini üretir (bağımsızlık varsayımından dolayı genellikle kötü kalibre edilse de).
+Basitçe işlenebilir. Matematik olarak yanlış bir varsayım yapar: belirli sınıflardan sonra, her özellik birbirinden bağımsızdır, ancak özellikle eğitimden daha küçük bir zaman içinde, yazılım sınıflarında daha zeki bir modelde kazanabilir.
 
-Yanlış bir varsaymanın neden iyi tahminlere yol açtığını anlamak, makine öğrenimi hakkında temel bir şey öğretir: En iyi model en doğru model değil, verileriniz için en iyi önyargı-varians pazarlaması olan model.
+Yanlış bir varsayımın iyi bir tahminle sonuçlanabileceğini anlamak, makine öğrenmesinin temel bir prensibini öğrenmenize yardımcı olacaktır: En iyi model en doğru model değil, veriye en iyi tarafsızlık ve tarafsızlık ile karşılaştırılan bir modeltir.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Bayes teoremi (Hızlı inceleme)
+### Bayes teoremi, hızlı inceleme)
 
-Bayes teoremi koşullu olasılıkları tersine çevirir:
+贝叶斯定理将条件概率反转:
 
-```
-P(class | features) = P(features | class) * P(class) / P(features)
-```
-
-İstiyoruz .`P(class | features)`- bir belgenin içindeki kelimeleri göz önüne alarak bir sınıfın birine ait olma olasılığı.
-- `P(features | class)`-- bu kelimeleri bu sınıfın belgelerinde görme olasılığı
-- `P(class)`-- sınıfın önceki olasılığı (spam genel olarak ne kadar yaygın?)
-- `P(features)`- kanıtlar, tüm sınıflar için aynı, böylece karşılaştırırken görmezden gelebiliriz
-
-En yüksek sınıfı .`P(class | features)`- Kazandı.
-
-### Saf Bir Bağımsızlık Farkında
-
-Bilgisayar `P(features | class)`Bu, tüm özelliklerin ortak olasılığını tahmin etmenizi gerektirir. 10.000 kelimelik bir kelime birikimi ile, 2^10.000 olası kombinasyonların dağılımını tahmin etmeniz gerekir.
-
-Saf bir varsayım: her özellik sınıfı göz önüne alındığında koşullarla bağımsızdır.
-
-```
-P(w1, w2, ..., wn | class) = P(w1 | class) * P(w2 | class) * ... * P(wn | class)
+```math
+P(\text{class} \mid \text{features}) = \frac{P(\text{features} \mid \text{class}) \cdot P(\text{class})}{P(\text{features})}
 ```
 
-Bir imkansız ortak dağılım yerine, n basit özellik başına dağılım tahmin ediyorsunuz.
+Biz ihtiyacımız var .`P(class | features)`, yani belirli bir dosyada sözcüklerin ardından, dosya bir sınıfın olasılığına aittir.
+- `P(features | class)`Bu kelimelerin bu kategoriye ait olduğunu görebilirsiniz.
+- `P(class)`:类别的先验概率(Perior), örneğin genel olarak çöp postalarında çok sık görülür.
+- `P(features)`:证据(Evidence), tüm sınıflara eşit, bu nedenle karşılaştırma göz ardı edilebilir
 
-Bu varsayım açıkça yanlış. "makine" ve "öğrenme" kelimeleri hiçbir belgede bağımsız değildir. Ama sınıflandırıcı doğru olasılık tahminlerine ihtiyaç duymaz. Doğru sıralamalara ihtiyaç duyar. Hangi sınıfın en yüksek olasılıkları vardır. Bağımsızlık varsayımı sistematik hatalar getiriyor, ancak bu hatalar tüm sınıfları benzer şekilde etkilemektedir, bu nedenle sıralama doğru kalır.
+`P(class | features)`En iyi sınıf kazanmak.
 
-### Neden Hala Çalışıyor?
+### 朴素独立性假设 (Sırıltılı bağımsızlık varsayımı)
 
-Üç neden:
+精确计算 `P(features | class)`需要估计所有特征共同出现的联合概率──若词表含10,000个词,需要估计覆盖$2^{10{,}000}$Bu mümkün değil.
 
-1. **Ranking over calibration.**Sınıflandırma sadece en yüksek sıralamalı sınıfın doğru olması gerekir. Gerçek olasılık 0.7 olduğunda P(spam) = 0.99999 olsa bile, sınıflandırıcı hala spam'i doğru seçer. Doğru olasılıklara ihtiyacımız yok. Doğru kazananı ihtiyacımız var.
+朴素假设是:给定类别后,每个特征都条件独立 (Böyünsel olarak Bağımsız)
 
-2. **High bias, low variance.**Bağımsızlık varsayımı güçlü bir önlemdir. Modelli ağır bir şekilde kısıtlar ve bu da aşırı uyum sağlamayı önler. sınırlı eğitim verileri ile, hafif yanlış ama istikrarlı bir model teorik olarak doğru ama çok istikrarlı bir modelden daha üstün bir modeldir. Bu, aksiyonda önyargı-varians pazarlamasıdır.
-
-3. **Feature redundancy cancels out.**İlişkili özellikler fazladan kanıt sağlar. sınıflandırıcı bu kanıtları iki kat sayır, ancak doğru sınıf için de iki kat sayır. "makine" ve "öğrenme" her zaman birlikte görünürse, her ikisi de "teknoloji" sınıfı için kanıt sağlar. NB onları iki kez sayır, ancak doğru sınıf için iki kez sayır.
-
-Dördüncü, pratik bir neden: Naive Bayes son derece hızlıdır. Eğitim veri sayım frekansları üzerinden tek bir geçiştir. Tahmin bir matris çarpımıdır. Bir milyon belge üzerinde saniyeler içinde eğitim alabilirsiniz. Bu hız daha hızlı tekrarlayabileceğiniz, daha fazla özellik seti denemeyebileceğiniz ve daha yavaş modellere kıyasla daha fazla deney yapabileceğiniz anlamına gelir.
-
-### Matematika Adım Adım
-
-Şimdi, bir örnekle bir araya geliyoruz. Diyelim ki iki sınıfımız var: spam ve spam olmayan. Sözcüklerimiz üç kelimeye sahiptir: "bezgin", "para", "bir araya gelme".
-
-Eğitim verileri:
-- Spam e-postalarında "be bedava" 80 kez, "para" 60 kez, "bir araya gelme" 10 kez (150 kelimenin toplamı) bahsedildi.
-- Spam olmayan e-postalarda "be bedava" 5 kez, "para" 10 kez, "bir araya gelme" 100 kez (115 kelimenin toplamı)
-- E-postaların %40'ı spam, %60'ı spam değil.
-
-Laplace düzeltmesi ile (alfa=1):
-
-```
-P(free | spam)    = (80 + 1) / (150 + 3) = 81/153 = 0.529
-P(money | spam)   = (60 + 1) / (150 + 3) = 61/153 = 0.399
-P(meeting | spam) = (10 + 1) / (150 + 3) = 11/153 = 0.072
-
-P(free | not-spam)    = (5 + 1) / (115 + 3) = 6/118 = 0.051
-P(money | not-spam)   = (10 + 1) / (115 + 3) = 11/118 = 0.093
-P(meeting | not-spam) = (100 + 1) / (115 + 3) = 101/118 = 0.856
+```math
+P(w_1, w_2, \ldots, w_n \mid \text{class}) = P(w_1 \mid \text{class}) \cdot P(w_2 \mid \text{class}) \cdots P(w_n \mid \text{class})
 ```
 
-Yeni e-posta: "be bedava" (2 kez), "para" (1 kez), "bir toplantı" (0 kez).
+Artık bir çözülemez bir dağılım değerlendirmek yerine değerlendirmek.$n$个简单单特征分布, her biri sadece sayılmalıdır.
 
-```
-log P(spam | email) = log(0.4) + 2*log(0.529) + 1*log(0.399) + 0*log(0.072)
-                    = -0.916 + 2*(-0.637) + (-0.919) + 0
-                    = -3.109
+Bu varsayım açıkça doğru değildir. Bu varsayım herhangi bir dosyada, makine ile öğrenme ile bağımsız değildir. Ancak sınıflandırma doğru olasılık tahminine ihtiyaç duymaz, tersine doğru sıralamaya ihtiyaç duyar. Hangi sınıfın olasılık en yüksek olduğu.
 
-log P(not-spam | email) = log(0.6) + 2*log(0.051) + 1*log(0.093) + 0*log(0.856)
-                        = -0.511 + 2*(-2.976) + (-2.375) + 0
-                        = -8.838
-```
+### Neden hala geçerli?
 
-Spam büyük bir farkla kazanır. "Özgür" kelimesi iki kez ortaya çıkmak spam için güçlü bir kanıtdır. "Dörüşme" görünmemesinin her iki log toplamına sıfır katkıda bulunduğunu unutmayın (0 * log(P)) - Multinomial NB'de, yok kelimelerin hiçbir etkisi yoktur.
+Üç nedeni var:
 
-### Üç Çeşit
+1. **排序比校准更重要。**Klas sadece birinci sırada yer almak zorunda.$P(\text{spam}) = 0.99999$,分类器仍然会正确选择垃圾邮件──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-Naive Bayes üç tadda gelir.`P(feature | class)`Farklı bir şekilde.
+2. **高偏差、低方差。**独立性假设 (Büyük bir bağımsızlık varsayımı) bir güçlü öncüdür, modelin yapımına bağlanmayı, aşırı uyumlu olmayı önler.
 
-#### Çoklu isimler Naif Bayes
+3. **特征冗余会抵消。**相关特征提供冗余证据,分类器会重复计数,但对正确类别也会重复计数――如果机和学习总是出现,都为科技 (科技)类提供证据――朴素贝叶斯 (NB) 计算两次,但也为正确类计算两次――
 
-Modeller her özelliği bir sayım olarak oluşturur. Özellikleri kelimeler sıklığı veya TF-IDF değerleri olan metin verileri için en iyisidir.
+Dördüncü pratik neden de vardır: basit Bayes çok hızlıdır. Eğitim sadece bir kez veri istatistik frekansından geçmek, tahmin sadece bir matraj çarpması, birkaç saniye içinde bir milyon makale üzerinde eğitim tamamlayabilir. Bu hız, yavaş model kullanırken daha hızlı, daha fazla özellik toplamaya çalışabilir, daha fazla deney yapabilir.
 
-```
-P(word_i | class) = (count of word_i in class + alpha) / (total words in class + alpha * vocab_size)
-```
+### 逐步推导数学过程(Matematika Adım Adım)
 
-- Evet .`alpha`Bu variant metin sınıflandırması için iş atıdır.
+Bu yüzden, bu konuda bir örnek var. İkili sınıf var: İspak posta ve normal spam olmayan posta.
 
-#### Gaussian Naive Bayes
+訓練データ:
+- Çöp postaları 提及 free 80 次、money 60 次、meeting 10 times,共 150 个词
+- Normal Mail 提及 free 5 次、money 10 次、meet 100 kez,共 115 个词
+- %40'ı çöp posta, %60'ı normal posta.
 
-Her bir özellik normal bir dağılım olarak modeller.
+                                                                                                                                                                                                                                                              $\alpha=1$):
 
-```
-P(x_i | class) = (1 / sqrt(2 * pi * var)) * exp(-(x_i - mean)^2 / (2 * var))
-```
-
-Her sınıfın özelliği ve farklılığı vardır. Bu, özellikler her sınıf içinde gerçekten bir çan eğrisini takip ettiğinde iyi çalışır.
-
-#### Bernoulli Naive Bayes
-
-Modeller her özelliği ikili ( mevcut veya yok) olarak oluşturur. Kısa metin veya ikili özelliği vektörleri için en iyisi.
-
-```
-P(word_i | class) = (docs in class containing word_i + alpha) / (total docs in class + 2 * alpha)
+```math
+\begin{aligned}
+P(\text{free} \mid \text{spam}) &= (80 + 1) / (150 + 3) = 81/153 = 0.529 \\
+P(\text{money} \mid \text{spam}) &= (60 + 1) / (150 + 3) = 61/153 = 0.399 \\
+P(\text{meeting} \mid \text{spam}) &= (10 + 1) / (150 + 3) = 11/153 = 0.072 \\[6pt]
+P(\text{free} \mid \text{not-spam}) &= (5 + 1) / (115 + 3) = 6/118 = 0.051 \\
+P(\text{money} \mid \text{not-spam}) &= (10 + 1) / (115 + 3) = 11/118 = 0.093 \\
+P(\text{meeting} \mid \text{not-spam}) &= (100 + 1) / (115 + 3) = 101/118 = 0.856
+\end{aligned}
 ```
 
-Multinomial'den farklı olarak, Bernoulli bir kelimenin yokluğuna açıkça cezalandırır. Eğer "belir" tipik olarak spam'de görünür ancak bu e-postada yoksa, Bernoulli bunu spam karşı bir kanıt olarak sayır.
+Yeni posta içermektedir. 2 kez bedava. 1 kez para. 0 kez toplantı.
 
-### Her Bir Variantı Ne Zaman Kullanmalıyız?
+```math
+\begin{aligned}
+\log P(\text{spam} \mid \text{email}) &= \log(0.4) + 2 \log(0.529) + 1 \log(0.399) + 0 \log(0.072) \\
+&= -0.916 + 2(-0.637) + (-0.919) + 0 \\
+&= -3.109 \\[6pt]
+\log P(\text{not-spam} \mid \text{email}) &= \log(0.6) + 2 \log(0.051) + 1 \log(0.093) + 0 \log(0.856) \\
+&= -0.511 + 2(-2.976) + (-2.375) + 0 \\
+&= -8.838
+\end{aligned}
+```
 
-| Variant | Feature Type | Best For | Example |
+İpci postaların büyük bir avantajı var. İkili kez serbest ortaya çıkması, İpci postaların desteklendiğine dair güçlü bir kanıtıdır.$0 \cdot \log P$❖ Birçok basitçe ifade edilen kelimeler arasında, ortaya çıkmamış kelimeler hiçbir etkisi yoktur.
+
+### 三种变体 (Üç Variant)
+
+Basitçe üç biçim vardır, her biri`P(feature | class)`Yapım biçimi farklı.
+
+#### Çoklu Naif Bayes)
+
+Bu özellikler, en uygun olarak, karakterler için metin verilerine göre, bir sözcük frekansı veya TF-IDF değerini oluşturur.
+
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{count of } \text{word}_i \text{ in class} + \alpha}{\text{total words in class} + \alpha \cdot \text{vocab\_size}}
+```
+
+`alpha`Bu değişim, metin sınıfının ana gücüdür.
+
+#### 高斯朴素贝叶斯 (Gaussian Naive Bayes)
+
+Her bir özellik, normal bir dağılım için oluşturulur, en uygun sürekli özellikler.
+
+```math
+P(x_i \mid \text{class}) = \frac{1}{\sqrt{2 \pi \cdot \text{var}}} \cdot \exp\left(-\frac{(x_i - \text{mean})^2}{2 \cdot \text{var}}\right)
+```
+
+Her sınıfın her özelliğinin ortalama değer ve farklılıkları vardır.
+
+#### 伯努利朴素贝叶斯 (Bernoulli Naive Bayes)
+
+Her bir özellik biçimini iki değerli, ortaya çıkma veya eksikliği ifade ederek, en uygun kısa metin veya iki değerli özellik biçimi olarak oluşturmak.
+
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{docs in class containing } \text{word}_i + \alpha}{\text{total docs in class} + 2 \alpha}
+```
+
+Bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kelime ortaya çıkmamışsa, bir kanıt olarak görülecekti.
+
+### Çeşitli değişkenlerin kullanımı için zaman
+
+| 变体 | 特征类型 | 最适合 | 示例 |
 |---------|-------------|----------|---------|
-| Multinomial | Counts or frequencies | Text classification, bag-of-words | Email spam, topic classification |
-| Gaussian | Continuous values | Tabular data with normal-ish features | Iris classification, sensor data |
-| Bernoulli | Binary (0/1) | Short text, binary feature vectors | SMS spam, presence/absence features |
+| 多项式（Multinomial） | 计数或频率 | 文本分类、词袋（Bag-of-Words） | 垃圾邮件、主题分类 |
+| 高斯（Gaussian） | 连续值 | 特征近似正态的表格数据 | 鸢尾花分类、传感器数据 |
+| 伯努利（Bernoulli） | 二元值（0/1） | 短文本、二元特征向量 | 垃圾短信、出现与否特征 |
 
-### Laplace Düzeltme
+### 拉普拉斯平滑(Laplace Düzeltme)
 
-Bir kelime test verilerinde görünse de belirli bir sınıf için eğitim verilerinde hiç görünmese ne olur?
+Eğer bir kelime test verilerinde ortaya çıkarsa, fakat bir tür eğitim verilerinde ortaya çıkmazsa, ne olur?
 
-Düzeltmeden:`P(word | class) = 0/N = 0`. Tüm ürünün çarpıtıyla bir sıfır yapar `P(class | features) = 0`Tek bir görünmeyen sözcük tüm tahminleri yok eder, ne kadar başka kanıt desteklemesine rağmen.
+- Ne zaman?`P(word | class) = 0/N = 0`△乘积中一个零就会让 △`P(class | features) = 0`Diğer kanıtlar ne olursa olsun, tek bir görünmeyen kelime tüm tahminleri yok eder, bu sınıfı destekleyen çok sayıda kanıt bile olsa.
 
-Laplace düzeltmesi küçük bir sayıyı ekler .`alpha`(genellikle 1) her özellik sayısına:
+拉普拉斯平滑                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       `alpha`, genellikle 1 .
 
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{count}(\text{word}_i, \text{class}) + \alpha}{\text{total\_words\_in\_class} + \alpha \cdot \text{vocab\_size}}
 ```
-P(word_i | class) = (count(word_i, class) + alpha) / (total_words_in_class + alpha * vocab_size)
-```
 
-Alpha = 1 ile her kelime en az küçük bir olasılık elde eder. Test e-postalarında görünen "discombobulate" kelimesi artık spam olasılığını öldürmez. Düzeltmenin Bayesian bir yorumuna sahiptir: kelime dağılımlarına bir benzer Dirichlet ön koymaya eşittir.
+$\alpha=1$时,每个词至少有一个很小的概率──测试邮件中出现discombobulate(使困惑) artık çöpe gönderilen posta概率ı sıfırdan düşmesin──平滑具有贝叶斯解释:
 
-Daha yüksek alfa, daha güçlü bir düzeltme (daha benzer dağılımlar) anlamına gelir. Daha düşük alfa, modelin verilere daha fazla güvendiğini gösterir.
+Daha büyük alfa daha güçlü, daha düzenli, daha dağılımlı, daha küçük alfa daha fazla veri gösterir. Alfa, düzenlenme gerektiren süperparamantaldır.
 
-Alfa etkisi:
+alfa'nın etkisi:
 
-| Alpha | Effect | When to use |
+| Alpha | 影响 | 适用情况 |
 |-------|--------|-------------|
-| 0.001 | Almost no smoothing, trust the data | Very large training set, no unseen features expected |
-| 0.1 | Light smoothing | Large training set |
-| 1.0 | Standard Laplace smoothing | Default starting point |
-| 10.0 | Heavy smoothing, flattens distributions | Very small training set, many unseen features expected |
+| 0.001 | 几乎不平滑，信任数据 | 训练集很大，预计没有未见特征 |
+| 0.1 | 轻度平滑 | 大训练集 |
+| 1.0 | 标准拉普拉斯平滑 | 默认起点 |
+| 10.0 | 强平滑，使分布平坦 | 训练集很小，预计有很多未见特征 |
 
-### Log-Space Hesaplama
+### Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef: Hedef:
 
-Yüzlerce olasılık (her biri 1'den daha az) çarpması, yüzen noktaların aşağı akışına neden olur. Gerçek değer çok küçük bir pozitif sayısıysa da ürün yüzen noktalarda sıfır olur.
+Yüzlerce 1'den küçük olasılığı çarpmak, yüzeysel noktayı aşağı yukarı çıkaracaktır.
 
-Çözüm: log alanında çalış. Muhtemelenlikleri çarpmak yerine, logaritmlerini ekleyin:
+ çözüm, sayısal alan çalışmaları, 概率ı sayısal olarak değiştirir:
 
+```math
+\log P(\text{class} \mid x_1, x_2, \ldots, x_n) = \log P(\text{class}) + \sum_i \log P(x_i \mid \text{class})
 ```
-log P(class | x1, x2, ..., xn) = log P(class) + sum_i log P(xi | class)
-```
 
-Bu tahminleri nokta ürünü haline getirir:
+Bu tahmin bir nokta haline geldi:
 
 ```
 log_scores = X @ log_feature_probs.T + log_class_priors
 prediction = argmax(log_scores)
 ```
 
-Matrix çarpımı. Bu yüzden Naive Bayes tahminleri bu kadar hızlı -- tek katlı bir doğrusal modelle aynı işlemdir.
+矩阵乘法'nın basit Bayes'in tahmininin bu kadar hızlı olmasının nedeni budur: tek katlı bir doğrusal modelle aynı işlemleri gerçekleştirir.
 
-### Naif Bayes vs. Logistik Geri Dönüş
+### 朴素贝叶斯与逻辑归归(Naive Bayes vs. Logistik Geri Dönüş)
 
-Her ikisi de metin için doğrusal sınıflandırıcılar. Fark, modellemelerindedir.
+Bu iki metin de bir metin için kullanılır.
 
-| Aspect | Naive Bayes | Logistic Regression |
+| 方面 | 朴素贝叶斯（Naive Bayes） | 逻辑回归（Logistic Regression） |
 |--------|------------|-------------------|
-| Type | Generative (models P(X\|Y)) | Discriminative (models P(Y\|X)) |
-| Training | Count frequencies | Optimize loss function |
-| Small data | Better (strong prior helps) | Worse (not enough to estimate weights) |
-| Large data | Worse (wrong assumption hurts) | Better (flexible boundary) |
-| Features | Assumes independence | Handles correlations |
-| Speed | Single pass, very fast | Iterative optimization |
-| Calibration | Poor probabilities | Better probabilities |
+| 类型 | 生成式，建模 $P(X \mid Y){}$ | 判别式，建模 $P(Y \mid X){}$ |
+| 训练 | 统计频率 | 优化损失函数 |
+| 小数据 | 更好，强先验有帮助 | 更差，数据不足以估计权重 |
+| 大数据 | 更差，错误假设造成损害 | 更好，边界灵活 |
+| 特征 | 假设独立 | 处理相关性 |
+| 速度 | 单次遍历，很快 | 迭代优化 |
+| 校准 | 概率较差 | 概率较好 |
 
-Basamak kural: Naive Bayes ile başlayın. Yeterince verileriniz ve NB platolarınız varsa, lojistik geri dönüşe geçin.
+经验法则: From Simple Base Start. Eğer veri yeterli ise, NB 性能 platform dönemiye girerse, yeniden kullanılır.
 
-### Sınıflandırma boru hattı
+### 分类流水线(Klasifikasyon boru hattı)
 
 ```mermaid
 flowchart LR
-    A[Raw Text] --> B[Tokenize]
-    B --> C[Build Vocabulary]
-    C --> D[Count Word Frequencies]
-    D --> E[Apply Smoothing]
-    E --> F[Compute Log Probabilities]
-    F --> G[Predict: argmax P class given words]
+    A[原始文本] --> B[分词]
+    B --> C[构建词表]
+    C --> D[统计词频]
+    D --> E[应用平滑]
+    E --> F[计算对数概率]
+    F --> G[预测：给定词语后取类别概率最大值]
 
     style A fill:#f9f,stroke:#333
     style G fill:#9f9,stroke:#333
 ```
 
-Bu nedenle, bu işlemler, bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha
+ Pratikte, biz, çok küçük olasılıkları çarpıtmak yerine, çok küçük olasılıkları çarpıtmak için sayısız uzayda hesaplarız:
 
-```
-log P(class | features) = log P(class) + sum_i log P(feature_i | class)
+```math
+\log P(\text{class} \mid \text{features}) = \log P(\text{class}) + \sum_i \log P(\text{feature}_i \mid \text{class})
 ```
 
 ```figure
 naive-bayes
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Kodun içinde .`code/naive_bayes.py`Hem MultinomialNB hem de GaussianNB'yi sıfırdan uyguluyor.
+`code/naive_bayes.py`中的代码从零实现多数NB 和高斯式NB──
 
-### Çoklu isimNB
+### Çoklu (çoklu)
 
-Baştan başlayan uygulama:
+0'dan gerçekleştirme adımları:
 
-1. **fit(X, y)**: Her sınıf için, her özelliğin sıklığını sayın. Laplace düzeltmesini ekleyin. Log olasılıklarını hesaplayın. Sınıf önceleri (sınıf frekanslarının logu)
+1. **fit(X, y)**: her sınıf için istatistik özellikleri sıklığı, yapıştırma, sayı olasılığı hesaplama, sınıf önlemleri, yani sınıf sıklığı karşı sayı,.
 
-2. **predict_log_proba(X)**: Her örnek için, hesap log P(sınıf) + tüm sınıflar için log P(kaynak_i sınıfı) toplamı. Bu bir matris çarpımı: X @ log_probs.T + log_priors.
+2. **predict_log_proba(X)**: her örnek için, tüm sınıflar için hesaplama$\log P(\text{class})$Üstteki şeyler$\log P(\text{feature}_i \mid \text{class})$之和──这是矩阵乘法:X @ log_probs.T + log_priors──
 
-3. **predict(X)**: En yüksek log olasılığı olan sınıfı geri gönderin.
+3. **predict(X)**: Return to en yüksek sayı olasılığı sınıfı
 
 ```python
 class MultinomialNB:
@@ -266,11 +268,11 @@ class MultinomialNB:
         return self
 ```
 
-Anahtar anlayış: uyumlandıktan sonra tahmin sadece matris çarpımı artı bir önyargı.
+关键认识是: 拟合完成后,预测只是矩阵乘法加偏置――
 
-### GaussianNB
+### 高斯朴素贝叶斯 (GaussianNB)
 
-Sürekli özellikler için, sınıf başına ortalama ve varyasyonu bir özellik başına tahmin ediyoruz:
+Sürekli özellikler için, her sınıfın  her özellikin ortalama değerinin ve farkının tahmin edilmesi:
 
 ```python
 class GaussianNB:
@@ -293,34 +295,34 @@ class GaussianNB:
         return self
 ```
 
-Tahmin, özellikler boyunca çarpılmış Gaussian PDF'yi kullanır (log alanında eklenir).
+预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预测 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预 预
 
-### Demo: Metin sınıflandırması
+### 演示:文本分类(Demo: Metin sınıflandırması)
 
-Kod iki sınıfı simüle eden sentetik sözcükler verisini oluşturur (teknoloji makaleleri vs. spor makaleleri). Her sınıfın farklı bir kelime frekans dağılımına sahiptir. MultinomialNB onları kelime sayılarını kullanarak sınıflandırır.
+代码生成模拟两类文章的合成词袋数据:科技文章与体育文章──各类都有不同的词频分布,多数NB 使用词计数分类──
 
-Sentetik veriler şöyle çalışır: 200 "söz" (kaynak sütunları) oluşturuyoruz. 0-39 kelimeleri teknik makalelerde yüksek frekanslı ve sporda düşük. 80-119 kelimeleri sporda yüksek frekanslı ve teknikte düşük. 40-79 kelimeleri her ikisinde orta frekanslı. Bu, bazı kelimelerin güçlü sınıf göstergeleri olduğu ve diğerlerinin gürültü olduğu gerçekçi bir senaryo yaratır.
+合成数据的构造如下:创建 200个词,即特征列──第 039个词在科技文章中高频、体育文章中低频;第 80119个词在体育文章中高频、科技文章中低频;第 4079个词在两类中均为中等频率──这样模拟真实情况:一些词是强类指示,另一些只是噪音──
 
-### Demo: Sürekli Özellikler
+### 演示:连续特征(Demo: Sürekli Özellikler)
 
-Kod Iris benzeri verileri oluşturur (3 sınıf, 4 özellik, Gaussian kümeleri). GaussianNB sınıf başına ortalama ve varyansa kullanılarak sınıflandırır. Her sınıfın farklı bir merkezi (ortalama vektörü) ve farklı bir yayılması (varyansa) vardır. Ölçümlerin kategoriler arasında sistematik olarak farklı olduğu gerçek dünya verilerini taklit eder.
+Kodu oluşturmak Iris'e benzer veriler içerir, 3 kategoriyi içerir, 4 özellik ve yüksek ︎ GaussianNB her sınıfın ortalama değer ve eşit farkı sınıfı kullanır. Her sınıfın farklı merkezleri vardır.
 
-Kod ayrıca şunları gösterir:
-- **Smoothing comparison:**Düzgünliğe yumuşaklık etkisini göstermek için farklı alfa değerleri ile MultinomialNB eğitimi.
-- **Training size experiment:**NB'nin doğruluğu eğitim verileri 20'den 1600'e kadar arttıkça nasıl gelişiyor. NB çok az örnekle bile uygun doğruluğa ulaşır. Bu onun ana avantajıdır.
-- **Confusion matrix:**Sınıf başına hassaslık, hatırlama ve F1 skorları NB'nin nerede hata yaptığını gösterir.
+代码还演示:
+- **平滑比较：**farklı alfa trenings Multimomyal NB, düzleme gücünün doğru oranın etkisini göstermek için kullanılmıştır.
+- **训练规模实验：**Eğitim verileri 20'den 1600'e kadar arttığında, NB'nin doğru oranı nasıl gelişebilir.
+- **混淆矩阵（Confusion Matrix）：**△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                                                                                 
 
-### Tahmin Hızı
+### 预测速度(Önüm süresi)
 
-Naive Bayes tahminleri bir matris çarpımıdır.
-- MultinomialNB: bir matris çarpı (n x d) @ (d x k) = O(n * d * k)
-- GaussianNB: n * k Gaussian PDF değerlendirmeleri, her biri d özellikler = O(n * d * k)
+朴素贝叶斯预测是矩阵乘法──对而言$n$个样本,$d$个特征和 $k$个类别:
+- MultinomialNB:一次矩阵乘法 $(n \times d) \mathbin{@} (d \times k) = O(n \cdot d \cdot k)$
+- GaussianNB:$n \cdot k$PDF 計算, her seferinde$d$个特征 = $O(n \cdot d \cdot k)$
 
-Her iki boyutda da doğrusaldır. Bunu KNN ile (bütün eğitim noktalarına uzaklık hesaplama gerektiren) veya RBF çekirdeği ile SVM ile (bütün destek vektörlerine karşı çekirdeği değerlendirme gerektiren) karşılaştırın. NB, tahmin zamanında büyüklük sıralamaları ile daha hızlıdır.
+KNN KNN KNN KNN KNN KNN KNN KNN KNN KNN KNN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KN KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
 
-## Kullan
+## 实际应用(Use It)
 
-sklearn ile, her iki varians da tek satırlı:
+İki çeşit varyasyon kullanın.
 
 ```python
 from sklearn.naive_bayes import GaussianNB, MultinomialNB
@@ -334,7 +336,7 @@ mnb.fit(X_train_counts, y_train)
 print(f"MultinomialNB accuracy: {mnb.score(X_test_counts, y_test):.3f}")
 ```
 
-Sklüarn ile metin sınıflandırması için:
+Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım  Kullanım
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -350,11 +352,11 @@ text_clf.fit(train_texts, train_labels)
 accuracy = text_clf.score(test_texts, test_labels)
 ```
 
-Kodun içinde .`naive_bayes.py`Düzgünlüğü kontrol etmek için aynı verilere göre sıfırdan uygulanmaları sklearn ile karşılaştırır.
+`naive_bayes.py`Orta kod aynı veriler üzerinde doğruluğunu doğrultmak için sıfırdan gerçekleştirilen ile karşılaştırılır.
 
-### TF-IDF, Naive Bayes ile
+### TF-IDF &quot;Pok素贝叶斯&quot;
 
-Çiğ kelimeler sayımı her kelimeyi olay başına eşit ağırlık verir. Ama "i" ve "i" gibi yaygın kelimeler her sınıfta sıkça görünür - hiçbir bilgi taşımıyorlar. TF-IDF (Term Frequency - Inverse Document Frequency) yaygın kelimeleri ağırlık altına alır ve nadir, ayrımcı kelimeleri ağırlık altına alır.
+Orijinal kelime sayımı her kelime her kez ortaya çıkmak için aynı ağırlık verir. Ancak is等常见词在每个类中都频繁出现,不携带信息──词频逆文档频率 (Term Frequency - Inverse Document Frequency,TF-IDF)
 
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -367,11 +369,11 @@ text_clf = Pipeline([
 ])
 ```
 
-TF-IDF değerleri negatif değildir, bu nedenle MultinomialNB ile çalışır. TF-IDF + MultinomialNB kombinasyonu metin sınıflandırması için en güçlü temel çizgilerden biridir.
+TF-IDF 負の値, bu nedenle MultinomialNB için uygundur. TF-IDF + MultinomialNB, genellikle 10.000'den az bir veri kümesi üzerinde yapılan eğitimlerde daha karmaşık modellerden biridir.
 
-### BernoulliNB kısa metin için
+### Kısa metin için BernouliNB kullanılır)
 
-Kısa metinler için (tweetler, SMS, sohbet mesajları), BernoulliNB MultinomialNB'yi üstlenebilir. Kısa metinler düşük kelime sayısına sahiptir, bu nedenle MultinomialNB'nin güvendiği frekans bilgileri gürültülüdür. BernoulliNB sadece varlık veya yoklukla ilgilenir, bu da kısa metinle daha güvenilirdir.
+推文、短信和聊天消息等短文文 için,BernoulliNB 可能优于多音式NB。短文本中的词数量很低,多音式NB 基于频率信息的信息因此噪音较大──BernoulliNB 仅关心是否出现,对短文本更可靠──
 
 ```python
 from sklearn.naive_bayes import BernoulliNB
@@ -383,11 +385,11 @@ text_clf = Pipeline([
 ])
 ```
 
-- Evet .`binary=True`CountVectorizer'deki bayrak tüm sayıları 0/1'ye dönüştürür.
+CountVectorizer'ın `binary=True`标志将所有计数转换为0/1──不设置它,BernoulliNB 仍然可运行,但看到的是并非为其设计的计数数据──
 
-### Kalibrasyon NB Muhtemelenlikler
+### 校准朴素贝叶斯概率(Kalibrasyon NB Muhtemelenlikler)
 
-NB olasılıkları kötü kalibrlenmiştir. NB'de P(spam) = 0.95 olduğu zaman, gerçek olasılık 0.7 olabilir.
+NB'nin olasılığı kurumsal olarak daha farklıdır.$P(\text{spam}) = 0.95$时, gerçek olasılık sadece 0.7 olabilir. Eğer güvenilir olasılık tahminleri gerekirse, örneğin değer belirleme veya diğer model kombinasyonları ile, sklearn'ın Kalibrasyon sınıflandırıcısıCV'yi kullanabilirsiniz:
 
 ```python
 from sklearn.calibration import CalibratedClassifierCV
@@ -397,65 +399,65 @@ calibrated_nb.fit(X_train, y_train)
 proba = calibrated_nb.predict_proba(X_test)
 ```
 
-Bu, NB'nin çiğ puanlarının üstündeki bir lojistik geri dönüşe karşılık gelir.
+Bu, NB'nin orijinal puanlarına uygun bir mantık geri dönüşü sağlayan bir verifiyle elde edilen olasılıkların gerçek sınıf frekansına daha yakın olmasıdır.
 
-### Ortak Gotchas
+### 常见陷(Common Gotchas)
 
-1. **Negative feature values.**MultinomialNB negatif olmayan özellikleri gerektirir. Negatif değerleriniz varsa (bazı ayarlarla veya standart özelliklerle TF-IDF gibi), GaussianNB'yi kullanın veya özellikleri pozitif olarak değiştirin.
+1. **负特征值。**MultinomialNB 要求特征非负. Eğer bazı ayarlarda TF-IDF veya standartlandırma özellikleri gibi negatif değerler varsa, GaussianNB veya平移特征使之正应改用.
 
-2. **Zero variance features.**GaussianNB, bir sınıf için sıfır bir değişikliğe sahipse (tüm değerler aynıdır), olasılık hesaplaması bozulur.
+2. **零方差特征。**GaussianNB farklılıkları ayırmak için. Eğer bir özellik bir sınıfta farklılıklarda sıfır, yani tüm değerler aynı ise, olasılık hesaplama başarısız olacaktır.
 
-3. **Class imbalance.**Eğer e-postaların %99'u spam değilse, önceki P(not-spam) = 0.99 o kadar güçlüdür ki olasılık kanıtlarını aşıyor.
+3. **类别不平衡。**Eğer %99'u normal bir posta ise, önce yap.$P(\text{not-spam}) = 0.99$会强到压倒似然证证──手动设置类别先验,或使用 sklearn 的类_prior 参数──
 
-4. **Feature scaling.**MultinomialNB'nin ölçeklendirmeye ihtiyacı yoktur (sayılar üzerinde çalışır). GaussianNB'nin de ölçeklendirmeye ihtiyacı yoktur (sözümlü özellik istatistiklerini tahmin eder). Bu, özellik ölçeklerine duyarlı olan lojistik gerileme ve SVM'ye göre bir avantaj.
+4. **特征缩放。**MultinomialNB  hesaplama tabanlı, küçülmeye gerek yok; GaussianNB                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-naive-bayes-chooser.md`-- doğru NB varianti seçmek için karar verme becerisi
-- `code/naive_bayes.py`-- MultinomialNB ve GaussianNB sıfırdan, sklearn karşılaştırması ile
+本课产 出:
+- `outputs/skill-naive-bayes-chooser.md`Seçim: Seçim 变体 变体 决策技能
+- `code/naive_bayes.py`: Zero'dan MultinomialNB'yi GaussianNB'ye karşı gerçekleştirmek,
 
-### Naif Bayes Başarısız olduğunda
+### 朴素贝叶斯何时失效 (Bayes'in başarısız olduğu zaman)
 
-NB bağımsızlık varsayımının yanlış sıralamalara neden olduğu (sadece yanlış olasılıklar değil) durumlarda başarısız olur.
+bağımsızlık varsayımları yanlış sıralamalara yol açtığında, sadece yanlış olasılıklarda değil, NB'de başarısız olur.
 
-1. **Strong feature interactions.**Eğer sınıf iki özelliğin birleşmesine bağlıysa ancak tek başına (XOR benzeri desenler) değilse, NB onu tamamen kaçırır.
+1. **强特征交互。**Eğer sınıf iki özelliklerin birleştirilmesine bağlıysa, örneğin异或XOR modeli gibi herhangi bir tek özellikten değil, NB tamamen kaçar.
 
-2. **Highly correlated features with opposing evidence.**Eğer A özelliği "spam" ve B özelliği "spam değil" diyor, ancak A ve B mükemmel bir şekilde ilişkili (gerçekte her zaman aynı fikirde) ise, NB hiçbir kanıt olmadığı yerde çelişkili kanıt görür.
+2. **高度相关且证据相反的特征。**Eğer A özellikleri  çöp postaları , B özellikleri  normal postaları , ancak A ile B  tamamen ilişkili, gerçekte her zaman aynıdır, NB ,                                                                                                                                                                                                                                         
 
-3. **Very large training sets.**Yeterince veri ile, lojistik gerileme gibi ayrımcılık modelleri gerçek karar sınırını öğrenir ve NB'yi aşırır. Küçük verilerle yardımcı olan bağımsızlık varsayımı artık modeli geri tutuyor.
+3. **非常大的训练集。**Bilgi yeterli olduğunda, mantıksal geri dönüş ve diğer ayırt etme modelleri gerçek kararların sınırlarını öğrenebilir, NB'yi yener.
 
-Bu tür hata modları metin sınıflandırması için nadirdir. Metin özellikleri sayısızdır, bireysel olarak zayıfdır ve bağımsızlık varsayımının hataları iptal edilme eğilimindedir.
+實踐中,這些失效模式在文本分类中很少见──文本特征多、单特征弱,獨立假设造成的差異往往相互抵消──文本分类中很少见──文本特征多、单特征弱,独立性假设造成的差異往往抵消── yalnızca az sayıda güçlü ilişkili özelliklerin 表格数据 için, öncelikli olarak mantıklı geri dönüş veya ağaç modeli olarak düşünülmelidir──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Smoothing experiment.**MultinomialNB'yi 0.01, 0.1, 1.0, 10.0 ve 100.0 alfa değerleri olan metin verilerine çalıştır.
+1. **平滑实验。**Metin verilerinde alfa olarak 0.01 ̊0.1 ̊1.0 ̊10.0 ̊100 ̊                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
 
-2. **Feature independence test.**Gerçek bir metin veri kümesi alın. Açıkça ilişkili olan iki kelimeyi seçin ("makine" ve "öğrenme"). P  word1  class * P  word2  class) hesaplayın ve P  word1 AND word2  class ile karşılaştırın. Bağımsızlık varsayımı ne kadar yanlış?
+2. **特征独立性检验。**選一真文本資料集,挑選兩個明显相关的词,例如機械和學習──計算 計算 $P(\text{word}_1 \mid \text{class}) \cdot P(\text{word}_2 \mid \text{class})$,与 $P(\text{word}_1 \text{ AND } \text{word}_2 \mid \text{class})$Özgürlük varsayımının büyük bir hatası var mı?
 
-3. **Bernoulli implementation.**BernoulliNB sınıfıyla kodu genişlet. Sözcük çantalarını ikili ( mevcut/ yok) olarak dönüştürün ve metin verilerindeki MultinomialNB ile doğruluğu karşılaştırın. Bernoulli ne zaman kazanır?
+3. **伯努利实现。**扩展代码,加入 BernoulliNB 类──将词袋转换为二元形式,表示出现或缺席,在文本数据上与多边数NB比较准确率──伯努利何时获胜?
 
-4. **NB vs Logistic Regression.**Her ikisini de metin verileri üzerine eğit. 100 eğitim örneği ile başlayın ve 10.000'e yükseltsin. Her ikisinin de plan doğruluğu vs. eğitim setinin boyutu. Logistik Geri dönüş hangi noktada Naive Bayes'i geçiyor?
+4. **NB 与逻辑回归。**Metin verilerinde eğitim ikili, 100 eğitim örneğinden 10.000'e kadar yavaş yavaş artmıştır.
 
-5. **Spam filter.**Tam bir spam sınıflandırıcısı oluşturun: çiğ e-posta metnini işaretleyin, kelime birikimi oluşturun, sözcük çanta özellikleri oluşturun, MultinomialNB'yi eğitiniz, doğru bir şekilde değerlendirin ve geri çağırın (sadece doğruluk değil - neden?).
+5. **垃圾邮件过滤器。**构建完整分类器:对原始邮件文本分词、构建词表、创建词袋特征、训练 MultinomialNB,精确率和召回率评估,而不仅仅是精确率――为什么?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Naive Bayes | "Simple probabilistic classifier" | A classifier that applies Bayes' theorem with the assumption that features are conditionally independent given the class |
-| Conditional independence | "Features don't affect each other" | P(A, B \| C) = P(A \| C) * P(B \| C) -- knowing B tells you nothing new about A once you know C |
-| Laplace smoothing | "Add-one smoothing" | Adding a small count to every feature to prevent zero probabilities from dominating the prediction |
-| Prior | "What you believed before seeing data" | P(class) -- the probability of each class before observing any features |
-| Likelihood | "How well the data fits" | P(features \| class) -- the probability of observing these features if the class is known |
-| Posterior | "What you believe after seeing data" | P(class \| features) -- the updated probability of the class after observing the features |
-| Generative model | "Models how data is generated" | A model that learns P(X \| Y) and P(Y), then uses Bayes' theorem to get P(Y \| X) |
-| Discriminative model | "Models the decision boundary" | A model that directly learns P(Y \| X) without modeling how X is generated |
-| Log probability | "Avoid underflow" | Working with log P instead of P to prevent the product of many small numbers from becoming zero in floating point |
+| 朴素贝叶斯（Naive Bayes） | “简单概率分类器” | 在给定类别后特征条件独立的假设下，应用贝叶斯定理的分类器 |
+| 条件独立（Conditional Independence） | “特征互不影响” | $P(A, B \mid C) = P(A \mid C) \cdot P(B \mid C)$：已知 $C$ 后，知道 $B$ 不会提供关于 $A$ 的新信息 |
+| 拉普拉斯平滑（Laplace Smoothing） | “加一平滑” | 给每个特征添加小计数，防止零概率主导预测 |
+| 先验（Prior） | “看到数据前的信念” | $P(\text{class})$：观测任何特征之前各类别的概率 |
+| 似然（Likelihood） | “数据有多吻合” | $P(\text{features} \mid \text{class})$：已知类别时观测到这些特征的概率 |
+| 后验（Posterior） | “看到数据后的信念” | $P(\text{class} \mid \text{features})$：观测特征后更新的类别概率 |
+| 生成模型（Generative Model） | “建模数据如何生成” | 学习 $P(X \mid Y)$ 和 $P(Y)$，再用贝叶斯定理得到 $P(Y \mid X)$ 的模型 |
+| 判别模型（Discriminative Model） | “建模决策边界” | 直接学习 $P(Y \mid X)$，不建模 $X$ 如何生成的模型 |
+| 对数概率（Log Probability） | “避免下溢” | 使用 $\log P$ 而非 $P$，防止许多小数乘积在浮点表示中变为零 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [scikit-learn Naive Bayes docs](https://scikit-learn.org/stable/modules/naive_bayes.html)- Matematik detaylarla birlikte üç farklılık
-- [McCallum and Nigam, A Comparison of Event Models for Naive Bayes Text Classification (1998)](https://www.cs.cmu.edu/~knigam/papers/multinomial-aaaiws98.pdf)-- metin için Multinomial vs Bernoulli'nin klasik karşılaştırması
-- [Rennie et al., Tackling the Poor Assumptions of Naive Bayes Text Classifiers (2003)](https://people.csail.mit.edu/jrennie/papers/icml03-nb.pdf)-- metin için NB'de gelişmeler
-- [Ng and Jordan, On Discriminative vs. Generative Classifiers (2001)](https://ai.stanford.edu/~ang/papers/nips01-discriminativegenerative.pdf)-- daha az veri ile NB'nin LR'den daha hızlı bir şekilde yakınlaştığını kanıtlar
+- [scikit-learn 朴素贝叶斯文档（Naive Bayes Docs）](https://scikit-learn.org/stable/modules/naive_bayes.html): 三种变体及数学细节
+- [McCallum 与 Nigam：朴素贝叶斯文本分类事件模型比较（A Comparison of Event Models for Naive Bayes Text Classification，1998）](https://www.cs.cmu.edu/~knigam/papers/multinomial-aaaiws98.pdf)Birçoğu: Birçoğu ile Bernuli metin modelinin klasik karşılaştırması
+- [Rennie 等：应对朴素贝叶斯文本分类器的不良假设（Tackling the Poor Assumptions of Naive Bayes Text Classifiers，2003）](https://people.csail.mit.edu/jrennie/papers/icml03-nb.pdf): için metin 改进
+- [Ng 与 Jordan：论判别式与生成式分类器（On Discriminative vs. Generative Classifiers，2001）](https://ai.stanford.edu/~ang/papers/nips01-discriminativegenerative.pdf): kanıt NB  daha az veri altında  daha hızlı mantıksal geri dönüş

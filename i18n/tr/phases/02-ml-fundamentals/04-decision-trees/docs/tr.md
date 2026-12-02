@@ -1,77 +1,75 @@
-# Karar ağaçları ve rastgele ormanlar
+# 决策树与随机森林 (Kesin karar ağaçları ve rastgele ormanlar)
 
-> Bir karar ağacı sadece bir akış haritasıdır. Ama bir orman, ML'de en güçlü araçlardan biridir.
+> Karar vermek ağacı bir süreçtir. Ama bu ağaçlar, makinelerle öğrenmenin en güçlü araçlarından biridir.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1 (Lessons 09 Information Theory, 06 Probability)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（第 09 课信息论，第 06 课概率）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Optimal karar ağacı bölünmeleri bulmak için Gini kirliliği, entropi ve bilgi kazanç hesaplamalarını uygulayın
-- Ön kesim kontrolleriyle bir karar ağacı sınıflandırıcısı oluşturmak (maksimum derinlik, minimum örnekler)
-- Bootstrap örneği ve özellik rastlantısını kullanarak rastgele bir orman inşa edin ve neden varyansiyi azaltdığını açıklayın
-- MDI özelliklerinin önemini permutasyon önemine karşılaştırın ve MDI'nin tarafsız olduğunu belirleyin
+- 实现基尼不纯度 (Gini Impurity) 、(Entropy) 和信息增益 (Information Gain) 計算,最优的决策树划分──
+- 0 yapı ile birlikte ön kesim dalları ile yapılan kararlar için en az örnek sayısı ile yapılan kararlar için bir biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim
+- Kendi kendine kullanımı kullanmak için kullanılır.
+- Ortalama artanlık düşüşü, MDI) Özellik önemi ve sıralama önemi, MDI'yi tanımlamak,
 
-## Sorun
+## 问题(Problem)
 
-Tablo verileri var. Satırlar örnekler, sütunlar özellikler ve tahmin etmek istediğiniz bir hedef sütun vardır. Ona bir sinir ağı atabilirsiniz. Ancak tablo verileri için, ağaç tabanlı modeller (hüküm ağaçları, rastgele ormanlar, gradient artmış ağaçlar) sürekli derin öğrenmeyi üstlenir. Yapılandırılmış veriler üzerinde Kaggle yarışları XGBoost ve LightGBM tarafından egemenlik kazanılır, transformatörler değil.
+Bir örnek, bir özellik vardır, bunlardan biri tahmin etmek istediğiniz hedeflerdir. Bu amaçla doğrudan sinir ağlarını kullanabilirsiniz. Ancak, bir seçim ağacı, bir ağaç modeli, bir karar ağacı, bir orman ormanı, bir derecede yükseltme ağacı için, derin öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dil öğrenme, bir dilme, bir dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme, dilme,
 
-Neden? Ağaçlar önceden işleme yapmadan karıştırılmış özellik türlerini (sayısal ve kategorik) işliyor. Özellik mühendisliği olmadan çizgisiz ilişkileri işliyor. Anlatabilir: ağaca bakabilir ve tahminlerin tam olarak neden yapıldığını görebilirsiniz.
+Neden? ağaçlar önceliksiz işlem yapabilmektedir karıştırılmış özellik türleri (Hisp ve Klass) işlem yapabilmektedir.
 
-Bu ders, geri dönüşlü bölünme kullanarak karar ağaçlarını sıfırdan inşa eder, sonra üstte rastgele bir orman inşa eder. Bölünme kriterlerinin arkasındaki matematiği uygulayacaksınız (Gini kirlilik, entropi, bilgi kazancı) ve zayıf öğrencilerin bir grubunun neden güçlü bir grup haline geldiğini anlayacaksınız.
+Bu ders, geri dönüşlü ayrımcılık kullanarak, kararlılık ağacını sıfırdan yeniden inşa ederken, bir zaman daha bu şekilde bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zamanla bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman bir zaman
 
-## Anlaşım
+## 概念(Konsep)
 
-### Karar ağacının ne işi var ?
+### 决策树做什么 (Bir karar ağacı ne yapar)
 
-Bir karar ağacı, evet/hayır soruları bir dizi sorarak özellik alanını dikdörtgen bölgelere ayırır.
+决策树通过提出一连串非问题,把特征空间 (Factory Space) 分成矩形区域 (Region) olarak ayrılmıştır.
 
 ```mermaid
 graph TD
-    A["Age < 30?"] -->|Yes| B["Income > 50k?"]
-    A -->|No| C["Credit Score > 700?"]
-    B -->|Yes| D["Approve"]
-    B -->|No| E["Deny"]
-    C -->|Yes| F["Approve"]
-    C -->|No| G["Deny"]
+    A["年龄 < 30？"] -->|是| B["收入 > 50k？"]
+    A -->|否| C["信用评分 > 700？"]
+    B -->|是| D["批准"]
+    B -->|否| E["拒绝"]
+    C -->|是| F["批准"]
+    C -->|否| G["拒绝"]
 ```
 
-Her iç düğüm bir özelliği bir eşiğe karşı test eder. Her bir yaprak düğüm bir tahmin yapar. Yeni bir veri noktasını sınıflandırmak için, köküden başlayıp bir yaprak olana kadar dalları takip edersiniz.
+Her iç düğümün bir özelliği ve değer karşılaştırması vardır, her bir nokta bir tahmin verir. Yeni veri noktası sınıflandırma zamanında, kök düğümünden çıkış, dal dal dalları boyunca ilerleme, yeni veri noktasına kadar.
 
-Ağaç, her düğümde verileri en iyi şekilde ayıran özellik ve eşiği seçerek üst-üstün inşa edilir. "En iyi" bölünme kriterine göre tanımlanır.
+树自顶向下构建,在每个节点选择最能区分数据的特征和值──最好由划分准则 (分标准) 定义──
 
-### Ayrılma kriterleri: kirlilik ölçümü
+### 划分准则:衡量不纯度 (Pürüzsüzlük ölçümü)
 
-Her düğümde bir dizi örnek var. Onları bölmek istiyoruz, böylece elde edilen çocuk düğümleri mümkün olduğunca "temiz" olur, yani her çocuk çoğunlukla bir sınıf içerir.
+Her bir noktadan bir örnek grup vardır. Onları bölmek isteriz.
 
-**Gini impurity**Bu, rastgele seçilen bir örneğin, bu düğümdeki sınıf dağılımına göre etiketlenmesi durumunda yanlış sınıflandırılma olasılığını ölçer.
+**基尼不纯度（Gini Impurity）** Ölçüm: Eğer bu noktada sınıflandırma olarak seçilen örneğe etiket verildiyse, örneğin yanlış sınıflandırılması olasılığı vardır.
 
-```
-Gini(S) = 1 - sum(p_k^2)
-
-where p_k is the proportion of class k in set S.
+```math
+\text{Gini}(S) = 1 - \sum_k p_k^2 \quad \text{where } p_k \text{ is the proportion of class } k \text{ in set } S.
 ```
 
-Saf bir düğüm için (her biri bir sınıf), Gini = 0. 50/50 sınıflı bir ikili bölünme için Gini = 0.5.
+对于纯节点(全部属于一个类别),Gini = 0。对于各类占50/50的二分类划分,Gini = 0.5。越低越好。
 
 ```
-Example: 6 cats, 4 dogs
+示例：6 只猫，4 只狗
 
 Gini = 1 - (0.6^2 + 0.4^2) = 1 - (0.36 + 0.16) = 0.48
 ```
 
-**Entropy**Bir düğümdeki bilgi içeriğini (bozukluğu) ölçer.
+**熵（Entropy）**衡量节点中的信息量 (message)                                                                                                                                                                                                                                                         
+
+```math
+\text{Entropy}(S) = -\sum_k p_k \log_2(p_k)
+```
+
+对于纯节点,entropy = 0;;对于类别各占50/50的二分类划分,entropy = 1.0;;越低越好;;
 
 ```
-Entropy(S) = -sum(p_k * log2(p_k))
-```
-
-saf bir düğüm için entropy = 0. 50/50 çift bölünme için entropy = 1.0.
-
-```
-Example: 6 cats, 4 dogs
+示例：6 只猫，4 只狗
 
 Entropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))
         = -(0.6 * -0.737 + 0.4 * -1.322)
@@ -79,125 +77,125 @@ Entropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))
         = 0.971 bits
 ```
 
-**Information gain**bölünmeden sonra kirlilik (entropy veya Gini) azalmasıdır.
+**信息增益（Information Gain）**Bu, bir diğer deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir de bir deyişle, bir deyişle, bir de, bir deyişle, bir de, bir de, bir deyişle, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, de, bir de, bir de, bir de, bir de, de, de, bir de, de, bir de, de, de, bir de, bir de, de, bir de, de, de, de, de, bir de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de,
 
-```
-IG(S, feature, threshold) = Impurity(S) - weighted_avg(Impurity(S_left), Impurity(S_right))
-
-where the weights are the proportions of samples in each child.
-```
-
-Her düğümde açgözlü algoritma: her özelliği ve olası her eşiği deneyin. Bilgi kazanımını en üst düzeye çıkaran (söz, eşiği) çiftini seçin.
-
-### Bölünme nasıl çalışır
-
-N özellikleri ve m örnekleri olan bir veri kümesi için geçerli düğümde:
-
-1. Her bir özellik için j (j = 1 ila n):
-   - Örnekleri j özelliğine göre sıralayın
-   - Ardından farklı değerler arasındaki her orta noktayı bir eşiği olarak deneyin
-   - Her eşiğin bilgi kazanımını hesaplayın
-2. En yüksek bilgi kazancı olan özellik ve eşiği seçin
-3. Verileri sola (sırh <= değer) ve sağa (sırh > değer) bölün
-4. Her çocuğa tekrar
-
-Bu açgözlülükle yaklaşım küresel olarak en iyi ağacı garanti etmez. En iyi ağacı bulmak NP-kısıtlı. Ama açgözlülükle bölmek pratikte iyi çalışır.
-
-### Durdurma koşulları
-
-Ağaç, her yaprak saf olana kadar (yarrak başına bir örnek) durmadan büyür.
-
-**Pre-pruning**ağaç tamamen büyümeden önce durdurur:
-- Maksimum derinlik: ağaç belirlenmiş bir derinliğe ulaştığında bölünmeyi durdurur
-- Yaprak başına minimum örnekler: bir düğüm k örnekten daha az varsa durur
-- En az bilgi kazanımı: en iyi bölünme pisliği bir eşiğinden daha az iyileştirirse durur
-- Maksimum yaprak düğümleri: toplam yaprak sayısını sınırlayın
-
-**Post-pruning**Sonra da onu biçer.
-- Masraflı karmaşıklıklı kesim (sikit-learn kullanılır): yaprak sayısına orantılı bir ceza eklenir.
-- Kötü hata kesimi: Eğer doğrulama hatası artmazsa alt ağacı kaldırın
-
-Ön kesim daha basit ve daha hızlıdır. Kesimden sonra genellikle daha iyi ağaçlar üretilir, çünkü daha faydalı daha fazla kesime yol açabilecek kesimleri erken durdurmaz.
-
-### Geri dönüş için karar ağaçları
-
-Regresiyon için, yaprak tahminleri bu yapraktaki hedef değerlerin ortalamasıdır.
-
-**Variance reduction**bilgi kazanımı yerine:
-
-```
-VR(S, feature, threshold) = Var(S) - weighted_avg(Var(S_left), Var(S_right))
+```math
+\begin{aligned}
+& IG(S, \text{feature}, \text{threshold}) = \text{Impurity}(S) - \text{weighted\_avg}(\text{Impurity}(S_{\text{left}}), \text{Impurity}(S_{\text{right}})) \\[4pt]
+& \text{where the weights are the proportions of samples in each child.}
+\end{aligned}
 ```
 
-Ağaç giriş alanını bölgeye ayırır ve her bölgede sabit (ortalama) tahmin eder.
+Her noktayı açgözlülük algoritması kullanmak: try each characteristic and each possible's value, select make information increase maximum of                                                                                                                                                                                                                                              
 
-### Rastgele ormanlar: Ansembllerin gücü
+### 划分如何进行(Keyleyiş nasıl çalışır)
 
-Tek bir karar ağacı yüksek bir değişikliğe sahiptir. Verilerdeki küçük değişiklikler tamamen farklı ağaçlar üretebilir.
+对于当前节点中具有 $n$个特征,$m$个样本的数据集:
+
+1. Her bir özellik için .$j$($j = 1$- Ne ?$n$):
+   - 按特征 $j$Örnek düzenleme
+   - Yakınlık arasındaki farklı değerler arasındaki her bir orta değer aday olarak değerlendirilecek.
+   - 计算每值的信息增益
+2. 选择信息增益 En yüksek özellik ve değer
+3. 将数据分为左侧(feature <= threshold)
+4. Her bir noktayı geri gönderme için
+
+Bu tür açgözlülük yönteminin genel olarak en iyi ağaç elde edilmesi için güvence verilmez. En iyi ağaç bulmak NP p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p
+
+### 停止条件(Stop şartları)
+
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒  ⇒ ⇒ ⇒   ⇒ ⇒    ⇒ ⇒   ⇒                                                                                                                                                  
+
+**预剪枝（Pre-pruning）**"Yoktan büyüyene kadar büyümek durur".
+- En büyük derinlik: ağaç belirlenmiş derinliğe ulaşırken ayırmayı durdurur
+- Her bir yaprak noktasının en az örneği sayısı:$k$Durdurma
+- En iyi bölünme: En iyi bölünme getiren saf olmayanlık, değerden daha küçük bir gelişme geldiğinde durduruldu
+- Maksimum nokta sayısı: limiti
+
+**后剪枝（Post-pruning）**Önce yaprakları tamamen büyütün, sonra da biçim yapın.
+- 代价复杂度剪枝;;Kost-complexity Kesme,sikit-learn Kullanım yöntemleri): Ekle ve yaprak noktalarının sayısını doğru oranla ceza olarak artırın.
+- 误差率降低剪枝(Reduced Error Pruning): Eğer bir ağaçın kaldırılması doğrulamada hataları artırmazsa, onu kaldırırız.
+
+预剪枝更简单、更快──后剪枝通常得到更好的树,因为它不会过早停止那些可能引发后有效分分的分分.
+
+### Geri dönüş için karar ağaçları)
+
+对于回归 (回归),叶节点的预测是该叶节内目标值的平均值──划分准则也将改变:
+
+Kullanıyorum.**方差减少量（Variance Reduction）**替代信息增益:
+
+```math
+VR(S, \text{feature}, \text{threshold}) = \text{Var}(S) - \text{weighted\_avg}(\text{Var}(S_{\text{left}}), \text{Var}(S_{\text{right}}))
+```
+
+选择使方差降低最多的划分――树将输入空间划分多个区域,并预测每个区域一个常数(平均值) ――
+
+### 随机森林:集成的力量(Tarif ormanları: ansamblların gücü)
+
+ tek bir karar ağacı yüksek bir oranı vardır.  Verilerin küçük değişiklikleri tamamen farklı ağaçlar üretebilmektedir.  As a forest through multiple trees takes average to solve this problem.
 
 ```mermaid
 graph TD
-    D["Training Data"] --> B1["Bootstrap Sample 1"]
-    D --> B2["Bootstrap Sample 2"]
-    D --> B3["Bootstrap Sample 3"]
-    D --> BN["Bootstrap Sample N"]
-    B1 --> T1["Tree 1<br>(random feature subset)"]
-    B2 --> T2["Tree 2<br>(random feature subset)"]
-    B3 --> T3["Tree 3<br>(random feature subset)"]
-    BN --> TN["Tree N<br>(random feature subset)"]
-    T1 --> V["Aggregate Predictions<br>(majority vote or average)"]
+    D["训练数据"] --> B1["自助样本 1"]
+    D --> B2["自助样本 2"]
+    D --> B3["自助样本 3"]
+    D --> BN["自助样本 N"]
+    B1 --> T1["树 1<br>（随机特征子集）"]
+    B2 --> T2["树 2<br>（随机特征子集）"]
+    B3 --> T3["树 3<br>（随机特征子集）"]
+    BN --> TN["树 N<br>（随机特征子集）"]
+    T1 --> V["汇总预测<br>（多数投票或平均）"]
     T2 --> V
     T3 --> V
     TN --> V
 ```
 
-İki rastlantı kaynağı ağaçları çeşitlendirir:
+İki çeşit rastlantı kaynakları ağaçların çeşitliliğini artırır:
 
-**Bagging (bootstrap aggregating):**Her ağaç, eğitim verilerinden değiştirilen rastgele bir örnek olan bir başlangıç örneği üzerinde eğitilir.
+**自助聚合（Bootstrap Aggregating，Bagging）：**Her ağaç kendi kendine yapılan bir örnek üzerinde çalışmaktadır, yani eğitim verilerinden elde edilen örneklerin geriye atılmasıdır.
 
-**Feature randomization:**Her bölünmede, yalnızca rastgele bir alt dizi özellik göz önünde bulundurulur. sınıflandırma için, varsayılan özellik sqrt(n_features). Geri dönüş için, n_features/3. Bu, tüm ağaçların aynı baskın özellik üzerinde bölünmesini engeller.
+**特征随机化（Feature Randomization）：**Her ayrım sadece seçilen özellikler topluluğunu düşünmektedir.$\sqrt{n_{\text{features}}}$, geri dönmek zaman $n_{\text{features}}/3$Bu, tüm ağaçların aynı yönlendirme özelliklerini kullanarak ayrım yapmasını önleyebilir.
 
-Anahtar bir anlayış: ortalama bir çok koraylı ağaç, önyargıyı arttırmadan farklılığı azaltır.
+关键认识是: 多棵去相关树取平均, 方差降低而不增加偏差偏见.
 
 ### Özellik önemi
 
-Rastgele ormanlar doğal olarak özellik önem puanları sağlar.
+随机森林天然可以提供特征重要性分数── en yaygın yöntemler şunlardır:
 
-**Mean Decrease in Impurity (MDI):**Her bir özellik için, tüm ağaçlar ve bu özellik kullanıldığı tüm düğümlerdeki kirliliklerin toplam azalmasını toplamlayın.
+**平均不纯度下降（Mean Decrease in Impurity，MDI）：** Her bir özellik için, tüm ağaçlarda bu özellikten kaynaklanan tüm noktaların kullanılması, daha önceki ayrımlarda daha büyük olmayan aşağıdaki özelliklerin oluşması daha önemlidir.
 
+```math
+\text{importance}(\text{feature}_j) = \sum_{\text{nodes where feature}_j \text{ is used}} \frac{n_{\text{samples at node}}}{n_{\text{total samples}}} \cdot \text{impurity\_decrease}
 ```
-importance(feature_j) = sum over all nodes where feature_j is used:
-    (n_samples_at_node / n_total_samples) * impurity_decrease
-```
 
-Bu hızlı (öğrenme sırasında hesaplanır), ancak yüksek kardinalite özelliklerine ve birçok olası bölünme noktasına yönelen özelliklere yönlendirilir.
+Bu yöntem çok hızlıdır, ancak yüksek-kardinallik özellikleri ve çok sayıda aday ayırma noktası olan özelliklere yönelir.
 
-**Permutation importance**Bu seçenek, bir özelliğin değerlerini karıştırıp modelin doğruluğunun ne kadar düştüğünü ölçmek.
+Değişiklik**排列重要性（Permutation Importance）**Bir özellikin değerini ölçmek, model doğruluk oranını ölçmek daha güvenilirdir ama hız daha yavaş.
 
-### Ağaçlar sinir ağlarını vurduğunda
+### 树何时胜过神经网络 (Ağaçlar sinir ağlarını yendiğinde)
 
-Ağaçlar ve ormanlar, tablo verileri üzerinde sinir ağlarında egemenlik göstermektedir.
+Şekilde, ağaç ve orman, sinir ağından daha iyidir, aşağıdaki nedenler vardır:
 
-| Factor | Trees | Neural networks |
+| 因素 | 树 | 神经网络 |
 |--------|-------|----------------|
-| Mixed types (numeric + categorical) | Native support | Need encoding |
-| Small datasets (< 10k rows) | Work well | Overfit |
-| Feature interactions | Found by splitting | Need architecture design |
-| Interpretability | Full transparency | Black box |
-| Training time | Minutes | Hours |
-| Hyperparameter sensitivity | Low | High |
+| 混合类型（数值型 + 类别型） | 原生支持 | 需要编码 |
+| 小数据集（< 10k 行） | 效果好 | 过拟合 |
+| 特征交互 | 通过划分发现 | 需要架构设计 |
+| 可解释性 | 完全透明 | 黑箱 |
+| 训练时间 | 分钟级 | 小时级 |
+| 超参数（Hyperparameter）敏感性 | 低 | 高 |
 
-Nöral ağlar verilerin uzaylı veya sıralı yapısı (resimler, metin, ses) olduğunda kazanır.
+Veriler, bir ortamda veya bir ortamda bir ortamda oluşurken, bir ortamda ve bir ortamda oluşur.
 
 ```figure
 decision-tree-depth
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Gini kirliliği ve entropi
+### 第 1 步: Gini不纯度与(Adım 1: Gini kirliliği ve entropi)
 
-Her iki bölünme kriterini sıfırdan oluşturun ve hangi bölünmeler iyi olduğuna dair anlaştıklarını kontrol edin.
+Bu iki ayrım kuralının sıfırdan gerçekleştirilmesinden sonra, hangi ayrımların daha iyi olduğuna karar vermelerini denetlemeyi başarmıştır.
 
 ```python
 import math
@@ -223,9 +221,9 @@ def entropy(labels):
     )
 ```
 
-### Adım 2: En iyi bölümü bul
+### 第 2 步:寻找最佳划分(Adım 2: En iyi bölümü bul)
 
-Her özellik ve her eşiği deneyin.
+尝试每特征和每值,返回信息增益最高的组合──
 
 ```python
 def information_gain(parent_labels, left_labels, right_labels, criterion="gini"):
@@ -243,9 +241,9 @@ def information_gain(parent_labels, left_labels, right_labels, criterion="gini")
     return parent_impurity - child_impurity
 ```
 
-### Adım 3: DecisionTree sınıfını oluşturun
+### 第 3 步:构建 DecisionTree 类(Adım 3: DecisionTree sınıfını oluşturun)
 
-Tekrarlı bölünme, tahmin ve özellik önemini takip etmek. `_build`Ağacın kalbi: bir düğüm saf olduğunda veya kesim öncesi bir sınırın bulunduğu zaman durur, aksi takdirde en iyi bölünmeyi alır ve her iki çocuğa da geri döner.
+实现递归划分、预测和特征重要性跟踪──`_build`Yapıların merkezi: Yöntem saf veya ön kesim sınırına ulaştığında durdurulur; yoksa en iyi bölümü seçilir ve iki parçayı yeniden işlemeyi seçilir.
 
 ```python
 import random
@@ -371,9 +369,9 @@ class DecisionTree:
         return self._predict_one(x, node["right"])
 ```
 
-### Dördüncü adım: RandomForest sınıfını oluşturun
+### 第 4 步:构建RandomForest 类(Adım 4:RandomForest sınıfını oluşturun)
 
-Bootstrap örneklemesi, özellikler rastlantısı ve çoğunluk oylaması.
+实现自助采样、特征随机化和多数投票 (Önemli çoğunlukla oy kullanan)
 
 ```python
 class RandomForest:
@@ -414,11 +412,11 @@ class RandomForest:
         return predictions
 ```
 
-Bakın .`code/trees.py`Tüm yardımcı yöntemlerle birlikte tam olarak uygulanması için.
+Tüm yardımcı yöntemleri içeren tam bir uygulama`code/trees.py`- Evet.`code/trees.ts`TypeScript 移植 versiyonu, aynı işlevi içerir ve gösterim kullanılabilir `npx tsx code/trees.ts`- Evet.
 
-## Kullan
+## 实际应用(Use It)
 
-Sikit-learn ile rastgele bir ormanı eğitmek üç çizgidir:
+Sadece üç yolla öğrenmek için kullanın.
 
 ```python
 from sklearn.ensemble import RandomForestClassifier
@@ -434,44 +432,44 @@ print(f"Accuracy: {rf.score(X_test, y_test):.4f}")
 print(f"Feature importances: {rf.feature_importances_}")
 ```
 
-Pratikte, gradient artıran ağaçlar (XGBoost, LightGBM, CatBoost) genellikle rastgele ormanlardan daha güçlüdür çünkü ağaçları sıradan olarak inşa ederler ve her ağaç önceki hataları düzeltir.
+实践中,梯度提升树 (Gradient Boosted Trees, örneğin XGBoost、LightGBM、CatBoost) genellikle asbestan more stronger, çünkü onlar sırayla ağaç inşa, her ağaç düzeltmeden önce her ağaçın hataları vardır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/prompt-tree-interpreter.md`-- bir istek, karar ağacı bölünmelerini işletme paydaşları için yorumlar. Ona eğitimli bir ağaç yapısını (daha derinlik, özellikler, bölünme eşiği, doğruluk) besler ve modelini basit dil kurallarına çevirir, özelliklerin önemini sıralar, bayrakların aşırı doldurulmasını veya sızmasını önerir ve sonraki adımları önerir.
+本课产 出 `outputs/prompt-tree-interpreter.md`Bu kelime, iş dünyasına yönelik olan bir çözüm biçiminin açıklamasıdır. İyi bir ağaç yapısı oluşturmak için, modelini genel kurallara dönüştürür.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. 3 sınıflı 2 boyutlu bir veri kümesinde tek bir karar ağacını çalıştırın. Bölümleri elca izleyin ve dikdörtgen karar sınırlarını çizin. Sınırları max_depth=2 vs max_depth=10'da karşılaştırın.
+1. 3 sınıf içeren iki boyutlu veri kümesi üzerinde eğitim bir karar ağacı.
 
-2. Gerileme ağaçları için varyansa azaltma bölümü uygulayın. Y = sin(x) + 200 nokta için gürültü oluşturun ve gerileme ağacınıza uyun. Ağaçın parça-sıra sabit tahminlerini gerçek eğriyle çizin.
+2. Geri dönüşüm için, farklılıkların azaltılması ile 200 个满足 $y = \sin(x) + \text{noise}$Bu, bir ağaçın sabit kesiminin bir parçası olarak görülebilir.
 
-3. 1, 5, 10, 50 ve 200 ağaçla rastgele bir orman inşa edin. Plan eğitimi doğruluğu ve test doğruluğu vs. ağaç sayısına karşı.
+3. Bölüm yapı 1,5,1050,200 ağaçların asansör ormanları içerir.
 
-4. Gini kirlilik ile entropiyi 5 farklı veri kümesi üzerinde ayrılmış kriter olarak karşılaştırın.
+4. 5 farklı veri kümesi üzerinde, kesimsel saflık ile  bölme kuralları etkisi karşılaştırıldığında, ölçüm doğruluk oranı ve ağaç derinliği çoğu durumda neredeyse aynı sonuçlar elde eder.
 
-5. Permutasyon önemi uygulayın. Bir özelliğin rastgele gürültü olduğu ancak yüksek bir kardinallüğe sahip olduğu bir veri kümesindeki MDI önemi ile karşılaştırın. MDI gürültü özelliğini yüksek derecede sıralayacaktır. Permutasyon önemi olmayacaktır.
+5.  sıralama önemini gerçekleştirmek. Yüksek seviyede gürültü ile ilgili bir veri kümesinde, bu özellikleri MDI'nin önemine karşılaştırmak. MDI bu gürültü özelliklerini çok yüksek derecede sıralar, sıralama önemini de göstermez.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Decision tree | "A flowchart for predictions" | A model that partitions feature space into rectangular regions by learning a sequence of if/else splits |
-| Gini impurity | "How mixed the node is" | Probability of misclassifying a random sample at a node. 0 = pure, 0.5 = maximum impurity for binary |
-| Entropy | "The disorder in a node" | Information content at a node. 0 = pure, 1.0 = maximum uncertainty for binary. From information theory |
-| Information gain | "How good a split is" | Reduction in impurity after a split. The greedy criterion for choosing splits |
-| Pre-pruning | "Stop the tree early" | Stopping tree growth early by setting max depth, min samples, or min gain thresholds |
-| Post-pruning | "Trim the tree after" | Growing the full tree, then removing subtrees that do not improve validation performance |
-| Bagging | "Train on random subsets" | Bootstrap aggregating. Train each model on a different random sample with replacement |
-| Random forest | "A bunch of trees" | Ensemble of decision trees, each trained on a bootstrap sample with random feature subsets at each split |
-| Feature importance (MDI) | "Which features matter" | Total impurity decrease contributed by each feature, summed across all trees and nodes |
-| Permutation importance | "Shuffle and check" | Accuracy drop when a feature's values are randomly shuffled. More reliable than MDI for noisy features |
-| Variance reduction | "The regression version of info gain" | The regression tree analogue of information gain. Picks the split that reduces target variance the most |
-| Bootstrap sample | "Random sample with repeats" | A random sample drawn with replacement from the original dataset. Same size, but with duplicates |
+| 决策树（Decision Tree） | “用于预测的流程图” | 通过学习一系列 if/else 划分，将特征空间分成矩形区域的模型 |
+| 基尼不纯度（Gini Impurity） | “节点有多混杂” | 在节点处将随机样本误分类的概率。0 = 纯净，0.5 = 二分类的最大不纯度 |
+| 熵（Entropy） | “节点中的混乱程度” | 节点的信息量。0 = 纯净，1.0 = 二分类的最大不确定性。源自信息论 |
+| 信息增益（Information Gain） | “划分有多好” | 划分后不纯度的下降量，是选择划分的贪心准则 |
+| 预剪枝（Pre-pruning） | “提前停止树生长” | 设置最大深度、最小样本数或最小增益阈值，让树提前停止生长 |
+| 后剪枝（Post-pruning） | “长完再修剪” | 先让树完全长成，再移除不能改善验证表现的子树 |
+| 自助聚合（Bootstrap Aggregating，Bagging） | “在随机子集上训练” | 每个模型在不同的有放回随机样本上训练 |
+| 随机森林（Random Forest） | “一堆树” | 决策树的集成，每棵树在自助样本上训练，每次划分使用随机特征子集 |
+| 特征重要性（Mean Decrease in Impurity，MDI） | “哪些特征重要” | 每个特征贡献的不纯度下降总量，在所有树和节点上求和 |
+| 排列重要性（Permutation Importance） | “打乱后检查” | 随机打乱特征值后准确率的下降量。对于噪声特征，比 MDI 更可靠 |
+| 方差减少量（Variance Reduction） | “回归版信息增益” | 回归树中与信息增益对应的量。选择使目标方差下降最多的划分 |
+| 自助样本（Bootstrap Sample） | “有重复的随机样本” | 从原始数据集中有放回抽取的随机样本。大小相同，但包含重复项 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Breiman: Random Forests (2001)](https://link.springer.com/article/10.1023/A:1010933404324)- orijinal rastgele orman kağıdı
-- [Grinsztajn et al.: Why do tree-based models still outperform deep learning on tabular data? (2022)](https://arxiv.org/abs/2207.08815)- tablolar görevleri için ağaçların sinir ağları ile karşılaştırılması.
-- [scikit-learn Decision Trees documentation](https://scikit-learn.org/stable/modules/tree.html)- Görüşümsel araçlarla pratik rehberlik
-- [XGBoost: A Scalable Tree Boosting System (Chen & Guestrin, 2016)](https://arxiv.org/abs/1603.02754)- Kaggle'i ele alan gradient artıran kağıt
+- [Breiman：随机森林（Random Forests，2001）](https://link.springer.com/article/10.1023/A:1010933404324)- 随机森林的原始论文
+- [Grinsztajn 等：为什么树模型在表格数据上仍然优于深度学习？（2022）](https://arxiv.org/abs/2207.08815)- Ağ ve sinir ağları arasındaki sıkı bir karşılaştırma
+- [scikit-learn 决策树文档](https://scikit-learn.org/stable/modules/tree.html)- Görünümlü araçların pratik rehberliğini içerir
+- [XGBoost：可扩展的树提升系统（Chen 与 Guestrin，2016）](https://arxiv.org/abs/1603.02754)- 主导 Kaggle's gradient提升论文

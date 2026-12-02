@@ -1,304 +1,304 @@
-# Makine Öğrenimi Nedir?
+# 什么是机器学习 (Machine Learning nedir)
 
-> Makine öğrenimi, bilgisayarlara el ile kural yazmak yerine verilerde kalıplar bulmayı öğretiyor.
+> 机器学习 (机器学习,ML) bilgisayarın, insan tarafından yapılmış yazma kuralları yerine, veriler içinde bulma biçimlerini bulmasına izin ver.
 
 **Type:** Learn
 **Languages:** Python
-**Prerequisites:** Phase 1 (Math Foundations)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 1：数学基础（Math Foundations）
+**Time:** ~45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Gözetimli, gözetimsiz ve güçlendirme öğrenimi arasındaki farkı açıklayın ve belirli bir soruna hangi türde uygulanacağını belirleyin.
-- En yakın merkez bölge sınıflandırıcısını sıfırdan uygulayın ve rastgele bir başlangıç çizgisi ile değerlendiriniz
-- Sınıflandırma ve gerileme görevleri arasında ayrım yapın ve her bir için uygun kayıp fonksiyonunu seçin.
-- Belirli bir iş sorununun ML için uygun olup olmadığını veya belirlenme kurallarıyla daha iyi çözülmediğini değerlendirmek
+- 解释监督学习、无监督学习与强化学习的区别,并判断给定问题适合哪种学习方式的学习
+- Azami: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+- 区分分类与归归任务, her görev için uygun bir kayıp işlevi seçmek
+- Bir iş sorununun makine öğrenmesine uygun olup olmadığını belirlemek, belirleme kuralları ile çözülmek için daha uygun mu?
 
-## Sorun
+## 问题(Problem)
 
-Spam filtreyi oluşturmak istiyorsunuz. Geleneksel yaklaşım: oturup yüzlerce kural yazın. "E-posta 'Ücretsiz Para' içerirse, spam işaretleyin. 3'den fazla çığlık işaretine sahipse, spam işaretleyin". Kural yazmak için haftalar harcıyorsunuz. Sonra spamcılar kelimelerini değiştirirler. Kurallarınız kırılır. Daha fazla kural yazıyorsunuz.
+Bir çöp posta filtresi inşa etmek istersin.  geleneksel uygulama oturup yüzlerce kural yazmaktır.  Eğer posta  ücretsiz para gönderme  içerirse, çöp posta olarak işaretlenir.  Eğer 感叹号 3'den fazla ise, çöp posta olarak da işaretlenir. Birkaç hafta süren bir yazma kuralları, çöp posta gönderen kişi sözcüklerini değiştirir.  Kurallar geçerli oldu, sadece daha fazla kural yazmak istiyorsun, bu yüzden döngü, sonsuz bir sona ermez.
 
-Makine öğrenimi bunu tersine çevirir. Kural yazmak yerine, bilgisayarına binlerce etiketlenmiş e-posta veriyorsunuz ("spam" veya "spam değil") ve kuralları kendi başına bulmasına izin veriyorsunuz. Bilgisayar asla düşünmediğiniz bir kalıp bulur. Spamcılar taktiklerini değiştirdiğinde, kod yazmak yerine yeni veriler üzerinde yeniden eğitilersiniz.
+Bu süreci makine öğrenimi tersine çevirir. Kural yazmayı bırakıp, binlerce etiketli posta ile bilgisayarı yaratmak için, kendi kendine kural bulmasına izin ver.
 
-Bu değişim "programlama kurallarından" "verilerden öğrenme"e makineler öğrenmesinin çekirdeğidir. Her tavsiye motoru, ses asistanı, kendi kendine çalışan araba ve dil modeli bu şekilde çalışır.
+Yazım kurallarından  dönüşüm  veri içinden öğrenmeye , işte makineler öğrenmesinin merkezi                                                                                                                                                                                                                                                  
 
-## Anlaşım
+## 概念(Konsep)
 
-### Kurallar değil, Verilerden Öğrenmek
+### Data ve non-regular中学习 (Kötü Kurallar değil, Verilerden Öğrenmek)
 
-Geleneksel programlama ve makine öğrenimi sorunları karşı yönde çözüyor.
+傳統編程與機學習相反的方向解決問題──
 
 ```mermaid
 flowchart LR
-    subgraph Traditional["Traditional Programming"]
+    subgraph Traditional["传统编程（Traditional Programming）"]
         direction LR
-        R[Rules] --> P1[Program]
-        D1[Data] --> P1
-        P1 --> O1[Output]
+        R[规则] --> P1[程序]
+        D1[数据] --> P1
+        P1 --> O1[输出]
     end
 
-    subgraph ML["Machine Learning"]
+    subgraph ML["机器学习（Machine Learning）"]
         direction LR
-        D2[Data] --> P2[Learning Algorithm]
-        O2[Expected Output] --> P2
-        P2 --> M[Model / Rules]
+        D2[数据] --> P2[学习算法]
+        O2[预期输出] --> P2
+        P2 --> M[模型 / 规则]
     end
 ```
 
-Geleneksel programlama: kuralları yazıyorsunuz. Program onları verilere uyguluyor.
+傳統編程:你编寫规则,程序将规则应用于数据,产生输出──
 
-Makine öğrenimi: verileri ve beklenen çıkışları sağlıyorsunuz. Algoritm kuralları keşfeder.
+机器学习:你提供数据和预期输出, algoritma bulma kuralları
 
-Eğitimden çıkan "model" kurallardır, sayılar (koşullar, parametreler) olarak kodlanmıştır.
+ model                                                                                                                                                                                                                                                             
 
-### Makine Öğrenimi Üç Türü
+### 机器学习的三种类型 (Makine Öğrenimi Üç Türü)
 
 ```mermaid
 flowchart TD
-    ML[Machine Learning] --> SL[Supervised Learning]
-    ML --> UL[Unsupervised Learning]
-    ML --> RL[Reinforcement Learning]
+    ML[机器学习] --> SL[监督学习]
+    ML --> UL[无监督学习]
+    ML --> RL[强化学习]
 
-    SL --> C[Classification]
-    SL --> R[Regression]
+    SL --> C[分类]
+    SL --> R[回归]
 
-    UL --> CL[Clustering]
-    UL --> DR[Dimensionality Reduction]
+    UL --> CL[聚类]
+    UL --> DR[降维]
 
-    RL --> PO[Policy Optimization]
-    RL --> VL[Value Learning]
+    RL --> PO[策略优化]
+    RL --> VL[价值学习]
 ```
 
-**Supervised Learning**Modelle giriş ve çıkış çiftleri vardır. Modelle giriş ve çıkışları haritalamayı öğrenir.
-- "Burada kedi veya köpek etiketi olan 10.000 fotoğraf var.
-- "Burada ev özellikleri ve fiyatları var.
+**监督学习（Supervised Learning）**:You have input and output matching data, model learning from input to output mapping―
+- Burada kedi veya köpek fotoğrafları için 10.000 张 işaret vardır, onları ayırt etmeyi öğrenir.
+-  Burada ev özellikleri ve fiyatları vardır,学会预测价格──
 
-**Unsupervised Learning**Sadece girişler var, etiket yok, model kendi kendine yapı bulur.
-- "Burada 10.000 müşteri satın alma tarihi var. Doğal gruplamaları bulun".
-- "Burada 1000 boyutlu veri noktası var. Yapısal olarak iki boyutlu olarak azaltın".
+**无监督学习（Unsupervised Learning）**Sadece giriş, etiket yok, model kendi kendine yapı bulur.
+- Burada 10.000 kişilik bir müşteri alım kaydı bulunmaktadır.
+- Burada 1.000 维'lik bir veri noktası vardır ve yapı saklanırken 2 维'ye düşer.
 
-**Reinforcement Learning**Bir ajan, bir ortamda eylemler yapar ve ödül veya cezalar alır.
-- "Bu oyunu oynayın. Kazanmak için +1 , kaybetmek için -1.
-- "Bu robot kolunu kontrol et. Nesneyi ele geçirmek için +1'e, harcanmış her saniyede -0.01'e".
+**强化学习（Reinforcement Learning，RL）**Akıllı vücut (Agent) çevre içinde hareket eder, ödüllendirir veya cezalandırır.
+- Bu oyunu oynayın, +1 kazandınız, -1 kaybettiğinizde, kendi stratejinizi düşünün.
+- Bu makineli kolunu kontrol et, nesneyi ele geçir.
 
-Pratik olarak inşa edeceğiniz şeylerin çoğu denetim altında öğrenmeyi kullanır. Denetimsiz öğrenme önceden işleme ve keşif için yaygındır.
+Gerçekte, inşa ettiğiniz sistemlerin büyük bir kısmı kontrol öğrenimi kullanıyor. Kontrolsüz öğrenim, önceden işleme ve keşif için kullanılıyor.
 
-### Büyük Üçlü'nün Ötesinde
+### Üç büyükten öte)
 
-Yukarıdaki üç kategori temizdir, ama gerçek dünya ML genellikle çizgileri bulanıklaştırır.
+Yukarıdaki üç tip sınır tanımlanır, ancak gerçekte makineler öğrenme her zaman birçok düşünceyi birleştirir.
 
-**Semi-supervised learning**Etiketlenmiş ve etiketlenmemiş bir dizi küçük veriyi kullanır. 100 etiketlenmiş tıbbi görüntü ve 100.000 etiketlenmemiş görüntü olabilir. Teknikler şunları içerir:
+**半监督学习（Semi-supervised Learning）**Küçük miktarda etiketsiz veri ve büyük miktarda etiketsiz veri kullanın. Örneğin, 100 tane etiketsiz tıbbi görüntü ve 100.000 tane etiketsiz görüntü olabilir.
 
-- **Label propagation:**Benzer veri noktalarını birbirine bağlayan bir grafik oluşturun. Etiketler etiketlenmiş düğümlerden etiketlenmemiş komşulara grafik üzerinden yayılır.
-- **Pseudo-labeling:**Etiketlenmiş veriler üzerinde bir model eğit, etiketlenmemiş veriler için etiketleri tahmin etmek için kullan, sonra her şeyi yeniden eğit.
-- **Consistency regularization:**Modeldeki giriş için aynı tahmin ve bu girişin biraz rahatsız edilmiş bir versiyonu verilmelidir.
+- **标签传播（Label Propagation）：**図図の図を図に図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図を図に図に図を図に図を図に図を図に図を図に図を図に図を図に図に図を図に図を図に図に図を図に図を図に図に図を図に図を図に図に図を図に図を図に図に図を図に図を図に図を図に図を図に図を図に図を図に図に図を図に図を図に図に図を図に図を図に図を図に図を図に図を図を図に図を図に図に図を図に図を図を図を図のない 図に図に図に図を図を図に図を図を図に図を図に図を図を図に図に図に図を図を図に図に図に図を図を図に図に図に図を図を図に図に図に図に図を図を図に図に図を図に図に図に図を図に図に図を図を図に図に図に図を図に図に図に図を図に図に図に図に図に図を図を図に図に図を図に図を図に図に図に図に図に図を図に図に図に図を図に図に図に図に図に図に図を図に図を図に図に図を図に図に図を図を図に図に図に図に図に図に図を図に図に図に図に図に図に図を図を図を図に図に図に図を図に図に図を図に図に図に図に図に図に図に図に図に図に図に図に図に図を図に図に図に図に図を図に図に図に図に図に図に図を図に図に図に図
+- **伪标签（Pseudo-labeling）：**Önceden etiketli veri eğitimi modeli kullanın, sonra da onu öngörürken etiketsiz veri etiketlerini kullanın, son olarak tüm verileri yeniden eğitin.
+- **一致性正则化（Consistency Regularization）：**Model aynı giriş ve hafif rahatsız edici sürümlere aynı tahminleri vermektedir.
 
-**Self-supervised learning**Bu model, verilerin yapısından kendi tahmin görevini oluşturur.
+**自监督学习（Self-supervised Learning）**Verilerin kendiliğinden yapılandırma kontrol sinyalleri, tamamen yapay etiket gerekmez.
 
-- **Masked language modeling (BERT):**Bir cümlede kelimelerin %15'ini gizle, modelin eksik kelimeleri tahmin etmesini eğit. "Etiketler" orijinal metinden gelir.
-- **Contrastive learning (SimCLR):**Bir görüntü alın, iki genişletilmiş versiyon oluşturun. Modelin aynı görüntüden geldiğini fark etmesini ve diğer görüntülerin genişletilmiş versiyonlarından ayırt etmesini eğitin.
-- **Next-token prediction (GPT):**Önceki kelimeleri vererek bir sonraki kelimeyi tahmin edin. Her metin belge bir eğitim örneği haline gelir.
+- **掩码语言建模（Masked Language Modeling，BERT）：**藏句中 15% 的词,训练模型预测缺失词──标签 来自 原文──
+- **对比学习（Contrastive Learning，SimCLR）：**Bir görüntü için iki güçlendirilmiş sürüm oluşturur, eğitim modeli onları aynı görüntüden tanımlarken diğer görüntülerin güçlendirilmiş sürümlerinden ayırır.
+- **下一词元预测（Next-token Prediction，GPT）：**根据前面所有词预测 下一个词──每篇文本文档都能成为训练样本──
 
-Bu üç büyük sınıftan ayrı kategoriler değil. Onlar denetim altında ve denetimsiz fikirleri birleştiren stratejiler. Kendini denetim altında öğrenme teknik olarak denetim altında (modeldeki bir şey öngörülür), ancak etiketler otomatik olarak üretilir, insanlar tarafından değil.
+Bunlar üç büyük türden bağımsız değil, ancak denetim ve denetimsiz düşünce stratejilerini birleştirerek yapılmıştır. Teknik açıdan bakıldığında, denetim öğrenimi denetim öğrenmesine aittir.
 
-### Sınıflandırma vs. Geri dönüş
+### 分类与归归 (Klasifikasyon vs. Geri dönüş)
 
-Bunlar iki ana denetimli öğrenme görevi.
+Bu, öğrenme denetlemesinin iki büyük görevi.
 
-| Aspect | Classification | Regression |
+| 维度 | 分类（Classification） | 回归（Regression） |
 |--------|---------------|------------|
-| Output | Discrete categories | Continuous numbers |
-| Example | "Is this email spam?" | "What will the house price be?" |
-| Output space | {cat, dog, bird} | Any real number |
-| Loss function | Cross-entropy, accuracy | Mean squared error, MAE |
-| Decision | Boundaries between classes | A curve that fits the data |
+| 输出 | 离散类别 | 连续数值 |
+| 示例 | “这封邮件是垃圾邮件吗？” | “这套房子的价格会是多少？” |
+| 输出空间 | {猫, 狗, 鸟} | 任意实数 |
+| 损失函数 | 交叉熵（Cross-entropy）、准确率（Accuracy） | 均方误差（Mean Squared Error，MSE）、平均绝对误差（Mean Absolute Error，MAE） |
+| 决策 | 类别之间的边界 | 拟合数据的曲线 |
 
-Sınıflama "ne kategori" cevabını verir.
+                                                                                                                                                                                                                                                              
 
-Bazı sorunlar her iki şekilde de çerçeve edilebilir. Bir hisse senedi yükselmesinin veya düşmesinin tahmin edilmesi sınıflandırma demektir.
+Bazı sorunlar bir bakış açısından ortaya çıkabilir.
 
-### ML Çalışma Akışı
+### 机器学习工作流(ML İş Akışı)
 
-Her makine öğrenme projesi algoritma ne olursa olsun aynı boru hattını takip eder.
+Hangi algoritma kullanıldıysa kullanılsın her bir makine öğrenme projesi aynı su akışını takip eder.
 
 ```mermaid
 flowchart LR
-    A[Collect Data] --> B[Clean & Explore]
-    B --> C[Feature Engineering]
-    C --> D[Split Data]
-    D --> E[Train Model]
-    E --> F[Evaluate]
-    F -->|Not good enough| C
-    F -->|Good enough| G[Deploy]
-    G --> H[Monitor]
-    H -->|Performance drops| A
+    A[收集数据] --> B[清洗与探索]
+    B --> C[特征工程]
+    C --> D[划分数据]
+    D --> E[训练模型]
+    E --> F[评估]
+    F -->|尚未达标| C
+    F -->|达到要求| G[部署]
+    G --> H[监控]
+    H -->|性能下降| A
 ```
 
-**Collect Data**Daha fazla veri neredeyse her zaman daha iyidir, ancak kalite miktardan daha önemlidir.
+**收集数据（Collect Data）**: orijinal verileri toplamak. Daha fazla veri genellikle daha iyidir, ancak kalitesi miktardan daha önemlidir.
 
-**Clean & Explore**: Kayıp değerleri işleme, kopyaları kaldırma, dağılımları görselleştirme, anomalileri tespit etme.
+**清洗与探索（Clean & Explore）**Bu adım genellikle proje toplam zamanının %60~80%'ini oluşturur.
 
-**Feature Engineering**Modelin kullanabileceği özelliklere dönüştürmek. Tarihleri haftanın gününe dönüştürmek. Sayı sütunlarını normalleştirmek. Kategoriyal değişkenleri kodlamak. İyi özellikler, zarif algoritmalardan daha önemlidir.
+**特征工程（Feature Engineering）**::Düzgün verileri model kullanılabilir özelliklere dönüştürmek. Örneğin, güncelleşimi birkaç gün dönüştürmek, birleştirilmiş sayı sıraları, kod sınıfı değişimleri. İyi özellikler, bir algoritmadan daha önemlidir.
 
-**Split Data**: Eğitim, doğrulama ve test setlerine bölünür. Model eğitim verilerine dayanır, doğrulama verilerine hiperparametre ayarlanır ve test verilerine dayanarak son performans raporlanır.
+**划分数据（Split Data）**: verileri eğitim kümesi, test kümesi ve test kümesi olarak ayırır.
 
-**Train Model**: Algoritme'ye eğitim verilerini ekleyin. Algoritm bir kayıp fonksiyonunu en aza indirmek için iç parametreleri ayarlar.
+**训练模型（Train Model）**:将训练数据输入算法,算法调整内部参数,使损失函数 (Loss Function)最小化──
 
-**Evaluate**Eğer performans kabul edilemezse, geri dönüp farklı özellikleri, algoritmaları veya hiperparametreyi deneyin.
+**评估（Evaluate）**Test veya test verileri üzerinde performans ölçmek. Eğer performans gerekliliklere ulaşmazsa, önüne dönüp farklı özellikleri, algoritmaları veya süper parametreleri denemek.
 
-**Deploy**Modelle yeni verilere göre tahminler yaparak üretime koyun.
+**部署（Deploy）**Modelleyi üretim ortamına sokmak, yeni verilere karşı öngörüler yaptırmak.
 
-**Monitor**: Zamanla performans izleyin. Veriler dağıtımları değişir (veriler sürüklenir) ve modeller bozulur. Performans düştüğünde, yeniden eğitil.
+**监控（Monitor）**: Sürekli takip performansı, DATA DISTROYEŞE DEVALATION, yani Data漂移, Model performansı da düşer DATA DISTROYEŞE DEVALATION, model performansı da düşer DATA DISTROYEŞE DEVALATION, yani Data漂移, model performansı da düşer DATA DISTROYEŞE DEVALATION, model performansı da düşer DATA DISTROYEŞE DEVALATION, model performansı da düşer DATA DISTROYEŞE DEVALATION
 
-### Eğitim, Valide ve Sınav Bölümleri
+### 训练集、验证集与测试集划分(Eğitim, Validasyon ve Test Bölümleri)
 
-Bu, yeni başlayanların yanlış anladığı en önemli kavramdır. Modelini eğitimin sırasında hiç görmediği verilere dayanarak değerlendirmelisin. Aksi takdirde öğrenme değil hafıza ölçüyorsunuz.
+Bu, ilk öğrencilerin en kolay anlayabileceği bir hata, en önemli kavramdır.
 
 ```mermaid
 flowchart LR
-    subgraph Dataset["Full Dataset (100%)"]
+    subgraph Dataset["完整数据集（100%）"]
         direction LR
-        TR["Training Set (70%)"]
-        VA["Validation Set (15%)"]
-        TE["Test Set (15%)"]
+        TR["训练集（70%）"]
+        VA["验证集（15%）"]
+        TE["测试集（15%）"]
     end
 
-    TR -->|Train model| M[Model]
-    M -->|Tune hyperparameters| VA
-    VA -->|Final evaluation| TE
+    TR -->|训练模型| M[模型]
+    M -->|调整超参数| VA
+    VA -->|最终评估| TE
 ```
 
-| Split | Purpose | When used | Typical size |
+| 数据划分 | 用途 | 使用时机 | 常见比例 |
 |-------|---------|-----------|-------------|
-| Training | Model learns from this data | During training | 60-80% |
-| Validation | Tune hyperparameters, compare models | After each training run | 10-20% |
-| Test | Final unbiased performance estimate | Once, at the very end | 10-20% |
+| 训练集（Training） | 模型从这些数据中学习 | 训练期间 | 60–80% |
+| 验证集（Validation） | 调整超参数、比较模型 | 每次训练结束后 | 10–20% |
+| 测试集（Test） | 最终的无偏性能估计 | 全部工作结束时，仅一次 | 10–20% |
 
-Test setinin kutsal olduğu için, tam bir kez bakarsınız. Eğer test performansına göre modelinizi düzenlemeye devam ederseniz, test setinde etkili bir şekilde eğitim veriyorsunuz ve rapor edilen rakamlarınız anlamsızdır.
+Test kitlerinin zorlukla ayrılması gerekir, sadece son bir kez kontrol edilir. Eğer test performansını düzenleme modeline göre sürekli çalışırsanız, aslında test kitlerinde eğitim alırsanız, rapor edilen sayıların da anlamı kaybolur.
 
-Küçük veri kümeleri için k katlı çapraz onay kullanın: verileri k parçalara ayırın, k-1 parçaları üzerinde çalışın, kalan kısmını onaylayın, döndürün ve ortalama sonuçlar.
+对于小数据集, k 折交叉验证(k-fold Cross-validation) kullanabilirsiniz:将数据分成 $k$İşe yararlan$k-1$份训练,剩下一个验证,轮换各部角色,最后对结果取平均――
 
-### Üstü vs. Altı
+### 过拟合与欠拟合(Üverfitting vs. Underfitting)
 
 ```mermaid
 flowchart LR
-    subgraph UF["Underfitting"]
-        U1["Model too simple"]
-        U2["High bias"]
-        U3["Misses patterns"]
+    subgraph UF["欠拟合（Underfitting）"]
+        U1["模型过于简单"]
+        U2["高偏差"]
+        U3["遗漏模式"]
     end
 
-    subgraph GF["Good Fit"]
-        G1["Right complexity"]
-        G2["Balanced"]
-        G3["Generalizes well"]
+    subgraph GF["良好拟合（Good Fit）"]
+        G1["复杂度合适"]
+        G2["达到平衡"]
+        G3["泛化良好"]
     end
 
-    subgraph OF["Overfitting"]
-        O1["Model too complex"]
-        O2["High variance"]
-        O3["Memorizes noise"]
+    subgraph OF["过拟合（Overfitting）"]
+        O1["模型过于复杂"]
+        O2["高方差"]
+        O3["记住噪声"]
     end
 
-    UF -->|Increase complexity| GF
-    GF -->|Too much complexity| OF
+    UF -->|提高复杂度| GF
+    GF -->|复杂度过高| OF
 ```
 
-**Underfitting**Modeldeki kalıpları yakalamak için çok basit. Kürük bir ilişkiyi uyumlu hale getirmeye çalışan düz çizgi. Eğitim hatası yüksek. Test hatası yüksek.
+**欠拟合（Underfitting）**Modeller: Modeller çok basit, verilerdeki modeller, örneğin düz çizgi ile düzenlenmiş eğilimi ilişkiler, test hataları ve hataları ile algılanamıyor.
 
-**Overfitting**Modelle çok karmaşık ve sesleri de dahil olmak üzere eğitim verilerini ezberler. Her eğitim noktasından geçen, ancak yeni verilerde başarısız olan bir kaygan eğri. Eğitim hatası düşük. Test hatası yüksek.
+**过拟合（Overfitting）**Model çok karmaşık, eğitim verilerini hatırlıyor, bunların gürültüsünü de içerir. Örneğin, her bir eğitim noktasında bir eğri eğrilik eğriliği geçerken, yeni verilere uygulanabilmiyor.
 
-**Good fit**: Modelle, gürültüyi ezberlemeden gerçek desenleri yakalar.
+**良好拟合（Good Fit）**Model gerçek bir şablonı ele alırken gürültüyi hatırlamıyor.
 
-Üstü takma belirtileri:
-- Eğitim doğruluğu, onay doğruluğundan çok daha yüksek.
-- Model eğitim verileri üzerinde iyi performans gösterir, ancak yeni veriler üzerinde kötü performans gösterir.
-- Daha fazla eğitim verisini eklemek performansı artırır (modeldeki öğrenme değil, ezberlemeydi)
+过拟合的迹象:
+- 訓練准确率远高于验证准确率 訓練准确率 远高于验证准确率                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
+- Model eğitim verilerinde iyi performans gösterdi, yeni verilerde kötü performans gösterdi
+- 增加训练数据能提升性能 (model şimdiki öğrenmek yerine hatırlama)
 
-Üstü takma için sabitlemeler:
-- Daha fazla eğitim verisini alın
-- Modelin karmaşıklığını azaltmak (sadece parametreler, daha basit mimarlık)
-- Düzenlendirme (büyük ağırlıklar için ceza eklenir)
-- İptal (eğitim sırasında tesadüfen nöronları sıfırlamak)
-- Erken durdurma (valyasyon hatası artmaya başladığında eğitim durdurma)
+解決過拟合的方法:
+- Get more training data
+- 降低模型复杂度 (öntemleri azaltmak, yapıları basitleştirmek)
+- 正则化(Regularization): çok büyük bir güç ağırlığı eklemek cezası
+- 随机失活(Dropout): eğitim zamanı随机将神经元输出置零
+- erken durma:验证误差开始上升时停止训练
 
-İhtiyacın düşük olması için sabitlemeler:
-- Daha karmaşık bir model kullanın
-- Daha fazla özellik ekle
-- Düzenlenmeyi azaltmak
-- Tren daha uzun
+解決不合適的方法:
+- Daha karmaşık bir model kullan
+- 增加特征
+- 减弱正则化
+- 延长训练时间
 
-### Tarafsızlık ve Çeşitlilik Arası
+### 偏差与方差的权衡 (Önyargı ve Çeşitlilik Aralıkları)
 
-Bu, aşırı ve düşük uyum altında kalmanın arkasındaki matematiksel çerçeve.
+Bu, uygun ve uygunsuzlukların matematiği çerçevesini açıklamaktadır.
 
-**Bias**Modeldeki yanlış varsayımlardan kaynaklanan hata. Gerçek ilişki doğrusal olmayan bir modeldeki yüksek önyargıya sahiptir. Yüksek önyargı uygunsuzluğa yol açar.
+**偏差（Bias）**Modeldeki hatalar, yanlış varsayımların ortaya çıkardığı hataları oluşturur. Gerçek ilişkiler doğaya bağlı olmadığında, doğaya bağlı modeller yüksek bir önyargıya sahiptir.
 
-**Variance**Eğitim verilerindeki küçük dalgalanmalara karşı hassasiyet hatası. Yüksek varyansa olan bir model, farklı veri alt kümeleri üzerinde eğitildiğinde çok farklı tahminler verir. Yüksek varyansa aşırı uyumlu hale gelmesine neden olur.
+**方差（Variance）**Modeller: Eğitim verilerine karşı küçük hareketlere duyarlılık nedeniyle meydana gelen hatalar. Yüksek oranlı farklılıklar farklı veri altyapılarında eğitimden sonra büyük farklar ortaya çıkarır.
 
-| Model complexity | Bias | Variance | Result |
+| 模型复杂度 | 偏差 | 方差 | 结果 |
 |-----------------|------|----------|--------|
-| Too low (linear model for curved data) | High | Low | Underfitting |
-| Just right | Medium | Medium | Good generalization |
-| Too high (degree-20 polynomial for 10 points) | Low | High | Overfitting |
+| 过低（用线性模型拟合曲线数据） | 高 | 低 | 欠拟合 |
+| 恰当 | 中 | 中 | 泛化良好 |
+| 过高（用 20 次多项式拟合 10 个点） | 低 | 高 | 过拟合 |
 
-Toplam hata = Tarafsızlık^2 + Varians + Kısıtlanamayan gürültü
+总误差分解为:$\text{Total error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible noise}$
 
-Kısıtlanamayan gürültüyi azaltamazsınız (bu verilerin kendisinde rastlantı) ve önyargının en az olarak azaltıldığı tatlı noktayı bulmak istiyorsunuz.
+Çekilmez Ses (Irreducible Noise) ise, veriyi kendisinden elde eden bir rastlantıdan kaynaklanıyor.$\text{bias}^2 + \text{variance}$En küçük yer.
 
-### Ücretsiz Öğle Öğle Teoremi Yok
+### 没有免费午餐定理(Bedava Öğle Teoremi Yok)
 
-Her sorunun en iyi işlediği tek bir algoritma yoktur. Bir sorunun bir sınıfında iyi performans gösteren bir algoritma, bir diğerinde kötü performans gösterecektir. Bu nedenle veri bilimcileri birden fazla algoritma denemek ve sonuçları karşılaştırmak için nedenler vardır.
+Tüm sorunlara karşı en iyi tek bir algoritma yoktur. Bir sorunun üzerinde iyi performans gösteren algoritmalar, diğer sorunun üzerinde kötü performans gösterebilir.
 
-Bu seçim, pratikte aşağıdakilere bağlıdır:
-- Ne kadar veri var
-- Kaç tane özellik var ?
-- İlişki doğrusal ya da doğrusal olmayan
-- Anlatabilme ihtiyacınız olup olmadığını
-- Ne kadar hesaplayabilirsin
+实际选择取决于:
+- Ne kadar veriniz var ?
+- Çok fazla özellik var.
+- İlişki doğaldır mı yoksa doğaldır mı?
+- Açıklama gerekliliği
+- Kaç hesaplayabilirsin?
 
-### Makine Öğrenimi Ne Zaman Kullanmaması Gerekebilir
+### 何时不应使用机器学习 (Machine Learning kullanmamak için ne zaman)
 
-ML güçlü bir araç ama her zaman doğru değildir.
+Makine öğrenimi çok güçlüdür, ama her zaman uygun bir araç değildir.
 
-**Do not use ML when:**
+**以下情况不要使用机器学习：**
 
-- **Rules are simple and well-defined.**Vergi hesaplamaları, sıralama algoritmaları, birim dönüşümleri. Eğer mantığı birkaç if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if if
-- **You have no data or very little data.**ML'nin öğrenmek için örnekler ihtiyacı var. 10 veri noktasıyla anlamlı bir şey eğitemezsin. Önce verileri topla.
-- **The cost of being wrong is catastrophic and you need guaranteed correctness.**Tıbbi doz hesaplaması, nükleer reaktör kontrolü, şifreleme doğrulama. ML modelleri olasılıklıdır. Bazen yanılıyorlar.
-- **A lookup table or heuristic solves the problem.**Eğer basit bir eşiğin veya tabloun %99'u kapsamaktadırsa, ML eklenmesi, bakım maliyetlerini anlamlı bir iyileştirme olmadan arttırır.
-- **You cannot explain the decision and explainability is required.**Düzenlenmiş endüstriler (kredit, sigorta, ceza adaleti) bazen her kararın tam olarak açıklanabilmesini gerektirir.
-- **The problem changes faster than you can retrain.**Kurallar her gün değişirse ve yeniden eğitim bir hafta sürerse model her zaman eski olur.
+- **规则简单而明确。**Örneğin, vergi oranı hesaplama 排序算法 单位换算── eğer birkaç cümle 语句就能写清逻辑, giriş modeli sadece karmaşıklık artır, hiçbir fayda yoktur──
+- **没有数据或数据极少。**Makine öğrenimi örneklerden öğrenmek gerekir. Sadece 10 veri noktası, anlamlı bir model oluşturmak için eğitim göremez.
+- **出错代价灾难性，而且必须保证正确。**Örneğin ilaç doz hesaplama 核反应堆控制 密码学验证 机学学习模型具有概率性,偶发出错.
+- **查找表或启发式规则就能解决。**Eğer basit değer veya tablo %99'u kapsamaktadırsa, ekleme sadece bakım maliyetini artıracak ve anlamlı bir gelişme getirmeyecek.
+- **必须解释决策，但模型无法解释。**Kred Kred Kred, Sigorta, Suç Adaleti ve diğer denetim alanlarında, bazen her kararın tam olarak açıklanabilmesi gerekmektedir. Bazı modeller açıklanabilir, örneğin, 線性归归、小型决策樹; çoğu model bu açıklanabilirliği yoktur.
+- **问题变化速度超过重新训练速度。**Eğer kurallar her gün değişirse, yeniden eğitimin bir hafta sürmesi gerekiyorsa, model her zaman geride kalır.
 
-Bu karar akış çizelgesini kullanın:
+Aşağıdaki karar süreci şablonu kullanın:
 
 ```mermaid
 flowchart TD
-    A["Do you have data?"] -->|No| B["Collect data first or use rules"]
-    A -->|Yes| C["Can you write the rules explicitly?"]
-    C -->|"Yes, and they are simple"| D["Use rules. Skip ML."]
-    C -->|"No, or they are too complex"| E["Is the cost of errors acceptable?"]
-    E -->|"No, need guaranteed correctness"| F["Use deterministic methods"]
-    E -->|Yes| G["Do you need explainability?"]
-    G -->|"Yes, strictly"| H["Use interpretable models only"]
-    G -->|"No, or partially"| I["Use ML"]
-    I --> J["Do you have enough labeled data?"]
-    J -->|Yes| K["Supervised learning"]
-    J -->|"Some labels"| L["Semi-supervised learning"]
-    J -->|"No labels"| M["Unsupervised or self-supervised"]
+    A["有数据吗？"] -->|没有| B["先收集数据或使用规则"]
+    A -->|有| C["能明确写出规则吗？"]
+    C -->|"能，而且规则简单"| D["使用规则，不用机器学习"]
+    C -->|"不能，或规则太复杂"| E["能接受出错的代价吗？"]
+    E -->|"不能，必须保证正确"| F["使用确定性方法"]
+    E -->|能| G["需要可解释性吗？"]
+    G -->|"有严格要求"| H["只使用可解释模型"]
+    G -->|"不需要，或只需部分解释"| I["使用机器学习"]
+    I --> J["有足够的带标签数据吗？"]
+    J -->|有| K["监督学习"]
+    J -->|"只有部分标签"| L["半监督学习"]
+    J -->|"没有标签"| M["无监督或自监督学习"]
 ```
 
 ```figure
 f3-learning-boundary
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Kodun içinde .`code/ml_intro.py`En basit ML algoritması olan en yakın merkez bölge sınıflandırıcısını sıfırdan uyguluyor.
+`code/ml_intro.py`Son kaliteli sınıflandırma makinesi, en basit makineler öğrenme algoritmasıdır.
 
-### Adım 1: En yakın Centroid sınıflandırıcısı sıfırdan
+### 第 1 步: from零实现最近质心分类器(Adım 1: En Yakın Merkez sınıflandırıcısı)
 
-En yakın merkez sınıflandırıcısı, eğitim verilerindeki her sınıfın merkezini (orta) hesaplar. Tahmin etmek için, her yeni noktayı en yakın merkezi olan sınıfına tahsis eder.
+Son kalitede sınıflar hesaplama eğitim verileri içinde her sınıfın merkezi (%)  Ortalama değer (%)  Tahmin sırasında, her yeni noktayı yakın sınıfından uzaklıkta bulunan merkeze dağıtacak 
 
 ```python
 class NearestCentroid:
@@ -316,11 +316,11 @@ class NearestCentroid:
         return self.classes[distances.argmin(axis=0)]
 ```
 
-Bu tüm algoritma. Fit iki yolu hesaplar. Predict mesafeleri hesaplar.
+Bu, tüm algoritmanın bir parçasıdır.
 
-### İkinci Adım: Sintez veriyi eğit
+### 第 2 步:在合成数据上训练(Adım 2: Sentetik Veriler Eğitim)
 
-İki sınıfın biraz üst üste geçişiyle 2 boyutlu bir sınıflandırma verisi oluştururuz.
+İki sınıf merkezi arasında çizgi belirleyen bir iki boyutlu sınıflandırma verisi oluşturduk.
 
 ```python
 rng = np.random.RandomState(42)
@@ -330,40 +330,40 @@ X = np.vstack([X_class0, X_class1])
 y = np.array([0] * 100 + [1] * 100)
 ```
 
-### Üçüncü Adım: Başlangıç Bilgiyle Karşılaştır
+### 第 3 步:与基线比较(Adım 3: Bir Anahat ile karşılaştır)
 
-Her ML modeli önemsiz bir temel çizgiyle karşılaştırılmalıdır. Burada, temel çizgi rastgele bir sınıf öngörüyor. Eğer ML modeli rastgele tahminleri yenmezse, bir şey yanlış.
+Her bir makine öğrenme modeli basit bir temel çizgi ile karşılaştırılmalıdır.
 
 ```python
 baseline_preds = rng.choice([0, 1], size=len(y_test))
 baseline_acc = np.mean(baseline_preds == y_test)
 ```
 
-Merkez bölümü sınıflandırıcısı bu temiz veri kümesinde %90+ doğruluk elde etmeli.
+Bu net veriler topluluğunda, kalite sınıflandırma makinesi doğruluk oranı yaklaşık %90 veya daha yüksek olmalı, ve her zamanki temel çizgi yaklaşık %50 olmalıdır.
 
-### Neden Önemli?
+### Neden bu çok önemli?
 
-En yakın merkez bölge sınıflandırıcısı önemsiz bir şekilde basit. Hiperparametre, iterasyon veya gradient düşüşü yoktur.
+Bu, çok basit, süperparametre yoktur, 代 yoktur, ne de derecesi düşüyor, ancak makinelerin öğrenilmesinin temel biçimini ifade ediyor:
 
-1. **Learn**Eğitim verilerinden bir temsil (centroids)
-2. **Predict**Bu temsil ile ilgili yeni veriler (en yakın mesafe)
-3. **Evaluate**Baseline karşısında (hassasi tahmin)
+1. Eğitim verilerinden**学习**Bir çeşit ifade
+2. Yeni verilere bu şekilde karşılık verildi.**预测**(son mesafe)
+3. Temel ile karşılaştır**评估**(Hepse tahmin et)
 
-Her ML algoritması, lojistik gerileme ile transformatörlere kadar, aynı üç adımlı bir kalıp izler.
+Logiğe geri dönüp Transformer'e kadar, her türlü makineler öğrenme algoritması bu üç adımı takip eder.
 
-### Adım 4: Centroid sınıflandırıcısı ne yapamaz
+### 第 4 步:质心分类器做不到什么(Adım 4: Centroid Classifier Yapamadığı)
 
-En yakın merkez bölge sınıflandırıcısı, her sınıfın tek bir nokta oluşturduğunu varsayır.
+Bu nedenle, bu tür bir sistemin, her sınıfın kendiliğinden bir veri grubunu oluşturması ve bir karar verme sınırını belirlemesi için geçerli olmayacağı varsayımları kullanılır.
 
-- Sınıflar birden fazla kümelere sahiptir (örneğin, "1" rakamı çeşitli şekillerde yazılabilir)
-- Karar sınırı doğrusal değildir (örneğin, bir sınıf diğerini sarar)
-- Özellikler çok farklı ölçeklere sahiptir (uzaktan en büyük ölçek özellikleri baskınlık yapmaktadır)
+- Bir sınıf çoklu bir dizi içerir. Örneğin, sayısal bir sınıf birkaç farklı yazma şekli olabilir.
+- 决策边界非线性 (örneğin, bir sınıf diğer sınıfı çevreleyen)
+- Özellik ölçüsü farkı büyüktür (gelişmiş en büyük özelliklerin yönlendirilir)
 
-Bu sınırlamalar öğrendiğiniz diğer algoritmaları motive eder. K'nin en yakın komşuları birden fazla kümeleri ele alır. Karar ağaçları çizgisiz sınırları ele alır. Özellik ölçekleme ölçek sorunu çözür. Her ders önceki birinin sınırlamalarına dayanır.
+Bu sınırlar, diğer algoritmaların hareketlerini öğrenmek için geçerlidir. K yakın komşuları, K yakın komşuları, KNN) bir çok kişiyi işlemek, karar vermek, karar vermek, sınırları çözmek, sınırları azaltmak, özellikleri ölçeklendirmek, ölçek sorunlarını çözmek.
 
-## Kullan
+## 实际应用(Use It)
 
-sklearn sağlıyor `NearestCentroid`ve sentetik veri üreticileri:
+Süküler  sağladı `NearestCentroid`& synthetic data generator:
 
 ```python
 from sklearn.neighbors import NearestCentroid
@@ -381,35 +381,35 @@ clf.fit(X_train, y_train)
 print(f"Accuracy: {clf.score(X_test, y_test):.3f}")
 ```
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/prompt-ml-problem-framer.md`- belirsiz iş sorunlarını, tam bir ML görevlerine dönüştüren bir istek. Bir sorun açıklaması verin ("çıkışı azaltmak istiyoruz" veya "ölçümcü çeyrek için talep tahmin edelim") ve öğrenme türünü tanımlar, tahmin hedefini tanımlar, aday özelliklerini listeler, bir başarı ölçüsü seçer, bir temel çizgi oluşturur ve verilerin sızması veya sınıf dengesizliği gibi tuzakları işaretler. Yanlış şeyi yapmaktan kaçınmak için herhangi bir ML projesinin başında kullanın.
+本课产 出 `outputs/prompt-ml-problem-framer.md`Bu, bir problemin tanımlanması için bir çözüm oluşturur. Bu, bir problemin tanımlanması için bir çözüm oluşturur. Örneğin, bir öğrenme türünü tanımlamak, bir öğrenme hedefi tanımlamak, başvuru özelliklerini belirlemek, başarı göstergeleri seçmek, temel çizgi oluşturmak, veri sızmalarını veya sınıf dengesizliğini belirtmek gibi sorunları tanımlamak için bir çözüm oluşturur.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Model | "The AI" | A mathematical function with learnable parameters that maps inputs to outputs |
-| Training | "Teaching the AI" | Running an optimization algorithm to adjust model parameters so predictions match known outputs |
-| Feature | "An input column" | A measurable property of the data that the model uses to make predictions |
-| Label | "The answer" | The known output for a training example, used to compute the error signal |
-| Hyperparameter | "A setting you tweak" | A parameter set before training that controls the learning process (learning rate, number of layers) |
-| Loss function | "How wrong the model is" | A function that measures the gap between predicted and actual outputs, which training tries to minimize |
-| Overfitting | "It memorized the test" | The model learned training-specific noise instead of general patterns, so it fails on new data |
-| Underfitting | "It didn't learn anything" | The model is too simple to capture the real patterns in the data |
-| Generalization | "It works on new data" | The model's ability to make accurate predictions on data it was not trained on |
-| Cross-validation | "Testing on different chunks" | Repeatedly splitting data into train/test folds and averaging results, giving a more robust performance estimate |
-| Regularization | "Keeping weights small" | Adding a penalty term to the loss function that discourages overly complex models |
-| Data drift | "The world changed" | The statistical distribution of incoming data shifts over time, degrading model performance |
+| 模型（Model） | “那个 AI” | 一个带可学习参数的数学函数，将输入映射为输出 |
+| 训练（Training） | “教 AI” | 运行优化算法调整模型参数，使预测匹配已知输出 |
+| 特征（Feature） | “一个输入列” | 数据中可度量的属性，模型利用它进行预测 |
+| 标签（Label） | “答案” | 训练样本的已知输出，用于计算误差信号 |
+| 超参数（Hyperparameter） | “你要调整的设置” | 训练前设置、用于控制学习过程的参数，例如学习率、层数 |
+| 损失函数（Loss Function） | “模型错得有多离谱” | 衡量预测输出与实际输出差距的函数，训练的目标是将其最小化 |
+| 过拟合（Overfitting） | “它把考题背下来了” | 模型学到了训练数据特有的噪声，而不是一般模式，因此在新数据上失效 |
+| 欠拟合（Underfitting） | “它什么也没学会” | 模型太简单，无法捕捉数据中的真实模式 |
+| 泛化（Generalization） | “它在新数据上也能用” | 模型对未参与训练的数据作出准确预测的能力 |
+| 交叉验证（Cross-validation） | “换几块数据测试” | 反复将数据划分为训练折与测试折并对结果取平均，获得更稳健的性能估计 |
+| 正则化（Regularization） | “让权重小一些” | 在损失函数中添加惩罚项，抑制过于复杂的模型 |
+| 数据漂移（Data Drift） | “世界变了” | 新输入数据的统计分布随时间变化，导致模型性能下降 |
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Herhangi bir veri kümesini (örneğin Iris, Titanic) alın. 70/15/15'i tren/validasyon/test olarak bölün.
-2. Her bir sorun için sınıflandırma, geri dönüş veya gruplama olup olmadığını ve denetim altında olup olmadığını belirleyin.
-3. Bir model eğitim verilerinde %99 doğruluk elde eder, test verilerinde ise %60 doğruluk elde eder.
+1. 任选一个数据集,例如Iris或Titanic,根据70/15/15 分为训练集、验证集和测试集──解释为什么不应调整超参数在测试集──
+2. 列出三个现实问题──逐一判断它属于分类、归归还是聚类,以及应采用监督还是无监督学习──
+3. Bir model eğitim verilerinde %99 doğruluk oranı elde ederken test verilerinde %60 oranı vardır.
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [An Introduction to Statistical Learning](https://www.statlearning.com/)- tüm klasik ML yöntemlerini kapsadığı ücretsiz ders kitabı pratik örneklerle
-- [Google's Machine Learning Crash Course](https://developers.google.com/machine-learning/crash-course)- ML kavramlarına kısa bir görsel giriş
-- [Scikit-learn User Guide](https://scikit-learn.org/stable/user_guide.html)- Python'da ML uygulaması için pratik referans
+- [统计学习导论（An Introduction to Statistical Learning）](https://www.statlearning.com/): ücretsiz öğretim malzemeleri, kombinasyon pratik örnekler
+- [Google 机器学习速成课程（Machine Learning Crash Course）](https://developers.google.com/machine-learning/crash-course)Makine öğrenimi kavramını basit bir şekilde tanıtabilirsiniz.
+- [Scikit-learn 用户指南（User Guide）](https://scikit-learn.org/stable/user_guide.html)Python'da makinelerle öğrenmeyi gerçekleştirmek için kullanılabilir referans

@@ -1,195 +1,195 @@
-# Metotları Birleştir
+# 集成方法(Yöntemleri birleştir)
 
-> Zayıf öğrencilerden oluşan bir grup doğru bir şekilde birleştirildiğinde güçlü öğrenci olur.
+> Bir grup zayıf öğrenci, güçlü öğrenci olarak yetişebilir. Bu bir mecaz değil, bir kararlılık.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lesson 10 (Bias-Variance Tradeoff)
-**Time:** ~120 minutes
+**Prerequisites:** 第 2 阶段，第 10 课：偏差–方差权衡（Bias-Variance Tradeoff）
+**Time:** 约 120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- AdaBoost ve gradient boosting uygulamasını sıfırdan başlatın ve boosting'ın tersi nasıl bir dizi olarak azaltıldığını açıklayın
-- Bir paketleme ansamblini oluşturun ve ortalama korelasyonsuz modellerin önyargıyı arttırmadan nasıl azaltdığını gösterin
-- Her yöntemin hangi hata bileşenini hedeflediği açısından paketleme, güçlendirme ve yığma karşılaştırın
-- Ensem çeşitliliğini değerlendirin ve çoğunluk oylama doğruluğunun daha bağımsız zayıf öğrencilerle neden iyileştiğini açıklayın
+- AdaBoost ve gradient Boosting'ı (Gradyenli Boosting) nasıl aşamalı olarak farkı azaltılacağını açıklayın.
+- 构建装袋集成 (Bükleme Ensembeli), ilgili modellere nasıl ortalama olarak fark artmazsa farkı azaltılacağını göstermek için
+- Benzemble (Benzing) 提升 (Boosting)  堆叠 (Staking)                                                                                                                                                                                                                                                   
+- 评估集成多样性 (Büyükçe Çeşitlilik), açıklamak için bağımsızlık zayıf öğrenme makinesi neden çoğunluk oylama doğruluk oranını artırabilir
 
-## Sorun
+## 问题(Problem)
 
-Tek bir karar ağacı eğitilmesi hızlı ve yorumlanması kolaydır, ancak aşırı derecede. Tek bir çizgi model karmaşık sınırlara uymaktadır. Mükemmel model mimarisini tasarlamak için günler harcayabilirsiniz. Ya da bir grup kusurlu modelleri birleştirerek onlardan herhangi birinden ayrı olarak daha iyi bir şey elde edebilirsiniz.
+单棵决策树 (BİR) 训练快、易解释,但过于适合――单个线性模型在复杂边界上又过于适合――; herhangi bir modelden daha iyi sonuçlar elde etmek için mükemmel bir model yapısını tasarlamak için birkaç gün harcayabilirsin.
 
-Birleştirme yöntemleri tam olarak bunu yapar. Tablolar veriler üzerinde Kaggle yarışlarını kazanmak için en güvenilir tekniklerdir, çoğu üretim ML sistemini güçlendirirler ve eylemdeki önyargı-varians ticareti gösterirler. Çantalama farklılığı azaltır. Geliştirme önyargıyı azaltır. Yükleme hangi modellere güvenmeyi öğrenir.
+Entegre yöntemlerin yapıldığı tam da bu şeydir. Onlar, çoğu üretim ortamındaki makinelerle öğrenme sistemlerini destekleyen, Kaggle'in en güvenilir teknolojisini kazanmış ve farklı girişler karşısında hangi modellere güvenilmesi gerektiğini göstermişlerdir.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Grupların Neden Çalışması
+### 集成为何有效(Neden Ansambleler Çalışıyor)
 
-N bağımsız sınıflandırıcılarınız var, her biri p > 0.5 doğruluğuna sahip.
+假设有 $N$个独立分类器(Tahrificiler), her birinin doğruluk oranı $p > 0.5$多数投票的准确率为:
 
+```math
+P(\text{majority correct}) = \sum_{k > N/2} \binom{N}{k} p^k (1-p)^{N-k}
 ```
-P(majority correct) = sum over k > N/2 of C(N,k) * p^k * (1-p)^(N-k)
-```
 
-Her biri %60 doğruluğu olan 21 sınıflandırıcı için çoğunluk oylarının doğruluğu yaklaşık %74'dir. 101 sınıflandırıcı ile %84'e yükselmektedir.
+Eğer 21 doğrulama oranı ortalama %60'a ulaşırsa, çoğunluk oylamalarının doğrulama oranı %74'dir; 101'e yükseltilince, doğrulama oranı %84'e yükseltilmektedir.
 
-Ana şart:**diversity**Tüm modeller aynı hatalar yaparsa, bunları birleştirmek hiçbir işe yaramaz.
+关键要求是**多样性（Diversity）**❖ Eğer tüm modeller aynı hatalar yaparsa, bunları bir araya getirmek hiç bir yardımcı olmaz.
 
-- Farklı eğitim alt takımları (bagging)
-- Farklı özellik alt kümeleri (hassasi ormanlar)
-- Düzgün hata düzeltmesi (yüksetme)
-- Farklı model aileleri (tüklenme)
+- kullanın farklı trenler
+- kullanın farklı özellikler
+- Yararlı bir hata yapma.
+- kullan farklı modell ailesinin
 
-### Çantalama (Bootstrap Aggregating)
+### 装袋:自助聚合(Kovutlama / Bootstrap Birleştirme)
 
-Çantalama, her modelin eğitim verilerinin farklı bir başlangıç örneği üzerinde eğitilmesiyle çeşitliliği yaratır.
+装袋通过让每个模型在训练数据的不同自助采样 (Bootstrap Sample) 上训练来创造多样性――
 
 ```mermaid
 flowchart TD
-    D[Training Data] --> B1[Bootstrap Sample 1]
-    D --> B2[Bootstrap Sample 2]
-    D --> B3[Bootstrap Sample 3]
-    D --> BN[Bootstrap Sample N]
+    D[训练数据] --> B1[自助样本 1]
+    D --> B2[自助样本 2]
+    D --> B3[自助样本 3]
+    D --> BN[自助样本 N]
 
-    B1 --> M1[Model 1]
-    B2 --> M2[Model 2]
-    B3 --> M3[Model 3]
-    BN --> MN[Model N]
+    B1 --> M1[模型 1]
+    B2 --> M2[模型 2]
+    B3 --> M3[模型 3]
+    BN --> MN[模型 N]
 
-    M1 --> V[Average or Majority Vote]
+    M1 --> V[平均或多数投票]
     M2 --> V
     M3 --> V
     MN --> V
 
-    V --> P[Final Prediction]
+    V --> P[最终预测]
 ```
 
-Bir bootstrap örneği orijinal verilerden değiştirilmiş olarak çizilmiştir. Orijinal ile aynı boyutta. Her bootstrap'da benzersiz örneklerin yaklaşık %63.2'si görünür. Geri kalan %36.8'i (bag dışı örnekler) ücretsiz bir onay kümesi sağlar.
+Kendiliğinden yapılan örnekler, orijinal verilere benzer bir ölçekte alınan orijinal verilerden alınır.
 
-Çöpleme, önyargıyı çok arttırmadan değişimi azaltır. Her bireysel ağaç, başlangıç örneğine aşırı katılır, ancak her ağaç için aşırı katılım farklıdır, bu nedenle ortalama gürültü iptal eder.
+Çantalar belirsiz bir artan fark durumunda artan farkı azaltır. Her ağaç kendi kendine uygun bir örnekle uyumlu olur, ancak her ağaç farklı şekilde uyumlu olur. Bu nedenle ortalama bir gürültü kaldırma gücü gerektirir.
 
-**Random Forests**Ekstra bir dönüşle paketleme yapıyorlar: her bölünmede, yalnızca rastgele bir alt dizi özellik göz önünde bulundurulur. Bu ağaçlar arasında daha da çok çeşitliliği zorlar.`sqrt(n_features)`sınıflandırma ve `n_features / 3`Geri dönüş için.
+**随机森林（Random Forests）**Çantaların temelinde bir adım daha artırılır: her bölünme sadece seçilen özellikler topluluğunun göz önünde bulundurulur. Bu da ağaçlar arasındaki çeşitliliği daha da artırır.`sqrt(n_features)`,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `n_features / 3`- Evet.
 
-### Geliştirme (Sekvensiyel Hata Düzeltme)
+### 提升:顺序纠错(Boosting / Sequential Error Correction)
 
-Tren modellerini sıradan olarak artırmak. Her yeni model önceki modellerin yanlış yaptıkları örneklere odaklanır.
+提升按顺序训练模型,每个新模型都重点处理之前模型预测错误的样本──
 
 ```mermaid
 flowchart LR
-    D[Data with weights] --> M1[Model 1]
-    M1 --> E1[Find errors]
-    E1 --> W1[Increase weights on errors]
-    W1 --> M2[Model 2]
-    M2 --> E2[Find errors]
-    E2 --> W2[Increase weights on errors]
-    W2 --> M3[Model 3]
-    M3 --> F[Weighted sum of all models]
+    D[带权重的数据] --> M1[模型 1]
+    M1 --> E1[找出错误]
+    E1 --> W1[增加错误样本的权重]
+    W1 --> M2[模型 2]
+    M2 --> E2[找出错误]
+    E2 --> W2[增加错误样本的权重]
+    W2 --> M3[模型 3]
+    M3 --> F[所有模型的加权和]
 ```
 
-Bu nedenle, yeni modeller, tüm modellerin ağırlıklı toplamını oluşturur ve daha iyi modellerin daha yüksek ağırlıkları elde eder.
+提升降偏差──每一个新模型纠正正正正前集成的系统性错误──最终预测是所有模型的加权和,表现更好的模型获得更高权重──
 
-Tasarım: Fazla atış yaparsanız, artış çok fazla atış yapabilir, çünkü bazılarının gürültü olabileceği daha zor örnekleri takmaya devam eder.
+代価: Rondların sayısı çok fazla olduğunda, yükseltme daha uygun olabilir, çünkü daha zor örneklere uygun olmaya devam eder, bazıları ise sadece gürültü olabilir.
 
-### AdaBoost
+### Öz adapt应提升 (AdaBoost)
 
-AdaBoost (Adaptive Boosting) ilk pratik güçlendirme algoritmasıydı.
+Öz adapt应提升 (AdaBoost / Adaptive Boosting) ilk pratik geliştirme algoritmasıdır.
 
-Algoritm:
+算法如下:
 
 ```
-1. Initialize sample weights: w_i = 1/N for all i
+1. 初始化样本权重：对所有 i，w_i = 1/N
 
-2. For t = 1 to T:
-   a. Train weak learner h_t on weighted data
-   b. Compute weighted error:
+2. 对 t = 1 到 T：
+   a. 在加权数据上训练弱学习器 h_t
+   b. 计算加权误差：
       err_t = sum(w_i * I(h_t(x_i) != y_i)) / sum(w_i)
-   c. Compute model weight:
+   c. 计算模型权重：
       alpha_t = 0.5 * ln((1 - err_t) / err_t)
-   d. Update sample weights:
+   d. 更新样本权重：
       w_i = w_i * exp(-alpha_t * y_i * h_t(x_i))
-   e. Normalize weights to sum to 1
+   e. 归一化权重，使其总和为 1
 
-3. Final prediction: H(x) = sign(sum(alpha_t * h_t(x)))
+3. 最终预测：H(x) = sign(sum(alpha_t * h_t(x)))
 ```
 
-Daha düşük hata olan modeller daha yüksek alfa alır. Yanlış sınıflandırılmış örnekler daha yüksek ağırlıklara sahip olur.
+误差较低的模型获得更大的 Alpha――误分类样本获得更高权重,让下一个模型重点关注它们――
 
-### Aradan Artarak
+### 梯度提升 (Gradyenli artış)
 
-Gradyent artırma, keyfi kayıp fonksiyonlarına yükseltmeyi genelleştirir. Örnekleri yeniden ağırlaştırmak yerine, her yeni modeli mevcut ansamblın kalıntılarına (kayıpın negatif gradiyenti) uyarlar.
+梯度提升将升升方法推广到任意损失函数──它不对样本重新加权,而是让每个新模型适应当前集成的残差 (残余),即损失的负梯度──
 
 ```
-1. Initialize: F_0(x) = argmin_c sum(L(y_i, c))
+1. 初始化：F_0(x) = argmin_c sum(L(y_i, c))
 
-2. For t = 1 to T:
-   a. Compute pseudo-residuals:
+2. 对 t = 1 到 T：
+   a. 计算伪残差（Pseudo-Residuals）：
       r_i = -dL(y_i, F_{t-1}(x_i)) / dF_{t-1}(x_i)
-   b. Fit a tree h_t to the residuals r_i
-   c. Find optimal step size:
+   b. 用树 h_t 拟合残差 r_i
+   c. 寻找最优步长：
       gamma_t = argmin_gamma sum(L(y_i, F_{t-1}(x_i) + gamma * h_t(x_i)))
-   d. Update:
+   d. 更新：
       F_t(x) = F_{t-1}(x) + learning_rate * gamma_t * h_t(x)
 
-3. Final prediction: F_T(x)
+3. 最终预测：F_T(x)
 ```
 
-Karakter hata kaybı için, sahte kalıntılar sadece gerçek kalıntılardır: `r_i = y_i - F_{t-1}(x_i)`Her ağaç, öncekilerin hatalarına uyuyor.
+√2 hata kaybı için, sahte haraç gerçek haraçtır:$r_i = y_i - F_{t-1}(x_i)$                                                                                                                                                                                                                                                              
 
-Öğrenme hızı (kısaltma) her ağacın ne kadar katkıda bulunduğunu kontrol eder. Daha küçük öğrenme hızı daha fazla ağaç gerektirir ancak daha iyi genelleştirir. Tipik değerler: 0.01 ila 0.3.
+Öğrenme oranı (Sharkage), her ağacın katkılarını kontrol etmek için daha fazla ağaç gerekir, ancak genelleştirme etkisi daha iyidir.
 
-### XGBoost: Neden Tablo Verileri Üstünlükte
+### XGBoost: 为何主导表格数据任务(Neden Tablo Verileri Üstün Alıyor)
 
-XGBoost (eXtreme Gradient Boosting) hızlı, doğru ve aşırı uyumlu hale getiren mühendislik optimizasyonlarıyla gradient artırma:
+XGBoost (XXtreme Gradient Boosting) tarafından geliştirilmiştir.
 
-- **Regularized objective:**Yaprak ağırlıkları için L1 ve L2 cezaları, bireysel ağaçların çok güvenini engeller
-- **Second-order approximation:**Kayıpın hem birinci hem de ikinci türevlerini kullanır, böylece daha iyi bölünmüş kararlar verir.
-- **Sparsity-aware splits:**Kayıp veriler için en iyi yönü öğrenerek kayıp değerleri kendiliğinden ele alır
-- **Column subsampling:**Rastgele ormanlar gibi, her bölünmede çeşitlilik için örnekler vardır.
-- **Weighted quantile sketch:**Etkili olarak dağıtılmış verilerdeki sürekli özellikler için bölünme noktaları bulur
-- **Cache-aware block structure:**CPU cache hatları için optimize edilmiş bellek düzenlemesi
+- **正则化目标（Regularized Objective）：**Yapağındaki ağaçların aşırı güvenini önlemek için L1 ve L2  cezaları yapılması
+- **二阶近似（Second-Order Approximation）：**Aynı zamanda bir aşama ve ikinci aşama kayıpları kullanmak, daha iyi bölünme kararları yapmak
+- **稀疏感知分裂（Sparsity-Aware Splits）：**Her bölünme, eksik verilerin en iyi yönünü öğrenir.
+- **列子采样（Column Subsampling）：**Her bölünme sırasında çeşitliliği artırmak için bir orman gibi.
+- **加权分位数摘要（Weighted Quantile Sketch）：**Yüksek performanslı dağılımlı verilerdeki bölünme noktalarını aramak için devamlı özellikler
+- **缓存感知块结构（Cache-Aware Block Structure）：**CPU 缓存行优化内存布局 için
 
-Tablolar verileri için, XGBoost (ve onun halefi LightGBM) sürekli olarak sinir ağlarını üst kat eder. Bu yakın zamanda değişmeyecek. Verileriniz sıra ve sütunlu bir tabloya sığırsa, gradient artışı ile başlayın.
+√ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √
 
-### Dökme (Meta-Learning)
+### 堆叠:元学习(Stapling / Meta-Learning)
 
-Yükleme, meta öğrenci için özellik olarak birden fazla temel modelin tahminlerini kullanır.
+堆叠将多基模型的预测作为元学习器的特征 (Meta-Learner) 堆叠将多基模型的预测作为元学习器的特征 (Meta-Learner) 堆叠将多基模型的预测作为元学习器的特征)
 
 ```mermaid
 flowchart TD
-    D[Training Data] --> M1[Model 1: Random Forest]
-    D --> M2[Model 2: SVM]
-    D --> M3[Model 3: Logistic Regression]
+    D[训练数据] --> M1[模型 1：随机森林]
+    D --> M2[模型 2：支持向量机]
+    D --> M3[模型 3：逻辑回归]
 
-    M1 --> P1[Predictions 1]
-    M2 --> P2[Predictions 2]
-    M3 --> P3[Predictions 3]
+    M1 --> P1[预测 1]
+    M2 --> P2[预测 2]
+    M3 --> P3[预测 3]
 
-    P1 --> META[Meta-Learner]
+    P1 --> META[元学习器]
     P2 --> META
     P3 --> META
 
-    META --> F[Final Prediction]
+    META --> F[最终预测]
 ```
 
-Meta-öğrenci hangi temel modelin hangi girişlere güvenmesini öğrenir. Eğer rastgele orman belirli bölgelerde ve SVM diğerlerinde daha iyiyse, meta-öğrenci buna göre yönlendirmeyi öğrenecektir.
+Eğer zamanla ormanlar bazı bölgelerde daha iyi, ve destekleme için daha iyi bir devreye sahipse, zamanla öğrenci sınıfı bu bölgede daha iyi bir devreye sahipse, zamanla öğrenci sınıfı bu bölgede daha iyi bir devreye sahip olur.
 
-Verilerin sızmasını önlemek için, temel model tahminleri eğitim kümesinde çapraz onaylama yoluyla oluşturulmalıdır.
+Verilerin sızmasını önlemek için, eğitim kitlesindeki交叉验证生成基模型预测── kesinlikle aynı veri eğitim基模型leri kullanamaz, aynı zamanda bu veri oluşturma özellikleri kullanmalıdır.
 
-### Oylama
+### 投票(Votlama)
 
-En basit takım. Sadece tahminleri doğrudan birleştirin.
+Bu en basit birleştirme, doğrudan birleştirme tahminidir.
 
-- **Hard voting:**Çoğu sınıf etiketiyle oy kullanıyor.
-- **Soft voting:**Ortalama tahmin olasılığı, en yüksek ortalama olasılığı olan sınıfı seçin.
+- **硬投票（Hard Voting）：**Kategori etiketleri için çoğunlukla oy kullanmak.
+- **软投票（Soft Voting）：**Önceden tahmin olasılığı için ortalama, ortalama olasılığın en yüksek olduğunu seçmek için güvenle ilgili bilgileri kullanır, bu nedenle genellikle daha iyi olur.
 
 ```figure
 f3-ensemble-average
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Kararlılık (Baş Öğrenci)
+### 第 1 步:决策树,基学习器(Kesin kararı / Temel Öğrenci)
 
-Kodun içinde .`code/ensembles.py`Bir karar topuyla başlayalım: tek bir parçacık olan bir ağaç.
+`code/ensembles.py`İç kod: Biz önce karar ağacından başlayalım: tek bir bölünme ağacından başlayalım.
 
 ```python
 class DecisionStump:
@@ -224,7 +224,7 @@ class DecisionStump:
         return pred
 ```
 
-### Adım 2: AdaBoost sıfırdan
+### 第 2 步: From zero implement AdaBoost(AdaBoost from Scratch)
 
 ```python
 class AdaBoostScratch:
@@ -258,7 +258,7 @@ class AdaBoostScratch:
         return np.sign(total)
 ```
 
-### Adım 3: Baştan İleri Gelişme
+### 第 3 步: 零实现梯度提升 (Sıfırdan Gradient Boosting)
 
 ```python
 class GradientBoostingScratch:
@@ -288,68 +288,68 @@ class GradientBoostingScratch:
         return pred
 ```
 
-### Adım 4: Sklern ile karşılaştır
+### 第 4 步:与 sklearn (Süküler ile karşılaştırın)
 
-Kod, sıfırdan uygulamalarımızın sklearn'ınki gibi bir doğruluk ürettiğini doğruluyor.`AdaBoostClassifier`ve `GradientBoostingClassifier`, ve tüm yöntemleri yan yana karşılaştırır.
+Kode verification bizim de yokluk ve buyruklama `AdaBoostClassifier`和 `GradientBoostingClassifier`                                                                                                                                                                                                                                                              
 
-## Kullan
+## 实际应用(Use It)
 
-### Her Bir Yolu Ne Zaman Kullanmalıyız?
+### Her yöntem ne zaman kullanılır)
 
-| Method | Reduces | Best for | Watch out for |
+| 方法 | 降低的误差 | 最适合 | 注意事项 |
 |--------|---------|----------|---------------|
-| Bagging / Random Forest | Variance | Noisy data, many features | Does not help with bias |
-| AdaBoost | Bias | Clean data, simple base learners | Sensitive to outliers and noise |
-| Gradient Boosting | Bias | Tabular data, competitions | Slow to train, easy to overfit without tuning |
-| XGBoost / LightGBM | Both | Production tabular ML | Many hyperparameters |
-| Stacking | Both | Getting last 1-2% accuracy | Complex, risk of overfitting meta-learner |
-| Voting | Variance | Quick combination of diverse models | Only helps if models are diverse |
+| 装袋 / 随机森林（Bagging / Random Forest） | 方差 | 噪声数据、特征较多 | 无法改善偏差 |
+| AdaBoost | 偏差 | 干净数据、简单基学习器 | 对离群点和噪声敏感 |
+| 梯度提升（Gradient Boosting） | 偏差 | 表格数据、竞赛 | 训练慢，不调参容易过拟合 |
+| XGBoost / LightGBM | 两者 | 生产环境中的表格机器学习 | 超参数较多 |
+| 堆叠（Stacking） | 两者 | 争取最后 1–2% 的准确率提升 | 复杂，元学习器可能过拟合 |
+| 投票（Voting） | 方差 | 快速组合多样化模型 | 只有模型具有多样性时才有效 |
 
-### Tablo Verileri Üretim Stabı
+### 表格数据的生产技术组合 (Tablolar Verileri için Üretim Stabı)
 
-Çoğu tablo önceden bildirim sorunu için, denemek için bu sıradır:
+对于大多数表格预测问题,按下列顺序尝试:
 
-1. **LightGBM or XGBoost**Varsayılan parametrelerle
-2. N_estimatorları ayarlayın, öğrenme oranı, maksimum derinlik, çocuk ağırlığı
-3. Son %0,5'e ihtiyacınız varsa 3-5 farklı modelle bir yığma ansamblini yapın.
-4. Tüm süreçlerde çapraz onay kullanın.
+1.   使用默认参数 的**LightGBM 或 XGBoost**
+2. 调整 n_estimators、learning_rate、max_depth、min_child_weight
+3. Eğer son % 0.5 yükseltme için tekrar çaba göstermek gerekiyorsa, 35 çeşitlilik modeli kullanın.
+4. Önemli bir işçi
 
-Tablolar verilerindeki sinir ağları, sürekli araştırma girişimlerine rağmen, neredeyse her zaman gradient artışından daha kötüdür. TabNet, NODE ve benzer mimarlıklar bazen eşleşir, ancak nadiren iyi ayarlanmış bir XGBoost'u yenir.
+Araştırmalara rağmen, sinir ağları, tablo verilerinde neredeyse her zaman yükseltme aşamasında bulunmaktadır. TabNet, NODE ve benzer yapıların bazen de eşleşebilmesi mümkün, ancak çok azı tam olarak düzenlenmiş XGBost'tan daha fazladır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/prompt-ensemble-selector.md`- bir veri kümesi için doğru ansambl yöntemi seçmenize yardımcı olan bir istek. Verilerinizi (ölüm, özellik türleri, gürültü seviyesi, sınıf dengesi) ve çözmekte olduğunuz sorunu açıklayın. istek bir karar kontrol listesini geçirir, bir yöntemi önerir, hiperparametre başlatmayı önerir ve bu yöntemi için yaygın hatalar konusunda uyarır.`outputs/skill-ensemble-builder.md`Tam seçme rehberliği ile.
+本课产 出 `outputs/prompt-ensemble-selector.md`Bu dersler, belirli bir veri kümesi için uygun bir entegrasyon yöntemi seçmenize yardımcı olacaktır. Verilerinizi tanımlayın.`outputs/skill-ensemble-builder.md`- Evet.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. AdaBoost uygulamasını değiştirerek her turdan sonra eğitim doğruluğunu takip edin.
+1. AdaBoost'u değiştirmek, her turdan sonra yapılan eğitimlerin doğruluğunu kaydetmek.
 
-2. Rastgele bir orman uygulamak için, regresyon ağacına rastgele bir örnekleme özelliği ekleyerek sıfırdan başlayın.`max_features=sqrt(n_features)`Ve ortalama tahminler.
+2. Çevreye dönmek için, çevreye dönmek için, çevreye dönmek için, çevreye dönmek için, çevreye dönmek için, çevreye dönmek için, çevreye dönmek için, çevreye dönmek için, çevreye dönmek için, çevreyi yeniden kurmak için, çevreyi yeniden kurmak için, çevreyi yeniden kurmak için.`max_features=sqrt(n_features)`訓練 100 樹,并对预测求平均──与单树相比差降程度──
 
-3. Gelişme artıran uygulamada erken duraklama ekleyin: her turdan sonra doğrulama kaybını izleyin ve 10 adet ardıcıl sürede iyileşmediğinde durun.
+3. Önemli bir şekilde, bu süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre boyunca, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre bir süre, bir süre, bir süre sonra, bir süre, bir sürececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
 
-4. Üç temel model (lojik gerileme, karar ağacı, k-en yakın komşu) ve bir lojik gerileme meta öğrenci ile bir yığma ansamblini oluşturun. Meta- özellikleri oluşturmak için 5 katlı çapraz onay kullanın. Her bir temel modelle tek başına karşılaştırın.
+4. Üç temel model kullanın: Logici geri dönüşüm, karar biçimleri, yakın yakınlardaki) ve bir logic geri dönüşüm öğrenme makinesi oluşturmak, bir dizi oluşturmak, 5 çarpma birleştirme testi ile farklı temel modellerle tek başına kullanıldığında karşılaştırmak.
 
-5. XGBoost'u aynı veri kümesiyle öntanımlı parametrelerle çalıştırın. Düzgünlüğünü sıfırdan gradient artışına karşılaştırın. Her ikisini de zamanlandırın.
+5. Aynı veri kümesi üzerinde varsayılan parametreler kullanılarak XGBoost, doğrulık oranını sıfırdan gerçekleştirilen derecenin yükseltilmesi ile karşılaştırır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Bagging | "Train on random subsets" | Bootstrap aggregating: train models on bootstrap samples, average predictions to reduce variance |
-| Boosting | "Focus on hard examples" | Train models sequentially, each correcting errors of the ensemble so far, to reduce bias |
-| AdaBoost | "Reweight the data" | Boosting via sample weight updates; misclassified points get higher weight for the next learner |
-| Gradient boosting | "Fit the residuals" | Boosting via fitting each new model to the negative gradient of the loss function |
-| XGBoost | "The Kaggle weapon" | Gradient boosting with regularization, second-order optimization, and systems-level speed tricks |
-| Stacking | "Models on top of models" | Use predictions of base models as input features for a meta-learner |
-| Random forest | "Many randomized trees" | Bagging with decision trees, adding random feature subsampling at each split for diversity |
-| Ensemble diversity | "Make different mistakes" | Models must be uncorrelated in their errors for the ensemble to improve over individuals |
-| Out-of-bag error | "Free validation" | Samples not in a bootstrap draw (~36.8%) serve as a validation set without needing a holdout |
+| 装袋（Bagging） | “在随机子集上训练” | 自助聚合：在自助样本上训练模型，通过预测平均降低方差 |
+| 提升（Boosting） | “关注难样本” | 顺序训练模型，让每个模型纠正当前集成的错误，以降低偏差 |
+| 自适应提升（AdaBoost） | “重新加权数据” | 通过更新样本权重进行提升；给误分类点更高权重，供下一个学习器使用 |
+| 梯度提升（Gradient Boosting） | “拟合残差” | 让每个新模型拟合损失函数的负梯度，实现提升 |
+| XGBoost | “Kaggle 利器” | 结合正则化、二阶优化和系统级加速技巧的梯度提升 |
+| 堆叠（Stacking） | “模型之上再放模型” | 将基模型的预测作为元学习器的输入特征 |
+| 随机森林（Random Forest） | “许多随机化的树” | 对决策树进行装袋，并在每次分裂时随机采样特征，以增加多样性 |
+| 集成多样性（Ensemble Diversity） | “犯不同的错误” | 模型错误之间必须不相关，集成才有可能优于单个模型 |
+| 袋外误差（Out-of-Bag Error） | “免费的验证” | 将未被自助采样抽中的样本（约 36.8%）作为验证集，无须另留数据 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Schapire & Freund: Boosting: Foundations and Algorithms](https://mitpress.mit.edu/9780262526036/)-- AdaBoost'un yaratıcılarının kitabı
-- [Friedman: Greedy Function Approximation: A Gradient Boosting Machine (2001)](https://statweb.stanford.edu/~jhf/ftp/trebst.pdf)-- orijinal gradient artıran kağıt
-- [Chen & Guestrin: XGBoost (2016)](https://arxiv.org/abs/1603.02754)-- XGBoost kağıdı
-- [Wolpert: Stacked Generalization (1992)](https://www.sciencedirect.com/science/article/abs/pii/S0893608005800231)-- orijinal yığma kağıdı
-- [scikit-learn Ensemble Methods](https://scikit-learn.org/stable/modules/ensemble.html)-- pratik referans
+- [Schapire 与 Freund：提升方法：基础与算法（Boosting: Foundations and Algorithms）](https://mitpress.mit.edu/9780262526036/)AdaBoost 创始人编写的书: AdaBoost 创始人编写的书
+- [Friedman：贪心函数逼近：梯度提升机（Greedy Function Approximation: A Gradient Boosting Machine，2001）](https://doi.org/10.1214/aos/1013203451): 梯度提升 的原始论文
+- [Chen 与 Guestrin：XGBoost（2016）](https://arxiv.org/abs/1603.02754):XGBoost 论文
+- [Wolpert：堆叠泛化（Stacked Generalization，1992）](https://www.sciencedirect.com/science/article/abs/pii/S0893608005800231):堆叠的原始论文
+- [scikit-learn 集成方法（Ensemble Methods）](https://scikit-learn.org/stable/modules/ensemble.html): pratik referans

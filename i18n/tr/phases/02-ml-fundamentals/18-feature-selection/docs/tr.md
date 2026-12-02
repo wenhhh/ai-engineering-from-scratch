@@ -1,214 +1,212 @@
 # Özellik Seçimi
 
-> Daha fazla özellik daha iyi değil, doğru özellikler daha iyidir.
+> Özellikleri daha fazla değil, daha iyi seçilir.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09, 08 (feature engineering)
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课、08 课：特征工程（Feature Engineering）
+**Time:** 约 75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Filtrleme yöntemlerini (varians eşiği, karşılıklı bilgi, chi-square) ve sarma yöntemlerini (RFE, ileriye seçme) sıfırdan uygulamak
-- Karşılıklı bilgi neden bağlantıların eksik olduğu çizgisiz özellik-hedef ilişkileri yakalar?
-- L1 düzenlenmesini (kişili seçimi) RFE ile (kalip seçimi) karşılaştırın ve hesaplama işlemleri karşılaştırın
-- Çoklu yöntemleri birleştiren ve tutulan veriler üzerinde daha iyi genelleştirmeyi gösteren bir özellik seçimi boru hattı oluşturun
+- Bu yöntemler, bir diğerinin değerini belirlemek için kullanılır.
+- Inter-information                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+- L1 正则化 (嵌入式选择) ile RFE (包装式选择) karşılaştırmak, hesaplama maliyetinin ağırlığını değerlendirmek
+- Construction of composite multi-method of features selection flowlines, showing in the generalization of data left out
 
-## Sorun
+## 问题(Problem)
 
-500 özellikiniz var. Modeliniz yavaş yavaş tren alır, sürekli aşırı yüklenir ve kimse ne öğrendiklerini açıklayamaz. Performansı artırmak için daha fazla özellik eklersiniz.
+500 özellikiniz var. Modelle alıştırma yavaş, sürekli, kimseyi anlatamaz.
 
-Bu, eylemdeki boyutlulığın lanetidir. Özelliklerin sayısı arttıkça, özellik alanının hacmi patlar. Veri noktaları nadir hale gelir. Noktalar arasındaki mesafeler birleşti. Modelle gerçek kalıpları bulmak için eksponansiel olarak daha fazla veri gerekmektedir. Ses özellikleri sinyal özelliklerini boğar. Aşırı uyum öntanımlı hale gelir.
+Bu, boyutsuzluk kazası (Dimensionality Curs) ‒Dimensionality Cursus ‒Dimensionality Cursus ‒Dimensionality Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional Cursus ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒Dimensional ‒D
 
-Özellik seçimi, karşı ilacın bir parçasıdır. Gürültüyü ortadan kaldırın. Boşluğu ortadan kaldırın. Hedef hakkında gerçek bilgi taşıyan özellikleri koruyun. Sonuç: daha hızlı eğitim, daha iyi genelleştirme ve aslında açıklayabileceğiniz modeller.
+Özellik Seçim: Çözüm: Ses çıkarmak, eksikliği kaldırmak, hedef mesajı taşıyan özellikleri korumak. Sonuç daha hızlı eğitilmek, daha iyi genelleşmek, model de açıkça açıklayabilir.
 
-Amaç tüm mevcut bilgileri kullanmak değil, doğru bilgileri kullanmaktır.
+Amaç, tüm mevcut bilgileri kullanmak değil, doğru bilgileri kullanmaktır.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Özellik Seçimi Üç Kategoriyası
+### Özellik Seçimi Üç sınıfı yöntemler
 
-Her özellik seçimi yöntemi üç kategoriden birine ayrılır:
+Her özellik seçimi yönteminin aşağıdaki üç sınıfdan biri vardır:
 
 ```mermaid
 flowchart TD
-    A[Feature Selection Methods] --> B[Filter Methods]
-    A --> C[Wrapper Methods]
-    A --> D[Embedded Methods]
+    A[特征选择方法] --> B[过滤法]
+    A --> C[包装法]
+    A --> D[嵌入法]
 
-    B --> B1["Variance Threshold"]
-    B --> B2["Mutual Information"]
-    B --> B3["Chi-squared Test"]
-    B --> B4["Correlation Filtering"]
+    B --> B1["方差阈值"]
+    B --> B2["互信息"]
+    B --> B3["卡方检验"]
+    B --> B4["相关性过滤"]
 
-    C --> C1["Recursive Feature Elimination"]
-    C --> C2["Forward Selection"]
-    C --> C3["Backward Elimination"]
+    C --> C1["递归特征消除"]
+    C --> C2["前向选择"]
+    C --> C3["后向消除"]
 
-    D --> D1["L1 / Lasso Regularization"]
-    D --> D2["Tree-based Importance"]
-    D --> D3["Elastic Net"]
+    D --> D1["L1 / Lasso 正则化"]
+    D --> D2["基于树的重要性"]
+    D --> D3["弹性网络"]
 ```
 
-**Filter methods**Bu, bir model kullanmamak için, bir özellik etkileşimini kaçırmak için.
+**过滤法（Filter Methods）**İstatistik bağımsız değerlendirmeler her özellik, model kullanmayın.
 
-**Wrapper methods**Bu, bir modelin özellik alt kümelerini değerlendirmesi için eğitilmesini sağlar.
+**包装法（Wrapper Methods）**通过训练模型评估特征子集,以模型性能作为得分──结果更好,但需要多次重训,成本高──
 
-**Embedded methods**L1 düzenlenmesi ağırlıkları sıfıra çıkarır. karar ağaçları en yararlı özelliklere ayrılır. Seçim ayrı bir adım olarak değil, montaj sırasında gerçekleşir.
+**嵌入法（Embedded Methods）**Model eğitim sürecinde özellikleri seçmek. L1 Düzenlenme, ağırlığı sıfıra kadar basır.
 
-### Değişiklik Eğitimi
+### 方差值 (Düşünç Eğitimi)
 
-Bir özellik örnekler arasında az değişirse, neredeyse hiçbir bilgi taşımıyor.
+En basit yöntem: Eğer bir özellik farklı örnekler arasında neredeyse değişmezse, neredeyse hiçbir bilgi yoktur.
 
-1000 örnekten 999'un 0.0 oranında bir özelliği düşünün.
+◊ bir özelliği düşünün, 1000 örnekten 999'u 0.0'a yakın, diğerleri ise sıfırdan uzak.
 
-```
-variance(x) = mean((x - mean(x))^2)
-```
-
-Bir eşiği (örneğin, 0.01) belirleyin. Onun altında varyansiyesi olan her özelliği bırakın. Bu, hedef değişkenine bakmadan sabit veya neredeyse sabit özellikleri çıkarır.
-
-Ne zaman kullanılır: diğer yöntemlerden önce bir önceden işleme adımı olarak.
-
-Sınırlama: bir özellik yüksek bir değişikliğe sahip olabilir ve yine de saf bir gürültü olabilir.
-
-### Karşılıklı Bilgi
-
-Karşılıklı bilgi, X özelliğinin değerini bilmek ile Y hedefi hakkında belirsizliklerin ne kadar azaldığını ölçer.
-
-```
-I(X; Y) = sum_x sum_y p(x, y) * log(p(x, y) / (p(x) * p(y)))
+```math
+\text{variance}(x) = \text{mean}\bigl((x - \text{mean}(x))^2\bigr)
 ```
 
-Eğer X ve Y bağımsız ise, p(x, y) = p(x) * p(y), yani log terimi sıfır ve I(X; Y) = 0. X size Y hakkında ne kadar çok şey söylerse, karşılıklı bilgi o kadar yüksek olur.
+set value, örneğin 0.01, kaldırma oranı bu değerin tüm özelliklerinden daha düşüktür. Bu daim veya yakın düzenli özellikleri ortadan kaldıracak.
 
-Bir özelliğin hedefe sıfır bir korelasyonu olabilir, ancak ilişki kare veya periyodik olduğu için yüksek karşılıklı bilgi olabilir.
+适用时机: Diğer yöntemlerden önce, ön işleme olarak, neredeyse hiç maliyetle açıkça işe yaramaz özellikler buldu.
 
-Sürekli özellikler için önce kutulara ayırt edin (istogram tabanlı tahmin). kutuların sayısı tahmine etkiler - çok az kutu bilgiyi kaybeder, çok fazla kutu gürültü ekler.
+ sınırlama: Yüksek  fark özellikleri hala saf gürültü olabilir.  fark değerleri gereklidir, ancak yeterli değildir.
+
+### 互信息(Başka Birle İlgi)
+
+互信息衡知道特征 $X$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $Y$Bilinmeyen bir miktar azalmıştır.
+
+```math
+I(X; Y) = \sum_x \sum_y p(x, y) \cdot \log \frac{p(x, y)}{p(x) \cdot p(y)}
+```
+
+Eğer $X$ile$Y$独立,$p(x, y) = p(x) \cdot p(y)$, sayı için sıfır,$I(X; Y) = 0$- Evet.$X$ sağlanan $Y$Bilgi daha fazla, birbirine bilgi daha fazla.
+
+Bağlantılılık ile karşılaştırıldığında, önemli avantaj, doğayı olmayan ilişkileri kavramaktır. Özellik ve hedef ilişkileri sıfır olabilir, ancak ilişkileri ikinci veya döngüsel ise, birbirine ilişkili bilgiler hala yüksektür.
+
+连续特征先分箱离散化,即直方图估计为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为$\sqrt{n}$个箱,或斯特吉斯规则(Sturges's Rule,$1 + \log_2 n$)。
 
 ```mermaid
 flowchart LR
-    A[Feature X] --> B[Discretize into Bins]
-    B --> C["Compute Joint Distribution p(x,y)"]
-    C --> D["Compute MI = sum p(x,y) * log(p(x,y) / p(x)p(y))"]
-    D --> E["Rank Features by MI Score"]
-    E --> F[Select Top K]
+    A[特征 X] --> B[离散化分箱]
+    B --> C["计算联合分布 p(x,y)"]
+    C --> D["计算 MI = sum p(x,y) * log(p(x,y) / p(x)p(y))"]
+    D --> E["按互信息得分排序特征"]
+    E --> F[选择前 K 个]
 ```
 
-### Tekrarlı Özelliklerin Yok edilmesi (RFE)
+### 递归特征消除(Recursive Feature Elimination,RFE)
 
-RFE bir sarma yöntemidir. Bir modelin kendi özellik önemi ile tekrar tekrar kesim yapar:
+RFE, modelin kendi özelliklerini kullanmak için bir paketleme yöntemidir.
 
-1. Tüm özelliklerle model eğit
-2. Önemliliklere göre sıralama özellikleri (lineer modeller için katılıklar, ağaçlar için kirlilik azaltımı)
-3. En az önemli özelliği kaldırın
-4. İstediğiniz özellik sayısı kalana kadar tekrarlayın
+1. Tüm özellikleri kullanın.
+2. ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+3. En önemsiz bir veya daha fazla özelliği kaldırmak
+4. 重复, geri kalan hedef sayısının özelliklerine kadar
 
 ```mermaid
 flowchart TD
-    A["Start: All N Features"] --> B["Train Model"]
-    B --> C["Rank Feature Importances"]
-    C --> D["Remove Least Important"]
-    D --> E{"Features == Target Count?"}
-    E -->|No| B
-    E -->|Yes| F["Return Selected Features"]
+    A["开始：全部 N 个特征"] --> B["训练模型"]
+    B --> C["按特征重要性排序"]
+    C --> D["移除最不重要的特征"]
+    D --> E{"特征数 == 目标数量？"}
+    E -->|否| B
+    E -->|是| F["返回选中特征"]
 ```
 
-RFE, özellik etkileşimlerini göz önünde bulundurur çünkü model kalan tüm özellikleri bir araya getirir. Bir özellikten çıkarılması diğerlerinin önemini değiştirir. Bu, filtre yöntemlerinden daha kapsamlı hale getirir.
+Modelle aynı zamanda tüm kalan özellikleri görür, bu nedenle RFE 能考虑特征交互──删除一个特征会改变其他特征的重要性,这使它比过法更彻底──
 
-Masraf: model N - hedef zamanları eğitirsiniz. 500 özellik ve 10 hedef ile, yani 490 eğitim koşusu. Pahalı modeller için bu yavaş. Adım başına birden fazla özellik çıkararak hızlandırabilirsiniz (örneğin, her turda alt 10% çıkarın).
+代价是训练模型 $N - \text{target}$Sonra, 500 özellik varsa, 10 tane tutmayı hedef edersen, 490 kez çalışmalısın.
 
-### L1 (Lasso) Düzenleme
+### L1 / Lasso 正则化(L1 / Lasso düzenlenmesi)
 
-L1 düzenlenmesi, kayıp fonksiyonuna ağırlıkların mutlak değerini ekler:
+L1 Normalleşme, mutlak değerlerin ağırlığını ve kaybı fonksiyonlarını artıracak:
 
-```
-loss = prediction_error + alpha * sum(|w_i|)
-```
-
-Alfa parametri, özelliklerin ne kadar agresif olarak kesildiğini kontrol eder.
-
-L1 cezası, ağırlık alanında elmas şeklinde bir kısıtlama bölgesini oluşturur. Optimal çözüm, bu elmasın bir veya daha fazla ağırlığın sıfır olduğu bir köşede yerleşebilir. L2 düzenlenmesi (kaş) ağırlıkların küçülmesi ancak nadiren sıfıra ulaşması için bir döngü kısıtlama oluşturur.
-
-Bu, yerleşik özellik seçimi: model eğitim sırasında hangi özellikleri görmezden gelmeyi öğrenir.
-
-Avantajlar: tek eğitim çalışması, ilişkili özellikleri ele alır (birini ve diğerlerini sıfırlar), çoğu doğrusal model uygulamasına yerleştirilmiştir.
-
-Sınırlama: Sadece doğrusal modeller için çalışır.
-
-### Ağaç Temelindeki Özelliklerin Önemi
-
-Karar ağaçları ve onların ansamblları (hassasi ormanlar, gradient artışı) doğal olarak özellikleri sıralar. Her bölünme kirliliği azaltır (sınıflama için Gini veya entropy, geri dönüş için varians).
-
-T ağaçları olan rastgele bir orman için:
-
-```
-importance(feature_j) = (1/T) * sum over all trees of
-    sum over all nodes splitting on feature_j of
-        (n_samples * impurity_decrease)
+```math
+\text{loss} = \text{prediction\_error} + \alpha \cdot \sum \lvert w_i \rvert
 ```
 
-Bu, her özellik için normallaştırılmış bir önem puanı verir.
+alfa  kontrol özellikleri kesmek 强度──alfa 越高,越多权重会精确变为零──
 
-Dikkat: ağaç tabanlı önem birçok benzersiz değer (yüksek kardinallık) olan özelliklere karşı tarafsızdır.
+L1 惩罚在权重空间形成形束区域,最优解倾向落在形顶点,在这里一个或多权重为零──L2 正则化,即归归 (ridge),圆形束形成,权重会缩小却很少恰好为零──
 
-### Permutasyon Önemliliği
+İşte gömülü özellik seçimi: model eğitim sırasında öğrenmek için kaçınılmaz özellikler, sıfır ağırlık özellikleri aslında kaldırılmıştır.
 
-Model-agnostik bir yöntem:
+优点: Sadece bir kez antrenman, ilgili özellikleri işleyebilir, seçeneği seçerek diğer yüklemeyi sıfırlatabilir, çoğu liniyel model zaten yerleştirilmiş destekleri gerçekleştirir.
 
-1. Model eğitimi ve doğrulama verileriyle başlangıç performansını kaydetmek
-2. Her özellik için: değerlerini rastgele karıştırın, performans düşüşünü ölçün
-3. Düşüş ne kadar büyükse, özellik o kadar önemli olur.
+ sınırlama: sadece doğal model için uygundur, doğal olmayan özelliklerin önemini kavramamaktadır.
 
-Bir özelliği karıştırmak performansına zarar vermezse, model buna bağlı değildir.
+### 基于树的特征重要性 (Ağaç Temel Özellik Önemliliği)
 
-Permutasyon önemi ağaç tabanlı önemi kardinallik önyargısını önler. Ama yavaş: her özellik için bir tam değerlendirme, istikrar için çok kez tekrarlanır.
+决策树及其集成,如随机森林、梯度升升,天然能对特征排序──每次分裂降低不纯度,分类使用基尼不纯度或,归用方差──带来更大不纯度降低的特征更重要──
 
-### Karşılaştırma Tablosu
+İçeriği$T$樹的随机森林:
 
-| Method | Type | Speed | Nonlinear | Feature Interactions |
+```math
+\text{importance}(\text{feature}_j) = \frac{1}{T} \sum_{\text{all trees}} \; \sum_{\text{all nodes splitting on } \text{feature}_j} (\text{n\_samples} \cdot \text{impurity\_decrease})
+```
+
+Bu, her bir özelliğin birleştirilmesinin önemini ortaya koyuyor, otomatik olarak doğayı olmayan ilişkileri ve özelliğin etkileşimini ele alıyor.
+
+Dikkat: Ağaçların önemi çok farklı değerlere sahip özelliklere sahiptir, yani yüksek kök sayıları (Yüksek Kardinallik) özellikleri.
+
+### 置换重要性 (Permutasyon önemi)
+
+Modelle ilgili olmayan bir yöntem:
+
+1. 訓練模型, kayıt verileme verilerindeki temel işlevsellik
+2. Her özellik için, ölçüm performansının düşmesi
+3. Aşağıya düşen, özellikleri önemli olan
+
+打乱特征不影响性能,说明模型不依赖它;性能崩,则说明它至关重要.
+
+                                                                                                                                                                                                                                                              
+
+### 方法对照表(Tebekleme Tablosu)
+
+| 方法 | 类型 | 速度 | 非线性 | 特征交互 |
 |--------|------|-------|-----------|---------------------|
-| Variance threshold | Filter | Very fast | No | No |
-| Mutual information | Filter | Fast | Yes | No |
-| Correlation filter | Filter | Fast | No | No |
-| RFE | Wrapper | Slow | Depends on model | Yes |
-| L1 / Lasso | Embedded | Fast | No (linear) | No |
-| Tree importance | Embedded | Medium | Yes | Yes |
-| Permutation importance | Model-agnostic | Slow | Yes | Yes |
+| 方差阈值（Variance Threshold） | 过滤法 | 很快 | 否 | 否 |
+| 互信息（Mutual Information） | 过滤法 | 快 | 是 | 否 |
+| 相关性过滤（Correlation Filter） | 过滤法 | 快 | 否 | 否 |
+| 递归特征消除（RFE） | 包装法 | 慢 | 取决于模型 | 是 |
+| L1 / Lasso | 嵌入法 | 快 | 否，仅线性 | 否 |
+| 树重要性（Tree Importance） | 嵌入法 | 中等 | 是 | 是 |
+| 置换重要性（Permutation Importance） | 与模型无关 | 慢 | 是 | 是 |
 
-### Karar Akış Çizelgesi
+### 决策流程图(Kesinlik Akış Çizelgesi)
 
 ```mermaid
 flowchart TD
-    A[Start: Feature Selection] --> B{How many features?}
-    B -->|"< 50"| C["Start with variance threshold + mutual information"]
-    B -->|"50-500"| D["Variance threshold, then L1 or tree importance"]
-    B -->|"> 500"| E["Variance threshold, then mutual info filter, then RFE on survivors"]
+    A[开始：特征选择] --> B{有多少特征？}
+    B -->|"< 50"| C["从方差阈值 + 互信息开始"]
+    B -->|"50-500"| D["先方差阈值，再 L1 或树重要性"]
+    B -->|"> 500"| E["先方差阈值，再互信息过滤，对剩余特征运行 RFE"]
 
-    C --> F{Using linear model?}
+    C --> F{使用线性模型？}
     D --> F
     E --> F
 
-    F -->|Yes| G["L1 regularization for final selection"]
-    F -->|No - trees| H["Tree importance + permutation importance"]
-    F -->|No - other| I["RFE with your model"]
+    F -->|是| G["用 L1 正则化完成最终选择"]
+    F -->|否：树模型| H["树重要性 + 置换重要性"]
+    F -->|否：其他模型| I["用你的模型执行 RFE"]
 
-    G --> J[Validate: compare selected vs all features]
+    G --> J[验证：比较选中特征与全部特征]
     H --> J
     I --> J
 
-    J --> K{Performance improved?}
-    K -->|Yes| L["Ship with selected features"]
-    K -->|No| M["Try different method or keep all features"]
+    J --> K{性能改善了吗？}
+    K -->|是| L["使用选中特征交付"]
+    K -->|否| M["尝试其他方法或保留全部特征"]
 ```
 
 ```figure
 f3-feature-prune
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Bilinen özellik yapısı ile sentetik verileri oluşturun
+### 第 1 步:生成特征结构已知的合成数据 (Bilinen Özellik Yapısı ile Sintez Veriler Yaratmak)
 
 ```python
 import numpy as np
@@ -247,9 +245,9 @@ def make_feature_selection_data(n_samples=500, seed=42):
     return X, y, feature_names
 ```
 
-Temel gerçeği biliyoruz: 0-4 özellikleri bilgilendirici (daha 3 ve 4 0 ve 1'nin ilişkili kopyalarıdır), 5-9 özellikleri bilgilendirici özelliklerle ilişkili, 10-19 özellikleri saf gürültüdür. İyi bir seçim yöntemi 0-4 en yüksek ve 10-19 en düşük sırada yer almalıdır.
+Gerçek yapı: Özellikleri 04  bilgi içerir, bunlardan 3 和 4 de 0 和 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
 
-### Adım 2: Değişiklik eşiği
+### 第 2 步:方差值 (Variance Threshold)
 
 ```python
 def variance_threshold(X, threshold=0.01):
@@ -258,7 +256,7 @@ def variance_threshold(X, threshold=0.01):
     return mask, variances
 ```
 
-### Adım 3: Karşılıklı bilgi (diskret)
+### 第3 步: 离散互信息( karşılıklı bilgi, ayrıntılı)
 
 ```python
 def discretize(x, n_bins=10):
@@ -294,7 +292,7 @@ def mutual_information(X, y, n_bins=10):
     return mi_scores
 ```
 
-### 4. Adım: Tekrarlı Özelliklerin Yok edilmesi
+### 第 4 步:递归特征消除 (Keyleyici Özelliklerin Yok edilmesi)
 
 ```python
 def simple_logistic_importance(X, y, lr=0.1, epochs=100):
@@ -336,7 +334,7 @@ def rfe(X, y, n_features_to_select=5, lr=0.1, epochs=100):
     return selected_mask, rankings
 ```
 
-### Adım 5: L1 özellik seçimi
+### 第 5 步:L1 特征选择(L1 Özellik Seçimi)
 
 ```python
 def soft_threshold(w, alpha):
@@ -364,7 +362,7 @@ def l1_feature_selection(X, y, alpha=0.1, lr=0.01, epochs=500):
     return selected_mask, w
 ```
 
-### Adım 6: Ağaç temelli önem (sadece karar ağacı)
+### 第6 步:基于简单决策树的重要性 (Ağaç Temelinde Önem, Basit Karar Ağaç)
 
 ```python
 def gini_impurity(y):
@@ -459,13 +457,13 @@ def _build_tree_importance(X, y, feature_subset, max_depth, depth=0):
     return importances
 ```
 
-### Adım 7: Tüm yöntemleri çalıştır ve karşılaştır
+### 第 7 步:运行并比较所有方法(Bütün yöntemleri çalıştır ve karşılaştır)
 
-Kod dosyası aynı sentetik veri kümesinde beş yöntemi de çalışır ve her yöntemi seçen özellikleri gösteren bir karşılaştırma tablosu basar.
+Kod dosyası, aynı birleştirilen veri kümesinde çalıştırılan tüm beş yöntemden oluşur, her yöntemin seçilen özelliklerini gösterir.
 
-## Kullan
+## 实际应用(Use It)
 
-Scikit-learn ile, özellik seçimi boru hattına yerleştirilmiştir:
+Sikit-learn kullanarak, özellikleri seçmek için içe sokulur:
 
 ```python
 from sklearn.feature_selection import (
@@ -496,45 +494,45 @@ rf.fit(X, y)
 importances = rf.feature_importances_
 ```
 
-Başlangıçtaki uygulamalar her yöntemin içinde ne olduğunu tam olarak gösterir.`var(X, axis=0)`RFE, bir tren, sıra ve kürek çizer bir döngüdür. L1 yumuşak bir sınırlı adımla gradient düşüşüdür. Ağaç önemi bölünmeler boyunca kirlilik azaltmalarını biriktirir. Sihir yok - sadece istatistik ve döngüler.
+Züfreden gerçekleşen her yöntemin içindeki kesin süreci gösterir: Fark  Değer sadece hesaplama `var(X, axis=0)`Ve uygulamayı gizler; birbirine ilişkin bilgiler, bir arada bir çizelge (Kontingency Table) içinde statistik birliğe ve sınır frekansına sahiptir; RFE, eğitim, düzenleme, kesim döngüsüdür; L1 adımların derecesinin düşmesi ile birlikte (Soft-Thresholding) adımların düşüşüdür; her bölünmenin toplam öneminin arızalanması düşüyor.
 
-sklearn sürümleri dayanıklılık (örneğin, mutual_info_classif, bin yerine k-NN yoğunluk tahminini kullanır), hız (C uygulamalar) ve boru hattı entegrasyonu.
+K. yakınlık yoğunluğu tahminleri ve bölge değil, ayrıca C 实现加速,并支持流水线集成──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-feature-selector.md`-- doğru özellik seçimi yöntemi seçmek için hızlı bir referans karar ağacı
+本课产 出:
+- `outputs/skill-feature-selector.md`Seçim tarzı: 选择正确特征选择方法的快查决策树
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Forward selection**RFE'nin tam tersini uygulayın. Zıfır özelliklerle başlayın. Her adımda model performansını en çok iyileştiren özelliği ekleyin. Özellikleri eklerken durun artık yardımcı olmaz. Seçilen özellikleri RFE sonuçlarıyla karşılaştırın. Hangisi daha hızlı? Hangisi daha iyi sonuçlar verir?
+1. **前向选择（Forward Selection）：**◊ RFE'nin ters yön sürecini gerçekleştirmek. ◊ RFE ile karşılaştırıldığında, ◊ RFE'nin en iyi özellikleri olan özellikleri geliştirmek için, ◊ RFE'nin ters yön sürecini gerçekleştirmek. ◊ RFE ile karşılaştırıldığında, ◊ RFE'nin daha hızlı olan özellikleri oluşturmak.
 
-2. **Stability selection**L1 özellik seçimi: L1 özellik seçimini 50 kez, her seferinde, verilerin rastgele bir alt örnekinin %80'inde, hafif farklı alfa değerleri ile çalıştırın. Her özellik ne kadar sık seçilir.
+2. **稳定性选择（Stability Selection）：**运行 L1 特征选择 50次,每次随机使用80% 数据子样本和略有不同的alpha──统计每特征被选的频率,超过80% 数被选的特征称为稳定──与单次 L1 选择比较,哪个更可靠?
 
-3. **Multicollinearity detection**: tüm özellikler için ilişki matrisi hesaplayın. Bir ilişki eşiği (örneğin 0,9) verildiğinde, her yüksek ilişkili çiftten bir özellik çıkarır (hedef ile daha yüksek karşılıklı bilgi olan bir çiftin korunması). Sentetik veri kümesi üzerinde test yapın ve onu doğrulayın.
+3. **多重共线性检测（Multicollinearity Detection）：**計算所有特征的相关矩阵──实现函数,给定相关值,例如 0.9, 删除一个,保留与目标互信息更高的一个──在合成数据集上测试,验证它能删除冗余相关特征──
 
-4. **Feature selection pipeline**: zincir varyansa eşiği, karşılıklı bilgi filtresi ve RFE tek bir boru hattına. Önce sıfır yakın varyansa özelliklerini kaldırın, sonra üst 50%'i karşılıklı bilgi ile tutun, sonra hayatta kalanlar üzerinde RFE çalıştırın. Bu boru hattını tüm özelliklerde RFE'yi tek başına çalıştırmaya karşılaştırın. Boru hattı daha hızlı mıdır?
+4. **特征选择流水线：**RFE'nin  değerini                                                                                                                                                                                                                                                           
 
-5. **Permutation importance from scratch**F1 puanının ortalama düşüşünü ölçerek, her özellik için değerlerini 10 kez karıştırın. Rangoyu ağaç tabanlı önemle karşılaştırın. Anlaşmazlıkların olduğu durumları bul ve nedenini açıklayın (söyleme: ilişkili özellikler).
+5. **从零实现置换重要性：**Her bir özellik için 10 kez değerlendirme yapın, F1'in ortalama düşüşünü ölçün.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Filter method | "Score features independently" | A feature selection approach that ranks features using a statistical measure without training a model, evaluating each feature in isolation |
-| Wrapper method | "Use the model to pick features" | A feature selection approach that evaluates feature subsets by training a model and using its performance as the selection criterion |
-| Embedded method | "The model selects features during training" | Feature selection that happens as part of model fitting, such as L1 regularization driving weights to zero |
-| Mutual information | "How much one variable tells you about another" | A measure of the reduction in uncertainty about Y given knowledge of X, capturing both linear and nonlinear dependencies |
-| Recursive Feature Elimination | "Train, rank, prune, repeat" | An iterative wrapper method that trains a model, removes the least important feature(s), and repeats until a target count is reached |
-| L1 / Lasso regularization | "Penalty that kills features" | Adding the sum of absolute weight values to the loss function, which drives unimportant feature weights to exactly zero |
-| Variance threshold | "Remove constant features" | Dropping features whose variance across samples falls below a specified threshold, filtering out features that carry no information |
-| Feature importance | "Which features matter most" | A score indicating how much each feature contributes to model predictions, computed from split gains (trees) or coefficient magnitudes (linear) |
-| Permutation importance | "Shuffle and measure the damage" | Evaluating feature importance by randomly shuffling each feature's values and measuring the resulting drop in model performance |
-| Curse of dimensionality | "Too many features, not enough data" | The phenomenon where adding features increases the volume of the feature space exponentially, making data sparse and distances meaningless |
+| 过滤法（Filter Method） | “独立评价特征” | 不训练模型，使用统计量分别评估和排序每个特征的选择方法 |
+| 包装法（Wrapper Method） | “让模型挑特征” | 训练模型评估特征子集，以性能为选择标准的方法 |
+| 嵌入法（Embedded Method） | “模型训练时选择特征” | 在拟合过程中进行特征选择，例如 L1 正则化将权重压到零 |
+| 互信息（Mutual Information） | “一个变量告诉你多少另一个变量的信息” | 衡量已知 $X$ 后 $Y$ 的不确定性降低多少，同时捕捉线性和非线性依赖 |
+| 递归特征消除（Recursive Feature Elimination） | “训练、排序、剪除、重复” | 训练模型、移除最不重要特征、重复直到目标数量的迭代包装法 |
+| L1 / Lasso 正则化（L1 / Lasso Regularization） | “杀掉特征的惩罚” | 将权重绝对值之和加入损失，把不重要特征的权重精确压到零 |
+| 方差阈值（Variance Threshold） | “移除常量特征” | 删除跨样本方差低于指定阈值的特征，过滤无信息特征 |
+| 特征重要性（Feature Importance） | “哪些特征最重要” | 表示各特征对预测贡献的得分，来自树分裂增益或线性模型系数大小 |
+| 置换重要性（Permutation Importance） | “打乱并测量损害” | 随机打乱各特征值，测量模型性能下降，以评估重要性 |
+| 维度灾难（Curse of Dimensionality） | “特征太多，数据不够” | 增加特征使特征空间体积指数增长，数据变稀疏、距离失去意义的现象 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [An Introduction to Variable and Feature Selection (Guyon & Elisseeff, 2003)](https://jmlr.org/papers/v3/guyon03a.html)-- Özellik seçimi yöntemleri üzerine temel araştırmaya, hala yaygın olarak atıfta bulunmaktadır
-- [scikit-learn Feature Selection Guide](https://scikit-learn.org/stable/modules/feature_selection.html)-- Filtr, ambalaj ve kod örnekleri ile gömülü yöntemler için pratik referans
-- [Stability Selection (Meinshausen & Buhlmann, 2010)](https://arxiv.org/abs/0809.2932)-- güçlü, tekrarlanabilir sonuçlar için alt örnekleme ile özellik seçimi birleştirir
-- [Beware Default Random Forest Importances (Strobl et al., 2007)](https://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-8-25)-- ağaç temelli önemdeki kardinallik önyargısını gösterir ve alternatif olarak koşullu önem önerir
+- [变量与特征选择导论（An Introduction to Variable and Feature Selection，Guyon 与 Elisseeff，2003）](https://jmlr.org/papers/v3/guyon03a.html)Bu nedenle, bu konuda bir çok şey daha belirtilmiştir.
+- [scikit-learn 特征选择指南（Feature Selection Guide）](https://scikit-learn.org/stable/modules/feature_selection.html)Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler: Etiketler
+- [稳定性选择（Stability Selection，Meinshausen 与 Buhlmann，2010）](https://arxiv.org/abs/0809.2932): 结合子采样和特征选择,获得鲁棒、可复现的结果
+- [警惕默认随机森林重要性（Beware Default Random Forest Importances，Strobl 等，2007）](https://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-8-25)Şartlar: Şekil değerinin temel farkını göstermek, Şartların önemini değiştirmek

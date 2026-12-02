@@ -1,181 +1,183 @@
 # Logistik Geri Dönüş
 
-> Lojiistik gerileme, olasılıklarla evet veya hayır sorularına cevap vermek için düz çizgiyi S eğriye eğer.
+> 逻辑回归将直线成 S 形曲线,概率 ile yanıtlı olarak是非问题──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 2 Lesson 1-2 (What Is ML, Linear Regression)
-**Time:** ~90 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 2 第 1–2 课（什么是机器学习、线性回归）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Sigmoid işlevi ve ikili çapraz entropi kaybı kullanarak sıfırdan lojistik geri dönüşü uygulayın
-- Bilgisayar ve yorumlama doğruluğu, hatırlama, F1 puanı ve ikili sınıflandırma için karışıklık matrisi
-- MSE'nin sınıflandırılmayı neden başarısız ettiğini ve ikili çapraz entropi'nin neden konveks bir maliyet yüzeyini ürettiğini açıklayın.
-- Çoklu sınıflandırma için softmax gerileme modeli oluşturun ve eşiğin ayarlama anlaşmaları değerlendirin
+- Sigmoid  işlevi ve ikili交叉 損失, sıfırdan gerçekleşen mantık geri dönüşü
+- 計算并解释二分类精确率、召回率、F1 分数和混矩阵
+- 解释为什么MSE不适合分类,以及二元交叉为什么产生凸代价曲面
+- Klass için inşa edilmiş Softmax dönüşüm modeli,  değer düzenlemesi  değer değerlendirme
 
-## Sorun
+## 问题(Problem)
 
-Bir tümörün büyüklüğü bakıldığında kötü huylu veya iyi huylu olup olmadığını tahmin etmek istersiniz. Düzsel geri dönüş denersiniz. 0.3 veya 1.7 veya -0.5 gibi sayılarda sonuçlar verir. Bunlar ne anlama gelir? 1.7 "çok kötü huylu" mu? -0.5 "çok iyi huylu" mu? Düzsel geri dönüş sınırsız sayılarda sonuçlar verir. Sınıflandırmaya 0 ile 1 arasında sınırlı olasılıklar ve net bir karar gerekir: evet veya hayır.
+ You want to predict its for malicious or goodness.  You want to predict its for malicious or goodness.  You want to predict its for malignancy or goodness.  You want to predict its for malignancy or goodness.  You want to predict its for malignancy or goodness.  You want to predict its for malignancy or goodness.  You want to predict its for malignancy or goodness.  You want to predict its for malignancy or goodness.  You want to predict its for malignancy or goodness.  You want to predict its for malignancy or goodness.  You want to predict its for malignancy or goodness.  You want to predict its for malignancy or goodness.  You want to predict that it will produce 0.3.1.7 or -0.5  After attempting for malignancy, it will produce 0.3 or -1.7 or -0.5                                                                                                                                                 
 
-Logistik gerileme bunu çözür. Aynı doğrusal kombinasyonu (wx + b) alır ve herhangi bir sayıyı (0, 1) aralığına sıyrarak sigmoid işlevi üzerinden geçer.
+Logica geri dönüp bu sorunu çözdü. Aynı 線性组合 olacak.$wx + b$) input Sigmoid  işlevi, will arbitrary number compressed to (0, 1) 范围──输出是概率, setting值(Tamaş, genellikle 0.5) 后即可决策──
 
-Bu uygulamalarda en yaygın kullanılan algoritmalardan biridir. Adına rağmen, lojistik gerileme bir sınıflandırma algoritması, gerileme algoritması değil. Adı kullanıldığı lojistik (sigmoid) işleviyle gelir.
+Bu uygulamada kullanılan en geniş algoritmalardan biridir. Adından 归归 olsa da, logjik 归归 分类算法, 归归算法 değil.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Neden Düzsel Geri Dönüştürme Klasikasyonda Başarısız
+### Neden Linear Geri dönüş sınıflandırılmaması için uygun değildir)
 
-Çalışma saatlerine dayanarak geçiş/başarısızlık tahminini hayal edin.
+假设根据学习小时数预测通过或未通过(1/0) ――线性归归为数据拟合一条直线:
 
 ```
 hours:  1   2   3   4   5   6   7   8   9   10
 actual: 0   0   0   0   1   1   1   1   1   1
 ```
 
-Bir doğrusal uyumlama saat 1'de -0.2 ve saat 10'da 1.3 gibi tahminler üretebilir. Bu değerler olasılıklar değildir. 0'dan aşağı ve 1'den yukarı giderler. Daha da kötüsü, tek bir dışa çıkış (50 saat incelediği biri) tüm çizgiyi sürükler ve herkes için tahminleri değiştirir.
+线性拟合可能在 1 小时时预测 -0.2,在 10 小时时预测 1.3── bunlar 0'dan düşük veya 1'den yüksek değerdir, olasılığı değil── daha da kötüsü, bir anormal değer (((örneğin 50 小时的人学会) 拉动整条直线,改变所有者的预测──
 
-Sınıflandırma, aşağıdaki fonksiyona ihtiyaç duyar:
-- 0 ile 1 arasındaki çıkış değerleri (muhtemelenlikler)
-- Keskin bir geçiş yaratır (bir karar sınırı)
-- Sınırdan uzak bir sıradanlık tarafından çarpıtılmamıştır
+分类需要这样的函数:
+- 输出 0 ile 1 arasındaki değer, yani olasılık
+- 形成明确的过渡,即决策边界 (Şeirleri belirlemek)
+- Sınırların dışındaki anormal değerlerin etkisi ve çarpıklığı
 
-### Sigmoid Fonksiyonu
+### Sigmoid 函数(Sigmoid Fonksiyonu)
 
-Sigmoid fonksiyonu tam olarak bunu yapar:
+Sigmoid 函数 bunu gerçekleştirmek için iyi bir yöntem:
 
+```math
+\sigma(z) = \frac{1}{1 + e^{-z}}
 ```
-sigmoid(z) = 1 / (1 + e^(-z))
-```
 
-Özellikleri:
-- Z büyük ve pozitif olduğunda, sigmoid ((z) 1'e yaklaşır.
-- Z büyük ve negatif olduğunda, sigmoid ((z) 0'ya yaklaşır.
-- Z = 0, sigmoid(z) = 0,5 olduğunda
-- Çıktı her zaman 0 ile 1 arasında
-- İşlev her yerde düzgün ve farklılık gösterir
+Seks质如下:
+- $z$Çok büyük bir sayı için,$\sigma(z)$趋近于 1
+- $z$Kesinlikle çok büyük negatif sayılarda,$\sigma(z)$趋近于 0
+- $z = 0$时,$\sigma(z) = 0.5$
+- 输出始终位于 0 ve 1 arasında
+- 函数光滑且处可微
 
-Delivyenin uygun bir şekli vardır: sigmoid'(z) = sigmoid(z) * (1 - sigmoid(z)). Bu gradient hesaplamasını verimli kılar.
+Bu çok kolay bir biçimdir:$\sigma'(z) = \sigma(z) (1 - \sigma(z))$Bu, seviye hesaplama konusunda çok etkili bir yöntemdir.
 
-### Logistik Geri Dönüş = Düzsel Model + Sigmoid
+### 逻辑回归 = 线性模型 + Sigmoid(Logistik Geri Dönüş = Düzsel Model + Sigmoid)
 
-Model z = wx + b (sadece doğrusal gerileme olarak) hesaplar ve sonra sigmoid uyguluyor:
+模型计算 $z = wx + b$(与线性归归相同) sonra Sigmoid uygulamak:
 
 ```mermaid
 flowchart LR
-    X[Input features x] --> L["Linear: z = wx + b"]
+    X[输入特征 x] --> L["线性：z = wx + b"]
     L --> S["Sigmoid: p = 1/(1+e^-z)"]
     S --> D{"p >= 0.5?"}
-    D -->|Yes| P[Predict 1]
-    D -->|No| N[Predict 0]
+    D -->|是| P[预测 1]
+    D -->|否| N[预测 0]
 ```
 
-Çıktı p P ((y=1)) olarak yorumlanır. Girişlerin 1. sınıfına ait olma olasılığı. Karar sınırı wx + b = 0 olduğu yerde, bu da sigmoid çıkışını tam olarak 0.5 yapar.
+输出 $p$Açıklama$P(y=1 \mid x)$, yani giriş 1 sınıfına aittir.$wx + b = 0$处,此时Sigmoid'in çıkışı恰好为0.5──
 
-### Biner çapraz entropik kaybı
+### İkili çapraz entropik kaybı)
 
-MSE'yi lojistik gerileme için kullanamazsınız. Sigmoid ile MSE, birçok yerel minimum ile konveks olmayan bir maliyet yüzeyini oluşturur.
+逻辑回归不能使用均方误差(Mean Square Error,MSE) ――MSE ile Sigmoid 结合会产生含有许多局部最小值的非凸代价曲面──应使用二元交叉(Binary Cross-entropy),也称对数损失(Log Loss):
 
-```
-Loss = -(1/n) * sum(y * log(p) + (1-y) * log(1-p))
-```
-
-Neden işe yarıyor:
-- Y=1 ve p 1: log(1) = 0'ya yakın olduğunda, kaybı 0'ya yakın olur (doğru, düşük maliyet)
-- Y=1 ve p 0'ya yakın olduğunda: log(0) negatif sonsuzluk yaklaşır, bu yüzden kayıp büyüktür (hatalı, yüksek maliyet)
-- Y=0 ve p 0'ya yakın olduğunda: log(1) = 0, bu nedenle kaybı 0'ya yakın (doğru, düşük maliyet)
-- Y=0 ve p 1: log(0) yakın olduğunda negatif sonsuzluk yaklaşır, bu yüzden kayıp büyüktür (hatalı, yüksek maliyet)
-
-Bu kayıp işlevi, lojistik gerileme için eğri ve tek bir küresel minimum garanti eder.
-
-### Logistik Geri Dönüşüm için Aralıklı Düşüş
-
-Sigmoid ile ikili çapraz entropi için gradientler temiz bir formda bulunur:
-
-```
-dL/dw = (1/n) * sum((p - y) * x)
-dL/db = (1/n) * sum(p - y)
+```math
+\text{Loss} = -\frac{1}{n} \sum \left( y \log(p) + (1-y) \log(1-p) \right)
 ```
 
-Bunlar doğrusal gerileme gradiyentilerine benzer görünüyor. Fark ise p = sigmoid(wx + b) yerine p = wx + b. Sigmoid doğrusal olmayanlığı tanıtır, ancak gradient güncelleme kuralı aynı kalır.
+Neden geçerli:
+- $y=1$Ve$p$接近 1 时:$\log(1) = 0$, bu yüzden kayıp yakın 0(预测正确,代价低)
+- $y=1$Ve$p$接近 0 时:$\log(0)$趋向负无穷,因此损失极大(预测错误,代价高)
+- $y=0$Ve$p$接近 0 时:$\log(1) = 0$, bu yüzden kayıp yakın 0(预测正确,代价低)
+- $y=0$Ve$p$接近 1 时:$\log(0)$趋向负无穷,因此损失极大(预测错误,代价高)
+
+Logiği geri dönüş için, bu kayıp işlevi çarpıcıdır, bu nedenle her yerin en az değeri tüm yerin en az değeri, derecede düşüş kötü kalite yerin en küçük değerine düşmez. Tam olarak doğrusal olarak ayırt edilebilir verilerde, ağırlık arttıkça kayıp sürekli düşer, çünkü sınırlı en az değeri yoktur; L2 düzeltme bu sorunu çözebilir, en az değeri tek yapar.
+
+### 逻辑回归的梯度下降 (Lojistik Geri dönüş için dereceli düşüş)
+
+İki Dolar交叉 Sigmoid 结合后的梯度形式简洁:
+
+```math
+\begin{aligned}
+\frac{\partial L}{\partial w} &= \frac{1}{n} \sum (p - y) \, x \\
+\frac{\partial L}{\partial b} &= \frac{1}{n} \sum (p - y)
+\end{aligned}
+```
+
+Lineal geri dönüş derecesi ile aynı görünüyor. $p = \sigma(wx + b)$- Hayır .$p = wx + b$Sigmoid                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
 ```mermaid
 flowchart TD
-    A[Initialize w=0, b=0] --> B[Forward pass: z = wx+b, p = sigmoid z]
-    B --> C[Compute loss: binary cross-entropy]
-    C --> D["Compute gradients: dw = (1/n) * sum((p-y)*x)"]
-    D --> E[Update: w = w - lr*dw, b = b - lr*db]
-    E --> F{Converged?}
-    F -->|No| B
-    F -->|Yes| G[Model trained]
+    A[初始化 w=0, b=0] --> B[前向传播：z = wx+b, p = sigmoid z]
+    B --> C[计算损失：二元交叉熵]
+    C --> D["计算梯度：dw = (1/n) * sum((p-y)*x)"]
+    D --> E[更新：w = w - lr*dw, b = b - lr*db]
+    E --> F{已收敛？}
+    F -->|否| B
+    F -->|是| G[模型训练完成]
 ```
 
-### Karar Sınırı
+### 决策边界 (Kesin karar sınırları)
 
-2D giriş için (iki özellik), karar sınırı, aşağıdaki çizgidir:
+二维输入 (İki özellik) için, karar sınırları aşağıdaki düz çizgiden oluşmaktadır:
 
-```
-w1*x1 + w2*x2 + b = 0
-```
-
-Bir tarafta noktalar 1 olarak sınıflandırılır, diğer tarafta 0 olarak sınıflandırılır. Logistik geri dönüş her zaman doğrusal bir karar sınırı üretir. Eğer eğri bir sınırı istiyorsanız, ya polinom özellikleri eklersiniz ya da doğrusal olmayan bir model kullanırsınız.
-
-### Softmax ile çok sınıf sınıflandırma
-
-İkili lojistik gerileme iki sınıfı ele alır. k sınıfları için softmax fonksiyonunu kullanın:
-
-```
-softmax(z_i) = e^(z_i) / sum(e^(z_j) for all j)
+```math
+w_1 x_1 + w_2 x_2 + b = 0
 ```
 
-Her sınıfın kendi ağırlık vektörü vardır. Model her sınıf için bir puan z_i hesaplar, sonra softmax puanları 1'e toplam olasılıklara dönüştürür.
+Bir tarafta nokta 1 olarak sınıflandırılır, diğer tarafta 0 olarak. Düzgün geri dönüşü genellikle doğrusal kararlar çizgisine dönüştürülür. Eğer eğri bir sınır gerekirse, çoklu özellikler eklenmelidir veya doğrusal olmayan modeller kullanmalıdır.
 
-Kayıp işlevi kategorik çapraz entropiye dönüşür:
+### Softmax ile çok sınıflı sınıflandırma
 
+İki sınıfı için.$k$个类别, Softmax 函数 kullanın:
+
+```math
+\text{softmax}(z_i) = \frac{e^{z_i}}{\sum_j e^{z_j}}
 ```
-Loss = -(1/n) * sum(sum(y_k * log(p_k)))
+
+Her sınıfın kendi ağırlık ve ağırlık ölçüsü vardır.$z_i$, sonra Softmax tarafından, oranı toplam ve 1 olasılığına dönüştürür. En yüksek olasılıkla sınıf öngörülmüştür.
+
+损失函数变为类别交叉(Kategoriyal Cross-entropy):
+
+```math
+\text{Loss} = -\frac{1}{n} \sum \sum_k y_k \log(p_k)
 ```
 
-y_k gerçek sınıf için 1 ve diğer tüm sınıflar için 0 (bir sıfır kodlama) olduğu yerlerde.
+Bu tür bir durum var.$y_k$Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekilme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekme, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekmek, Çekekmek, Çekmek, Çekmek, Çekmek, Çekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekekek
 
-### Değerlendirme Metrikleri
+### 评估指标(Başlamadan Göreçler)
 
-Sadece doğruluk yeterli değildir. %95 negatif ve %5 pozitif olan bir veri kümesi için, her zaman negatif tahmin eden bir model %95 doğruluk elde eder ancak işe yaramaz.
+Sadece doğruyu görebilirsiniz. %95  negatif örnekler varsa %5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-**Confusion Matrix**- ...
+**混淆矩阵（Confusion Matrix）**- ...
 
-| | Predicted Positive | Predicted Negative |
+| | 预测为正 | 预测为负 |
 |---|---|---|
-| Actually Positive | True Positive (TP) | False Negative (FN) |
-| Actually Negative | False Positive (FP) | True Negative (TN) |
+| 实际为正 | 真阳性（True Positive，TP） | 假阴性（False Negative，FN） |
+| 实际为负 | 假阳性（False Positive，FP） | 真阴性（True Negative，TN） |
 
-**Precision**Tüm öngörülen olumlu sonuçlardan kaçı aslında olumlu?
-```
-Precision = TP / (TP + FP)
-```
-
-**Recall**(Sensitivite): Tüm olumlu sonuçlardan kaç tane yakaladık?
-```
-Recall = TP / (TP + FN)
+**精确率（Precision）**Tüm tahminlerin içinde, ne kadar gerçekçi var?
+```math
+\text{Precision} = \frac{TP}{TP + FP}
 ```
 
-**F1 Score**: Harmonik kesim kesimleri, doğru ve geri çağırma.
-```
-F1 = 2 * (Precision * Recall) / (Precision + Recall)
+**召回率（Recall）**, ayrıca "Sensitivity" olarak da adlandırılır.
+```math
+\text{Recall} = \frac{TP}{TP + FN}
 ```
 
-Öncelikleri ne zaman belirleyin:
-- **Precision**: yanlış pozitiflerin maliyetli olduğu zaman (spam filtre, meşru e-postaları engellemek istemezsiniz)
-- **Recall**: yanlış negatiflerin maliyetli olduğu (kanser taraması, tümörü kaçırmak istemezsiniz)
-- **F1**: tek dengeli bir metrik gerekirse
+**F1 分数（F1 Score）**: iki göstergeyi dengelemek için, kesinlik oranı ve geri çağırma oranının düzenlenmesi ve ortalaması
+```math
+F_1 = 2 \cdot \frac{\text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}
+```
+
+如何确定优先级:
+- **精确率**Bu yüzden, bu durumun bir parçası olarak, bu durumun bir parçası olarak, bir diğerinden daha fazla bilgi almak için kullanılabilir.
+- **召回率**Bu nedenle, bu durumun bir sonucu olarak, bir hastanın daha fazla kanseri olduğunu göstermek için kullanılabilir.
+- **F1**: tek bir dengeleme göstergesi gerekir
 
 ```figure
 logistic-sigmoid
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Sigmoid fonksiyonu ve veri üretimi
+### 第 1 步:Sigmoid 函数与数据生成(Sigmoid işlevi ve veri üretimi)
 
 ```python
 import random
@@ -212,7 +214,7 @@ for i in range(5):
     print(f"  Features: [{X[i][0]:.2f}, {X[i][1]:.2f}], Label: {y[i]}")
 ```
 
-### Adım 2: Lojiistik geri dönüş sıfırdan
+### 第 2 步: 零实现逻辑回归 (Logistik geri dönüş sıfırdan)
 
 ```python
 class LogisticRegression:
@@ -278,7 +280,7 @@ print(f"Weights: [{model.weights[0]:.4f}, {model.weights[1]:.4f}]")
 print(f"Bias: {model.bias:.4f}")
 ```
 
-### Adım 3: Kafanın matrisi ve ölçümleri sıfırdan
+### 第 3 步: From zero realization混矩阵与指标(Konuşma matrisi ve metrikleri sıfırdan)
 
 ```python
 class ClassificationMetrics:
@@ -326,7 +328,7 @@ metrics = ClassificationMetrics(y_test, y_pred_test)
 metrics.print_report()
 ```
 
-### 4. Adım: Karar sınırları analizi
+### 第4 步:决策边界分析 (Kesin karar sınırları analizi)
 
 ```python
 print("\n=== Decision Boundary ===")
@@ -350,7 +352,7 @@ for point in test_points:
     print(f"  [{point[0]}, {point[1]}] -> prob={prob:.4f}, class={pred}")
 ```
 
-### Adım 5: Softmax ile çok sınıflı
+### 第 5 步: Softmax ile  进行多类(Multi-class with softmax)
 
 ```python
 class SoftmaxRegression:
@@ -442,7 +444,7 @@ for i in range(5):
     print(f"  True: {y_test_3[i]}, Predicted: {pred}, Probs: [{', '.join(f'{p:.3f}' for p in probs)}]")
 ```
 
-### Adım 6: Eğitme eşiği ayarlama
+### 第 6 步:值调优 (Sözleme)
 
 ```python
 print("\n=== Threshold Tuning ===")
@@ -458,9 +460,9 @@ for t in thresholds:
     print(f"{t:>10.1f} {m.accuracy():>10.4f} {m.precision():>10.4f} {m.recall():>10.4f} {m.f1():>10.4f}")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Şimdi de tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıpkı tıp gibi.
+Şimdi küçük bir öğrenme ile aynı işi tamamlayacağım.
 
 ```python
 from sklearn.linear_model import LogisticRegression as SklearnLR
@@ -495,32 +497,33 @@ print(f"\nConfusion Matrix:\n{confusion_matrix(y_te, y_pred)}")
 print(f"\nClassification Report:\n{classification_report(y_te, y_pred)}")
 ```
 
-Scikit-learn çözücü seçeneklerini (liblinear, lbfgs, saga), otomatik düzenlendirme, çok sınıflı stratejiler (bir vs. geri kalan, çok sayısal) ve sayısal istikrar optimizasyonlarını ekler.
+Zero'dan gerçekleşen sürüm aynı karar sınırı ve göstergeyi oluşturur.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `code/logistic_regression.py`- metriklerle sıfırdan lojistik geri dönüş
+本课产 出:
+- `code/logistic_regression.py`0'dan gerçekleştirilen mantıksal geri dönüş ve değerlendirme göstergesi
+- `code/main.rs`: Sadece standart kütüphanenin benzer işlevlerini kullanmak Rust 实现,可使用 `rustc --edition 2021 code/main.rs && ./main`运行
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Düzsel olarak ayırılabilir olmayan bir veri kümesi oluşturun (örneğin iki konsentrik döngü). Logistik gerilemeyi çalıştırın ve başarısızlığını gözlemleyin.
-2. 3 sınıf softmax modeli için bir çok sınıf karışıklık matrisi uygulayın.
-3. 0'dan 1'e kadar 100 eşiğin değerleri için gerçek pozitif oranı ve yanlış pozitif oranı hesaplayın.
+1. Bir de iki ortak yönlü bir veri kümesi oluşturmak için, bir de iki ortak yönlü bir veri kümesi oluşturmak için, bir de iki ortak yönlü bir veri kümesi oluşturmak için, bir de iki farklı yönlü bir veri kümesi oluşturmak için, bir de iki farklı yönlü bir veri kümesi oluşturmak için, bir de iki farklı yönlü bir veri kümesi oluşturmak için, bir de iki farklı yönlü bir veri kümesi oluşturmak için, bir de iki farklı yönlü bir veri kümesi oluşturmak için, bir de bir de bir de bir de bir de bir dizi yönlü bir özellik eklemek için, bir de bir de bir de bir de bir dizi yönlü bir özellik eklemek için, bir de bir de bir de bir de bir dizi yönlü bir özellik eklemek için, bir de bir de bir de bir de bir de bir dizi yönlendirmek için, bir de bir de bir de bir de bir dizi yönlü bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik düzen oluşturmak için, bir de bir de bir de bir de bir de bir de bir de bir de bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik bir stratejik düzen düzen düzen düzen düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzenle düzen$x_1^2, x_2^2, x_1 x_2$) Yeniden eğitim, doğruluk oranının yükselmesini göstermek.
+2. Üç sınıf Softmax  modelinde birçok sınıf karışıklığı matçını gerçekleştirmek, her sınıfın doğrulama oranını ve çağırma oranını hesaplamak. Hangi sınıfı ayırmak en zor?
+3. 0 ile 1 arasında 100 个值, gerçek 阳性率 ile sahte 阳性率 hesaplanır,并使用梯形法则计算曲线下面积,AUC)
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Logistic regression | "Regression for classification" | A linear model followed by a sigmoid function that outputs class probabilities |
-| Sigmoid function | "The S-curve" | The function 1/(1+e^(-z)) that maps any real number to the range (0, 1) |
-| Binary cross-entropy | "Log loss" | The loss function -[y*log(p) + (1-y)*log(1-p)] that penalizes confident wrong predictions severely |
-| Decision boundary | "The dividing line" | The surface where the model's output probability equals 0.5, separating predicted classes |
-| Softmax | "Multi-class sigmoid" | A function that converts a vector of scores into probabilities that sum to 1 |
-| Precision | "How many selected are relevant" | TP / (TP + FP), the fraction of positive predictions that are actually positive |
-| Recall | "How many relevant are selected" | TP / (TP + FN), the fraction of actual positives that the model correctly identifies |
-| F1 score | "Balanced accuracy" | The harmonic mean of precision and recall: 2*P*R / (P+R) |
-| Confusion matrix | "The error breakdown" | A table showing TP, TN, FP, FN counts for each class pair |
-| Threshold | "The cutoff" | The probability value above which the model predicts class 1 (default 0.5, tunable) |
-| One-hot encoding | "Binary columns for categories" | Representing class k as a vector of zeros with a 1 at position k |
-| Categorical cross-entropy | "Multi-class log loss" | The extension of binary cross-entropy to k classes using one-hot encoded labels |
+| 逻辑回归（Logistic Regression） | “用于分类的回归” | 在线性模型后接 Sigmoid 函数，输出类别概率 |
+| Sigmoid 函数（Sigmoid Function） | “S 形曲线” | 将任意实数映射到 (0, 1) 范围的函数 $1/(1+e^{-z})$ |
+| 二元交叉熵（Binary Cross-entropy） | “对数损失” | 损失函数 $-[y \log(p) + (1-y) \log(1-p)]$，对置信度高但错误的预测施加重罚 |
+| 决策边界（Decision Boundary） | “分界线” | 模型输出概率等于 0.5 的曲面，将预测类别分开 |
+| Softmax | “多分类的 Sigmoid” | 将分数向量转换为总和为 1 的概率的函数 |
+| 精确率（Precision） | “选中的有多少相关” | $TP / (TP + FP)$，预测正例中实际为正的比例 |
+| 召回率（Recall） | “相关的有多少被选中” | $TP / (TP + FN)$，实际正例中被模型正确识别的比例 |
+| F1 分数（F1 Score） | “平衡的准确率” | 精确率与召回率的调和平均数：$2PR / (P+R)$ |
+| 混淆矩阵（Confusion Matrix） | “错误明细” | 展示各类别对的 TP、TN、FP、FN 计数的表格 |
+| 阈值（Threshold） | “分界值” | 模型在概率超过该值时预测类别 1，默认 0.5，可调整 |
+| 独热编码（One-hot Encoding） | “用二进制列表示类别” | 用一个除第 $k$ 位为 1 外其余均为零的向量表示类别 $k$ |
+| 类别交叉熵（Categorical Cross-entropy） | “多分类对数损失” | 使用独热编码标签，将二元交叉熵扩展到 $k$ 个类别 |

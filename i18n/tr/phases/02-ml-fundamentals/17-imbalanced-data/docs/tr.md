@@ -1,223 +1,225 @@
-# Dengeli Olmayan Verilerle İşlem
+# 处理不平衡数据(Düzselsiz Verilerle İşlem)
 
-> Verilerinin %99'u normal olduğunda doğruluk yalan olur.
+> %99'ın verileri normal olduğunda, doğruluk oranı yalan.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09 (especially evaluation metrics)
-**Time:** ~90 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课，尤其是评估指标（Evaluation Metrics）
+**Time:** 约 90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- SMOTE'yi sıfırdan uygulayın ve sentetik aşırı örnekleme ile rastgele çiftleme arasındaki farkı açıklayın
-- Düzgünlik yerine F1, AUPRC ve Matthews Korrelasyon Koefisienini kullanarak dengesiz sınıflandırıcıları değerlendirmek
-- Sınıf ağırlığını, eşiğin ayarlanmasını ve yeniden örnekleme stratejilerini karşılaştırın ve verilen dengesizlik oranı için doğru yaklaşımı seçin
-- SMOTE, sınıf ağırlıkları ve eşiğin optimize edilmesini birleştiren tam dengesiz bir veri boru hattı oluşturun
+- SMOTE'yi gerçekleştirmek, Sintez Over Sampling ile Asan Kopyalanma arasındaki farkı açıklamak
+- F1 、AUPRC 和马修斯 相关系数 (Matthews Korrelation Coefficient) yerine doğru oranı değerlendirmek
+- Klas ağırlığı) 值调优 (值调优)  Eğlence ayarlaması) 重采样 (重采样) 策略,为给定不平衡比例选择合适方法
+-  yapılandırma  SMOTE 类权重和值优化 完整不平衡数据流水线
 
-## Sorun
+## 问题(Problem)
 
-Dolandırıcılık tespit modeli oluşturur, yüzde 99,9 doğruluk elde eder, kutlar ve her işlem için "yalandırıcılık değil" tahminini fark eder.
+Sen bir sahtekarlık test modeli oluşturduğun, doğruluk oranı %99.9'u elde ettiğini fark ettin. Sonra da her işlem için sahtekarlıktan uzak bir tahmin olduğunu fark ettin.
 
-Bu bir hata değil. İşlemlerin sadece %0,1'ü dolandırıcı olduğunda yapılması mantıklı bir şey. Modelin öğrendiği gibi çoğunluk sınıfını tahmin etmek genel hatayı en aza indirir. Teknik olarak doğru ve tamamen işe yaramaz.
+Bu bir program hatası değil. Sadece %0,1'lik bir işlem dolandırıcılık olduğunda, bu çok mantıklıdır.
 
-Bu her yerde gerçek sınıflandırma konularında gerçekleşir. Hastalık teşhisi: %1 pozitif oranı. Ağ girişleri: %0.01 saldırılar. Üretim kusurları: %0.5 kusurlu. Spam filtresi: %20 spam. Churn tahminleri: %5 churners. Azınlık sınıfı ne kadar sonuçlı olursa o kadar nadir olma eğilimindedir.
+Gerçek önemli bölge olayları: hastalık teşhisi pozitiflik oranı 1%, internet saldırısı oranı 0.01%, üretim eksikliği oranı 0.5%, çöp posta oranı 20%, müşteri kayıp oranı 5%── az sayı daha önemli, daha nadirdir.
 
-Doğru bir işlemin doğru bir şekilde etiketlenmesi ve sahtekarlığı doğru bir şekilde yakalamak her ikisi de doğruluk bir noktası olarak sayılır. Ama sahtekarlığı yakalamak modelin var olmasının tüm nedeni. Modelin nadir ama önemli sınıflara dikkat etmesini zorlayan ölçümlere, tekniklere ve eğitim stratejilerine ihtiyacımız var.
+ doğruluk oranı başarısızlığa uğrar, çünkü tüm doğru tahminlere eşit bakılır.  doğruluk normal işlemleri normal işlemlerle doğru sahtekarlık yakalama ile aynı şekilde katkı sağlar; ancak sahtekarlık yakalama, modelin var olmasının tüm nedenidir.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Neden Doğruluk Başarısız
+### 准确率为何失效 (Neden doğruluk başarısız)
 
-1000 numuneye sahip bir veri kümesini düşünelim: 990 negatif, 10 pozitif.
+考虑 1000 个样本的数据集:990 个负类,10 个正类――一个始终预测负类模型:
 
-|  | Predicted Positive | Predicted Negative |
+|  | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | 0 (TP) | 10 (FN) |
-| Actually Negative | 0 (FP) | 990 (TN) |
+| 实际为正 | 0 (TP) | 10 (FN) |
+| 实际为负 | 0 (FP) | 990 (TN) |
 
-Kesinlik = (0 + 990) / 1000 = 99,0%
+```math
+\text{Accuracy} = (0 + 990) / 1000 = 99.0\%
+```
 
-Model, hiçbir dolandırıcılık, hiçbir hastalık, hiçbir hata, ama doğruluk %99'u gösteriyor.
+Modelle herhangi bir aldatmaca, hastalık veya eksikliği tespit etmedi, ancak doğruluk oranı %99 diyor.
 
-### Daha İyi Ölçümler
+### Daha iyi bir gösterge ((Better Metrics)
 
-**Precision**TP + FP. Pozitif olarak işaretlenen her şeyden, aslında kaç tane var?
+**精确率（Precision）**= $\text{TP} / (\text{TP} + \text{FP})$ Bütün doğru tipte örnekler arasında, doğru olarak ne kadar gerçek var?
 
-**Recall**= TP / (TP + FN). Aslında olumlu olan her şeyden kaç tane yakaladık? Yüksek hatırlama kaç kaç kaç olumlu kaybedildiği anlamına gelir.
+**召回率（Recall）**= $\text{TP} / (\text{TP} + \text{FN})$Bütün gerçek gerçekler arasında, ne kadar yakalanmış?
 
-**F1 Score**= 2 * doğruluk * geri çağırma / (doğrulık + geri çağırma). Harmonik ortalama.
+**F1 得分（F1 Score）**= $2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$                                                                                                                                                                                                                                                              
 
-**F-beta Score**= (1 + beta^2) * doğruluk * hatırlama / (beta^2 * doğruluk + hatırlama). Beta > 1 olduğunda hatırlama daha önemlidir. Beta < 1 olduğunda doğruluk daha önemlidir.
+**F-beta 得分（F-beta Score）**= $(1 + \beta^2) \cdot \text{precision} \cdot \text{recall} / (\beta^2 \cdot \text{precision} + \text{recall})$- Evet.$\beta > 1$时更重视召回率,$\beta < 1$时更重视精确率──欺诈检测常用F2,因为漏掉欺诈比误报更糟──
 
-**AUPRC**(Precision-Recall Curve altında alan). AUC-ROC gibi ancak dengesiz veriler için daha bilgilendirici. Bir rastgele sınıflandırıcının AUPRC'si pozitif sınıf oranına eşit (ROC gibi 0.5 değil). Bu gelişmeleri daha kolay görmesini sağlar.
+**精确率–召回率曲线下面积（Area Under Precision-Recall Curve，AUPRC）**◊ AUC-ROC'ye benzer, ancak dengesiz verilere karşı daha fazla bilgi var. ◊ Asasono classificador's AUPRC's ease of right class ratio, ROC'nin temel hattı gibi değil 0.5'dir, bu nedenle iyileşmeyi daha kolay görmektedir.
 
-**Matthews Correlation Coefficient**= (TP * TN - FP * FN) / sqrt((TP+FP)(TP+FN)(TN+FP)(TN+FN)). -1 ila +1 arasında değişir. Sadece model her iki sınıfta iyi çalışırken yüksek puan verir.
+**马修斯相关系数（Matthews Correlation Coefficient）**= $(\text{TP} \cdot \text{TN} - \text{FP} \cdot \text{FN}) / \sqrt{(\text{TP}+\text{FP})(\text{TP}+\text{FN})(\text{TN}+\text{FP})(\text{TN}+\text{FN})}$❖ Sınıf boyutları arasındaki fark çok büyük olsa da, sadece iki sınıfın modelinin iyi performans göstermesi ve yüksek puanlar vermesi gerekir.
 
-Yukarıdaki "her zaman negatif tahmin" modeli için: hassasiyet = 0/0 (tanımsız, genellikle 0 olarak ayarlanmış), hatırlama = 0/10 = 0, F1 = 0, MCC = 0. Bu ölçümler modeli değersiz olarak doğru bir şekilde tanımlar.
+Yukarıdaki  Always                                                                                                                                                                                                                                                            $\text{precision} = 0/0$, tanımlanmamış, genellikle 0 olarak belirlenir;$\text{recall} = 0/10 = 0$- ...$\text{F1} = 0$- ...$\text{MCC} = 0$Bu göstergeler, modelin değersiz olduğunu doğru göstermektedir.
 
-### Dengezelenmiş Veriler Kökü
+### Çekilmez Veri Kaynakları
 
 ```mermaid
 flowchart TD
-    A[Imbalanced Dataset] --> B{Imbalance Ratio?}
-    B -->|Mild: 80/20| C[Class Weights]
-    B -->|Moderate: 95/5| D[SMOTE + Threshold Tuning]
-    B -->|Severe: 99/1| E[SMOTE + Class Weights + Threshold]
-    C --> F[Train Model]
+    A[不平衡数据集] --> B{不平衡比例？}
+    B -->|轻度：80/20| C[类别权重]
+    B -->|中度：95/5| D[SMOTE + 阈值调优]
+    B -->|重度：99/1| E[SMOTE + 类别权重 + 阈值]
+    C --> F[训练模型]
     D --> F
     E --> F
-    F --> G[Evaluate with F1 / AUPRC / MCC]
-    G --> H{Good Enough?}
-    H -->|No| I[Try Different Strategy]
-    H -->|Yes| J[Deploy with Monitoring]
+    F --> G[使用 F1 / AUPRC / MCC 评估]
+    G --> H{足够好吗？}
+    H -->|否| I[尝试其他策略]
+    H -->|是| J[部署并监控]
     I --> B
 ```
 
-### SMOTE: Sintez azınlık üzerinde örnekleme tekniği
+### 合成少数类过采样技术(SMOTE: Sintez Azınlık Üzerinde Örnekleme Tekniği)
 
-Rastgele aşırı örnekleme mevcut azınlık örneklerini çoğaltır. Bu çalışır, ancak model aynı noktaları tekrar tekrar görmesi nedeniyle aşırı uyum sağlama riski vardır.
+随机过采样复制现有少数类型样本――有效,但是模型反复看到完全相同的点,存在过拟合风险――
 
-SMOTE, inanılmaz ama kopya olmayan yeni sentetik azınlık örnekleri oluşturur.
+SMOTE  oluşturmak mantıklı ama değil bir kopyası yeni yapılmış az sayıdaki örnekler。 algoritması aşağıdaki gibi:
 
-1. Her azınlık örneği x için, diğer azınlık örnekleri arasında k'nin en yakın komşularını bul
-2. Bir komşunu rastgele seç .
-3. X ile komşu arasındaki çizgi segmentinde yeni bir örnek oluştur
+1. Her küçük bir örneğe göre.$x$, diğer küçük örnekler arasında aramak$k$个最近邻居
+2. # Bir komşunu seçmek için #
+3. - Evet .$x$Komşularla arasındaki bağlantılarda yeni örnekler oluşturmak
 
-Şekil: `new_sample = x + random(0, 1) * (neighbor - x)`
+公式为:`new_sample = x + random(0, 1) * (neighbor - x)`
 
-Bu, gerçek azlık noktaları arasında aralaşır ve mevcut verileri kopyalamadan aynı özellik alanındaki örnekler oluşturur.
+Bu, gerçek bir az sınıf noktası değerinde, aynı özellikli uzay bölgesinde örnek oluşturur, sadece kopyalama verisi değil.
 
 ```mermaid
 flowchart LR
-    subgraph Original["Original Minority Points"]
+    subgraph Original["原始少数类点"]
         P1["x1 (1.0, 2.0)"]
         P2["x2 (1.5, 2.5)"]
         P3["x3 (2.0, 1.5)"]
     end
-    subgraph SMOTE["SMOTE Generation"]
+    subgraph SMOTE["SMOTE 生成"]
         direction TB
-        S1["Pick x1, neighbor x2"]
-        S2["random t = 0.4"]
+        S1["选择 x1，邻居 x2"]
+        S2["随机取 t = 0.4"]
         S3["new = x1 + 0.4*(x2-x1)"]
         S4["new = (1.2, 2.2)"]
         S1 --> S2 --> S3 --> S4
     end
     Original --> SMOTE
-    subgraph Result["Augmented Set"]
+    subgraph Result["增广后的集合"]
         R1["x1 (1.0, 2.0)"]
         R2["x2 (1.5, 2.5)"]
         R3["x3 (2.0, 1.5)"]
-        R4["synthetic (1.2, 2.2)"]
+        R4["合成点 (1.2, 2.2)"]
     end
     SMOTE --> Result
 ```
 
-### Örnekleme Strategileri karşılaştırıldı
+### 采样策略比较(Önceleme Strategileri karşılaştırıldı)
 
-**Random Oversampling**: çoğunluk sayısına eşlik etmek için ikili azınlık örnekleri.
-- Avantajlar: Basit, bilgi kaybı yoktur
-- Eksiklikler: Tam kopyalar aşırı uyum sağlıyor, eğitim süresini arttırıyor
+**随机过采样（Random Oversampling）**: Sayıyı çoğunluk sınıfıyla aynı hale getirerek, küçük bir örneği kopyalayın.
+- 优点:简单, hiçbir bilgi kaybı yok
+- 缺点: tamamen重复的点导致过适合,训练时间增加
 
-**Random Undersampling**: çoğunluk örneklerini azınlık sayısına eşleştirmek için kaldırın.
-- Avantajlar: hızlı eğitim, basit
-- Eksiler: potansiyel olarak yararlı çoğunluk verilerini atıyor, daha yüksek varyansa
+**随机欠采样（Random Undersampling）**: %2'den %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'e %2'
+- 优点: training快,简单
+- 缺点: kullanışlı bir veri türünün çoğu, daha fazla
 
-**SMOTE**: interpolasyon yoluyla sentetik azınlık örnekleri oluşturmak.
-- Avantajlar: Yeni veri noktaları oluşturur, rastgele aşırı örnekleme ile karşılaştırıldığında aşırı uygunluğu azaltır
-- Eksiler: karar sınırının yakınında gürültülü örnekler oluşturabilir, çoğunluk sınıfı dağılımını hesaplamaz
+**SMOTE**:Sözleme değerinin oluşturulması ile küçük bir örneğe sahiptir.
+- 优点: yeni veri noktası oluşturmak, oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla oranla
+- 缺点:可能在决策边界附近产生噪音样本,不考虑多数类分布
 
-| Strategy | Data Changed | Risk | When to Use |
+| 策略 | 数据变化 | 风险 | 适用情况 |
 |----------|-------------|------|-------------|
-| Oversample | Minority duplicated | Overfitting | Small datasets, moderate imbalance |
-| Undersample | Majority removed | Information loss | Large datasets, want fast training |
-| SMOTE | Synthetic minority added | Boundary noise | Moderate imbalance, enough minority samples for k-NN |
+| 过采样（Oversample） | 复制少数类 | 过拟合 | 小数据集、中度不平衡 |
+| 欠采样（Undersample） | 删除多数类 | 信息损失 | 大数据集、希望训练快 |
+| SMOTE | 添加合成少数类 | 边界噪声 | 中度不平衡，少数类样本足够用于 k 近邻 |
 
-### Sınıf Ağırlıkları
+### 类别权重(Sınıf ağırlıkları)
 
-Verileri değiştirmek yerine, modelin hatalarla nasıl ilgilendiğini değiştirin.
+Verileri değiştirmek değil, modelin hatalarla ilgili davranışı değiştirmek.
 
-950 negatif ve 50 pozitif örnekle ikili bir sorun için:
-- Negatif sınıf için ağırlık = n_sampel / (2 * n_negatif) = 1000 / (2 * 950) = 0.526
-- Pozitif sınıf için ağırlık = n_sampel / (2 * n_pozitif) = 1000 / (2 * 50) = 10,0
+950 負类,50 正类二分类 sorular içeren:
+- 负类权重 = $n_{\text{samples}} / (2 \cdot n_{\text{negative}}) = 1000 / (2 \cdot 950) = 0.526$
+- Çekilme$n_{\text{samples}} / (2 \cdot n_{\text{positive}}) = 1000 / (2 \cdot 50) = 10.0$
 
-Pozitif sınıfın ağırlığı 19 kat olur. Bir pozitif örneği yanlış sınıflandırmak 19 negatif örneği yanlış sınıflandırmak kadar maliyetlidir.
+Normal ağırlık, negatif sınıfın 19 katıdır. Normal sınıfın fiyatı, yanlış sınıfın 19 negatif sınıfın fiyatına eşittir.
 
-Logistik gerileme sırasında, bu kayıp işlevi değiştirir:
+Logiği geri dönüşte, bu kayıp işlevi değiştirir:
 
+```math
+\text{weighted\_loss} = -\sum \bigl( w_i \cdot [y_i \log(p_i) + (1-y_i) \log(1-p_i)] \bigr)
 ```
-weighted_loss = -sum(w_i * [y_i * log(p_i) + (1-y_i) * log(1-p_i)])
-```
 
-w_i örnek sınıfına bağlı olduğu yer.
+İçlerinden $w_i$取決於样本 $i$Çeviri:
 
-Sınıf ağırlıkları, matematiksel olarak beklenmedik bir şekilde fazla örnekleme ile eşdeğer, ancak yeni veri noktaları yaratmadan. Bu onları daha hızlı yapar ve çift örneklerin aşırı uygun olma riskini önler.
+Bu nedenle, daha hızlı, de tekrarlı örnek getirilen aşırı uygun risklerden kaçınmak için yeni veri noktası oluşturmak gerekmez.
 
-### Sınır ayarlama
+### 值调优(Dönüşüm Düzenleme)
 
-Çoğu sınıflandırıcı bir olasılık çıkarır. Varsayılan eşiği 0.5: eğer P ((pozitif) >= 0.5, pozitif tahmin eder. Ama 0.5 keyfiyetlidir. Sınıflar dengesiz olduğunda, en uygun eşiği genellikle çok daha düşüktür.
+% % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % %$P(\text{positive}) \ge 0.5$, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
 
-Süreç:
-1. Bir model eğit
-2. Valideleme kümesinde tahmin edilen olasılıkları alın
-3. 0,0 ila 1,0 arasında aralıklı sınırlar
-4. Her eşiğinde F1 (veya seçtiğiniz metrik) hesaplayın
-5. Metriklerini en üst düzeyde ayarlayan bir eşiği seçin .
+過程如下:
+1. 訓練模型
+2. 获取验证集预测概率
+3. 遍历 0.0 to 1.0 值
+4. F1 veya seçilen gösterge için her değer hesaplanır
+5. 选择使指标最大的值 选择使指标最大的值 选择使指标最大的值 选择使指标最大的值 选择使指标最大的值
 
 ```mermaid
 flowchart LR
-    A[Model] --> B[Predict Probabilities]
-    B --> C[Sweep Thresholds 0.0 to 1.0]
-    C --> D[Compute F1 at Each]
-    D --> E[Pick Best Threshold]
-    E --> F[Use in Production]
+    A[模型] --> B[预测概率]
+    B --> C[遍历 0.0 到 1.0 的阈值]
+    C --> D[计算各阈值的 F1]
+    D --> E[选择最佳阈值]
+    E --> F[用于生产]
 ```
 
-Bir model dolandırıcı işlem için P ((sahtekârlık) = 0.15 üretebilir. 0.5 eşiğinde bu dolandırıcılık olarak sınıflandırılır. 0.10 eşiğinde doğru yakalanır. Muhtemelen kalibrasyon sıralamadan daha az önemlidir - dolandırıcılık, dolandırıcılık olmayanlardan daha yüksek olasılıkla sonuçlanırsa, onları ayıran bir eşiği vardır.
+Bu bir dolandırıcılık işlemidir .$P(\text{fraud}) = 0.15$0,5  değerinin aldatıcı olmayan olarak değerlendirilmesi, 10  değerinin doğru şekilde ele alınması 0,10  değerinin doğru şekilde ele alınması                                                                                                                                                                                                                                          
 
-### Masraflara Çok Yakışıklı Öğrenme
+### 成本敏感学习(Kost-Sensitive Öğrenme)
 
-Klas ağırlıklarının genelleştirilmesi.
+Bu, kategorinin ağırlıklı olarak kullanılması için birleştirilmiş maliyet kullanmak yerine, belirli bir yanlış sınıflandırma maliyetini belirlemek için kullanılır:
 
-| | Predict Positive | Predict Negative |
+| | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | 0 (correct) | C_FN = 100 |
-| Actually Negative | C_FP = 1 | 0 (correct) |
+| 实际为正 | 0（正确） | $C_{\text{FN}} = 100$ |
+| 实际为负 | $C_{\text{FP}} = 1$ | 0（正确） |
 
-Sahte bir işlemin (FN) kaçırılması, yanlış bir alarmdan (FP) 100 kat daha fazla maliyet verir.
+漏掉欺诈交易 (FN) maliyeti, yanlış raporlanmıştır (FP) maliyetinin 100 katı.
 
-Bu, gerçek dünyadaki maliyetleri tahmin edebileceğiniz en ilkel yaklaşımdır. Kanker teşhisi kaçırılmasının, ekstra biyopsiye yol açan yanlış bir alarmdan çok farklı bir maliyeti vardır. Bu maliyetleri açıkça belirlemek doğru pazarlamaları zorlar.
+Gerçek maliyetleri tahmin etmek için en ilkel yöntemdir. Kançer teşhisinin başarısızlığı ile yanlış raporlamalar arasında aşırı yaşam testi maliyetleri çok farklıdır.
 
-### Karar Akış Çizelgesi
+### 决策流程图(Kesinlik Akış Çizelgesi)
 
 ```mermaid
 flowchart TD
-    A[Start: Imbalanced Dataset] --> B{How imbalanced?}
-    B -->|"< 70/30"| C["Mild: try class weights first"]
-    B -->|"70/30 to 95/5"| D["Moderate: SMOTE + class weights"]
-    B -->|"> 95/5"| E["Severe: combine multiple strategies"]
-    C --> F{Enough data?}
+    A[开始：不平衡数据集] --> B{不平衡程度？}
+    B -->|"< 70/30"| C["轻度：先尝试类别权重"]
+    B -->|"70/30 to 95/5"| D["中度：SMOTE + 类别权重"]
+    B -->|"> 95/5"| E["重度：组合多种策略"]
+    C --> F{数据足够吗？}
     D --> F
     E --> F
-    F -->|"< 1000 samples"| G["Oversample or SMOTE, avoid undersampling"]
-    F -->|"1000-10000"| H["SMOTE + threshold tuning"]
-    F -->|"> 10000"| I["Undersampling OK, or class weights"]
-    G --> J[Train + Evaluate with F1/AUPRC]
+    F -->|"< 1000 个样本"| G["过采样或 SMOTE，避免欠采样"]
+    F -->|"1000-10000"| H["SMOTE + 阈值调优"]
+    F -->|"> 10000"| I["可欠采样，或使用类别权重"]
+    G --> J[训练，并用 F1/AUPRC 评估]
     H --> J
     I --> J
-    J --> K{Recall high enough?}
-    K -->|No| L[Lower threshold]
-    K -->|Yes| M{Precision acceptable?}
-    M -->|No| N[Raise threshold or add features]
-    M -->|Yes| O[Ship it]
+    J --> K{召回率足够高吗？}
+    K -->|否| L[降低阈值]
+    K -->|是| M{精确率可接受吗？}
+    M -->|否| N[提高阈值或增加特征]
+    M -->|是| O[交付]
 ```
 
 ```figure
 class-imbalance
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Dengezsiz bir veri kümesi oluştur
+### 第 1 步:生成不平衡数据集 (Düzsel olmayan bir veri kümesi oluşturun)
 
 ```python
 import numpy as np
@@ -236,7 +238,7 @@ def make_imbalanced_data(n_majority=950, n_minority=50, seed=42):
     return X[shuffle_idx], y[shuffle_idx]
 ```
 
-### Adım 2: Yeriye kadar
+### 第 2 步: SMOTE'yi hiçten gerçekleştirmek
 
 ```python
 def euclidean_distance(a, b):
@@ -271,7 +273,7 @@ def smote(X_minority, k=5, n_synthetic=100, seed=42):
     return np.array(synthetic)
 ```
 
-### Adım 3: Rastgele fazla ve az örnekleme
+### 第3 步:随机过采样与缺采样 (Random Over-sampling and Under-sampling)
 
 ```python
 def random_oversample(X, y, seed=42):
@@ -316,7 +318,7 @@ def random_undersample(X, y, seed=42):
     return X_out[shuffle], y_out[shuffle]
 ```
 
-### Adım 4: Sınıf ağırlıkları ile lojistik geri dönüş
+### 第 4 步:带类别权重的逻辑回归(Sınıf ağırlıklarıyla lojistik geri dönüş)
 
 ```python
 def sigmoid(z):
@@ -353,7 +355,7 @@ def compute_class_weights(y):
     return np.array([weight_map[yi] for yi in y])
 ```
 
-### Adım 5: Eğitme eşiği ayarlama
+### 第 5 步:值调优 (Sözleme)
 
 ```python
 def find_optimal_threshold(y_true, y_probs, metric="f1"):
@@ -382,7 +384,7 @@ def find_optimal_threshold(y_true, y_probs, metric="f1"):
     return best_threshold, best_score
 ```
 
-### Adım 6: Değerlendirme fonksiyonları
+### 第 6 步: evalue function (Bildiyilenme fonksiyonları)
 
 ```python
 def confusion_matrix_values(y_true, y_pred):
@@ -412,7 +414,7 @@ def compute_metrics(y_true, y_pred):
     }
 ```
 
-### Adım 7: Tüm yaklaşımları karşılaştırın
+### 第 7 步:Bütün yaklaşımları karşılaştırın)
 
 ```python
 X, y = make_imbalanced_data(950, 50, seed=42)
@@ -453,17 +455,23 @@ w_cw, b_cw = logistic_regression_weighted(
 probs_cw = sigmoid(X_test @ w_cw + b_cw)
 preds_cw = (probs_cw >= 0.5).astype(int)
 
-# Threshold tuning (tune on held-out validation set, not test set)
-probs_val = sigmoid(X_val @ w_cw + b_cw)
+# Threshold tuning (tune on a validation slice of the training set, not the test set)
+val_split = int(0.75 * len(y_train))
+X_tr, X_val = X_train[:val_split], X_train[val_split:]
+y_tr, y_val = y_train[:val_split], y_train[val_split:]
+w_val, b_val = logistic_regression_weighted(
+    X_tr, y_tr, compute_class_weights(y_tr), lr=0.1, epochs=300
+)
+probs_val = sigmoid(X_val @ w_val + b_val)
 best_thresh, best_f1 = find_optimal_threshold(y_val, probs_val, metric="f1")
 preds_thresh = (probs_cw >= best_thresh).astype(int)
 ```
 
-Kod dosyası tüm bunları tek bir senaryoda çalışır ve sonuçları yazdırır.
+Kod dosyası tek bir yazı içinde çalışmaktadır.
 
-## Kullan
+## 实际应用(Use It)
 
-Sikit-öğrenme ve dengesiz-öğrenme ile bu teknikler tek bir çizgidir:
+Sıfır öğrenmek ve dengesiz öğrenmek, bu teknikler her zaman bir araya gelmek için kullanılır:
 
 ```python
 from sklearn.linear_model import LogisticRegression
@@ -493,42 +501,42 @@ pipeline.fit(X_train, y_train)
 print(classification_report(y_test, pipeline.predict(X_test)))
 ```
 
-SMOTE, azınlık sınıfında k-NN interpolasyonudur. Sınıf ağırlıkları kayıpları kat kat artırır. Sınır ayarları kesintiler üzerinde bir ön döngüdür. Sihir yok.
+SMOTE'nin her tür teknolojinin rolünü açıkça gösterdi. SMOTE'nin sadece az sayıda sınıf için yapıldığı bir yakın katkı değeri, sınıfın kaybı üzerinde yüklenme hakkı,  değer düzeltme                                                                                                                                                                                                                                     
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-imbalanced-data.md`-- dengesiz sınıflandırma sorunlarını ele almak için bir karar kontrol listesini
+本课产 出:
+- `outputs/skill-imbalanced-data.md`Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Borderline-SMOTE**SMOTE uygulamasını değiştirmek için, yalnızca karar sınırına yakın olan azınlık noktaları için sentetik örnekler oluşturmak (k'nin en yakın komşuları çoğunluk sınıfı örneklerini içerir).
+1. **边界 SMOTE（Borderline-SMOTE）：** Modified SMOTE, sadece karar sınırına yakın bir grup noktasının oluşturduğu bir sentetik örnek, yani k yakın komşuların çoğunluğunu içeren örnek noktası için.
 
-2. **Cost matrix optimization**Bu nedenle, maliyet matrisi bir parametredir. Bir maliyet matrisi alanı oluşturup beklenen maliyeti en aza indirgenen optimum tahminleri gönderir. Farklı maliyet oranları (1:10, 1:100, 1:1000) ile test edin ve hassaslık-içilme bozukluğu nasıl değiştiğini çizin.
+2. **成本矩阵优化：** Cost rectangle parametre için maliyet duyarlı öğrenim;  Cost rectangle oluşturma fonksiyonu, input cost rectangle, return minimize expectation cost  Cost rectangle  Test 1:10:100、1:1000  Cost ratio, draw precision rate  callback rate weighting  nasıl değişir 
 
-3. **Threshold calibration**: Platt ölçeklemesini uygulayın (kalibre olasılığını üretmek için modelin ham çıkışlarına lojistik bir geri dönüş uygulayın). Kalibrasyondan önce ve sonra hassaslık-içikleme eğriyi karşılaştırın. Kalibrasyonun sıralamayı değiştirmediğini gösterin (AUC aynı kalır), ancak olasılığı daha anlamlı hale getirir.
+3. **阈值校准：**实现 Platt 缩放(Platt Scaling), modelin orijinal çıkışında uygun mantıklı geri dönüşü, kurumsal olasılığı oluşturur.
 
-4. **Ensemble with balanced bagging**Bu yöntemler, SMOTE ile tek bir modelle karşılaştırıldığında, performans ve varyansaları ölçerek, tüm sürümler arasında değişimi ölçerek, birbiriyle karşılaştırarak, birbiriyle karşılaştırarak, birbiriyle karşılaştırarak, birbiriyle karşılaştırarak, birbiriyle karşılaştırarak, birbiriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, diğerleriyle karşılaştırarak, (bir şekilde, aynı şekilde, aynı şekilde, aynı şekilde, aynı şekilde, aynı şekilde, aynı şekilde, aynı şekilde, aynı şekilde, aynı şekilde, aynı şekilde, aynı şekilde, aynı şekilde, de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de
+4. **平衡装袋集成（Balanced Bagging）：**訓練多模型,各使用平衡的自助样本,即全部少数类加随机多数类子集──预测求平均,单个使用 SMOTE 模型的模型与比较──性能与多次运行间的差距的衡量量和差距──
 
-5. **Imbalance ratio experiment**Bu nedenle, SMOTE'nin bir diğer yöntemi olan SMOTE'nin, her bir oran için SMOTE ile ve olmadan çalıştırılmasıdır.
+5. **不平衡比例实验：**取一个平衡数据集,逐步增加不平衡比例:50/50、70/30、90/10、95/5、99/1──每个比例都分别在使用和不使用 SMOTE 时训练,绘制两种方法的 F1 比例变化的曲线──SMOTE Hangi oranın belirgin bir etkisi oluşmaya başlıyor?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Class imbalance | "One class has way more samples" | The distribution of classes in the dataset is significantly skewed, causing models to favor the majority class |
-| SMOTE | "Synthetic oversampling" | Creates new minority samples by interpolating between existing minority samples and their k-nearest minority neighbors |
-| Class weights | "Making errors on rare classes more expensive" | Multiplying the loss function by class-specific weights so the model penalizes minority misclassification more heavily |
-| Threshold tuning | "Moving the decision boundary" | Changing the probability cutoff for classification from the default 0.5 to a value that optimizes the desired metric |
-| Precision-recall tradeoff | "You cannot have both" | Lowering the threshold catches more positives (higher recall) but also flags more false positives (lower precision), and vice versa |
-| AUPRC | "Area under the PR curve" | Summarizes the precision-recall curve into a single number; more informative than AUC-ROC when classes are heavily imbalanced |
-| Matthews Correlation Coefficient | "The balanced metric" | A correlation between predicted and actual labels that produces a high score only when the model performs well on both classes |
-| Cost-sensitive learning | "Different mistakes cost different amounts" | Incorporating real-world misclassification costs into the training objective so the model optimizes for total cost, not error count |
-| Random oversampling | "Duplicate the minority" | Repeating minority class samples to balance class counts; simple but risks overfitting to duplicated points |
+| 类别不平衡（Class Imbalance） | “一个类别样本多得多” | 数据集类别分布显著偏斜，使模型偏向多数类 |
+| SMOTE | “合成过采样” | 在现有少数类样本与其 k 个最近少数类邻居间插值，创建新少数类样本 |
+| 类别权重（Class Weights） | “稀有类犯错代价更高” | 用类别特定权重乘损失函数，让模型更重地惩罚少数类误分类 |
+| 阈值调优（Threshold Tuning） | “移动决策边界” | 将分类概率截断点从默认 0.5 改为优化目标指标的值 |
+| 精确率–召回率权衡（Precision-Recall Tradeoff） | “不能两全” | 降低阈值捕捉更多正类、提高召回率，但也标记更多假阳性、降低精确率；反之亦然 |
+| 精确率–召回率曲线下面积（AUPRC） | “PR 曲线下的面积” | 将 PR 曲线汇总为一个数字，类别严重不平衡时比 AUC-ROC 更有信息量 |
+| 马修斯相关系数（Matthews Correlation Coefficient） | “平衡的指标” | 预测与实际标签之间的相关性，只有模型对两类均表现良好时才得到高分 |
+| 成本敏感学习（Cost-Sensitive Learning） | “不同错误代价不同” | 将真实误分类成本纳入训练目标，使模型优化总成本而非错误数量 |
+| 随机过采样（Random Oversampling） | “复制少数类” | 重复少数类样本以平衡数量，简单但可能对重复点过拟合 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [SMOTE: Synthetic Minority Over-sampling Technique (Chawla et al., 2002)](https://arxiv.org/abs/1106.1813)-- orijinal SMOTE makalesi, hala dengesiz öğrenme konusunda en çok alıntılanan çalışma
-- [Learning from Imbalanced Data (He & Garcia, 2009)](https://ieeexplore.ieee.org/document/5128907)-- örnekleme, maliyetlere karşı hassas ve algoritmik yaklaşımları kapsadığı kapsamlı bir araştırma
-- [imbalanced-learn documentation](https://imbalanced-learn.org/stable/)-- SMOTE çeşitleri, alt örnekleme stratejileri ve boru hattı entegrasyonu ile Python kütüphanesi
-- [The Precision-Recall Plot Is More Informative than the ROC Plot (Saito & Rehmsmeier, 2015)](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432)-- Denge eksikliği için PR eğriliklerini ROC eğriliklerine ne zaman ve neden tercih edilmelidir
+- [SMOTE：合成少数类过采样技术（Synthetic Minority Over-sampling Technique，Chawla 等，2002）](https://arxiv.org/abs/1106.1813)SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOTE:SMOte:SMOTE:SMOte:SMOte:SMOte:SMOte:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:Smote:S:Smote:S:S:Smote:S:S:S:Smote:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:S:
+- [从不平衡数据中学习（Learning from Imbalanced Data，He 与 Garcia，2009）](https://ieeexplore.ieee.org/document/5128907)Bu, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir de, bir deyişle, bir de, bir deyişle, bir de, bir de, bir de, bir deyişle, bir de, bir de, bir de, bir de, bir de, bir de, bir de, de, de, bir de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de
+- [imbalanced-learn 文档](https://imbalanced-learn.org/stable/)SMOTE 变体、欠采样策略和流水线集成的Python库
+- [精确率–召回率图比 ROC 图更有信息量（The Precision-Recall Plot Is More Informative than the ROC Plot，Saito 与 Rehmsmeier，2015）](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432): neraz problem中何时及为何应优先使用 PR 曲线

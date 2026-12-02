@@ -1,241 +1,241 @@
-# Anomalyayı tespit etmek
+# 异常检测(Anomaly Deteksiyon)
 
-> Normal tanımlamak kolaydır, anormal ise, uygun olmayan şeydir.
+> Normal olarak tanımlamak kolay, normal olarak tanımlamak normal bir şey değildir.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课
+**Time:** 约 75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Z-score, IQR ve İzolasyon Orman anomaliyi tespit etme yöntemlerini sıfırdan uygula
-- Nokta, bağlamlı ve kolektif anormallikler arasında ayrım yapın ve her bir için uygun tespit yöntemi seçin.
-- Anomalyayı tespit etmek neden anormallikleri sınıflandırmak yerine normal verileri modellemek olarak çerçevelendiğini açıklayın.
-- Denetimsiz anomali tespitini denetimli sınıflandırma ile karşılaştırın ve yeni anomali kapsamı ve hassasiyet arasındaki karıştırmayı değerlendiryin
+- Z-Score) 、四分位距 (IQR) 和孤立森林 (Aizolation Forest)
+- 区分点异常、上下文异常和集体异常, her sınıf için uygun denetim yöntemleri seçin
+- 解释为什么将异常检测界定为建模正常数据而不是对异常分类的定义
+- Gözetimsiz anormal denetim ve gözetim sınıfları ile karşılaştırıldığında, yeni tür anormal kapsamlılık ve doğruluk oranı arasındaki tartışma
 
-## Sorun
+## 问题(Problem)
 
-Bir kredi kartı New York'ta akşam 2'de, sonra Tokyo'da akşam 2:05'de kullanılır. Normal aralığın 80-120 olduğu zaman fabrika sensörü 150 derece okuyor.
+Bir kredi kartı öğleden sonra 2 dakika New York'ta kullanıldı, 2 dakika 05 dakika tekrar Tokyo'da kullanıldı; fabrika sensörlerinin normal aralığı 80 120 ̊, ama 150 ̊'e kadar okundu; sunucu günde ortalama saniyede 200 talep gönderdi, ama birden saniyede 50.000 ̊'e ulaştı.
 
-Bunlar anomaliler, onları bulmak önemli, dolandırıcılık milyarlar, ekipman bozukluğu, devreye girdiği zaman, veri maliyeti.
+Bunlar sıradışı şeyler. Onları bulmak önemlidir: dolandırıcılık milyarlarca dolarlık kayba neden olur, cihazlar bozulur, internet saldırıları veri kaybına neden olur.
 
-Sorun: nadiren anomali örneklerini etiketlendiniz. Sahtelik işlemlerin %0,1'ünü oluşturuyor. Cihazlar yılda birkaç kez bozulur. Standart bir sınıflandırıcıyı eğitemezsin çünkü "anomali" sınıfında öğrenmek için neredeyse hiçbir şey yoktur. Bazı etiketlere sahip olsanız bile, gördüğünüz anomaliler karşılaştığınız tek tür değildir. Yarınki dolandırıcılık planı bugünküden farklı görünüyor.
+Çaban şu ki, çok az kişi etiketli eşsiz örneklere sahiptir. Sahtelik sadece ticaretlerin %0,1'ünü oluşturuyor. Cihazlar bir yılda birkaç kez felaket geçirir.
 
-Anomaly tespit problemi tersine çevirir. Anomalyayı öğrenmek yerine, normal olanı öğrenin. Normalden sapmış olan her şey şüpheli. Bu etiketlenmeden çalışır, yeni tür anormalliklere uyar ve büyük veri kümelerine ölçeklendirir.
+异常检测将问题反过来:不学习什么是异常,而是学习什么是正常. 异常检测将问题反过来:不学习什么是异常,而是学习什么是正常.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Anomya Türleri
+### 异常类型(Anomali türleri)
 
-Tüm anomaliler aynı değil .
+异常不都相同:
 
-- **Point anomalies.**Konektsel durumdan bağımsız olarak olağandışı olan tek bir veri noktası.$50,000 from an account that normally spends $- 50'e.
-- **Contextual anomalies.**Bu, bağlamı bakıldığında olağandışı bir veri noktası. 90 derece sıcaklık yazda normal, kışta anormal. Aynı değer, farklı bağlam.
-- **Collective anomalies.**Bir grup olarak sıradışı olan veri noktaları sırası, her bireysel nokta normal olsa da. Beş giriş başarısızlığı normaldir.
+- **点异常（Point Anomalies）。**Üstelik, tek bir veri noktası normal değildir. Örneğin, sıcaklık 500 derece, veya sıradan bir zamanda sadece 50 $ harcanır.
+- **上下文异常（Contextual Anomalies）。**Özellikle aşağıdaki yazda olağandışı olmayan veri noktaları; örneğin, yazda 90 derece normal, kışda da olağandışı; değer aynı, yukarıda aşağıdaki yazda farklıdır.
+- **集体异常（Collective Anomalies）。**Tümüel sıradan bir veri dizisi olarak, her nokta normal görülebilir. 5 kez kayıt başarısız normal, 50 kez şiddetli bir saldırı olmuştur.
 
-Çoğu yöntem nokta anomalilerini tespit eder. Konekst anomalilerine zaman veya konum özellikleri gerekmektedir. Toplu anomalilere sıralama bilincili yöntemler gerekmektedir.
+Çoğu yöntem, sıralamaları anlamaya ihtiyaç duyar.
 
 ```mermaid
 flowchart TD
-    A[Anomaly Types] --> B[Point Anomaly]
-    A --> C[Contextual Anomaly]
-    A --> D[Collective Anomaly]
+    A[异常类型] --> B[点异常]
+    A --> C[上下文异常]
+    A --> D[集体异常]
 
-    B --> B1["Single unusual value<br/>Temperature: 500F"]
-    C --> C1["Unusual in context<br/>90F in January"]
-    D --> D1["Unusual sequence<br/>50 failed logins"]
+    B --> B1["单个异常值<br/>温度：500°F"]
+    C --> C1["在上下文中异常<br/>1 月出现 90°F"]
+    D --> D1["异常序列<br/>50 次登录失败"]
 
     style B fill:#fdd,stroke:#333
     style C fill:#ffd,stroke:#333
     style D fill:#fdf,stroke:#333
 ```
 
-### Gözlemsiz Çekim
+### 无监督问题界定 (Bağımsız Çerçeve)
 
-Standart sınıflandırmada her iki sınıf için etiketler vardır. Anomalyayı tespit etmek için genellikle üç durumdan biri vardır:
+Standart sınıfı, iki sınıf etikete sahiptir, anormal test genellikle üç durumdan biriyle karşı karşıya kalır:
 
-1. **Fully unsupervised.**Tüm verilere detektörü takarsın ve normal modelin bozulmasına engel olmayacak kadar nadir olacağın umarım.
-2. **Semi-supervised.**Sadece normal verilerden oluşan temiz bir veri kümeniz var. Bu temiz bir veri kümesine sığarsınız ve diğer her şeyi notlarsınız. Bu mümkün olan en güçlü kurulum.
-3. **Weakly supervised.**Birkaç etiketli anomali var. Onları değerlendirmek için kullan, eğitim değil.
+1. **完全无监督（Fully Unsupervised）。**完全没有标签──在所有数据上适合检测器,寄希望于异常足够少,不至于污染正常模型──
+2. **半监督（Semi-Supervised）。**Normal verilerin sadece birini içeren temiz bir veri kümesi vardır. Bu, diğer verilerin değerlendirmesine uygun olarak, koşullar izin verdiğinde en güçlü ayarlardır.
+3. **弱监督（Weakly Supervised）。**Etiketlerin az miktarda değerlendirilmesi, eğitim değil değerlendirilmesi için kullanılır.
 
-Anahtar anlayış: anomali tespitleri sınıflandırmadan temel olarak farklıdır. Normal verilerin dağılımını modelleştiriyorsunuz, iki sınıf arasındaki karar sınırını değil.
+Önemli bir fark vardır: anormal test ve sınıflandırma temel olarak farklıdır.
 
-### Gözetimli ve Gözetilmeyenler: Aradaki Karşılaşma
+### 监督与无监督的权衡(Başarılı vs. Başarısız: İşlem)
 
-Eğer anomaliler etiketlendiyse, bunları eğitim (özenlendirilmiş sınıflandırma) veya sadece değerlendirme (özenlendirilmemiş tespit) için kullanmalı mısınız?
+Eğer gerçekten etiketlenmiş bir anormal varsa, eğitime, yani denetim sınıfına, ya da sadece değerlendirme, yani denetimsiz kontrol için kullanılabilir mi?
 
-**Supervised (treat as classification):**
-- Daha önce gördüğünüz anomalilerin tam türünü yakalar.
-- Bilinen anomali türlerinde daha yüksek hassasiyet
-- Yeni anomali türlerini tamamen kaçırıyor.
-- Yeni anormallik türleri ortaya çıktığında yeniden eğitilme gerekir
-- Yeterince anomali örneklerine ihtiyaç duyar (genellikle çok az)
+**监督方式，将其视为分类：**
+- Daha önce gördüğünüz kesin eşsiz türleri yakalayın
+- Bilinen anormal türlere göre daha yüksek doğruluk oranı vardır.
+- Yeni bir anormallik tamamen kayboldu.
+- Yeni sıra dışı türler ortaya çıktığında yeniden eğitilme ihtiyacı var.
+-  yeterince alışılmadık örnek gerek, ama genellikle çok az örnek
 
-**Unsupervised (model normal, flag deviations):**
-- Yeni türler de dahil olmak üzere normalden herhangi bir sapma yakalar
-- Etiketlenmiş anomaliler gerektirmez
-- Yüksek yanlış pozitif oran (her alışılmadık şey kötü değildir)
-- Dağıtım değişikliğine daha güçlü
+**无监督方式，建模正常并标记偏离：**
+- ırkın dışı durumları, yeni tür anormallikleri de dahil olmak üzere, yakalamak
+- Etiket eşsizdir
+- 误报率更高,因为不寻常不一定有害
+- Değişikliklere karşı
 
-Uygulamalarda en iyi sistemler her ikisini birleştirir: geniş kapsamlılık için denetimsiz tespit, bilinen yüksek öncelikli anormal türler için denetimli modeller ve belirsiz durumlar için insan incelemesi.
+實踐中,最好的系统结合两者:无监督检测广泛覆盖,监督模型处理已知高优先级异常类型,不确定情况交给人工复核──
 
-### Z-Score Yöntem
+### Z 分数方法(Z-Score Yöntem)
 
-En basit yaklaşım. Her bir özelliğin ortalama ve standart sapmalarını hesaplayın. Ortalama standart sapmalardan k'den fazla herhangi bir noktayı işaretleyin.
+En basit yöntem: her özellikin ortalama değerini ve standart farkı hesaplamak, ortalama değerden daha fazla ayrıntı elde eder.$k$个标准差的点标记为异常――
 
 ```text
 z_score = (x - mean) / std
-anomaly if |z_score| > threshold
+若 |z_score| > threshold，则为异常
 ```
 
-Varsayılan eşiği 3,0'dur (normal verilerin %99,7'si Gaussian dağılımında 3 standart sapma aralığındadır).
+Standart değer 3.0: %99.7'lik normal veriler 3 standart fark içinde.
 
-**Strengths:**Basit, hızlı, yorumlanabilir ("bu değer normalden 4,5 standart sapma"dır).
+**优点：**简单、快速、可解释, örneğin 该值偏离正常水平 4.5 标准差──
 
-**Weaknesses:**Veriler normal olarak dağıtılır. Eğitim verilerindeki dış değerlere duyarlı (ön değerler ortalamayı değiştirir ve std'yi şişirir, bu da onları tespit etmeyi zorlaştırır).
+**缺点：**假设数据服从正态分布──训练数据中的离群点对敏感,因为离群点会移动平均值并增加标准差,使自身更难被检测──在多峰分布上失效──
 
-**When it works well:**Verilerin yaklaşık olarak çan şeklinde olduğu tek özellikli izleme. Sunucu yanıt süreleri, üretim toleransları, sabit tabanlı sensör okumaları.
+**适用情况：**Veri yakın saat biçimindeki tek özellikleri izleme, örneğin sunucu yanıt zamanı, üretim farkı, temel lini sabit sensör sayısı
 
-**When it fails:**Çoklu küme verileri (farklı başlangıç sıcaklıkları olan iki ofis yeri), çarpık veriler (1000 dolar nadir ama anormal olmayan işlem miktarları), eğitim kümesindeki dış değerli veriler.
+**失效情况：**Çoğu veri, örneğin, iki farklı çalışma yeri; dikleme verisi, örneğin 1000 $ nadir ama sıra dışı işlem miktarı; eğitim kümesi, bir gruptan bir noktaya ait verileri içerir.
 
-### IQR Yöntem
+### 四分位距方法(IQR Yöntem)
 
-Z puanından daha sağlam, ortalama ve standart sapıklık yerine kareler arası aralığı kullanır.
+Bil Z 分数更鲁棒, 分位距離 (分位距離) 而非均值和标准差──
 
 ```
-Q1 = 25th percentile
-Q3 = 75th percentile
+Q1 = 第 25 百分位数
+Q3 = 第 75 百分位数
 IQR = Q3 - Q1
 lower_bound = Q1 - factor * IQR
 upper_bound = Q3 + factor * IQR
-anomaly if x < lower_bound or x > upper_bound
+异常条件：x < lower_bound or x > upper_bound
 ```
 
-Varsayılan değeri 1.5'dir.
+默认系数 1.5
 
-**Strengths:**Çatlak değerlere kadar sağlam (persentiller aşırı değerlerle etkilenmez).
+**优点：**%B, bölge noktaları için son değerden etkilenmez; dik dağılım için uygundur, normallik varsayılmıyor.
 
-**Weaknesses:**Tek değişkenlik (her özellik için bağımsız olarak geçerlidir). Özellikler birlikte gözden geçirilince sıradışı olan anormallikleri tespit edemez (her bir özellikte bir nokta bireysel olarak normal olabilir, ancak ortak alanda anormal olabilir).
+**缺点：**Sadece tek değişken için uygulanabilir, her özellik için bağımsız bir uygulama. Sadece ortak özellikleri düşünerek sıradan noktaları bulunamaz: her özellik üzerinde bir nokta farklı olarak normal, ancak ortak uzayda sıradan olabilir.
 
-**Practical note:**IQR'deki 1.5 faktörü, bir kutu plotındaki mustarlara karşılık gelir. mustarların dışındaki noktalar potansiyel dış değerlerdir. 1.5 yerine 3.0 kullanmak detektörü daha muhafazakar hale getirir (çık bayraklar, daha az yanlış pozitif). Doğru faktör, yanlış alarmlara karşı toleransınızdan bağlıdır.
+**实践说明：**IQR'nin 1.5 oranı, kontrol kutusunun çizgisine göre potansiyel bir ayrım noktasıdır. 3.0'un değiştirilmesi, denetleyicileri daha iyi koruyacak, daha az işaretleyecek, daha az yanlış rapor edecektir.
 
-### İzolasyon Ormanı
+### 孤立森林 (Yoksulluk ormanı)
 
-Anahtar anlayış: anomaliler az ve farklıdır. Verilerin rastgele bölünmesinde anomalileri izole etmek daha kolaydır. Geri kalanlardan ayırmak için daha az rastgele bölüme ihtiyaçları vardır.
+关键认识是:异常稀少且不同──随时分类数据时,异常更容易被分离,需要更少随时分类就能与其他数据分开──
 
 ```mermaid
 flowchart TD
-    A[All Data Points] --> B{Random Feature + Random Split}
-    B --> C[Left Partition]
-    B --> D[Right Partition]
-    C --> E{Random Feature + Random Split}
-    E --> F[Normal Point - deep in tree]
-    E --> G[More splits needed...]
-    D --> H["Anomaly - isolated quickly (short path)"]
+    A[所有数据点] --> B{随机特征 + 随机分裂}
+    B --> C[左分区]
+    B --> D[右分区]
+    C --> E{随机特征 + 随机分裂}
+    E --> F[正常点：位于树深处]
+    E --> G[需要更多分裂……]
+    D --> H["异常点：很快被隔离（路径短）"]
 
     style H fill:#fdd,stroke:#333
     style F fill:#dfd,stroke:#333
 ```
 
-**How it works:**
-1. Birçok rastgele ağaç inşa edin (bir izole ormanı)
-2. Her düğümde, rastgele bir özellik ve özellikin min ve maksimum arasındaki rastgele bir bölünme değeri seçin
-3. Her nokta (öz yapraklarında) ayrı olana kadar bölmeye devam edin.
-4. Anomaliler tüm ağaçlarda daha kısa ortalama yol uzunluğuna sahiptir
+**工作方式：**
+1. 构建多棵随机树,组成孤立森林
+2. Her nokta kendiliğinden bir özellik seçer, bu özellik için en düşük ve en büyük değerler arasında kendiliğinden bir değer ayırır.
+3. Her nokta kendi yaprak noktalarında ayrılığa kadar ayrılığa devam eder.
+4. 异常在所有树上平均路径长度更短
 
-**Why it works:**Normal noktalar yoğun bölgelerde yaşar. Birini komşularından ayırmak için birçok rastgele bölüme ihtiyaç vardır. Anomaliler nadir bölgelerde yaşar. Onları izole etmek için bir veya iki rastgele bölüme yeterlidir.
+**为何有效：**Normal nokta yoğun bölgede bulunur, komşularından ayrılabilmek için birçok kez sıradan bölünme gerektirir; anormal nokta nadir bölgede bulunur, bir iki kez sıradan bölünme yeterli olarak ayrılır.
 
-Anomaly skor, tüm ağaçlardaki ortalama yol uzunluğuna dayanır. Bu normal bir rastgele ikili arama ağacının beklenen yol uzunluğuna göre normalleştirilmiştir.
+异常分 All Tree's Average Path Length, Repeatedly Bipek Arama Ağacının İhtiyaçlı Yol Uzunluğu Birleştirildi:
 
+```math
+\text{score}(x) = 2^{-\text{average\_path\_length}(x) / c(n)}
 ```
-score(x) = 2^(-average_path_length(x) / c(n))
-```
 
-Nerede ?`c(n)`n örnekler için beklenen yol uzunluğu. 1 yakınında puan anormallik demektir. 0.5 yakınında puan normal anlamına gelir. 0 yakınında puan çok normal anlamına gelir (sıkı kümelerde derinliklerde).
+İçlerinden `c(n)`Evet .$n$个样本的期望路径长度──得分接近 1 表示异常,接近 0.5 表示正常,接近 0 表示非常正常,位于密集深处──
 
-**Strengths:**Yayınlama varsayımları yoktur. Yüksek boyutlarda çalışır. İyi ölçekler (her ağaç bir alt örnek kullanırken örnek boyutunda alt çizgilidir). Karışık özellik türlerini ele alır.
+**优点：**Bu nedenle, örneğin büyüklüğü sıradan bir tiptir.
 
-**Weaknesses:**Sıkıntılı bölgelerde anomalilerle mücadele (mask etkisi).
+**缺点：**                                                                                                                                                                                                                                                              
 
-**Key hyperparameters:**
-- `n_estimators`Daha fazla ağaç daha istikrarlı puanlar verir ama hesaplama yavaş olur.
-- `max_samples`Ağaç başına örnek sayısı. 256 orijinal kağıtın varsayılanıdır. Daha küçük değerler bireysel ağaçları daha az doğru yapar, ancak çeşitliliği artırır. Alt örnekleme, İzolasyon Ormanı'nın hızlı olmasını sağlar. Her ağaç verilerin küçük bir kısmını görür.
-- `contamination`: Anomalilerin beklenen kısmı. Sadece eşiğin belirlenmesi için kullanılır.
+**关键超参数：**
+- `n_estimators`Ağaç sayısı: genellikle 100 ağaç yeterli. Daha fazla ağaç daha sabit bir puan getirir, ancak hesaplama daha yavaş.
+- `max_samples`Her ağaçtan örnek sayısı: ♂️256 ♂️ daha küçük değer alınabilir, ancak farklılık artır ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♂️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️ ♀️
+- `contamination`:预期异常比例── yalnızca değer belirlemek için kullanılır, notun kendisi üzerinde bir etkisi yoktur──
 
-### Yerel dış değer faktörü (LOF)
+### 局部离群因子 (Local Outlier Factor, LOF)
 
-LOF, bir noktadan çevresindeki yerel yoğunluğu komşularının yoğunluğuna karşılaştırır.
+LOF, bir noktayı çevresindeki yerel yoğunluğu, komşularının çevresindeki yoğunluğu ile karşılaştırır.
 
-**How it works:**
-1. Her noktaya en yakın komşu k'yi bul
-2. Yerel erişilebilirlik yoğunluğunu hesaplayın (komşunun ne kadar yoğun olduğu)
-3. Her noktanın yoğunluğunu komşularının yoğunluklarıyla karşılaştır
-4. Bir noktanın komşularından çok daha düşük yoğunluğu varsa, bu bir dışarıdır.
+**工作方式：**
+1. Her birimizi aramak için.$k$个最近邻居
+2. 計算局部可达密度 (Local Reachability Density), yani komşu bölgede çok yoğunluk vardır.
+3. Her noktanın yoğunluğunu komşu yoğunluğunu karşılaştır
+4. Eğer bir noktanın yoğunluğu komşusundan çok daha düşükse, bu bir grup noktasıdır.
 
-**LOF score:**
-- LOF 1.0 yakın komşuların yoğunluğu (normal) anlamına gelir
-- 1.0'dan büyük LOF, komşulardan daha düşük yoğunluk anlamına gelir (potansiyel olarak anormal)
-- LOF 1.0'dan çok daha büyük (örneğin, 2.0+) anlamıyla daha düşük yoğunluk (muhtemelen anomali)
+**LOF 得分：**
+- 接近 1.0: 密度与邻近相近,正常
+- 1.0'dan büyük: Komşusundan düşük yoğunluk, olağanüstü olabilir.
+- 远大于1.0,例如2.0以上:密度显著较低,很可能异常
 
-"Yerel" kısmı kritik. İki kümeden oluşan bir veri kümesini düşünün: 1000 noktadan oluşan yoğun bir kümeden ve 50 noktadan oluşan nadir bir kümeden. Nadir kümenin kenarındaki bir nokta küresel olarak alışılmadık değildir - 50 komşusu vardır. Ama yakın komşuları olduğundan daha yoğunsa yerel olarak alışılmadık. LOF küresel yöntemlerin kaçırdıkları bu nüansı yakalar.
+ Yerel  çok önemli  设数据集有两个:含1000 点的密度和含50 点的稀疏──稀疏边缘点从全局看不异常,它有50邻居;但若紧邻点比它更密,它在局部就在异常──LOF
 
-**Strengths:**Yerel anormallikleri (globa olarak sıradışı olmasalar da, komşularında olağandışı olan noktaları) tespit eder.
+**优点：**检测局部异常, yani komşu alanlarda异常、 hatta tüm bölge farklı yoğunluklarda ── için uygundur.
 
-**Weaknesses:**Büyük veri kümeleri üzerinde yavaş (O(n^2) saf uygulama için. k'nin seçimine duyarlı. Çok yüksek boyutlarda iyi çalışmaz (ölümsellik laneti mesafe hesaplamalarını etkiler).
+**缺点：**Büyük veri kümesi üzerinde yavaş, basit bir şekilde gerçekleştirilmek için.$O(n^2)$-$k$Seçim hassasiyeti; çok yüksek seviyede zaman etkisi kötü, büyüklükte felaketler mesafe hesaplamalarını etkileyecektir.
 
-### Karşılaştırma
+### 方法比较(Tapılaştırma)
 
-| Method | Assumptions | Speed | Handles High Dims | Detects Local Anomalies |
+| 方法 | 假设 | 速度 | 处理高维 | 检测局部异常 |
 |--------|------------|-------|-------------------|------------------------|
-| Z-score | Normal distribution | Very fast | Yes (per feature) | No |
-| IQR | None (per feature) | Very fast | Yes (per feature) | No |
-| Isolation Forest | None | Fast | Yes | Partially |
-| LOF | Distance is meaningful | Slow | Poorly | Yes |
+| Z 分数（Z-Score） | 正态分布 | 很快 | 是，逐特征 | 否 |
+| 四分位距（IQR） | 无，逐特征 | 很快 | 是，逐特征 | 否 |
+| 孤立森林（Isolation Forest） | 无 | 快 | 是 | 部分 |
+| 局部离群因子（LOF） | 距离有意义 | 慢 | 较差 | 是 |
 
-### Değerlendirme Zorlukları
+### 评估挑战 (Önemlendirme Çabası)
 
-Anomalyeler denetleyicilerini değerlendirmek sınıflandırıcıları değerlendirmekten daha zor:
+异常检测器比分类器更难评估:
 
-- **Extreme class imbalance.**%0,1 anomali ile her şey için "normal" tahmin ederek %99,9 doğruluk elde edilir.
-- **AUROC is misleading.**Ağır dengesizlik durumunda, AUROC, model pratik eşiğinde çoğu anomaliyi kaçırırken bile iyi görünebilir.
-- **Better metrics:**Precision@k (yukarıda k işaretli öğelerin, kaç tane gerçek anomali), AUPRC (tamamlı geri çağırma eğri altında alan) ve sabit yanlış pozitif oranla geri çağırma.
+- **极端类别不平衡。**                                                                                                                                                                                                                                                              
+- **AUROC 会误导。**严重不平衡时, model gerçek değer altında eksik bir çok anormal, AUROC da iyi görünümlü olabilir.
+- **更好的指标：**Önceki 项精确率(Precision@k,前 $k$个标记项中多少是真异常) 精确率召回率曲线下面积 (AUPRC) ),以及固定假阳性率下召回率──
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B[Train on Normal Data Only]
-    B --> C[Score All Test Data]
-    C --> D[Rank by Anomaly Score]
-    D --> E[Evaluate Top-K Flagged Items]
-    E --> F[Precision at K / AUPRC]
+    A[原始数据] --> B[只用正常数据训练]
+    B --> C[对所有测试数据评分]
+    C --> D[按异常得分排序]
+    D --> E[评估排名前 K 的标记项]
+    E --> F[前 K 项精确率 / AUPRC]
 
     style A fill:#f9f,stroke:#333
     style F fill:#9f9,stroke:#333
 ```
 
-### Anomaly Deteksiyon Boru hattı
+### 异常检测流水线(Anomaly Deteksiyon Boru hattı)
 
-Uygulamalar, bu iş akışını takip eder:
+实践中采用以下流程:
 
-1. **Collect baseline data.**İdeal olarak, anormallikler olmadığını (ya da çok az olduğunu) bildiğiniz bir dönem.
-2. **Feature engineering.**Çiğ özellikler ve türev özellikler (rolling istatistikleri, zaman özellikleri, oranlar).
-3. **Train the detector.**Baseline verilerine uygun. Model normal görünüşü öğrenir.
-4. **Score new data.**Her yeni gözlem anormallik puanı alır.
-5. **Threshold selection.**Bu bir iş kararı: daha yüksek eşiğin anlamı daha az yanlış alarm, ama daha fazla kaçırılan anomali.
-6. **Alert and investigate.**Bayraklı noktalar insan incelemesine veya otomatik tepkiye gidiyor.
-7. **Feedback collection.**Belgelemiş öğelerin gerçek anomaliler mi yoksa yanlış alarmlar mı olduğunu kaydet.
+1. **收集基线数据。**İdeal olarak, seçimde çok az zaman vardır.
+2. **特征工程。**İlk özellikler, rolling statistics, time characteristics, ratio gibi.
+3. **训练检测器。**Basit verilere uygun, model öğrenmek için normal bir şekilde çalışın.
+4. **对新数据评分。**Her yeni gözlemde bir sıra dışı puan var.
+5. **选择阈值。**确定分截断点──这是业务决策:值越高,误报越少,漏掉异常越多──
+6. **告警与调查。**İşaretleme noktasını yapay bir kontrol veya otomatik bir cevap ile teslim edecektir.
+7. **收集反馈。**Kayıt işaretlemesi gerçek veya yanlış raporlanmıştır, bu verileri değerlendirmek için test cihazı kullanın ve değerleri düzenlemeye devam edin.
 
-Bu boru hattı asla "bitmez". Veriler dağıtımları değişir, yeni anomalya türleri ortaya çıkar ve eşiğin ayarlanması gerekir.
+流水线永远不会一劳永逸──数据分布会改变,新异常类型会出现,值需要调整──把异常检测作为持续运行的系统,而不是一次性模型──
 
 ```figure
 f3-anomaly-fence
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Kodun içinde .`code/anomaly_detection.py`Z-score, IQR ve İzolasyon Ormanı'nı sıfırdan uyguluyor.
+`code/anomaly_detection.py`Orta kod Z ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇
 
-### Z-Score Detektörü
+### Z 分数检测器(Z-Score Detektor)
 
 ```python
 def zscore_detect(X, threshold=3.0):
@@ -246,9 +246,9 @@ def zscore_detect(X, threshold=3.0):
     return z.max(axis=1) > threshold
 ```
 
-Basit ve vektörlü. Bir noktayı işaretler.
+                                                                                                                                                                                                                                                              
 
-### IQR Detektörü
+### 四分位距检测器 (IQR Detektor)
 
 ```python
 def iqr_detect(X, factor=1.5):
@@ -262,11 +262,19 @@ def iqr_detect(X, factor=1.5):
     return outside.any(axis=1)
 ```
 
-### İzolasyon Ormanı
+### Azınlıktan uzaklaşmak için bir orman
 
-Baştan başlayan uygulamada özellik alanını rastgele bölen izoleci ağaçlar oluşturulur:
+Çizimden ayrılmış ağaçlar inşa etmekle birlikte, farklı alanlar oluşturmak için:
 
 ```python
+def _c_factor(n):
+    if n <= 1:
+        return 0.0
+    if n == 2:
+        return 1.0
+    return 2.0 * (np.log(n - 1) + 0.5772156649) - 2.0 * (n - 1.0) / n
+
+
 class IsolationTree:
     def __init__(self, max_depth):
         self.max_depth = max_depth
@@ -290,19 +298,32 @@ class IsolationTree:
         self.left = IsolationTree(self.max_depth).fit(X[left_mask], depth + 1)
         self.right = IsolationTree(self.max_depth).fit(X[~left_mask], depth + 1)
         return self
+
+    def path_length(self, x, depth=0):
+        if self.is_leaf:
+            return depth + _c_factor(self.size)
+        if x[self.feature] < self.threshold:
+            return self.left.path_length(x, depth + 1)
+        return self.right.path_length(x, depth + 1)
 ```
 
-Bir noktayı izole etmek için yol uzunluğu anomali puanını belirler.
+隔离一点的路径长度决定异常分,路径越短越异常──
 
-- Evet .`IsolationForest`sınıf birden fazla ağaç sarıyor:
+`IsolationForest`类封装多棵树:
 
 ```python
 class IsolationForest:
     def __init__(self, n_estimators=100, max_samples=256, seed=42):
         self.n_estimators = n_estimators
         self.max_samples = max_samples
+        self.seed = seed
+        self.trees = []
+        self.n_train = 0
 
     def fit(self, X):
+        self.n_train = X.shape[0]
+        rng = np.random.RandomState(self.seed)
+        self.trees = []
         sample_size = min(self.max_samples, X.shape[0])
         max_depth = int(np.ceil(np.log2(sample_size)))
         for _ in range(self.n_estimators):
@@ -310,28 +331,33 @@ class IsolationForest:
             tree = IsolationTree(max_depth=max_depth)
             tree.fit(X[idx])
             self.trees.append(tree)
+        return self
 
     def anomaly_score(self, X):
-        avg_path = average path length across all trees
-        scores = 2.0 ** (-avg_path / c(max_samples))
-        return scores
+        avg_path = np.zeros(X.shape[0])
+        for tree in self.trees:
+            for i in range(X.shape[0]):
+                avg_path[i] += tree.path_length(X[i])
+        avg_path /= self.n_estimators
+        c = _c_factor(min(self.max_samples, self.n_train))
+        return 2.0 ** (-avg_path / c) if c > 0 else np.zeros(X.shape[0])
 ```
 
-Normalleşme faktörü`c(n)`n elementli bir ikili arama ağacında başarısız bir arama için beklenen yol uzunluğu.`2 * H(n-1) - 2*(n-1)/n`nerede`H`Bu normallaştırma, farklı boyutlarda veri kümeleri arasında puanların karşılaştırılabilir olmasını sağlar.
+归一化因子 `c(n)`(代码中 `_c_factor`) içerir.$n$个元素的二叉搜索树中失败搜索的期望路径长度等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等`2 * H(n-1) - 2*(n-1)/n`, içinden `H`Evet, bu sayıların sayısı ise, aynı şekilde, kodların da standart yaklaşım kullanımıdır.`H(i) ≈ ln(i) + 0.5772`(Olaşka) ◊ Birleştirme farklı boyutlu veri kümelerinin puanları karşılaştırılabilirliği sağlamak.
 
-### Demo Szenaryoları
+### 演示场景(Demo senaryolar)
 
-Kod, birden fazla test senaryosunu oluşturur:
+代码生成多个测试场景:
 
-1. **Single cluster with outliers.**Merkezden uzakta enjekte edilen anomaliler ile 2 boyutlu Gaussian kümesi.
-2. **Multimodal data.**Üç farklı boyut ve yoğunluklu kümeler.
-3. **High-dimensional data.**50 özellik, ancak anomaliler sadece 5'te farklıdır.
+1. **带离群点的单簇。**İki boyutlu, uzak merkezde alışılmadık bir şekilde uygulanır.
+2. **多峰数据。**Üç farklı büyüklük ve yoğunluk vardır.
+3. **高维数据。**50 özellik vardır, ancak anormal sadece 5 özellik üzerinde farklıdır.
 
-Her demo, hassasiyet, hatırlama, F1 ve Precision@k kullanarak tüm yöntemleri karşılaştırır.
+Her gösteride, tüm yöntemleri karşılaştırmak için doğrulama oranı, çağrı oranı, F1 ve Precision@k kullanılmıştır.
 
-## Kullan
+## 实际应用(Use It)
 
-sklearn ile (kitaphanenin uygulamalar kullanılarak, sıfırdan değil):
+Kullanımlı bir uygulama, yerine bir uygulama:
 
 ```python
 from sklearn.ensemble import IsolationForest
@@ -346,24 +372,24 @@ lof.fit(X_train)
 predictions = lof.predict(X_test)
 ```
 
-Not:`contamination`Bu, beklenen anomalilerin oranını belirler. Doğru ayarlamak önemlidir -- çok düşük anomalileri kaçırır, çok yüksek yanlış alarmlar yaratır.
+Dikkat edin.`contamination`设置预期异常比例──设置正确很重要: çok düşük olur, çok yüksek olur yanlış raporlar oluşur──
 
-Kodun içinde .`anomaly_detection.py`Aynı veriler üzerinde ilk baştan uygulamalar ile sklearn karşılaştırılır.
+`anomaly_detection.py`Orta kod aynı veriler üzerinde sıfırdan gerçekleştirilen ile karşılaştırılır.
 
-### sklearn Kirlilik parametri
+### Sıkıntılı bir şekilde temizlenmek için temizlik yapın.
 
-- Evet .`contamination`sklearn'daki parametreler, sürekli anomalya puanlarını ikili tahminlere dönüştürme eşiğini belirler.
+Sklern 中的 `contamination`Bir sonraki sıralama değerinin, alt puanın değişmemesi için iki değerli bir değer olarak değiştirilmesi kararlaştırıldı.
 
 ```python
 iso_5 = IsolationForest(contamination=0.05)
 iso_10 = IsolationForest(contamination=0.10)
 ```
 
-İkisi de aynı anormallik puanı verir.`iso_5`% 5'i işaretlerken`iso_10`Eğer gerçek anormallik oranını bilmiyorsanız (genellikle bilmiyorsanız), kirliliği "otomatik" olarak ayarlayın ve doğrudan ham puanlarla çalışın.
+ ikisi de aynı farklı puanlar elde ediyor, ama `iso_5`标记前 5%,`iso_10`标记前 10%──如果不知道真实异常率,通常都是如此,将污染设为"auto",直接使用原始得分──根据假阳性与假阴性成本权衡,自行设定值──
 
-### Bir Sınıf SVM
+### 单类支持向量机 (Birin Sınıflı SVM)
 
-Bir sınıf SVM, yüksek boyutlu bir özellik alanında (kernel numarasını kullanarak) normal verilerin etrafında bir sınır koyuyor.
+Bu, bilinmesi gereken diğer bir denetimsiz anormal denetleme cihazıdır.
 
 ```python
 from sklearn.svm import OneClassSVM
@@ -373,91 +399,91 @@ oc_svm.fit(X_train)
 predictions = oc_svm.predict(X_test)
 ```
 
-- Evet .`nu`Bir Sınıf SVM küçük ve orta ölçekli veri kümeleri üzerinde iyi çalışır ancak çok büyük veriye ölçeklendirmeyen (kernel matrisi kare olarak büyür).
+`nu`参数近似 ifade eder异常比例──单类 SVM 中小数据集上效果好,但无法扩展到很大数据,因为核矩阵呈平方增长──
 
-### Otomatik Kodlama Yöntem (Önce Görünüm)
+### 自编码器方法预览(Autoencoder yaklaşımı, Önceki görüntü)
 
-Otomotik kodlayıcılar, verileri sıkıştırmayı ve yeniden yapılandırmayı öğrenen sinir ağlarıdır. Normal veriler üzerinde çalıştırmak. Test sırasında anomaliler yüksek yeniden yapılandırma hatasıyla sonuçlanır, çünkü ağ sadece normal kalıpları yeniden yapılandırmayı öğrenir.
+Otomatik kodlayıcılar, normal veri eğitimi ile, test sırasında normal yapılandırma hatalarının daha yüksek olduğu için, sadece normal yapılandırma biçimlerini yeniden oluşturur.
 
-Bu konu 3 (Deep Learning) aşamasında ele alınıyor, ama ilke aynı: normal olanı modelle, sapmış olanı işaretle.
+Üçüncü aşama derin öğrenme toplantısı, bu konuyu ele alır.
 
-### Anomaly Deteksiyonı Birleştir
+### 集成异常检测(Yarıtım Anomaly Deteksiyon)
 
-Ensemble yöntemleri sınıflandırmayı iyileştirdiği gibi (Learning 11) birden fazla anormallik dedektörü birleştirmek de algılamayı iyileştirir.
+11. Sınıfın birleştirme yönteminin sınıflandırmayı iyileştirdiği gibi, bir çok anormal denetçiyi birleştirmek de denetlemeyi iyileştirir.
 
-1. Çoklu dedektörler çalıştırın (Z puan, IQR, İzolasyon Ormanı, LOF)
-2. Her detektörün puanlarını [0, 1] olarak normalleştirin.
-3. Normal puanları ortalama
-4. Ortalama puanın eşiğindeki bayrak noktaları
+1. Z gibi bir sürü denetçi kullanıyor.
+2. Her test cihazının puanı [0, 1]
+3. Toplantı ortalaması
+4. 标记平均分超过值的点
 
-Bu, yanlış pozitifleri azaltır çünkü farklı yöntemlerin farklı başarısızlık modları vardır. Dört yöntem tarafından işaretlenen bir nokta neredeyse kesinlikle anormaldir.
+Farklı yöntemlerin farklı başarısızlık biçimi vardır, bu nedenle yanlış bildirimleri azaltabilir.
 
-Daha gelişmiş bir dizi, her detektörün ağırlığını tahmin edilen güvenilirliğiyle (varsa bilinen anomaliler olan bir doğrulama kümesi ile ölçülür) birleştirir.
+Daha karmaşık bir entegrasyon, her denetleyicinin tahminlerine göre güvenilirlik artırılır.
 
-### Üretim Konuları
+### 生产环境注意事项 (İşlemeden önce yapılması gerekenler)
 
-1. **Threshold drift.**Verilerin dağılımı değiştiğinde, sabit bir eşiğin kullanımı geçmiş hale gelir.
-2. **Alert fatigue.**Çok fazla sahte alarm ve operatör dikkatini bırakıyor. Yüksek bir eşiğin (daha az, daha güvenilir uyarılar) ile başlayın ve güvenin arttıkça onu düşürün.
-3. **Ensemble approach.**Üretim sırasında, birden fazla algılayıcı birleştirin. Bir noktayı sadece birden fazla yöntemin anormal olduğuna karar verdiği takdirde işaretleyin. Bu, yanlış pozitifleri önemli ölçüde azaltır.
-4. **Feature engineering.**Çiğ özellikler nadiren yeterli. Yükleme istatistikleri, oranlar, son olaydan beri zaman ve alan özel özellikler ekleyin. İyi bir özellik, detektör seçimine göre daha önemlidir.
-5. **Feedback loop.**İşaretli öğeleri araştırırken ve onaylarken veya reddederken, bunları sisteme geri gönderir. Detektörü değerlendirmek ve geliştirmek için zaman içinde etiketlenen verileri biriktirir.
+1. **阈值漂移（Threshold Drift）。**Veriler dağılımı değiştikten sonra, sabit değerler geçmiştir.
+2. **告警疲劳（Alert Fatigue）。**误报太多,操作人员就不再关注──先用较高值,减少报警并提高可靠性,建立信任后再降低──
+3. **集成方案。**Ürünler arasında birden fazla denetleme cihazı bulunur.
+4. **特征工程。**İlk özellikler yeterince azdır, roll rolling statistics, oranlar, son olay zamanının ve alanın özelliklerine katılmalıdır.
+5. **反馈循环（Feedback Loop）。**Operatör, işareti araştırması, işaretlemeyi onayladıktan veya çıkarıldıktan sonra, sonuçları sistemlere karşı bir şekilde ödeyecektir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-anomaly-detector.md`- Doğru dedektörü seçmek için karar verme yeteneği
-- `code/anomaly_detection.py`- Z puanı, IQR ve İzolasyon Ormanı sıfırdan, sklearn karşılaştırması ile
+本课产 出:
+- `outputs/skill-anomaly-detector.md`Seçim: Seçim için uygun test cihazı
+- `code/anomaly_detection.py`Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z'yi, Z, Z'yi, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z,
 
-### Bir Eğlence Seçimi
+### 选择值(Bir Eğlence Seçimi)
 
-Anomaly skor sürekli, ikili kararlar vermek için bir eşiğin olması gerekiyor.
+异常分连续,需要值做二元决策──这是业务决策,而不是技术决策──
 
-İki durumdan söz edelim:
-- **Fraud detection.**Yanlış alarmlar bir insan analistine 5 dakikalık bir araştırma masrafı getirir.
-- **Equipment maintenance.**Sahte alarm gereksiz bir kapanma masrafı anlamına gelir .$50,000. A missed failure means a $Bu maliyetleri dengeleyen bir sınır belirleyin.
+考虑两种场景:
+- **欺诈检测。**漏掉欺诈的代价高,包括拒付和客户信任损失;误报只需分析员花5分调查;;应降低值,捕获更多欺诈,接受更多误报;;
+- **设备维护。**误报引发不必停机,成本 50.000 美元;漏掉故障 anlamına gelir 500.000 美元维修──应设置值平衡两种成本──
 
-Her iki durumda da, en uygun eşiğin fiyatı yanlış olumlu ve yanlış olumsuz oranlar arasındaki maliyet oranına bağlıdır.
+İki durumda, en iyi değer, yanlış olumlu ve yanlış negatif maliyet oranına bağlıdır. Farklı değerlerin altındaki doğrulık oranını ve geri dönüş oranını, üstü maliyet işlevi, düşük maliyetin seçimini çizer.
 
-### Üretim için ölçeklendirme
+### 扩展到生产(Skalanslama ile Üretim)
 
-Üretimdeki gerçek zamanlı anomali tespit için:
+Doğal ortamda gerçek zamanlı anormal denetim:
 
-1. **Batch training, online scoring.**Modelle son normal veriler üzerinde düzenli olarak (gündelik, haftalık) eğitim verin.
-2. **Feature computation must match.**Eğer 30 gün boyunca devreye dönüp istatistik kullanıyorsanız, yeni bir gözlem için özellikleri hesaplamak için 30 gün geçmişe ihtiyacınız var.
-3. **Score distribution monitoring.**Anomaly skorlarının zaman içinde dağılmasını takip edin. Eğer ortalama puan yukarı doğru hareket ederse, ya veriler değişiyor ya da model eskidir.
-4. **Explainability.**Anomaliyi işaretlediğinizde nedenini söyleyin. Z puanı: "X özellik 4,2 normalden yüksek standart sapma".
+1. **批量训练、在线评分。**定期, örneğin günlük veya haftalık olarak, yakın dönem normal veri eğitim modeli ile; her yeni gözlemde anında değerlendirme yapılır.
+2. **特征计算必须一致。**Eğer 30 gün boyunca çalışmak için 30 gün boyunca çalışmak gerekiyorsa, 30 gün boyunca çalışmak için 30 gün boyunca çalışmak gerekir.
+3. **监控得分分布。**Eğer ortalama puan artıyorsa, veriler değişebilir, hatta model geçiyorsa.
+4. **可解释性（Explainability）。**标记异常时说明原因──Z 分数:特征 X 高于正常水平 4.2 个标准差──孤立森林:此点平均经过3.1次分裂就被隔离,正常点需要8.5次──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Threshold tuning.**Z puanı dedektörü, 0.5 adımla 1.0'dan 5.0'a kadar olan eşiği çalıştırın.
+1. **阈值调优。**0.5 olarak, 1.0 ile 5.0 arasında Z bölü ölçerini çalıştırın, her değerin doğruluk oranını ve geri dönüş oranını çizin.
 
-2. **Multivariate anomalies.**Her bir özelliğin bireysel olarak normal göründüğü, ancak kombinasyonun anormal olduğu 2 boyutlu veriler oluşturun (örneğin, ana kümenin diyagonalından uzak noktalar).
+2. **多变量异常。**İki boyutlu verileri oluşturmak, her bir özelliği tek başına normal görüyor, ancak konumu, örneğin, konunun üzerinde olan noktalardan uzakta olan bir konumu oluşturur.
 
-3. **LOF from scratch.**K-nezar komşuları kullanarak Yerel Dışarıdaki Factor uygulamak. Aynı veriler üzerinde sklearn'ın Yerel Dışarıdaki Factor ile karşılaştırın. k=10 ve k=50 kullanın - k seçimi sonuçları nasıl etkiler?
+3. **从零实现 LOF。**K yakın yakın yerine getirmek için yerel grup ayrım faktörleri, aynı verilerde ve sklearn'ın LocalOutlierFactor ile karşılaştırın.$k=10$和 $k=50$- Evet .$k$Seçim sonuçları nasıl etkiler?
 
-4. **Streaming anomaly detection.**Z-score detektörü akış ayarında çalışmak için değiştirin: yeni noktalar geldiğinde çalışan ortalama ve varyansı güncelleyin (Welford'un çevrimiçi algoritması).
+4. **流式异常检测。**Z bölü kontrol cihazını değiştirmek, yeni nokta ulaştığında, Welford online algoritması ile aynı verilerde Z bölü oranı ile karşılaştırmak için uygulanabilir hale getirmek.
 
-5. **Real-world evaluation.**Bilinen anomaliler olan bir veri kümesi alın (örneğin Kaggle'den kredi kartı dolandırıcılığı).
+5. **真实评估。**选择有已知异常的数据集,例如 Kaggle 信用卡欺诈数据──使用精度@100、精度@500 和 AUPRC 评估四种方法──哪种最好?为什么?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Anomaly | "Outlier, unusual point" | A data point that deviates significantly from the expected pattern of normal data |
-| Point anomaly | "A single weird value" | An individual observation that is unusual regardless of context |
-| Contextual anomaly | "Normal value, wrong context" | An observation that is unusual given its context (time, location, etc.) but might be normal in another context |
-| Isolation Forest | "Random splits to find outliers" | An ensemble of random trees that isolates anomalies with fewer splits than normal points |
-| Local Outlier Factor | "Compare density to neighbors" | A method that flags points whose local density is much lower than their neighbors' density |
-| Z-score | "Standard deviations from mean" | (x - mean) / std, measuring how far a point is from the center in units of standard deviation |
-| IQR | "Interquartile range" | Q3 - Q1, measuring the spread of the middle 50% of data, used for robust outlier detection |
-| Contamination | "Expected fraction of anomalies" | A hyperparameter telling the detector what proportion of the data it should flag as anomalous |
-| Precision@k | "Of the top k flags, how many are real" | Precision computed on only the k most suspicious points, useful for imbalanced anomaly detection |
-| AUPRC | "Area under precision-recall curve" | A metric that summarizes precision-recall performance across all thresholds, better than AUROC for imbalanced data |
+| 异常（Anomaly） | “离群点、不寻常点” | 显著偏离正常数据预期模式的数据点 |
+| 点异常（Point Anomaly） | “单个奇怪的值” | 无论上下文如何都不寻常的单个观测 |
+| 上下文异常（Contextual Anomaly） | “正常值，错误上下文” | 在时间、地点等给定上下文中不寻常，但在其他上下文可能正常的观测 |
+| 孤立森林（Isolation Forest） | “随机分裂找离群点” | 通过比正常点更少的分裂隔离异常的随机树集成 |
+| 局部离群因子（Local Outlier Factor） | “与邻居比较密度” | 标记局部密度远低于邻居密度的点的方法 |
+| Z 分数（Z-Score） | “离均值多少个标准差” | $(x - \text{mean}) / \text{std}$，以标准差为单位衡量点偏离中心的距离 |
+| 四分位距（IQR） | “四分位间距” | $Q3 - Q1$，衡量中间 50% 数据的离散程度，用于鲁棒离群检测 |
+| 污染比例（Contamination） | “预期异常比例” | 告诉检测器应将多少比例数据标为异常的超参数 |
+| 前 k 项精确率（Precision@k） | “前 k 个标记中多少是真的” | 仅对最可疑的 $k$ 个点计算精确率，适用于不平衡异常检测 |
+| 精确率–召回率曲线下面积（AUPRC） | “PR 曲线下的面积” | 汇总所有阈值下精确率与召回率表现的指标，对不平衡数据优于 AUROC |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Liu et al., Isolation Forest (2008)](https://cs.nju.edu.cn/zhouzh/zhouzh.files/publication/icdm08b.pdf)-- orijinal İzolasyon Orman kağıdı
-- [Breunig et al., LOF: Identifying Density-Based Local Outliers (2000)](https://dl.acm.org/doi/10.1145/342009.335388)-- orijinal LOF kağıdı
-- [scikit-learn Outlier Detection docs](https://scikit-learn.org/stable/modules/outlier_detection.html)-- tüm sklearn anomali tespitçilerinin genel bakış
-- [Chandola et al., Anomaly Detection: A Survey (2009)](https://dl.acm.org/doi/10.1145/1541880.1541882)-- Anomalyayı tespit etme yöntemlerinin kapsamlı incelenmesi
-- [Goldstein and Uchida, A Comparative Evaluation of Unsupervised Anomaly Detection Algorithms (2016)](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0152173)-- Gerçek veri kümelerindeki 10 yöntemin empiriyel karşılaştırması
+- [Liu 等：孤立森林（Isolation Forest，2008）](https://cs.nju.edu.cn/zhouzh/zhouzh.files/publication/icdm08b.pdf): isolação forest原始论文
+- [Breunig 等：LOF：识别基于密度的局部离群点（Identifying Density-Based Local Outliers，2000）](https://dl.acm.org/doi/10.1145/342009.335388)Aşk:
+- [scikit-learn 离群检测文档（Outlier Detection Docs）](https://scikit-learn.org/stable/modules/outlier_detection.html)Tüm değişik inceleme cihazlarını öğrenin
+- [Chandola 等：异常检测综述（Anomaly Detection: A Survey，2009）](https://dl.acm.org/doi/10.1145/1541880.1541882):异常检测方法的全面综述
+- [Goldstein 与 Uchida：无监督异常检测算法的比较评估（A Comparative Evaluation of Unsupervised Anomaly Detection Algorithms，2016）](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0152173)Gerçek veri kümesi üzerinde 10 yöntemle gerçek kanıt karşılaştırma

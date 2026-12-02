@@ -1,237 +1,239 @@
-# K-En Yakın Komşular ve Uzaklıklar
+# K yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın yakın
 
-> Her şeyi sakla, komşularına bakarak tahmin et, en basit algoritma aslında işe yarıyor.
+> DATA'nın tümünü depolamak, komşularımıza bakarak tahmin etmek için en basit ve gerçekten etkili algoritma.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1 (Lesson 14 Norms and Distances)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（第 14 课范数与距离）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- KNN sınıflandırmasını ve sıfırdan geri çekilmeyi yapılandırılabilir K ve mesafe ağırlıklı oylama ile uygula
-- L1, L2, cosine ve Minkowski mesafe ölçümlerini karşılaştırın ve verilen veri tipi için uygun olanı seçin
-- Boyutlulığın lanetini açıkla ve KNN'nin yüksek boyutlu alanlarda neden bozulduğunu göster
-- En yakın komşunu etkin bir şekilde aramak ve analiz etmek için bir KD ağacı inşa et .
+- K'yi gerçekleştirmek için 0'dan desteklenir.
+- L1 ̊ L2 ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊   ̊ ̊                                                                                                                                                                                                                                        
+- 解释维度灾难,并展示 KNN neden高维空间中退化
+- KD  ağacı, şiddetli aramalardan ne zaman daha iyi olduğunu analiz ederek yüksek verimli yakın arama için inşa edilir
 
-## Sorun
+## 问题(Problem)
 
-Bir veri kümesi var. Yeni bir veri noktası geliyor. Onu sınıflandırmak veya değerini tahmin etmek gerekir. Verilerden parametreleri öğrenmek yerine (süre gerileme veya SVM gibi), yeni noktaya en yakın K eğitim noktalarını bulup oy vermelerini bırakın.
+Yeni bir veri noktası geldiğinde, sınıflandırma veya tahmin değeri için bir veri kümesi vardır.
 
-Bu K-en yakın komşular. Eğitim aşaması yok. Öğrenmek için parametre yok. Düşükleme için kayıp fonksiyonu yok. Tüm eğitim setini depolar ve tahmin zamanında mesafeleri hesaplarsınız.
+İşte K yakın komşuları, K yakın komşuları, KNN) ⋅ hiç eğitim aşaması, hiçbir öğrenme gerekçesi, ne de en azlaştırılmış kayıp işlevi.
 
-İşlemek için çok basit gibi görünüyor. Ancak KNN, özellikle küçük ve orta ölçekli veri kümeleri ile birçok sorun için şaşırtıcı derecede rekabetçi ve bunu anlamak temel kavramları derinlemesine ortaya çıkarır: mesafe metriklerinin seçimi (Faz 1 Ders 14 ile bağlantı kurmak), boyutlulığın laneti ve tembel ve istekli öğrenme arasındaki fark.
+Basit bir şekilde görünen, işe yaramaz gibi görünmektedir, ancak birçok sorunda, özellikle de küçük veri kitlesinde, KNN'in rekabet gücü doğrusundan çok daha fazladır.
 
-KNN, modern AI'de de farklı isimlerle her yerde görünür. Vektör veritabanları KNN'in gömülmeler üzerinde arama yapmasını sağlar. Arama artıran nesil (RAG) K'ye en yakın belge parçalarını bulur. Tavsiye sistemleri benzer kullanıcıları veya öğeleri bulur. Algoritm aynıdır. Ölçü ve veri yapıları farklıdır.
+KNN ayrıca farklı isimlerle günümüz AI'nin her köşesinde ortaya çıkmaktadır.                                                                                                                                                                                                                                                                                      
 
-## Anlaşım
+## 概念(Konsep)
 
-### KNN' in işleyişi
+### KNN 如何工作(KNN nasıl çalışır)
 
-Etiketlenmiş noktaların bir veri kümesi ve yeni bir soru noktası verildiğinde:
+给定带标签的数据点集和一个新的查询点:
 
-1. Sorgudan veri kümesindeki her noktaya kadar mesafeyi hesaplayın
-2. Mesafe ile düzenlenir
-3. K'ye en yakın noktaları alın .
-4. Sınıflandırma için: K komşuları arasında çoğunluk oyları
-5. Geri dönüş için: K komşu değerlerinin ortalaması (veya ağırlıklı ortalaması)
+1.  hesaplama sorgu noktası ile veri merkezi arasındaki mesafe
+2. 按距离排序
+3. 取最近的 K 个点
+4. 分类时: K 个邻居对多数投票 (K 个邻居对多数投票)
+5. Geri dönüş zamanı: K'nin komşu değerinin ortalama veya artıvalı ortalama
 
 ```mermaid
 graph TD
-    Q["Query point ?"] --> D["Compute distances<br>to all training points"]
-    D --> S["Sort by distance"]
-    S --> K["Select K nearest"]
-    K --> C{"Classification<br>or Regression?"}
-    C -->|Classification| V["Majority vote"]
-    C -->|Regression| A["Average values"]
-    V --> P["Prediction"]
+    Q["查询点 ?"] --> D["计算到所有<br>训练点的距离"]
+    D --> S["按距离排序"]
+    S --> K["选择最近的 K 个"]
+    K --> C{"分类<br>还是回归？"}
+    C -->|分类| V["多数投票"]
+    C -->|回归| A["取平均值"]
+    V --> P["预测"]
     A --> P
 ```
 
-Bu tüm algoritma. Hiç uygunluk yok.
+Bu tüm algoritma.
 
-### K'yi seçmek
+### 选择 K(K seçmek)
 
-K tek hiperparametre.
+K'nin tek süper parametri, kontrol etkisini ve etkisini ölçmek için:
 
-| K | Behavior |
+| K | 行为 |
 |---|----------|
-| K = 1 | Decision boundary follows every point. Zero training error. High variance. Overfits |
-| Small K (3-5) | Sensitive to local structure. Can capture complex boundaries |
-| Large K | Smoother boundaries. More robust to noise. May underfit |
-| K = N | Predicts the majority class for every point. Maximum bias |
+| $K = 1$ | 决策边界跟随每个点。训练误差为零，方差高，会过拟合 |
+| 小 K（3–5） | 对局部结构敏感，可以捕捉复杂边界 |
+| 大 K | 边界更平滑，对噪声更稳健，可能欠拟合 |
+| $K = N$ | 对每个点都预测多数类，偏差最大 |
 
-Bir ortak başlangıç noktası, N noktaları olan bir veri kümesi için K = sqrt(N'dir.
+- Evet .$N$个点的数据集,常见从 $K = \sqrt{N}$开始──二分类 奇数 K,避免平票──
 
 ```mermaid
 graph LR
-    subgraph "K=1 (overfitting)"
-        A["Jagged boundary<br>follows every point"]
+    subgraph "K=1 (overfitting)" ["K=1（过拟合）"]
+        A["锯齿状边界<br>跟随每个点"]
     end
-    subgraph "K=15 (good)"
-        B["Smooth boundary<br>captures true pattern"]
+    subgraph "K=15 (good)" ["K=15（良好）"]
+        B["平滑边界<br>捕捉真实模式"]
     end
-    subgraph "K=N (underfitting)"
-        C["Flat boundary<br>predicts majority class"]
+    subgraph "K=N (underfitting)" ["K=N（欠拟合）"]
+        C["平坦边界<br>预测多数类"]
     end
-    A -->|"increase K"| B -->|"increase K"| C
+    A -->|"增大 K"| B -->|"增大 K"| C
 ```
 
-### Mesafe ölçümleri
+### 距离度量(Uzaq ölçümleri)
 
-Mesafe fonksiyonu "yaklaş" ne anlama geldiğini belirler.
+距离函数定义什么是近──不同度得到不同邻居,进而得到不同预测──
 
-**L2 (Euclidean)**- Düz çizgi mesafesini.
+默认使用 **L2 欧氏距离（Euclidean Distance）**, yani düz çizgi mesafe
 
-```
-d(a, b) = sqrt(sum((a_i - b_i)^2))
-```
-
-Özellik ölçekine duyarlı. KNN ile L2 kullanmadan önce özellikleri her zaman standartlaştırın.
-
-**L1 (Manhattan)**L2'den daha güçlü, çünkü farklılıkları karıştırmaz.
-
-```
-d(a, b) = sum(|a_i - b_i|)
+```math
+d(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
-**Cosine distance**Vectörler arasındaki açıyı ölçerken büyüklüğü görmezden gelir.
+Özellik ölçüsüne duyarlı.
 
-```
-d(a, b) = 1 - (a . b) / (||a|| * ||b||)
-```
+**L1 曼哈顿距离（Manhattan Distance）**Kesin farkı karşısında, bu nedenle L2'den daha fazla anormal değerlere karşı dayanır.
 
-**Minkowski**L1 ve L2'yi p parametri ile genelleştirir.
-
-```
-d(a, b) = (sum(|a_i - b_i|^p))^(1/p)
-
-p=1: Manhattan
-p=2: Euclidean
-p->inf: Chebyshev (max absolute difference)
+```math
+d(a, b) = \sum_i \lvert a_i - b_i \rvert
 ```
 
-Hangi metrik kullanılması verilere bağlıdır:
+**余弦距离（Cosine Distance）**量向量角, 忽略模长, metin ve yerleştirilmiş verilere çok önemlidir.
 
-| Data type | Best metric | Why |
+```math
+d(a, b) = 1 - \frac{a \cdot b}{\lVert a \rVert \, \lVert b \rVert}
+```
+
+**闵可夫斯基距离（Minkowski Distance）**Kullanıcı $p$L1 ve L2 推广
+
+```math
+\begin{aligned}
+& d(a, b) = \left( \sum_i \lvert a_i - b_i \rvert^p \right)^{1/p} \\[6pt]
+& p=1\text{: Manhattan} \\
+& p=2\text{: Euclidean} \\
+& p \to \infty\text{: Chebyshev (max absolute difference)}
+\end{aligned}
+```
+
+选择哪种度取决于数据:
+
+| 数据类型 | 最佳度量 | 原因 |
 |-----------|------------|-----|
-| Numeric features, similar scale | L2 (Euclidean) | Default, works for spatial data |
-| Numeric features, outliers | L1 (Manhattan) | Robust, does not amplify large differences |
-| Text embeddings | Cosine | Magnitude is noise, direction is meaning |
-| High-dimensional sparse | Cosine or L1 | L2 suffers from curse of dimensionality |
-| Mixed types | Custom distance | Combine metrics per feature type |
+| 数值特征，尺度相近 | L2（欧氏距离） | 默认选择，适用于空间数据 |
+| 数值特征，存在异常值 | L1（曼哈顿距离） | 稳健，不放大大差值 |
+| 文本嵌入 | 余弦距离 | 模长是噪声，方向表达含义 |
+| 高维稀疏数据 | 余弦距离或 L1 | L2 受维度灾难影响 |
+| 混合类型 | 自定义距离 | 按特征类型组合度量 |
 
-### Ağır KNN
+### 加权 KNN(Kenn ağırlığı)
 
-Standart KNN tüm K komşular için eşit ağırlık verir.
+標準 KNN tüm K ̇ komşulara aynı ağırlık verir, ancak 0.1'lik komşular 5.0'lik komşularla karşılaştırıldığında daha önemlidir.
 
-**Distance-weighted KNN**Her komşunun mesafe ile tersine ağırlıkları:
+**距离加权 KNN（Distance-weighted KNN）**距离的倒数对各邻居赋权:
+
+```math
+\begin{aligned}
+& \text{weight}_i = \frac{1}{\text{distance}_i + \epsilon} \\[6pt]
+& \text{For classification: weighted vote} \\
+& \text{For regression: weighted average} = \frac{\sum_i w_i y_i}{\sum_i w_i}
+\end{aligned}
+```
+
+$\epsilon$Soru noktalarının ve eğitim noktalarının tamamen sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdan sıfırdırılması için kullanılır.
+
+K'nin seçimi için daha fazla hassas değildir, çünkü her neyse, uzak komşunun katkıları çok küçüktür.
+
+### 维度灾难 (Dimensionality laneti)
+
+KNN'de yüksek uzaydaki performans çöküşü. Bu bir kaygı değil, matematik faktörü.
+
+**问题 1：距离趋同。**Boyut arttıkça en büyük mesafe en küçük mesafe oranı 1e yakınlaşır.
 
 ```
-weight_i = 1 / (distance_i + epsilon)
+在 d 维空间中，对于均匀随机点：
 
-For classification: weighted vote
-For regression:     weighted average = sum(w_i * y_i) / sum(w_i)
-```
-
-Epsilon, bir sorgu noktası eğitim noktasıyla tam olarak eşleştiğinde sıfırla bölünmeyi engeller.
-
-K seçeneğine göre ağır KNN daha az duyarlıdır çünkü uzak komşular ne olursa olsun çok az katkı sağlar.
-
-### Boyutsuzluk laneti
-
-KNN performansı yüksek boyutlarda azalıyor. Bu belirsiz bir kaygı değil.
-
-**Problem 1: distances converge.**Boyutlulık arttıkça, maksimum mesafe ile minimum mesafe oranı 1. yaklaşır. Tüm noktalar sorudan eşit derecede "uzaktır".
-
-```
-In d dimensions, for random uniform points:
-
-d=2:    max_dist / min_dist = varies widely
+d=2:    max_dist / min_dist = 变化范围很大
 d=100:  max_dist / min_dist ~ 1.01
 d=1000: max_dist / min_dist ~ 1.001
 
-When all distances are nearly equal, "nearest" is meaningless.
+所有距离几乎相同时，“最近”就失去了意义。
 ```
 
-**Problem 2: volume explodes.**K komşularını verilerin sabit bir kısmında yakalamak için arama radiüsünü çok daha büyük bir bölümün kapsamına genişletmelisiniz.
+**问题 2：体积爆炸。**K'yi sabit oranın içinde bulmak için arama yarısını genişletmek, özellik alanının daha büyük bir oranını kapsamamak gerekir.
 
-**Problem 3: corners dominate.**D boyutlarındaki birim hiper küpünde, hacmin büyük kısmı merkez değil, köşeler yakınında yoğunlaşır.
+**问题 3：角落占主导。**D  维单位超立方体, büyük çoğunlukla gövdeden yakın, merkezden uzak bir bölgede yoğunlaşır.
 
-Pratik sonuç: KNN yaklaşık 20-50 özelliklere kadar iyi çalışır. Bundan daha fazlası, KNN uygulamadan önce boyut azaltma (PCA, UMAP, t-SNE) veya verilerin içsel düşük boyutluğunu sömüren ağaç tabanlı arama yapıları kullanmanız gerekir.
+实际后果是:特征数在约2050个内时,KNN 效果良好――超过这个范围,应先降维) 维度减少),如PCA、UMAP、t-SNE,再使用KNN;或采用能利用数据内在低维结构的树式搜索结构――
 
-### KD ağaçları: en yakın komşu arayışı
+### KD 树:快速近邻搜索(KD- ağaçlar: en yakın komşu arayışı)
 
-Kötü kuvvet KNN, sorgudan her eğitim noktasına kadarki mesafeyi hesaplar. Bu sorgu başına O(n * d) demektir. Büyük veri kümeleri için bu çok yavaş.
+暴力 KNN  hesaplama sorgu noktası, her eğitim noktasının mesafesine, her sorgu için $O(n \cdot d)$Büyük veri kümesi için çok yavaş.
 
-Bir KD ağacı, alanı özellik ekseleri boyunca geri dönüşlü olarak bölüyor. Her seviyede, ortalama değerde bir boyutta bölünür.
+KD 树 (KD-tree) √√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√
 
 ```mermaid
 graph TD
-    R["Split on x1 at 5.0"] -->|"x1 <= 5.0"| L["Split on x2 at 3.0"]
-    R -->|"x1 > 5.0"| RR["Split on x2 at 7.0"]
-    L -->|"x2 <= 3.0"| LL["Leaf: 3 points"]
-    L -->|"x2 > 3.0"| LR["Leaf: 4 points"]
-    RR -->|"x2 <= 7.0"| RL["Leaf: 2 points"]
-    RR -->|"x2 > 7.0"| RRR["Leaf: 5 points"]
+    R["在 x1 的 5.0 处划分"] -->|"x1 <= 5.0"| L["在 x2 的 3.0 处划分"]
+    R -->|"x1 > 5.0"| RR["在 x2 的 7.0 处划分"]
+    L -->|"x2 <= 3.0"| LL["叶节点：3 个点"]
+    L -->|"x2 > 3.0"| LR["叶节点：4 个点"]
+    RR -->|"x2 <= 7.0"| RL["叶节点：2 个点"]
+    RR -->|"x2 > 7.0"| RRR["叶节点：5 个点"]
 ```
 
-En yakın komşunu bulmak için, ağaçtan soruyu içeren yaprağa geçin, sonra geriye dönün ve komşu bölmelerini sadece daha yakın noktaları içerebilecekleri durumlarda kontrol edin.
+ yakın komşuları aramak, aramak noktasını içeren yaprak noktalarına kadar ağaç boyunca geçmek, sonra geri dönmek, sadece daha yakın noktaları içeren komşu bölgeyi kontrol etmek için 
 
-Ortalama sorgu süresi: düşük boyutlarda O(log n). Ancak KD- ağaçları yüksek boyutlarda (d > 20) O(n'e düşer, çünkü geriye doğru ilerleme giderek daha az dalı ortadan kaldırır.
+低维时平均查询时间为 $O(\log n)$Ama yüksek seviyede.$d > 20$) zaman,KD 树退化为$O(n)$Bu yüzden geriye dönüp giderek daha az ayrımcılık yapılıyor.
 
-### Top ağaçları: Orta boyutlu için daha iyi
+### 球树:更适合中等维度(Ball trees: orta boyutlar için daha iyi)
 
-Top ağaçları, birikleri birer kemer yerine yuvalara yerleştirilmiş hiperferlere ayırır. Her düğüm, bu alt ağaçtaki tüm noktaları içeren bir top (merkez + radyüs) tanımlar.
+球树 (Ball Tree) verileri bir kutu değil, bir süperbol kümesine ayırır.
 
-KD ağaçlarına göre avantajlar:
-- Orta boyutlarda (~50) daha iyi çalışın
-- Ekipmanın aksine bağlı olmayan yapısı
-- Sınırlama hacmi daha sıkı olması arama sırasında daha fazla dal kesildiği anlamına gelir
+KD 树'ın üstünlükleri:
+- Orta seviyelerde perform daha iyi
+- 能处理非轴对齐结构
+- Çeviri daha sıkı, arama zamanı daha fazla dal keser.
 
-Hem KD ağaçları hem de top ağaçları tam algoritmalardır. Gerçekten büyük ölçekli arama (milyonlarca nokta, yüzlerce boyut), bunun yerine en yakın komşu yöntemleri (HNSW, IVF, ürün kuantitesi) kullanılır. Bunlar Fase 1 Ders 14'te ele alınmıştır.
+KD 树和球树都是精确算法──真正的大规模搜索(数百万点、数百维) 则使用近似近邻 (近邻) 方法,如HNSW、IVF、乘积量化 (乘积量化) 产品量化 (产品量化) ⋅阶段 1 第 14 课介绍了这些方法──
 
-### Uşak öğrenme vs. öğrenmek için hevesli
+### 惰性学习与急切学习(Tamamen öğrenmek vs. hevesli öğrenmek)
 
-KNN tembel bir öğrenci: eğitim sırasında çalışmaz ve tüm çalışmalar tahmin zamanında. Diğer algoritmaların çoğu (lineer gerileme, SVM, sinir ağları) öğrenci isteklidir: kompakt bir model oluşturmak için eğitim sırasında ağır hesaplamalar yaparlar, sonra tahminler hızlıdır.
+KNN is inert learning machine(Lazy Learner): eğitim sırasında çalışmaz, tüm işler önceden yapılan işlemlerde tamamlanır.
 
-| Aspect | Lazy (KNN) | Eager (SVM, neural net) |
+| 维度 | 惰性学习（KNN） | 急切学习（SVM、神经网络） |
 |--------|------------|------------------------|
-| Training time | O(1) just store data | O(n * epochs) |
-| Prediction time | O(n * d) per query | O(d) or O(parameters) |
-| Memory at prediction | Store entire training set | Store model parameters only |
-| Adapts to new data | Add points instantly | Retrain the model |
-| Decision boundary | Implicit, computed on the fly | Explicit, fixed after training |
+| 训练时间 | $O(1)$，只存储数据 | $O(n \cdot \text{epochs})$ |
+| 预测时间 | 每次查询 $O(n \cdot d)$ | $O(d)$ 或 $O(\text{parameters})$ |
+| 预测时内存 | 存储整个训练集 | 只存储模型参数 |
+| 适应新数据 | 立即添加点 | 重新训练模型 |
+| 决策边界 | 隐式，实时计算 | 显式，训练后固定 |
 
-Uykucu öğrenme idealdir:
-- Veri kümesi sıkça değişir (tekrar eğitim almadan nokta ekle/ekle)
-- Çok az soruya tahmin gerek.
-- Eğitim zamanı sıfır istiyorsun.
-- Veriler yeterince küçüktür ki , kaba güçle arama hızlıdır .
+惰性学习适应下列情况:
+- Veriler sıkça değişir, yeniden eğitilme gerekmez.
+- Sadece tahmin yapılması gerekiyor.
+- Hedef eğitim zamanı:
+- Çok hızlı bir arama.
 
-### Regresiyon için KNN
+### Geri dönüş için kullanılır)
 
-Çoğunlukla oy kullanmak yerine, K komşularının hedef değerlerini gerileme için KNN ortalamalar.
+KNN geri dönüp çoğunlukla oy kullanmıyor, ama K 个邻居的目标值取平均──
 
+```math
+\begin{aligned}
+& \text{prediction} = \frac{1}{K} \sum_{i \in K \text{ nearest neighbors}} y_i \\[6pt]
+& \text{Or with distance weighting:} \\
+& \text{prediction} = \frac{\sum_i w_i y_i}{\sum_i w_i} \quad \text{where } w_i = \frac{1}{\text{distance}_i + \epsilon}
+\end{aligned}
 ```
-prediction = (1/K) * sum(y_i for i in K nearest neighbors)
 
-Or with distance weighting:
-prediction = sum(w_i * y_i) / sum(w_i)
-where w_i = 1 / distance_i
-```
-
-KNN geri dönüşü, parça-sasta (veya parça-sımsıkı ağırlık ile) tahminler üretir. Eğitim verilerinin aralığı ötesinde ekstrapolasyon yapamaz. Eğitim hedeflerinin hepsi 0 ile 100 arasında ise, KNN asla 200'ü tahmin edemez.
+KNN geri dönüşü, normal tahminlerin, artışın, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilebilmesi gereken normal tahminlerin, elde edilmesi gereken standartların, elde edilmesi gereken standartların ve elde edilmesi gereken standartların, testlerin, testlerin ve testlerin, testlerin, testlerin, testlerin ve testlerin, testlerin, testlerin, testlerin ve testlerin, testlerin, testlerin, testlerin ve testlerin, testlerin, testlerin, testlerin ve testlerin, testlerin, testlerin ve testlerin, testlerin, testlerin, testlerin ve testlerin, testlerin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin ve testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, testlerinin, test testlerinin, testlerinin, testlerinin, testlerinin, test test test testlerinin, test testlerinin, test test test test testlerinin, test test test testlerinin, test test test test testinin, testinin, test test test test test test testinin, test test test testinin, testinde bulunması, testinde bulunmasıdır.
 
 ```figure
 knn-smoothness
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Uzaklık fonksiyonları
+### 第 1 步:距离函数 (Uzaklık fonksiyonları)
 
-L1, L2, cosine ve Minkowski mesafelerini uygulayın. Bunlar doğrudan 1. aşama 14. dersi ile bağlantılıdır.
+L1、L2、余弦和可夫斯基 mesafesini gerçekleştirmek,
 
 ```python
 import math
@@ -256,9 +258,9 @@ def minkowski_distance(a, b, p=2):
     return sum(abs(ai - bi) ** p for ai, bi in zip(a, b)) ** (1 / p)
 ```
 
-### Adım 2: KNN sınıflandırıcısı ve geri dönüşçüsü
+### 第 2 步:KNN 分类器与归归器(KNN sınıflandırıcısı ve geri dönüşcü)
 
-K, mesafe metrikası ve seçeneği olarak mesafe ağırlığı ile KNN'yi tamamlayın.
+完整 KNN oluşturmak, K 距度量配置, ve seçilebilir mesafe ekleme güçlerini desteklemek
 
 ```python
 class KNN:
@@ -279,9 +281,9 @@ class KNN:
         return [self._predict_one(x) for x in X]
 ```
 
-### Adım 3: Verimli arama için KD ağacı
+### 第 3 步:高效搜索的 KD 树(KD-tree for efficient search)
 
-Her boyutun ortalamasında gerici olarak bölünen bir KD ağacını sıfırdan yapın.
+KD  ağacı, her boyutdaki orta sayının geri dönüşü olarak ayrılır.
 
 ```python
 class KDTree:
@@ -296,11 +298,11 @@ class KDTree:
         ...
 ```
 
-Bakın .`code/knn.py`Tüm yardımcı yöntemler ve demolarla birlikte tam bir uygulama için.
+Tüm yardımcı yöntemleri ve gösterilerin tam gerçekleşmesi`code/knn.py`- Evet.`code/knn.ts`TypeScript 移植 versiyonu, aynı işlevi içerir ve gösterim kullanılabilir `npx tsx code/knn.ts`- Evet.
 
-### Adım 4: Özellik ölçeklendirme
+### 第 4 步: 特征缩放 (Fitur ölçeklemesi)
 
-KNN, özelliklerin ölçeklendirilmesini gerektirir, çünkü mesafeler özellik büyüklüklerine duyarlıdır. 0 ila 1000 aralığında bir özellik 0 ila 1 aralığında bir özelliğe hakim olacaktır.
+KNN özellikleri küçültülmesi gerekir, çünkü özellikler seviyesine karşı hassaslıktan dolayı 0 ila 1000 özelliklerin aralığı 0 ila 1 özelliklerin aralığı arasında basınçlanır.
 
 ```python
 def standardize(X):
@@ -314,9 +316,9 @@ def standardize(X):
     return [[((X[i][j] - means[j]) / stds[j]) for j in range(d)] for i in range(n)], means, stds
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Sikit-learn ile:
+Sikit-learn kullanın:
 
 ```python
 from sklearn.neighbors import KNeighborsClassifier
@@ -331,9 +333,9 @@ clf.fit(X_train, y_train)
 print(f"Accuracy: {clf.score(X_test, y_test):.4f}")
 ```
 
-Scikit-learn, veri kümesi yeterince büyük ve boyutları yeterince düşük olduğunda otomatik olarak KD ağaçları veya top ağaçlarını kullanır. Yüksek boyutlu veriler için, kaba kuvvete geri düşer.`algorithm`Parametre.
+Bilgi kitlesi yeterince büyük ve boyutu yeterince düşük olduğunda, küçük-bilgilenmek otomatik olarak KD 树或球树──高维数据则返回暴力搜索──可通过`algorithm`Bu davranışın kontrolü.
 
-Büyük ölçekli en yakın komşu arama (milyonlarca vektör) için FAISS, Annoy veya vektör veritabanını kullanın:
+ Büyük ölçekli yakın arama için (数百万向量), FAISS、Annoy veya向量 veritabanını kullanın:
 
 ```python
 import faiss
@@ -343,39 +345,39 @@ index.add(embeddings)
 distances, indices = index.search(query_vectors, k=5)
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. 3 sınıflı 2 boyutlu bir veri kümesine KNN sınıflandırmasını uygulayın. K=1, K=5, K=15, ve K=N için karar sınırını çizin.
+1. Üçlü sınıfı iki boyutlu veri kümesi üzerinde KNN sınıfı oluşturmak.$K=1$- Evet.$K=5$- Evet.$K=15$和 $K=N$Kararların sınırları, uygunluğun değişiminden uygunsuzluğun değişimine bakmakla birlikte.
 
-2. 2, 5, 10, 50, 100, ve 500 boyutlarda 1000 rastgele nokta oluşturun. Her boyut için maksimum çiftlik mesafesinin en az çiftlik mesafesine oranını hesaplayın. Boyutsuzluk lanetini görselleştirmek için boyutsuzluk karşılığı oranı çizin.
+2. Bölüm 2、5、10、50、100、500 维空间 üreterek 1000 个随机点―― her boyut için en fazla iki mesafeyi en az iki mesafe ile hesaplayın, boyut değişimi ile kıyaslanan kıyaslama eğilimi çizin, boyut felaketini gösterin.
 
-3. Bir metin sınıflandırma sorunu üzerinde L1, L2 ve KNN için cosine mesafesini karşılaştırın (TF-IDF vektörlerini kullanın). Hangi metrik en iyi doğruluk sağlar?
+3. TF-IDF yönlü bir miktarda metin sınıflandırma sorusunda KNN'in L1、L2 和余弦 mesafesini karşılaştırın. Hangi doğrulık oranı en yüksek? neden metin üst üyüstrü mesafesi daha iyi?
 
-4. KD ağacını uygulayın ve 2D, 10D ve 50D'de 1k, 10k ve 100k noktaları olan veri kümeleri için sorgu zamanını ve kaba kuvvetini ölçün. KD ağacı hangi boyutlarda kaba kuvvetten daha hızlı olmaktan vazgeçir?
+4. KD  ağacı, 2D 、10D 、50D                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-5. Y = sin(x) + gürültü için ağırlıklı KNN gerici oluşturun. K=3, 10, 30 için ağırlıklı olmayan KNN ile karşılaştırın.
+5. Çı$y = \sin(x) + \text{noise}$构建加权 KNN 回归器──在 $K=3, 10, 30$时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时与未加权 KNN 时比 KNN 时与 K时时比 K时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What it actually means |
+| 术语 | 实际含义 |
 |------|----------------------|
-| K-nearest neighbors | Non-parametric algorithm that predicts by finding the K closest training points to a query |
-| Lazy learning | No computation at training time. All work happens at prediction time. KNN is the canonical example |
-| Eager learning | Heavy computation at training time to build a compact model. Most ML algorithms are eager |
-| Curse of dimensionality | In high dimensions, distances converge and neighborhoods expand to cover most of the space, making KNN ineffective |
-| KD-tree | Binary tree that recursively partitions space along feature axes. O(log n) queries in low dimensions |
-| Ball tree | Tree of nested hyperspheres. Works better than KD-trees in moderate dimensions (up to ~50) |
-| Weighted KNN | Neighbors weighted inversely by distance. Closer neighbors have more influence on the prediction |
-| Feature scaling | Normalizing features to comparable ranges. Required for distance-based methods like KNN |
-| Majority vote | Classification by counting which class is most common among K neighbors |
-| Brute force search | Computing distance to every training point. O(n*d) per query. Exact but slow for large n |
-| Approximate nearest neighbor | Algorithms (HNSW, LSH, IVF) that find approximately nearest points much faster than exact search |
-| Voronoi diagram | The partition of space where each region contains all points closer to one training point than any other. K=1 KNN produces Voronoi boundaries |
+| K 近邻（K-nearest Neighbors） | 找到距离查询最近的 K 个训练点来预测的非参数算法 |
+| 惰性学习（Lazy Learning） | 训练时不计算，所有工作在预测时完成。KNN 是典型例子 |
+| 急切学习（Eager Learning） | 训练时大量计算，构建紧凑模型。大多数机器学习算法属于此类 |
+| 维度灾难（Curse of Dimensionality） | 高维中距离趋同，邻域扩大到覆盖大部分空间，使 KNN 失效 |
+| KD 树（KD-tree） | 沿特征轴递归划分空间的二叉树，低维查询为 $O(\log n)$ |
+| 球树（Ball Tree） | 嵌套超球体构成的树，在中等维度（最高约 50 维）中优于 KD 树 |
+| 加权 KNN（Weighted KNN） | 按距离倒数赋予邻居权重，越近的邻居对预测影响越大 |
+| 特征缩放（Feature Scaling） | 将特征归一到可比较的范围，KNN 等基于距离的方法需要这一步 |
+| 多数投票（Majority Vote） | 统计 K 个邻居中哪个类别最常见，以此分类 |
+| 暴力搜索（Brute Force Search） | 计算到每个训练点的距离，每次查询 $O(n \cdot d)$。精确，但 $n$ 大时很慢 |
+| 近似最近邻（Approximate Nearest Neighbor） | 比精确搜索快得多地寻找近似最近点的算法，如 HNSW、LSH、IVF |
+| 沃罗诺伊图（Voronoi Diagram） | 一种空间划分，每个区域包含距离某个训练点比其他训练点更近的所有点。$K=1$ 的 KNN 产生这种边界 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Cover & Hart: Nearest Neighbor Pattern Classification (1967)](https://ieeexplore.ieee.org/document/1053964)- temel KNN kağıdı, en fazla Bayes'in en iyisinin iki katı hata oranına sahip olduğunu kanıtlar
-- [Friedman, Bentley, Finkel: An Algorithm for Finding Best Matches in Logarithmic Expected Time (1977)](https://dl.acm.org/doi/10.1145/355744.355745)- orijinal KD- ağaç kağıdı
-- [Beyer et al.: When Is "Nearest Neighbor" Meaningful? (1999)](https://link.springer.com/chapter/10.1007/3-540-49257-7_15)- En yakın komşuya boyutsuzluk lanetinin resmi analizi
-- [scikit-learn Nearest Neighbors documentation](https://scikit-learn.org/stable/modules/neighbors.html)- Algoritm seçimi ile ilgili pratik rehber
-- [FAISS: A Library for Efficient Similarity Search](https://github.com/facebookresearch/faiss)- Meta'nın milyarlık ölçekli yaklaşık komşu arama kütüphanesi
+- [Cover 与 Hart：最近邻模式分类（Nearest Neighbor Pattern Classification，1967）](https://ieeexplore.ieee.org/document/1053964)KNN 基础论文, yanlış oranının Beyaz'ın en iyi yanlış oranının iki katına ulaştığını kanıtladı
+- [Friedman、Bentley、Finkel：在对数期望时间内寻找最佳匹配的算法（An Algorithm for Finding Best Matches in Logarithmic Expected Time，1977）](https://dl.acm.org/doi/10.1145/355744.355745)KD 树原始论文
+- [Beyer 等：“最近邻”何时有意义？（When Is "Nearest Neighbor" Meaningful?，1999）](https://link.springer.com/chapter/10.1007/3-540-49257-7_15): Yakın komşu katastroflerinin biçimlendirilmiş analizi
+- [scikit-learn 最近邻文档（Nearest Neighbors documentation）](https://scikit-learn.org/stable/modules/neighbors.html):包含算法选择的实用指南
+- [FAISS：高效相似度搜索库（A Library for Efficient Similarity Search）](https://github.com/facebookresearch/faiss)Meta: Milyarlarca sınıfı yakın yakın aramalar için kullanılıyor

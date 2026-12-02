@@ -1,116 +1,118 @@
-# Özellik Mühendisliği ve Seçim
+# Özellik Mühendisliği & Seçim)
 
-> İyi bir özellik bin veri noktasına değer.
+> Bu iyi bir özellik.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Statistics for ML, Linear Algebra), Phase 2 Lessons 1-7
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（机器学习统计学、线性代数），阶段 2 第 1–7 课
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Sayısal dönüşümleri uygulayın (standartlama, minimum maksimum ölçekleme, log dönüşümü, binning) ve her biri ne zaman uygun olduğunu açıklayın
-- Kategorik özellikler için tek sıcak, etiket ve hedef kodlama oluşturun ve hedef kodlama sırasında veri sızma riskini belirleyin
-- TF-IDF vektörlüğünü sıfırdan inşa edin ve metin sınıflandırması için çiğ kelime sayısını neden üstlendiğini açıklayın
-- Boyutlandırmayı azaltmak için filtre tabanlı özellik seçimi (varians eşiği, korelasyon, karşılıklı bilgi) uygulanır
+- 实现数值变换(标准化、最小最大缩放、对数变换、分箱), kendi uygunluk durumlarını açıklayın
+- Özellikleri sınıflandırmak, özel kod oluşturmak, etiket kodlaması ve hedef kodlaması, hedef kodlamayı tanımlamak
+- Zö yapılandırması TF-IDF'den ölçerleme cihazına, neden yazıda sınıflandırma sırasında orijinal kelimelerin sıklık sayısından daha iyi olduğunu açıklayın
+- Kullanımlı özellik seçimi (Fase difference 值, Relativity 互信息)
 
-## Sorun
+## 问题(Problem)
 
-Verileriniz var. Bir algoritma seçersiniz. Eğitim veriyorsunuz. Sonuçlar ortalama. Daha şık bir algoritma denersiniz. Yine de ortalama. Bir hafta hiperparametre ayarlamayı geçiriyorsunuz.
+Bir veri kümesi var, algoritma seçti ve eğitildi, sonuçları düzeltti. Daha karmaşık bir algoritma değiştirdi, yine de düzeltti.
 
-Sonra birisi çiğ verileri daha iyi özelliklere dönüştürür ve basit bir lojistik geri dönüş, ayarlanmış gradient güçlendirilmiş ansamblinizi yenir.
+Daha sonra, kimileri orijinal verileri daha iyi özelliklere dönüştürdü, basit mantıksal geri dönüşü, senin dikkatini yükseltme ve entegre modelini yendi.
 
-Bu sürekli olarak gerçekleşir. Klasik ML'de, verilerin temsil edilmesi algoritmanın seçimine göre daha önemlidir. "Sıkere görüntü" ve "yataq odaları sayısı" ile bir ev fiyat modeli öğrencinin ne kadar karmaşık olmasına rağmen "başlangıçlı bir ip olarak" bir modelden daha üstün olacaktır. Algoritm sadece verdiğiniz ile çalışabilir.
+Bu durum sık sık görülür. Klasik makinelerle öğrenmede, veri gösterimi algoritma seçeneğinden daha önemlidir.
 
-Özellik mühendisliği, modellerin kalıpları bulmakta daha kolay hale getiren ham verileri temsillere dönüştürme sürecidir. Özellik seçimi, sinyal eklemeden gürültü ekleyen özellikleri atma sürecidir.
+Özellik İnceleme) orijinal verileri model bulma biçiminin gösterilmesine dönüştürür. Özellik Seçimi) ise sadece gürültü artırdı, sinyal artırdı.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Özellik Pipeline
+### Özellik Pipeline)
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B[Handle Missing Values]
-    B --> C[Numerical Transforms]
-    B --> D[Categorical Encoding]
-    B --> E[Text Features]
-    C --> F[Feature Interactions]
+    A[原始数据] --> B[处理缺失值]
+    B --> C[数值变换]
+    B --> D[类别编码]
+    B --> E[文本特征]
+    C --> F[特征交互]
     D --> F
     E --> F
-    F --> G[Feature Selection]
-    G --> H[Model-Ready Data]
+    F --> G[特征选择]
+    G --> H[可供模型使用的数据]
 ```
 
-### Sayısal Özellikler
+### 数值特征(Sımanlı Özellikler)
 
-Çiğ rakamlar nadiren model hazırdır.
+Orijinal sayı değeri çok azdır.
 
-**Scaling:**Özellikleri aynı aralıkta koyun, böylece mesafe tabanlı algoritmalar (K-Means, KNN, SVM) tüm özellikleri eşit şekilde değerlendirir. Min-max ölçekleme haritaları [0, 1]. Standartlama (z-not) haritaları ortalama = 0, std = 1.
+**缩放（Scaling）：**Bu özellikleri aynı aralıkta, mesafe algoritması temelinde yerleştirmek için, tüm özelliklere göre eşit davranmak için K-Yöntemleri、KNN、SVM.
 
-**Log transform:**Sağdaki dağılımları (gıda, nüfus, kelime sayıları) sıkıştırır.
+**对数变换（Log Transform）：**压缩右偏分布,如收入、人口、词数,并将乘法关系变为加法关系.
 
-**Binning:**Sürekli değerleri kategorilere dönüştürür. Özellik ve hedef arasındaki ilişki doğrusal değil ancak adımlarsal olduğunda yararlıdır (örneğin, yaş grupları).
+**分箱（Binning）：**Sıralama değerini sınıf olarak dönüştürmek. Özellikler ile hedef ilişkileri doğaldır, ancak yaş grupları gibi merdivenli durumlarda kullanışlıdır.
 
-**Polynomial features:**X^2, x^3, x1*x2 terimleri oluşturur.
+**多项式特征（Polynomial Features）：**创建 $x^2$- Evet.$x^3$- Evet.$x_1 x_2$项,让线性模型捕捉非线性关系,代价是特征增多.
 
-### Kategori Özellikleri
+### 类别特征(Kategoriyel Özellikler)
 
-Modellerin sayılara, kategorilerin kodlanmasına ihtiyacı var.
+Model sayı değerini gerektirir, sınıf kodlama gerektirir.
 
-**One-hot encoding:**Her kategori için ikili bir sütun oluşturur. "color = red/blue/green" üç sütun haline gelir: is_red, is_blue, is_green. Düşük kardinallik özellikleri için iyi çalışır, ancak birçok kategori ile patlar.
+**独热编码（One-hot Encoding）：**Bu üç sırada, düşük kök özelliklerine uygun, ancak sınıflar genellikle boyut genişlemesine neden olur.
 
-**Label encoding:**Her kategorinin bir tam sayıya yerleştirilmesini çiz: kırmızı = 0, mavi = 1, yeşil = 2. Yanlış bir sıralama içeriyor (model yeşil > mavi > kırmızı düşünebilir). Sadece bireysel değerlere bölünen ağaç tabanlı modeller için uygundur.
+**标签编码（Label Encoding）：**Her sınıfı bütün olarak haritalamak: kırmızı=0, mavi=1, yeşil=2 olacaktır. Bu da sahte bir sıraya girer, model yeşil > mavi > kırmızı olarak düşünülebilir.
 
-**Target encoding:**Her kategoriyi bu kategori için hedef değişkenin ortalamasıyla değiştirir. Güçlü ama tehlikeli: veri sızma riski yüksek. Sadece eğitim verileri üzerine hesaplanmalı ve test verilerine uygulanmalıdır.
+**目标编码（Target Encoding）：**Bu sınıfı kullanmak için hedef değişkenlik ortalama değerleri kullanın. Bu geçerli ama tehlikeli, veri sızma riski yüksek.
 
-### Metin Özellikleri
+### 文本特征(Message Features)
 
-**Count vectorizer:**Bir belgede her kelime kaç kez göründüğünü sayar. " kedi çarşafta oturuyordu " {: 2, kedi: 1, sat: 1, on: 1, mat: 1 } olur.
+**计数向量化器（Count Vectorizer）：**统计每个词在文档中出现的次数──猫, 变为 {the: 2, cat: 1, sat: 1, on: 1, mat: 1}──
 
-**TF-IDF:**"Frequency-Inverse Document Frequency" terimi. Sözcüklerin farklılıklarına göre ağırlanır. "the" gibi yaygın kelimeler düşük ağırlık kazanır. Nadir, ayırt edici kelimeler yüksek ağırlık kazanır.
+**词频–逆文档频率（Term Frequency-Inverse Document Frequency，TF-IDF）：**等常见词权重低,稀有有分力词权重高──
 
+```math
+\begin{aligned}
+\text{TF}(\text{word}, \text{doc}) &= \frac{\text{count(word in doc)}}{\text{total words in doc}} \\
+\text{IDF}(\text{word}) &= \log \frac{\text{total docs}}{\text{docs containing word}} \\
+\text{TF-IDF} &= \text{TF} \cdot \text{IDF}
+\end{aligned}
 ```
-TF(word, doc) = count(word in doc) / total words in doc
-IDF(word) = log(total docs / docs containing word)
-TF-IDF = TF * IDF
-```
 
-### Kayıp Değerler
+### 缺失值(Kayıp Değerler)
 
-Gerçek verilerde boşluklar var.
+Gerçek verilerde eksiklikler vardır.
 
-- **Drop rows:**Kayıp veriler nadir ve rastgele olduğunda
-- **Mean/median imputation:**Basit, dağılım şeklini korur (ortalama, dış değerlere daha sağlamdır)
-- **Mode imputation:**Kategorik özellikler için
-- **Indicator column:**İletişimden önce "was_this_missing" ikili bir sütunu ekleyin. Verilerin eksik olduğu gerçeği kendisi bilgi vericidir
-- **Forward/backward fill:**Zaman dizisi verileri için
+- **删除行**Sadece eksik ve zamanla kullanılır
+- **均值/中位数插补（Mean/Median Imputation）**: basit, özelliklerin merkezi konumunu koruyabilir, ancak tüm doldurma değerlerini bir zirve üzerinde toplayarak dağılım şeklini değiştirecektir.
+- **众数插补（Mode Imputation）**Kategoriler için:
+- **指示列（Indicator Column）**Bu bilgi eksikliği aslında bilgi taşıyabilir.
+- **前向/后向填充（Forward/Backward Fill）**Zamanın bir parçası olarak:
 
-### Özellikler etkileşimi
+### Özellikler (Közellik)
 
-Bazen ilişki kombinasyondadır. "Yükseklik" ve "kozluk" tek başına "BMI = ağırlık / yükseklik^2" ile karşılaştırıldığında daha az öngörücüdür.
+Bazen bir ilişki oluşur.$\text{BMI} = \text{weight} / \text{height}^2$Özellikler, birbirine daha fazla yön verebilir ve bu nedenle alan bilgisini uygun bir kitle seçimiyle kullanmalıdır.
 
 ### Özellik Seçimi
 
-Daha fazla özellik her zaman daha iyi değildir.
+Özellikleri daha fazla değil daha iyi değil.
 
-**Filter methods (pre-model):**
-- İlişki: birbirine çok ilişkili olan özellikleri kaldırın (çıkıcı)
-- Karşılıklı bilgi: Bir özelliği bilmek, hedef hakkında belirsizlikleri ne kadar azaltacağını ölçer
-- Değişiklik eşiği: az değişen özellikleri kaldır
+**过滤式方法（Filter Methods，建模前）：**
+- 相关性(korrelation): birbirine çok bağlı olan reduktiv özellikleri ortadan kaldırmak
+- 互信息( karşılıklı bilgi): bir özellikten sonra, hedef belirsizlik miktarı azaltmak
+- 方差值(Variance Threshold):移除几乎不变的特征
 
-**Wrapper methods (model-based):**
-- L1 düzenlenmesi (Lasso): İlişkin olmayan özellik ağırlıklarını tam olarak sıfıra çıkarır
-- Tekrarlı özelliklerin ortadan kaldırılması: tren, en az önemli özellikleri kaldırmak, tekrar etmek
+**包裹式方法（Wrapper Methods，基于模型）：**
+- L1 正则化(Lasso): olacak hiçbir özelliği
+- 递归特征消除(Recursive Feature Elimination): training、移除最不重要特征,再重复
 
-**Why selection matters:**10 iyi özellikli bir model genellikle 10 iyi özellikli ve 90 gürültülü bir modelden daha iyi performans gösterecektir.
+**为什么选择很重要：** Sadece 10 iyi özellikli model, genellikle aynı zamanda 10 iyi özellik ve 90 gürültü özellikli modelden daha iyi olur.
 
 ```figure
 feature-scaling
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Sayı sıfırdan dönüştürülür
+### 第 1 步: 0 realization 數值变换 (sırftan sayılı dönüşümler)
 
 ```python
 import math
@@ -162,7 +164,7 @@ def polynomial_features(row, degree=2):
     return result
 ```
 
-### Adım 2: Kategori kodlama sıfırdan
+### 第 2 步: from零实现类别编码(Sırf kodlaması sıfırdan)
 
 ```python
 def one_hot_encode(values):
@@ -204,7 +206,7 @@ def target_encode(feature_values, target_values, smoothing=10):
     return [encoding[v] for v in feature_values], encoding
 ```
 
-### Adım 3: Tekst özellikleri sıfırdan
+### 第 3 步:从零实现文本特征(Message features from scratch)
 
 ```python
 def count_vectorize(documents):
@@ -263,7 +265,7 @@ def tfidf(documents):
     return vectors, vocab
 ```
 
-### Adım 4: Kayıp değer sıfırdan algılama
+### 第 4 步: from零实现缺失值插补(Büyük değerlerin sıfırdan kaybedilmesi)
 
 ```python
 def impute_mean(values):
@@ -301,7 +303,7 @@ def add_missing_indicator(values):
     return [0 if v is not None else 1 for v in values]
 ```
 
-### Adım 5: Baştan başlayan özellik seçimi
+### 第 5 步: from零实现特征选择(Fitur seçimi sıfırdan)
 
 ```python
 def correlation(x, y):
@@ -384,7 +386,7 @@ def remove_correlated(features, threshold=0.9):
     return [i for i in range(n_features) if i not in to_remove]
 ```
 
-### Adım 6: Tam bir boru hattı ve demo
+### 第 6 步:完整流水线与演示(Tüm boru hattı ve demo)
 
 ```python
 import random
@@ -523,9 +525,9 @@ if __name__ == "__main__":
         print(f"    {feature_names[j]}: r={corr:.4f}")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Scikit-learn ile bu dönüşümler kompose edilebilir boru hattı:
+Sikit-learn kullanarak, bunları bir su hattı için değiştirebilirsiniz:
 
 ```python
 from sklearn.preprocessing import StandardScaler, OneHotEncoder, PolynomialFeatures
@@ -550,35 +552,35 @@ preprocessor = ColumnTransformer([
 ])
 ```
 
-Kitaplık sürümleri kenar durum yönetimi, nadir matris desteği ve boru hattı kompozisyonunu ekler, ancak matematik aynıdır.
+Zümreleme sürümünden doğru olarak her değişim içinde neler olduğunu göstermek için kullanılır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-feature-engineer.md`- ham verilerden sistematik olarak mühendislik özellikleri için bir çağrı
+本课产 出:
+- `outputs/prompt-feature-engineer.md`: Asıl veri sisteminden karakteristik tasarımın yürütülmesi için öneriler
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Sayı dönüşümlerine güçlü ölçeklendirme (orta ve karartel aralığı ortalama ve standart sapma yerine kullanılarak) ekleyin.
-2. Bir kaç hedef kodlamasını uygulayın: Her satır için, hedef değeri hariç hedef ortalamasını hesaplayın. Bu, naif hedef kodlamasına kıyasla aşırı uyumluluğu nasıl azaltır.
-3. Değişiklik eşiği, korelasyon filtrasyonu ve karşılıklı bilgi sıralamasını birleştiren otomatik bir özellik seçimi borusu oluşturun.
+1. Bu nedenle, bu değer değişimlerinde, ortalama değer ve standart farkı yerine ortalama ve dört nokta arasındaki farkı kullanmak için, standart olarak geniş bir ölçekle ölçülmüş bir ölçekle ölçülmüş bir ölçekle ölçülmüş bir ölçekle ölçülmüştür.
+2. 留一法目标编码 (Leave-one-out Target Encoding): Her hesaplama hedefi ortalama değeri için, kendi hedefi değerini çıkarmak.
+3. Közel bir yapı oluşturmak  değer                                                                                                                                                                                                                                                         
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Feature engineering | "Making new columns" | Transforming raw data into representations that expose patterns to the model |
-| Standardization | "Making it normal" | Subtracting the mean and dividing by standard deviation so the feature has mean=0 and std=1 |
-| One-hot encoding | "Making dummy variables" | Creating one binary column per category, where exactly one column is 1 for each row |
-| Target encoding | "Using the answer to encode" | Replacing each category with the average target value for that category, with smoothing to prevent overfitting |
-| TF-IDF | "Fancy word counts" | Term Frequency times Inverse Document Frequency: words weighted by how distinctive they are across the corpus |
-| Imputation | "Filling in blanks" | Replacing missing values with estimated values (mean, median, mode, or model-predicted) |
-| Feature selection | "Throwing out bad columns" | Removing features that add noise or redundancy, keeping only those with signal about the target |
-| Mutual information | "How much one thing tells you about another" | A measure of the reduction in uncertainty about variable Y gained by observing variable X |
-| Data leakage | "Accidentally cheating" | Using information during training that would not be available at prediction time, giving falsely optimistic results |
+| 特征工程（Feature Engineering） | “创建新列” | 将原始数据转换成向模型揭示模式的表示 |
+| 标准化（Standardization） | “让它正常” | 减去均值并除以标准差，使特征 mean=0 且 std=1 |
+| 独热编码（One-hot Encoding） | “创建哑变量” | 每个类别创建一个二元列，每行恰好有一列为 1 |
+| 目标编码（Target Encoding） | “用答案编码” | 将各类别替换为该类别的目标均值，并用平滑防止过拟合 |
+| TF-IDF | “高级词频计数” | 词频乘以逆文档频率，根据词在语料库中的区分力赋权 |
+| 插补（Imputation） | “填空” | 用估计值替换缺失值，如均值、中位数、众数或模型预测值 |
+| 特征选择（Feature Selection） | “丢掉坏列” | 移除增加噪声或冗余的特征，只保留携带目标信号的特征 |
+| 互信息（Mutual Information） | “一件事能告诉你多少关于另一件事的信息” | 衡量观察变量 X 后，变量 Y 的不确定性减少多少 |
+| 数据泄漏（Data Leakage） | “无意中作弊” | 训练时使用预测时不可获得的信息，产生虚假乐观的结果 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Feature Engineering and Selection (Max Kuhn & Kjell Johnson)](http://www.feat.engineering/)- Özellik mühendisliği alanının tüm alanlarını kapsayan ücretsiz çevrimiçi kitap
-- [scikit-learn Preprocessing Guide](https://scikit-learn.org/stable/modules/preprocessing.html)- Tüm standart dönüşümler için pratik referans
-- [Target Encoding Done Right (Micci-Barreca, 2001)](https://dl.acm.org/doi/10.1145/507533.507538)- hedef kodlama ile ilgili orijinal kağıt
+- [特征工程与选择（Feature Engineering and Selection，Max Kuhn 与 Kjell Johnson）](http://www.feat.engineering/):全面介绍特征工程的免费在线书籍
+- [scikit-learn 预处理指南（Preprocessing Guide）](https://scikit-learn.org/stable/modules/preprocessing.html): çeşitli standart değişimlerinin pratik referansı
+- [正确进行目标编码（Target Encoding Done Right，Micci-Barreca，2001）](https://dl.acm.org/doi/10.1145/507533.507538)Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekme: Çekmek: Çekmek

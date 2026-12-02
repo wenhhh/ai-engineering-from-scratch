@@ -1,202 +1,202 @@
-# Hiperparameter Düzenleme
+# 超参数调优(Hyperparameter Tuning)
 
-> Hiperparametre, antrenman başlamadan önce döndürülen düğmelerdir.
+> 超参数, antrenmanın başlangıcında ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lesson 11 (Ensemble Methods)
-**Time:** ~90 minutes
+**Prerequisites:** 第 2 阶段，第 11 课：集成方法（Ensemble Methods）
+**Time:** 约 90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Çubuğu arama, rastgele arama ve Bayesian optimizasyonu sıfırdan uygulayın ve örnek verimliliğini karşılaştırın
-- Çoğu hiperparametre düşük etkili boyutlu olduğunda rastgele arama neden ağ arayışını aşırıyorsa açıklayın .
-- Arama rehberliği için bir alternatif model ve edinme fonksiyonu kullanarak Bayesian optimizasyon döngüsü oluşturun
-- Uygun çapraz onaylama yoluyla onaylama kümesine aşırı uyum sağlamayı önleyen bir hiperparametre ayarlama stratejisini tasarlayın
+- 0 realization net格 search (Grid Search) 随机搜索 (Random Search) y Bayesian Optimization (Bayesian Optimization), örnek verimliliğini karşılaştır
+- 解释 超参数'in geçerli boyutu düşük olduğunda, as-sans arama neden net bir arama üzerinde daha iyi
+- kullanmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif model oluşturmak için bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif bir alternatif oluşturmak için bir alternatif oluşturmak için bir alternatif bir yöntem
+- 设计超参数调优策略, uygun bir geçiş testi yoluyla testileme kitlesine fazla uygun olmaktan kaçınmak
 
-## Sorun
+## 问题(Problem)
 
-Bu, altı hiperparametre anlamına gelir. Eğer her birinin 5 makul değeri varsa, ağ 5^6 = 15.625 kombinasyonlara sahiptir. Her birinin eğitimi 10 saniye alır. Bu, hepsini denemek için 43 saat hesaplama demektir.
+Düzeneği yükseltme modeli öğrenme oranını içerir, ağaç sayısını içerir, en büyük derinliği içerir, her bir yaprak noktasının en küçük örneği sayısı, küçük örneği oranı ve sıra örneği oranı, altı süper parametre vardır.$5^6 = 15{,}625$种组合──每次训练耗时10秒,全部尝试需要43小时计算时间──
 
-Grid arama, açık bir yaklaşımdır ve ölçekte en kötüdür. Kaç hesaplama ile rastgele arama daha iyi yapar. Bayesian optimizasyonu geçmiş değerlendirmelerden öğrenerek daha da iyi yapar. Hangi stratejiyi kullanmak gerektiğini ve hangi hiperparametreyi gerçekten önemli olarak bilmek, günlerce CPU zamanının boşa harcanmasını sağlar.
+网格 arama en net yöntemdir, ama aynı zamanda en kötü yöntemdir. Daha az hesaplama ile daha iyi sonuçlar elde etmek için daha az arama yapılırsa, Beyaz optimizasyonu geçmiş değerlendirme sonuçlarını daha da geliştirir.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Parametre vs. Hiperparametre
+### 参数与超参数(Parametre vs. Hiperparametre)
 
-Parametre eğitim sırasında öğrenilir (koşullar, tarafsızlıklar, bölünmüş eşişler).
+参数(parametre) eğitim sırasında öğrenilen, örneğin, ağırlık, kısaltma ve bölünme  değer──超参数(Hyperparametre) eğitim başında, kontrol öğrenmenin nasıl yapılacağını belirlemek için
 
-| Hyperparameter | What it controls | Typical range |
+| 超参数 | 控制什么 | 典型范围 |
 |---------------|-----------------|---------------|
-| Learning rate | Step size per update | 0.001 to 1.0 |
-| Number of trees/epochs | How long to train | 10 to 10,000 |
-| Max depth | Model complexity | 1 to 30 |
-| Regularization (lambda) | Overfitting prevention | 0.0001 to 100 |
-| Batch size | Gradient estimation noise | 16 to 512 |
-| Dropout rate | Fraction of neurons dropped | 0.0 to 0.5 |
+| 学习率（Learning Rate） | 每次更新的步长 | 0.001 到 1.0 |
+| 树的数量 / 训练轮数（Epochs） | 训练多久 | 10 到 10,000 |
+| 最大深度（Max Depth） | 模型复杂度 | 1 到 30 |
+| 正则化（Regularization，$\lambda$） | 防止过拟合 | 0.0001 到 100 |
+| 批大小（Batch Size） | 梯度估计噪声 | 16 到 512 |
+| 丢弃率（Dropout Rate） | 丢弃的神经元比例 | 0.0 到 0.5 |
 
-### Çubuğu Arama
+### 网格搜索(Kızıl Arama)
 
-Grid arama belirtilen değerlerin her kombinasyonunu değerlendirir.
+网格搜索评估指定取值的每种组合──它穷尽一切情况,易于理解,但开销随着超参数数数量呈指数增长──
 
 ```
-Grid for 2 hyperparameters:
+两个超参数的网格：
 
   learning_rate: [0.01, 0.1, 1.0]
   max_depth:     [3, 5, 7]
 
-  Evaluations: 3 x 3 = 9 combinations
+  评估次数：3 x 3 = 9 种组合
 
   (0.01, 3)  (0.01, 5)  (0.01, 7)
   (0.1,  3)  (0.1,  5)  (0.1,  7)
   (1.0,  3)  (1.0,  5)  (1.0,  7)
 ```
 
-Grid arama temel bir kusura sahiptir: bir hiperparametre önemli ise diğerine değilse, çoğu değerlendirme boşa çıkar.
+网格 arama bir temel eksikliği vardır: Eğer bir süperparametre önemli ise, diğer bir diğer önemli değilse, çoğu değerlendirme boşa gider.
 
-### - Kesinlikle .
+### 随机搜索(Tavsiye Arama)
 
-Rastgele arama örnekleri, bir şebekeden değil dağılımlardan hiperparametre. Aynı 9 değerlendirme bütçesi ile, her hiperparametre için 9 benzersiz değer elde edersiniz.
+随时搜索分布中采采样超参数,而不是使用网格──在同样9次评估预算下,每个超参数都能得到9个不同的值──
 
 ```mermaid
 flowchart LR
-    subgraph Grid Search
-        G1[3 unique learning rates]
-        G2[3 unique max depths]
-        G3[9 total evaluations]
+    subgraph "Grid Search" ["网格搜索"]
+        G1[3 个不同学习率]
+        G2[3 个不同最大深度]
+        G3[共 9 次评估]
     end
 
-    subgraph Random Search
-        R1[9 unique learning rates]
-        R2[9 unique max depths]
-        R3[9 total evaluations]
+    subgraph "Random Search" ["随机搜索"]
+        R1[9 个不同学习率]
+        R2[9 个不同最大深度]
+        R3[共 9 次评估]
     end
 ```
 
-Neden rastgele şebekeleri çarpıyor (Bergstra & Bengio, 2012):
+随机搜索胜过网格搜索的原因(Bergstra 与 Bengio,2012):
 
-- Çoğu hiperparametre düşük etkili boyutlu bir boyutluğa sahiptir.
-- Ağ araması, önemsiz boyutlarda atık değerlendirmeleri.
-- Rastgele arama aynı bütçe için önemli boyutları daha yoğun bir şekilde kapsar.
-- 60 rastgele deneyde, optimumun% 5'inde bir noktayı bulma şansınız% 95'dir (eğer arama alanında varsa).
+- 超参数 genellikle daha düşük geçerli boyutlara sahiptir.
+- 网格搜索在不重要维度上浪费评估──
+- Aynı bütçe altında, aramak daha yoğun bir şekilde önemli boyutları kapsayabilir.
+- 60 kez rastlantı deney yapıldığında, arama alanında bu tür noktaların olması şartıyla en iyi değer arasındaki farkın %5'ten fazla olmadığını bulma olasılığı %95'dir.
 
-### Bayesian Optimizasyon
+### Bayesian Optimization)
 
-Rastgele arama sonuçları görmezden gelir. Yüksek öğrenme oranlarının farklılıklara neden olduğunu veya derinliğin 3'ün derinliğin 10'u sürekli olarak üstlendiğini öğrenmez. Bayesian optimizasyonu, sonraki arama yerini belirlemek için geçmiş değerlendirmeleri kullanır.
+随机搜索忽略结果──它不会学到高学习率导致发散,也不会学到深度 3 持续优于深度 10──贝叶斯优化利用过去的评估决定下一步在哪里搜索──
 
 ```mermaid
 flowchart TD
-    A[Define search space] --> B[Evaluate initial random points]
-    B --> C[Fit surrogate model to results]
-    C --> D[Use acquisition function to pick next point]
-    D --> E[Evaluate the model at that point]
-    E --> F{Budget exhausted?}
-    F -->|No| C
-    F -->|Yes| G[Return best hyperparameters found]
+    A[定义搜索空间] --> B[评估初始随机点]
+    B --> C[用结果拟合代理模型]
+    C --> D[使用采集函数选择下一个点]
+    D --> E[在该点评估模型]
+    E --> F{预算耗尽？}
+    F -->|否| C
+    F -->|是| G[返回已找到的最佳超参数]
 ```
 
-İki ana bileşen:
+İki önemli bölüm:
 
-**Surrogate model:**Pahalı objektif fonksiyonu yakından yakından tanımlayan ucuz değerlendirilebilir bir model (genellikle Gaussian süreci). Arama alanındaki herhangi bir noktada hem bir tahmin hem de belirsizlik tahminini verir.
+**代理模型（Surrogate Model）：**低成本的模型的评估,通常高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 高斯过程 (高斯过程) 率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率
 
-**Acquisition function:**İstifadenin (bilinen iyi noktaların yakınında arama) ve araştırmanın (görünmezliğin yüksek olduğu yerlerde arama) dengesini kullanarak bir sonraki değerlendirme yapılması gereken yerleri belirler.
+**采集函数（Acquisition Function）：**Bilinen iyi noktalar yakınında arama yapmak için kullanılması (Exploitation, in known good points near search)
 
-- **Expected Improvement (EI):**Şu anda ne kadar iyileşmeyi bekliyoruz?
-- **Upper Confidence Bound (UCB):**- UCB'nin yüksekliği, ya umut verici ya da keşfedilmemiş demektir.
-- **Probability of Improvement (PI):**Bu noktanın mevcut en iyi noktayı yenmesinin olasılığı nedir?
+- **期望改进（Expected Improvement，EI）：**Bu noktayı, mevcut en iyi sonuçlara göre ne kadar iyileştirebileceğinizi tahmin ediyorsunuz?
+- **置信上界（Upper Confidence Bound，UCB）：**预测加上某倍数不确定性──较高的UCB, bu noktaya umutlu veya henüz yeterince keşfedilmemiş olduğunu belirtmiştir──
+- **改进概率（Probability of Improvement，PI）：**Bu nokta mevcut en iyi sonuçların olasılığı nedir?
 
-Bayesian optimizasyonu genellikle 2-5 kat daha az değerlendirme ile rastgele arama ile daha iyi hiperparametre bulur.
+Bayes Optimization genellikle sadece 1/2 ile 1/5 değerlendirme süresi için rastgele arama yapılır. Daha iyi bir süperparamantal bulabilmek için.
 
-### Erken Durma
+### 早停(Erken Durmak)
 
-Her antrenmanın bitmesi gerekmez. Eğer bir yapılandırma 10 dönemden sonra açıkça kötüse, durdurup devam et. Bu hiperparametre arama bağlamında erken durmak.
+Her antrenman tamamlanmalıdır. Eğer bir konut 10 tur sonra belirgin bir performans gerektirirse, onu durdurun ve diğer konutları denemeyi sürdürün.
 
-Stratejiler:
-- **Patience-based:**N ardılı dönemlerde geçerlilik kaybı iyileşmediyse durdurun.
-- **Median pruning:**Deneyinin ortalama sonucu aynı aşamada tamamlanan deneylerin ortalamasından daha kötüse durdurun.
-- **Hyperband:**Küçük bütçeleri birçok yapılandırmaya ayırın, sonra en iyi bütçeleri için bütçeyi yavaş yavaş artırın
+策略包括:
+- **基于耐心值（Patience-Based）：**验证损失连续 N 轮未改善就停止
+- **中位数剪枝（Median Pruning）：**Bir deneyin orta sonucu tamamlanmış deneyin aynı aşamada orta sayıdaki durdurulmasından farklıdır.
+- **Hyperband：**Bazı büdceden ayrılmış küçük büdceden, en iyi büdceden ayrılmış büdceden adım adım artırıl
 
-Hyperband özellikle etkili. Her biri 1 dönem ile 81 yapılandırmayı başlatır, en üst üçte birini tutar, onlara 3 dönem verir, en üst üçte birini tutar ve böylece. Bu, iyi yapılandırmaları tüm yapılandırmaları tam bütçe için değerlendirmekten 10-50 kat daha hızlı bulur.
+Hyperband özellikle etkili olur. Önce 81 çeşit konfigürasyon yaparak, her bir antrenmanın 1 turunu, en iyi üçte birini, 3 tur bütçesini, en iyi üçte birini, bu tip önerilere göre, tüm konfigürasyonların tam bütçeyi kullanmasına izin vererek, iyi konfigürasyon hızını 10 50 倍 daha hızlı bulur.
 
-### Öğrenme Tarih Programcıları
+### 学习率调度器 (Öğrenme oranı programcıları)
 
-Öğrenme hızı neredeyse her zaman en önemli hiperparametre.
+Öğrenme oranı neredeyse her zaman en önemli süperparametridir.
 
-| Scheduler | Formula | When to use |
+| 调度器 | 公式 | 适用场景 |
 |-----------|---------|-------------|
-| Step decay | Multiply by 0.1 every N epochs | Classic CNN training |
-| Cosine annealing | lr * 0.5 * (1 + cos(pi * t / T)) | Modern default |
-| Warmup + decay | Linear increase then cosine decay | Transformers |
-| One-cycle | Increase then decrease over one cycle | Fast convergence |
-| Reduce on plateau | Reduce by factor when metric stalls | Safe default |
+| 阶梯衰减（Step Decay） | 每 N 轮乘以 0.1 | 经典卷积神经网络（CNN）训练 |
+| 余弦退火（Cosine Annealing） | $\text{lr} \cdot 0.5 \cdot (1 + \cos(\pi t / T))$ | 现代默认方案 |
+| 预热加衰减（Warmup + Decay） | 线性增大后进行余弦衰减 | Transformer |
+| 单周期（One-Cycle） | 在一个周期内先增大后减小 | 快速收敛 |
+| 平台期降率（Reduce on Plateau） | 指标停滞时按系数降低 | 稳妥的默认方案 |
 
-### Hiperparametr önemi
+### 超参数重要性 (Hiperparameter önemi)
 
-Tüm hiperparametre eşit derecede önemli değildir. Rastgele ormanlar üzerinde yapılan araştırmalar (Probst et al., 2019) ve gradient artışı tutarlı bir kalıp göstermektedir:
+Tüm süperparametraller aynı şekilde önemli değildir.
 
-**High importance:**
-- Öğrenme oranı (her zaman önce ayarlayın)
-- Tahminler / dönemler sayısı (tüning yerine erken durma kullanın)
-- Düzenleme gücü
+**高重要性：**
+- Öğrenme oranı (始终首先调整)
+- 估计器数 / 训练轮数 (tıpkı 预计器)
+- Doğal güç
 
-**Medium importance:**
-- Maksimum derinlik / katman sayısı
-- Yarpaq / ağırlık kaybı başına minimum örnekler
-- Alt örnek oranı
+**中等重要性：**
+- Maksimum derinlik / 层数
+- Her zamanki en az örnek sayısı / 权重衰减 (Keydi kaybı)
+-                                                                                                                                                                                                                                                               
 
-**Low importance:**
-- Maksimum özellikler (hassasi ormanlar için)
-- Özel etkinleştirme fonksiyonu seçimi
-- Satır boyutu (makul bir aralığında)
+**低重要性：**
+- Maksimum özellik sayısı ([[:en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en:{{lang-en}}}}}})
+- 具体激活函数的选择
+- 批大小(在合理范围内)
 
-Önce önemli olanları ayarlayın, geri kalanını varsayılanlar için bırakın.
+Önceden önemli değerleri, kalanı ise kalıcı değerleri koruyor.
 
-### Uygulanabilir Strateji
-
-```mermaid
-flowchart TD
-    A[Start with defaults] --> B[Coarse random search: 20-50 trials]
-    B --> C[Identify important hyperparameters]
-    C --> D[Fine random or Bayesian search: 50-100 trials in narrowed space]
-    D --> E[Final model with best hyperparameters]
-    E --> F[Retrain on full training data]
-```
-
-Beton iş akışı:
-
-1. **Start with library defaults.**Bu yöntemler deneyimli uygulayıcılar tarafından seçilir ve genellikle bu yöntemlerin %80'ini oluşturuyor.
-2. **Coarse random search.**Geniş aralıklarda, 20 ila 50 deneme, erken duraklama ile kötü koşular hızlı öldürülür.
-3. **Analyze results.**Hangi hiperparametre performansla ilişkilidir? Arama alanını daraltın.
-4. **Fine search.**Bayesian optimizasyonu veya dar alanlarda odaklı rastgele arama. 50-100 deneme.
-5. **Retrain on all training data**En iyi hiperparametre ile.
-
-### Çarşıt Değerlendirme Entegreliği
-
-Tek bir doğrulama bölümü üzerinde hiperparametre ayarlamak risklidir. En iyi hiperparametre belirli doğrulama katmanına fazla uyum sağlayabilir.
-
-- **Outer loop**(değerlendirme): verileri tren+val ve testlere ayırır.
-- **Inner loop**(Tuning): tren+val'i tren ve val'e ayırır. En iyi hiperparametreyi bulur.
+### 实践策略 (Praktik Strateji)
 
 ```mermaid
 flowchart TD
-    D[Full Dataset] --> O1[Outer Fold 1: Test]
-    D --> O2[Outer Fold 2: Test]
-    D --> O3[Outer Fold 3: Test]
-    D --> O4[Outer Fold 4: Test]
-    D --> O5[Outer Fold 5: Test]
-
-    O1 --> I1[Inner 5-fold CV on remaining data]
-    I1 --> T1[Best hyperparams for fold 1]
-    T1 --> E1[Evaluate on outer test fold 1]
-
-    O2 --> I2[Inner 5-fold CV on remaining data]
-    I2 --> T2[Best hyperparams for fold 2]
-    T2 --> E2[Evaluate on outer test fold 2]
+    A[从默认值开始] --> B[粗粒度随机搜索：20–50 次试验]
+    B --> C[识别重要超参数]
+    C --> D[精细随机或贝叶斯搜索：在缩小的空间内试验 50–100 次]
+    D --> E[采用最佳超参数的最终模型]
+    E --> F[在完整训练数据上重新训练]
 ```
 
-Her dış kat kendi en iyi hiperparametrelerini bağımsız olarak bulur.
+具体流程:
 
-Sklüarn ile:
+1. **从库的默认值开始。**Bu yöntemler, deneyimli uygulayıcılar tarafından seçilir ve genellikle hedeflerin %80'ini tamamlar.
+2. **粗粒度随机搜索。**Utilisation Wide Range, प्रयोग 2050 次──利用早停迅速终止差の訓練──
+3. **分析结果。**什么超参数与性能相关?
+4. **精细搜索。**Küçük bir alanın içinde, Bayes'in optimize edilmesi veya hedefli bir şekilde aramak için 50 100 kez deneyin.
+5. En iyi süper parametre kullanın.**在全部训练数据上重新训练**- Evet.
+
+### 整合交叉验证(Kruç Değerlendirme Entegreliği)
+
+Tek kez test bölümü üzerinde ayarlı süper parametre var risk, en iyi süper parametre bu test için uygun olabilir.
+
+- **外层循环**(evaluation): verileri eğitim ve test bölümüne ayırır, rapor önyargısızdır.
+- **内层循环**(调参):将训练加验证 bölümünü daha sonra eğitim ve验证 olarak ayırarak, en iyi süperparametrleri arayın.
+
+```mermaid
+flowchart TD
+    D[完整数据集] --> O1[外层第 1 折：测试]
+    D --> O2[外层第 2 折：测试]
+    D --> O3[外层第 3 折：测试]
+    D --> O4[外层第 4 折：测试]
+    D --> O5[外层第 5 折：测试]
+
+    O1 --> I1[在其余数据上进行内层 5 折交叉验证]
+    I1 --> T1[第 1 折的最佳超参数]
+    T1 --> E1[在外层测试第 1 折上评估]
+
+    O2 --> I2[在其余数据上进行内层 5 折交叉验证]
+    I2 --> T2[第 2 折的最佳超参数]
+    T2 --> E2[在外层测试第 2 折上评估]
+```
+
+Her dış katman kendi en iyi süperparametreyi arıyor. Dış katman puanları, genelleşme yeteneğinin önyargısız bir tahminidir.
+
+Kullanımlı:
 
 ```python
 from sklearn.model_selection import cross_val_score, GridSearchCV
@@ -220,40 +220,40 @@ outer_scores = cross_val_score(
 print(f"Nested CV MSE: {-outer_scores.mean():.4f} +/- {outer_scores.std():.4f}")
 ```
 
-Bu pahalı (5 dış katlama x 5 iç katlama x 27 şerit noktası = 675 model uyar) ama güvenilir bir performans tahminini sağlar.
+Bu şekilde yapma maliyeti yüksek:5 个外层折 x 5 个内层折 x 27 个网格点 = 675 个模型适合, ancak güvenilir bir performans tahminini elde edebilir.
 
-### Etkin İpuçlar
+### 实践建议 (Praktik tavsiyeler)
 
-**Start with the learning rate.**Bu, gradient tabanlı yöntemler için her zaman en önemli hiperparametre. Kötü öğrenme oranı diğer her şeyi önemsiz kılar. Diğer hiperparametreyi varsayılan durumlarda düzeltin ve önce öğrenme oranını tarayın.
+**从学习率开始。**Düzsellik tabanlı bir yöntem için, her zaman en önemli süperparametridir. Kötü öğrenme oranı diğer faktörlerin anlamını kaybedeceğini gösterir.
 
-**Use log-uniform distributions for learning rate and regularization.**0.001 ile 0.01 arasındaki fark 0.1 ile 1.0 arasındaki fark kadar önemlidir.
+**学习率和正则化使用对数均匀分布（Log-Uniform Distributions）。**0.001 ile 0.01 arasındaki fark ve 0.1 ile 1.0 arasındaki fark aynı derecede önemlidir.
 
-**Use early stopping instead of tuning n_estimators.**Boosting ve sinir ağları için n_estimators veya epochs yüksek ayarlayın ve erken durma ne zaman durması karar versin. Bu arama bir hiperparametre çıkarır.
+**使用早停代替调整 n_estimators。**Yükseltme ve sinir ağları için, n_estimator veya eğitim döngüsünün sayısı daha büyüktür, ne zaman durması önceden karar verilir.
 
-**Budget allocation.**Harcama bütçenizin %60'ını en önemli iki hiperparametre için harcayın. Geri kalan %40'ını her şeye harcayın.
+**预算分配。**%60'lık düzenleme bütçesini en önemli iki süperparametre, kalan %40'ını diğer parametrelere kullanmak.
 
-**Scale matters.**Bir log ölçeğinde asla parti boyutunu arama (16, 32, 64 iyi). Her zaman bir log ölçeğinde öğrenme oranını arama. Arama dağılımını hiperparametrin model üzerinde nasıl etkisi olduğu ile karşılaştırın.
+**尺度很重要。**Bu tür değerleri kullanmak için, sayısal ölçüler üzerinde arama yapmayın.
 
-| Model Type | Top Hyperparameters | Recommended Search | Budget |
+| 模型类型 | 最重要的超参数 | 推荐搜索方法 | 预算 |
 |-----------|--------------------|--------------------|--------|
-| Random Forest | n_estimators, max_depth, min_samples_leaf | Random search, 50 trials | Low (fast training) |
-| Gradient Boosting | learning_rate, n_estimators, max_depth | Bayesian, 100 trials + early stopping | Medium |
-| Neural Network | learning_rate, weight_decay, batch_size | Bayesian or random, 100+ trials | High (slow training) |
-| SVM | C, gamma (RBF kernel) | Grid on log scale, 25-50 trials | Low (2 params) |
-| Lasso/Ridge | alpha | 1D search on log scale, 20 trials | Very low |
-| XGBoost | learning_rate, max_depth, subsample, colsample | Bayesian, 100-200 trials + early stopping | Medium |
+| 随机森林（Random Forest） | n_estimators, max_depth, min_samples_leaf | 随机搜索，50 次试验 | 低（训练快） |
+| 梯度提升（Gradient Boosting） | learning_rate, n_estimators, max_depth | 贝叶斯优化，100 次试验加早停 | 中等 |
+| 神经网络（Neural Network） | learning_rate, weight_decay, batch_size | 贝叶斯或随机搜索，100 次以上 | 高（训练慢） |
+| 支持向量机（SVM） | C, gamma（径向基函数核，RBF Kernel） | 对数尺度网格搜索，25–50 次 | 低（2 个参数） |
+| Lasso / 岭回归（Ridge） | alpha | 对数尺度一维搜索，20 次 | 很低 |
+| XGBoost | learning_rate, max_depth, subsample, colsample | 贝叶斯优化，100–200 次试验加早停 | 中等 |
 
-**When in doubt:**Testler olarak hiperparametre sayısının 2 katı ile rastgele arama (örneğin, 6 hiperparametre = 12+ test minimumı). 50 deney ile rastgele arama dikkatle tasarlanmış şebekede arama'yı ne kadar sıklıkla yendiğinize şaşırırsınız.
+**不确定时：**Herhangi bir arama yaparak, deney sayısı en az 2 katı bir süperparamantal sayısına sahip olur. Örneğin 6 süperparamantal en az 12 kez.
 
 ```figure
 k-fold-cv
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Grid Arama
+### 第 1 步: from零实现网格搜索(Grid Search from Scratch)
 
-Kodun içinde .`code/tuning.py`Şebekede arama, rastgele arama ve sıfırdan basit Bayesian optimizasyonu uyguluyor.
+`code/tuning.py`İç kod sıfırdan net arama, rastlantı arama ve basit bir Bayes Optimizer gerçekleştirir.
 
 ```python
 def grid_search(model_fn, param_grid, X_train, y_train, X_val, y_val):
@@ -277,7 +277,7 @@ def grid_search(model_fn, param_grid, X_train, y_train, X_val, y_val):
     return best_params, best_score, n_evals
 ```
 
-### İkinci Adım: Baştan Baştan İzleme
+### 第 2 步: From零实现随机搜索(Random Search from Scratch)
 
 ```python
 def random_search(model_fn, param_distributions, X_train, y_train,
@@ -299,9 +299,9 @@ def random_search(model_fn, param_distributions, X_train, y_train,
     return best_params, best_score, n_iter
 ```
 
-### Adım 3: Bayesian Optimizasyon (Sederleştirilmiş)
+### 第 3 步:简化版贝叶斯优化(Bayesian Optimization, Simplified)
 
-Temel fikir: gözlemlenen (hiperparametre, puan) çiftlere bir Gaussian sürecini uygulayın, sonra bir kazanım fonksiyonunu kullanın ve daha sonra nereye bakılacağını belirleyin.
+Kütle düşüncesi: Gözlem için 超参数、得分 DATA için uygun yükseklik süreci, yeniden toplama işlevi tarafından bir sonraki arama konumunu belirlemek için.
 
 ```python
 class SimpleBayesianOptimizer:
@@ -355,11 +355,11 @@ class SimpleBayesianOptimizer:
         self.y_observed.append(score)
 ```
 
-GP surrogate, her aday noktasında iki şeyi verir: bir öngörülen puan (mu) ve bir belirsizlik (var). Beklenen iyileşme bunları dengeleyir: modelin yüksek puanları tahmin ettiği veya belirsizlik yüksek olduğu noktaları tercih eder.
+Yüksek veya belirsiz puanlar yüksek. İlk çoğunluk belirsiz noktaları yüksek, optimizasyon cihazı bu nedenle araştırılır; son dönem ise en iyi hedef alanlara odaklanır.
 
-### Dördüncü Adım: Tüm yöntemleri karşılaştırın
+### 第 4 步:Bütün yöntemleri karşılaştırın
 
-Bu karşılaştırma, her optimizeri doğrudan bir objektif fonksiyonla (model eğitimi yoktur) çağıran basitleştirilmiş bir sarma kullanır.
+Burada bir basitleştirilmiş paketlemeci kullanılır, doğrudan hedef işleviyle her optimizeryi düzenler, bu nedenle API yukarıdaki model tabanlı uygulamalardan farklıdır:
 
 ```python
 def synthetic_objective(params):
@@ -416,13 +416,13 @@ print(f"{'Random Search':<20} {rand_score:>12.4f} {len(rand_history):>12}")
 print(f"{'Bayesian Opt':<20} {bayes_score:>12.4f} {len(bayes_history):>12}")
 ```
 
-Aynı bütçe ile Bayesian optimizasyonu genellikle en iyi puanı en hızlı bulur çünkü açıkça kötü bölgelerde değerlendirmeleri boşa harcamıyor. Rastgele arama, grid aramalarından daha fazla alanı kapsar. Grid arama sadece çok az hiperparametre olduğunda kazanır ve kapsamlı olmayı göze alabilir.
+Aynı bütçe altında, Bayes optimizasyonu genellikle en iyi puanları en hızlı bulur, çünkü belirgin bir farkta olan bölgesel harcama değerlendirmesine sahip değildir.
 
-## Kullan
+## 实际应用(Use It)
 
-### Optuna Uygulama
+### Optuna 实践(Praktikte Optuna)
 
-Optuna, ciddi hiperparametre ayarlamaları için önerilen kütüphanedir.
+                                                                                                                                                                                                                                                              
 
 ```python
 import optuna
@@ -447,16 +447,16 @@ print(f"Best params: {study.best_params}")
 print(f"Best MSE: {study.best_value:.4f}")
 ```
 
-Optuna'nın ana özellikleri:
-- `suggest_float(..., log=True)`Kayıt ölçeğinde en iyi şekilde araştırılan parametreler için (öğrenme oranı, düzenlenme)
-- `suggest_int`tam sayı parametreleri için
-- `suggest_categorical`ayrı seçenekler için
-- Kötü denemelerin erken durdurulması için MedanPruner'a dahil edilmiş.
-- `study.trials_dataframe()`analiz için
+Optuna'nın anahtar fonksiyonu:
+- `suggest_float(..., log=True)`Öğrenme oranı ve normalleşme gibi sayısal ölçülerde arama parametrelerine uygun olarak kullanılır
+- `suggest_int`Bütün sayılar için
+- `suggest_categorical`İle ayrılı seçim için
+- İçeri girdi MedianPruner,提前停止表现差的试验
+- `study.trials_dataframe()`Analisis için kullanılır
 
-### Çürümekle Optuna
+### 使用 Optuna 剪枝(Kürtme ile Optuna)
 
-Kesim, umutsuz deneyleri erken durdurur ve büyük hesaplamalar tasarruf eder.
+剪枝提前停止希望不大试验,省大量计算──使用模式如下:
 
 ```python
 import optuna
@@ -486,11 +486,11 @@ study = optuna.create_study(direction="minimize", pruner=pruner)
 study.optimize(objective, n_trials=200)
 ```
 
-- Evet .`MedianPruner`bir deneyin orta değeri aynı aşamada tamamlanan tüm deneylerin ortalamasından daha kötü ise bir deneyi durdurur.`trial.report()`Ortalama ölçümleri rapor etmek ve`trial.should_prune()`Denemeyi durdurmak için.`n_startup_trials=10`Bu, genellikle toplam hesaplamaların %40-60'ını tasarruf eder.
+Bir deneyin orta değeri aynı aşamada tamamlanmış tüm deneylerin orta değeri ile farklıysa,`MedianPruner`Kes şunu. Çekmek lazım.`trial.report()`報告中指标,再调用 `trial.should_prune()`检查是否应停止试验──`n_startup_trials=10`                                                                                                                                                                                                                                                              
 
-### Sklern'in İçerilen Tunerleri
+### sklearn 内置调优器(sklearn'ın İçeri Yapılmış Tunerleri)
 
-Hızlı deneyler için sklearn `GridSearchCV`- Evet .`RandomizedSearchCV`ve`HalvingRandomSearchCV`- ...
+Hızlı deney yap, öğren  sağ `GridSearchCV`- Evet.`RandomizedSearchCV`和 `HalvingRandomSearchCV`- ...
 
 ```python
 from sklearn.model_selection import RandomizedSearchCV
@@ -516,50 +516,50 @@ print(f"Best params: {search.best_params_}")
 print(f"Best CV MSE: {-search.best_score_:.4f}")
 ```
 
-Kullanım`loguniform`Öğrenme hızını ve düzenlenmesini sağlamak için.`randint`Tam sayılardaki hiperparametre için.`n_jobs=-1`Bayrak tüm CPU çekirdeklerinde paralelleşir.
+Öğrenme oranı ve eğitim kullanımını düzenlemesi`loguniform`,整数超参数使用 `randint`- Evet.`n_jobs=-1`标志会在所有CPU 核心上并行运行──
 
-### Hiperparameter Düzenlemesinde Genel Hatalar
+### 超参数调优的常见错误 (Hipperparameter Tuning'de yaygın hatalar)
 
-**Data leakage through preprocessing.**Eğer verilemeyi çaprazlama onaylamadan önce tüm veri kümesine bir ölçekleme cihazı yerleştirirseniz, onay katından alınan bilgiler eğitim için sızar.`Pipeline`Bu yüzden sadece eğitim katmanına uygundur.
+**预处理造成数据泄漏。**Eğer verileşme işleminden önce tam bir veri kümesi ile uyumlu bir küçültücü kullanılırsa, verileşme işleminin bilgileri eğitimde sızar.`Pipeline`Sadece antrenman için uygun olmasını sağlayın.
 
-**Overfitting to the validation set.**Binlerce deneme yürütmek, doğrulama seti üzerinde etkili bir şekilde çalışır. Son performans tahminleri için yuvacı çapraz doğrulama kullanın veya ayarlama sırasında asla dokunmadığınız ayrı bir test seti tutun.
+**对验证集过拟合。** binlerce deney yapmak aslında testleme kitlesinde eğitimle eşittir.
 
-**Searching too narrow a range.**Eğer en iyi değerin arama alanının sınırında ise, yeterince geniş arama yapmadın. Optimal değer aralığının dışında olabilir. Her zaman en iyi parametrelerin kenarlarda olup olmadığını kontrol et.
+**搜索范围太窄。**Eğer en iyi değer arama alanının sınırında düşerse, arama geniş değil, en iyi değer sınır dışında olabilir.
 
-**Ignoring interaction effects.**Öğrenme oranı ve tahminçilerin sayısı artışta güçlü etkileşimlere sahiptir. Düşük öğrenme oranına daha fazla tahminçi gerekmektedir.
+**忽略交互效应。**Yükselmekte olan öğrenme oranı ve tahminci sayısı arasında güçlü bir ilişki vardır.
 
-**Not using early stopping for iterative models.**Gradyent artışı ve sinir ağları için n_estimatorları veya dönemleri yüksek bir değere ayarlayın ve erken durma kullanın. Bu, hiperparametre olarak tekrarların sayısını ayarlamaktan kesinlikle daha iyidir.
+**迭代模型不使用早停。**                                                                                                                                                                                                                                                              
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Aynı bütçe ile (örneğin, 50 değerlendirme) grid arama ve rastgele arama çalıştırın. Bulunan en iyi puanları karşılaştırın. deneyi 10 kez farklı tohumlarla çalıştırın. rastgele arama ne sıklıkla kazanır?
+1. Aynı bütçe ile, örneğin 50 kez değerlendirme, internet arama ve rastgele arama, kendi başlarına en iyi puanları karşılaştırmak.
 
-2. Hyperband'ı sıfırdan uygulayın. Her biri 1 dönem için eğitilmiş 81 yapılandırma ile başlayın. Her turda üst 1/3'ü tutun ve bütçelerini üç katına çıkarın.
+2. Hiperbandı gerçekleştirmek için sıfırdan başlayarak, 81 adet antrenman başlatıldı, her antrenman 1 tur, her antrenman en iyi 1/3'i tutuldu ve bütçeyi üç katına kadar arttırdı.
 
-3. Ders 11'den uygulanmayı hızlandırıcı derecede artırmak için bir öğrenme hız programcısı (kosine annealing) ekleyin.
+3. 11. Sınıfı seviyesinin yükseltilmesi, öğrenme oranı düzenleyicisine katılmaya yardımcı olur mu?
 
-4. RandomForestClassifier' ı gerçek bir veri kümesine (örneğin sklearn' ın meme kanseri verisi kümesine) ayarlamak için Optuna kullanın.`optuna.visualization.plot_param_importances(study)`Bu dersdeki önem sıralamasına uygun mu?
+4. Optuna kullanmak için gerçek veri kümesine düzenleme RandomForestClassifier, örneğin sklearn'ın meme kanseri verileri kümesi.`optuna.visualization.plot_param_importances(study)`查看哪些超参数最重要──与本课的重要性排序一致吗?
 
-5. Basit bir satın alma işlevi (Önümüzdeki İyileşme) uygulayın ve keşif ve sömürü gösterin.
+5.                                                                                                                                                                                                                                                               
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Hyperparameter | "A setting you choose" | A value set before training that controls the learning process, not learned from data |
-| Grid search | "Try every combination" | Exhaustive search over a specified parameter grid. Exponential cost. |
-| Random search | "Just sample randomly" | Sample hyperparameters from distributions. Covers important dimensions better than grid search. |
-| Bayesian optimization | "Smart search" | Uses a surrogate model of the objective to decide where to evaluate next, balancing exploration and exploitation |
-| Surrogate model | "A cheap approximation" | A model (usually Gaussian process) that approximates the expensive objective function from observed evaluations |
-| Acquisition function | "Where to look next" | Scores candidate points by balancing expected improvement with uncertainty. EI and UCB are common choices. |
-| Early stopping | "Stop wasting time" | Terminate training early when validation performance stops improving |
-| Hyperband | "Tournament bracket for configs" | Adaptive resource allocation: start many configs with small budgets, keep the best and increase their budgets |
-| Learning rate scheduler | "Change lr during training" | A function that adjusts the learning rate over the course of training for better convergence |
+| 超参数（Hyperparameter） | “你选择的设置” | 训练前设定、控制学习过程的值，不从数据中学习 |
+| 网格搜索（Grid Search） | “尝试所有组合” | 穷尽指定参数网格，成本呈指数增长 |
+| 随机搜索（Random Search） | “随机采样就行” | 从分布采样超参数，比网格搜索更好地覆盖重要维度 |
+| 贝叶斯优化（Bayesian Optimization） | “智能搜索” | 用目标函数的代理模型决定下一次评估位置，平衡探索与利用 |
+| 代理模型（Surrogate Model） | “低成本近似” | 根据已有评估近似昂贵目标函数的模型，通常是高斯过程 |
+| 采集函数（Acquisition Function） | “下一步看哪里” | 平衡期望改进与不确定性，为候选点评分；常用 EI 和 UCB |
+| 早停（Early Stopping） | “别再浪费时间” | 验证性能停止改善时提前终止训练 |
+| Hyperband | “配置的淘汰赛” | 自适应资源分配：让许多配置以小预算开始，保留最佳配置并增加预算 |
+| 学习率调度器（Learning Rate Scheduler） | “训练中改变 lr” | 在训练期间调整学习率以改善收敛的函数 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Bergstra & Bengio: Random Search for Hyper-Parameter Optimization (2012)](https://jmlr.org/papers/v13/bergstra12a.html)- Rastgele çarpma şebekesini gösteren kağıt
-- [Snoek et al., Practical Bayesian Optimization of Machine Learning Algorithms (2012)](https://arxiv.org/abs/1206.2944)-- ML için Bayesian optimizasyonu
-- [Li et al., Hyperband: A Novel Bandit-Based Approach (2018)](https://jmlr.org/papers/v18/16-558.html)- Hyperband kağıdı
-- [Optuna: A Next-generation Hyperparameter Optimization Framework](https://arxiv.org/abs/1907.10902)-- Optuna gazetesi
-- [Probst et al., Tunability: Importance of Hyperparameters (2019)](https://jmlr.org/papers/v20/18-444.html)-- hangi hiperparametre önemli
+- [Bergstra 与 Bengio：超参数优化的随机搜索（Random Search for Hyper-Parameter Optimization，2012）](https://jmlr.org/papers/v13/bergstra12a.html): kanıt随机搜索胜过网格搜索的论文
+- [Snoek 等：机器学习算法的实用贝叶斯优化（Practical Bayesian Optimization of Machine Learning Algorithms，2012）](https://arxiv.org/abs/1206.2944): Face towards machine learning'ın gelişimini
+- [Li 等：Hyperband：一种新型多臂老虎机方法（Hyperband: A Novel Bandit-Based Approach，2018）](https://jmlr.org/papers/v18/16-558.html):Hyperband 论文
+- [Optuna：下一代超参数优化框架（A Next-generation Hyperparameter Optimization Framework）](https://arxiv.org/abs/1907.10902): Optuna 论文
+- [Probst 等：可调性：超参数的重要性（Tunability: Importance of Hyperparameters，2019）](https://jmlr.org/papers/v20/18-444.html)Hangi 超参数 önemlidir ?

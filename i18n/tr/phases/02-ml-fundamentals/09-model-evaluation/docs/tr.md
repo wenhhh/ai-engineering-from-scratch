@@ -1,154 +1,154 @@
-# Model değerlendirme
+# 模型评估(Model Değerlendirme)
 
-> Bir model, ölçtüğün kadar iyi.
+> Model iyi mi, nasıl ölçtüğüne bağlıdır.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 1 (Probability & Distributions, Statistics for ML), Phase 2 Lessons 1-8
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1（概率与分布、机器学习统计学），阶段 2 第 1–8 课
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- K katlı ve katlı K katlı çapraz onaylamaları sıfırdan uygulanmalı ve dengesiz veriler için katlılığın neden önemli olduğunu açıklayın.
-- Bilgisayar hassasiyeti, geri çağırma, F1, AUC-ROC ve gerileme ölçümleri (MSE, RMSE, MAE, R-squared) sıfırdan hesaplayın
-- Bir modelin yüksek önyargılı veya yüksek varyansiyondan muzdarip olmadığını teşhis etmek için öğrenme eğrilerini yorumlayın
-- Verilerin sızması, yanlış metrik seçimi ve test setinin kirlenmesi gibi yaygın değerlendirme hatalarını tanımlamak
+- K 折及分层 K 折交叉验证, açıklama 零 gerçekleştirmek
+- 0 hesaplama kesinlik oranı, çağrı oranı, F1 ̊AUC-ROC, ve geri dönüş göstergesi MSE ̊RMSE ̊MAE ̊R kare
+- 解讀学习曲线, teşhis modeli yüksek özenli veya yüksek özenli
+- 识别常见评估错误,包括数据泄漏、标志选择错误和测试集污染
 
-## Sorun
+## 问题(Problem)
 
-Bir model eğitmişsin, verilerinde %95 doğruluk elde ediyor.
+Bir model eğitmişsin, veriler üzerinde %95 doğruluk oranı elde etmişsin.
 
-- Belki de. Belki de hayır. Eğer verilerinizin %95'i bir sınıfa aitse, bu sınıfa her zaman öngördüğü bir model tamamen işe yaramazken %95 doğruluk elde eder. Eğer eğitim verdiğiniz aynı verilere göre değerlendirseniz, %95 numarası anlamsız olur çünkü model sadece cevapları ezberledi. Veriler kümenizde zaman bileşenleri varsa ve bölmeden önce rastgele karıştırdıysanız, modeliniz geçmişi tahmin etmek için gelecekteki verileri kullanabilir.
+Belki iyi, belki kötü. Eğer 95% veri aynı sınıfa aitse, daima tahmin edilir. Bu sınıfın modeli 95% doğruluk oranına sahip olabilir, ancak tamamen kullanılmaz. Eğer eğitimde kullanılan aynı veri gruplarına değerlendirirse, 95% hiçbir anlam ifade etmez, çünkü model sadece cevapları hatırlayabilir. Eğer veri zamanlı bilgiyle dolu ise, bölünmeden önce bir karmaşa içinde olursun, model gelecekte veri önceden tahmin eder.
 
-Model değerlendirme çoğu ML projesinin yanlış gittiği yerdir. Yanlış ölçüm kötü bir modeli iyi görünebilir. Yanlış bölünme bir modeli aldatır. Yanlış bir karşılaştırma sizi daha kötü bir modeli seçmenize neden eder. Doğru değerlendirme yapmak seçenektir. Bu gerçek verileri gördüğünde üretimde çalışan bir model ile başarısız olan bir model arasındaki farkdır.
+Model değerlendirme çoğu makinel öğrenme projesinin yanlış olduğu yerlerdir. Hata göstergesi kötü modellerin iyi görünmesini sağlar, yanlış ayırt etmeyi sağlar, modellerin aldatılmasını sağlar, yanlış karşılaştırmayı yaparken daha kötü bir model seçersin. Doğru değerlendirme seçilebilir bir şey değildir: modellerin üretim sırasında çalışabileceğini belirler, gerçek verileri de görmezden gelir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Tren, Valide, Test
+### 訓練、验证、测试(Tren, Valide, Test)
 
 ```mermaid
 flowchart LR
-    A[Full Dataset] --> B[Train Set 60-70%]
-    A --> C[Validation Set 15-20%]
-    A --> D[Test Set 15-20%]
-    B --> E[Fit Model]
+    A[完整数据集] --> B[训练集 60-70%]
+    A --> C[验证集 15-20%]
+    A --> D[测试集 15-20%]
+    B --> E[拟合模型]
     E --> C
-    C --> F[Tune Hyperparameters]
+    C --> F[调整超参数]
     F --> E
-    F --> G[Final Model]
+    F --> G[最终模型]
     G --> D
-    D --> H[Report Performance]
+    D --> H[报告性能]
 ```
 
-Üç bölük, üç amaç:
+Üç çeşit kullanım:
 
-- **Training set**Bu verilerden öğrenir ve eğitim sırasında bu örnekleri görür.
-- **Validation set**Bu veriler, modelin hiçbir zaman bu verilere dayanmıyor, ancak kararlarınız onun etkisi altındadır.
-- **Test set**Test performansına bakarsanız ve modelinizi değiştirmeye geri dönerseniz, artık test set değil, ikinci bir doğrulama seti haline geldi.
+- **训练集（Training Set）**Bu verilerden öğrenmek, eğitim sırasında bu örnekleri görmek için.
+- **验证集（Validation Set）**Modeller üzerinde eğitim görmez, ancak kararlarınız üzerinde etkilenecektir.
+- **测试集（Test Set）**Test performansını tekrar gözden geçirirsek, artık test kümesi değil, ikinci test kümesi haline gelir.
 
-Test setinin rapor edilen performansın gerçekten görülmemiş veriler üzerinde modelin nasıl davranacağını yansıtması için garanti sağlayabilirsiniz.
+测试集是留出保证 (Hold-out Garanti), raporun performansının gerçek görünmeyen veriler üzerinde gösterilmesini sağlamak için.
 
-### K-Fold çapraz onaylama
+### K 折交叉验证(K-Fold Çarşı Geçerlilik)
 
-Küçük veri kümeleri ile tek bir tren/validasyon bölümü, atık verilerini atıyor ve gürültülü tahminler veriyor. K katlı çapraz onaylama hem eğitim hem de doğrulama için tüm verileri kullanıyor:
+Küçük veri kitlesinde, tek bir eğitim/tesdiyatı ayırarak veri kaybı, daha fazla gürültü oluşturur.
 
 ```mermaid
 flowchart TB
-    subgraph Fold1["Fold 1"]
+    subgraph Fold1["第 1 折"]
         direction LR
-        V1["Val"] --- T1a["Train"] --- T1b["Train"] --- T1c["Train"] --- T1d["Train"]
+        V1["验证"] --- T1a["训练"] --- T1b["训练"] --- T1c["训练"] --- T1d["训练"]
     end
-    subgraph Fold2["Fold 2"]
+    subgraph Fold2["第 2 折"]
         direction LR
-        T2a["Train"] --- V2["Val"] --- T2b["Train"] --- T2c["Train"] --- T2d["Train"]
+        T2a["训练"] --- V2["验证"] --- T2b["训练"] --- T2c["训练"] --- T2d["训练"]
     end
-    subgraph Fold3["Fold 3"]
+    subgraph Fold3["第 3 折"]
         direction LR
-        T3a["Train"] --- T3b["Train"] --- V3["Val"] --- T3c["Train"] --- T3d["Train"]
+        T3a["训练"] --- T3b["训练"] --- V3["验证"] --- T3c["训练"] --- T3d["训练"]
     end
-    subgraph Fold4["Fold 4"]
+    subgraph Fold4["第 4 折"]
         direction LR
-        T4a["Train"] --- T4b["Train"] --- T4c["Train"] --- V4["Val"] --- T4d["Train"]
+        T4a["训练"] --- T4b["训练"] --- T4c["训练"] --- V4["验证"] --- T4d["训练"]
     end
-    subgraph Fold5["Fold 5"]
+    subgraph Fold5["第 5 折"]
         direction LR
-        T5a["Train"] --- T5b["Train"] --- T5c["Train"] --- T5d["Train"] --- V5["Val"]
+        T5a["训练"] --- T5b["训练"] --- T5c["训练"] --- T5d["训练"] --- V5["验证"]
     end
-    Fold1 --> R["Average scores"]
+    Fold1 --> R["分数取平均"]
     Fold2 --> R
     Fold3 --> R
     Fold4 --> R
     Fold5 --> R
 ```
 
-1. Verileri K eşit boyutlu katlara bölün
-2. Her kat için K-1 katlarında çalıştırın ve kalan kat üzerinde doğrulayın
-3. K doğrulama puanlarının ortalaması
+1. Verileri ayırırız.$K$个等大折
+2. Her bir dönüş için, diğerleri için.$K-1$Bu sefer de bir sınavdan geçiyorum.
+3. - Evet .$K$个验证分数取平均
 
-K=5 veya K=10 standart seçimlerdir. Her veri noktası doğrulamak için tam olarak bir kez kullanılır. Ortalama puan herhangi bir tek bölünmeden daha istikrarlı bir tahmindir.
+$K=5$Ya da$K=10$Bu standart seçim. Her veri noktası bir kez doğrulanmak için kullanılır.
 
-**Stratified K-fold**Eğer veri kümeniz %70 sınıf A ve %30 sınıf B ise, her katlama yaklaşık olarak aynı oranı olacaktır. Bu, rastgele bir bölünme tüm azınlık örneklerini bir katmaya koyabileceği dengesiz veri kümeleri için önemlidir.
+**分层 K 折（Stratified K-fold）**Eğer veri merkezi A sınıfı %70'i oluşturursa, B sınıfı %30'u oluşturursa, her bir kırılma oranı da neredeyse aynıdır.
 
-### Sınıflandırma Metrikleri
+### 分类指标(Tarifleme Metrikleri)
 
-**Confusion matrix**: temel. İkili sınıflandırma için:
+**混淆矩阵（Confusion Matrix）**Bu her şeyin temelidir.
 
-|  | Predicted Positive | Predicted Negative |
+|  | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | True Positive (TP) | False Negative (FN) |
-| Actually Negative | False Positive (FP) | True Negative (TN) |
+| 实际为正 | 真阳性（True Positive，TP） | 假阴性（False Negative，FN） |
+| 实际为负 | 假阳性（False Positive，FP） | 真阴性（True Negative，TN） |
 
-Bu matristen, diğer tüm metrikler aşağıdakiler:
+Diğer göstergeleri bu yöntemi kullanarak yönlendirilir:
 
-- **Accuracy**= (TP + TN) / (TP + TN + FP + FN). Doğru tahminlerin bir kısmı. Sınıfların dengesiz olduğu zaman yanıltıcı.
-- **Precision**= TP / (TP + FP). Tüm tahmin edilen olumlu şeylerden, kaç tane aslında olumluydu? Yanlış olumlu olanlar pahalı olduğunda kullanın (örneğin, gerçek e-postaları spam olarak işaretleyen spam filtre).
-- **Recall**(hisslilik) = TP / (TP + FN). Tüm gerçek olumlu sonuçlardan kaç taneyi yakaladık? Yanlış negatifler pahalı olduğunda kullanın (örneğin, kanser taraması tümörün eksik olduğunu gösterir).
-- **F1 score**= 2 * doğruluk * geri çağırma / (doğrulık + geri çağırma).
-- **AUC-ROC**Alıcı İşlem Karakteristik Küresi Altındaki Alan. Farklı sınıflandırma eşiğinde gerçek pozitif oranla yanlış pozitif oranı gösterir. AUC = 0.5 rastgele tahmin anlamına gelir, AUC = 1.0 mükemmel ayrım anlamına gelir. Eşiği bağımsız: modelin ne kadar iyi olduğunu ölçer.
+- **准确率（Accuracy）**= $(TP + TN) / (TP + TN + FP + FN)$                                                                                                                                                                                                                                                              
+- **精确率（Precision）**= $TP / (TP + FP)$◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊     ◊                                                                                                                                                                                                                  
+- **召回率（Recall，灵敏度 Sensitivity）**= $TP / (TP + FN)$◊ Gerçek durumlarda ne kadar bulmuşsunuz?
+- **F1 分数（F1 Score）**= $2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$❖ Düzeltme oranı ve geri dönüş oranı arasındaki düzenleme ve ortalama sayısı, ikincisi dengeye yönelik olarak belirgin bir öncelik derecesi yoktur.
+- **受试者工作特征曲线下面积（Area Under the Receiver Operating Characteristic Curve，AUC-ROC）**Bu, değerlerin değerinin değerini ölçmek için kullanılan bir modelin değerinin değerini ölçmek için kullanılır.
 
-### Gerileme Metrikleri
+### 回归指标(Regresyon Metrikleri)
 
-- **MSE**(Mean Square Error) = mean((y_true - y_pred) ^ 2). Büyük hataları karadrat olarak cezalandırır.
-- **RMSE**(Kök ortalama kare hatası) = sqrt(MSE). Hedef değişken ile aynı birim.
-- **MAE**(Medi Absolute Error) = ortalama y_true - y_pred y). Tüm hataları doğrusal olarak ele alır.
-- **R-squared**= 1 - SS_res / SS_tot, burada SS_res = toplam((y_true - y_pred) ^2) ve SS_tot = toplam(((y_true - y_mean) ^2).
+- **均方误差（Mean Squared Error，MSE）**= $\text{mean}((y_{\text{true}} - y_{\text{pred}})^2)$◊ Çekirde ceza büyük hata, anormal değerlere duyarlı
+- **均方根误差（Root Mean Squared Error，RMSE）**= $\sqrt{\text{MSE}}$◊ hedef değişim birimleri ile aynı, MSE'den daha kolay açıklanmaktadır.
+- **平均绝对误差（Mean Absolute Error，MAE）**= $\text{mean}(\lvert y_{\text{true}} - y_{\text{pred}} \rvert)$◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊  ◊ ◊                                                                                                                                                                                                                                   
+- **决定系数（R-squared）**= $1 - SS_{\text{res}} / SS_{\text{tot}}$, içinden $SS_{\text{res}} = \sum (y_{\text{true}} - y_{\text{pred}})^2$- Evet .$SS_{\text{tot}} = \sum (y_{\text{true}} - y_{\text{mean}})^2$◊ Model açıklama oranı ◊$R^2 = 1.0$- Tamam.$R^2 = 0.0$%2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2 %2$R^2$- Hayır.
 
-### Öğrenme Kurbalıkları
+### 学习曲线(Öğrenme eğri)
 
-Eğitim setinin boyutuna göre plan eğitim ve doğrulama puanları:
+绘画训练和验证分数 练习集大小变化的曲线:
 
-- **High bias (underfitting)**Bu nedenle, bu iki eğri de düşük bir puan elde eder.
-- **High variance (overfitting)**Bu nedenle, eğitim puanları yüksek, ancak doğrulama puanları çok daha düşük.
+- **高偏差（High Bias，欠拟合）**İki eğrilik de düşük derecede oluşmaktadır.
+- **高方差（High Variance，过拟合）**Eğitim puanları yüksek, test puanları çok daha düşük, fark çok büyük.
 
-### Validecilik eğri
+### 验证曲线(Validasyon eğri)
 
-Bir hiperparametre fonksiyonu olarak çizelge eğitim ve doğrulama puanları:
+ çizim eğitim ve test sayı bir süper parametre değişim eğilimi ile:
 
-- Düşük karmaşıklık: her iki puan da düşük (kiçik uygun)
-- Doğru karmaşıklıkta: her iki puan da yüksek ve birbirine yakın
-- Yüksek karmaşıklık: eğitim puanı yüksek kalır ama doğrulama puanı düşer (üstünleştirme)
+- 复杂度低时:两个分数都低,即不合适
+- 复杂度合适时: iki分数都高且接近
+- 复杂度高时: eğitim oranı hala yüksektir,验证分数 düşer, yani aşırı derecede uygun
 
-Optimal hiperparametre değeri, doğrulama puanının zirvesinde bulunur.
+验证分数 zirve değerine ulaştığında, 应对的超参数值就是最佳值──
 
-### Genel değerlendirme hataları
+### 常见评估错误 (Sık değerlendirme hataları)
 
-**Data leakage**Örneğin: zaman dizisi tahmininde gelecek verileri de dahil olmak üzere, bir ölçüde ölçer cihazı bölmeden önce tüm veri kümesine yerleştirmek.
+**数据泄漏（Data Leakage）**Test set bilgi sızdırılması eğitim sırasında. Örneğin, tüm veri kümesi üzerinde bir kısaltıcı olarak hazırlanmıştır, zaman dizisi önceden tahminlerde gelecek verileri içerir, hedefden gelen özellikleri kullanır.
 
-**Class imbalance**İşlemlerin %99'u meşru, %1'ü dolandırıcılık. Her zaman " meşru " tahmin eden bir model %99 doğruluk elde eder.
+**类别不平衡（Class Imbalance）**%99'da yasal işlem, %1'de dolandırıcılık. %99'da doğruluk oranı vardır.
 
-**Wrong metric**: hatırlatmayı (tıp teşhisini) optimize etmeniz gerektiğinde doğruluğu optimize etmek veya verileriniz ağır dış seviyelerdeyken RMSE'yi optimize etmek (MAE yerine kullanın).
+**指标错误**Bu nedenle, bu durumun daha da iyi bir sonucu olarak ortaya çıkması gerekir.
 
-**Not using stratified splits**: Denge dengesiz verilerle rastgele bir bölünme, doğrulama katmanında çok az sayıda azınlık örneği yerleştirebilir ve bu da istikrarsız tahminler sağlayabilir.
+**不使用分层划分**Bilgi eksikliği, zamanla bölünmüşken, test eksikliği sadece çok az sayıda örnekle gerçekleşebilir, bu da tahminlerin dengesiz olmasına neden olur.
 
-**Testing too often**Test performansına bakıp ayarladığınızda test setine aşırı uyum sağlıyorsunuz.
+**测试过于频繁**Test performansı düzenlenmiştir, tüm testleme kitleri için uygun.
 
 ```figure
 precision-recall-threshold
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Tren/Validasyon/Sınav bölümü
+### 第 1 步: training/验证/测试划分(Tren/validasyon/test bölümü)
 
 ```python
 import random
@@ -178,7 +178,7 @@ def train_val_test_split(X, y, train_ratio=0.6, val_ratio=0.2, seed=42):
     return X_train, y_train, X_val, y_val, X_test, y_test
 ```
 
-### Adım 2: K katlı ve katlı K katlı çapraz onaylama
+### 第 2 步:K 折与分层 K 折交叉验证(K katlı ve katlı K katlı çapraz onaylama)
 
 ```python
 def kfold_split(n, k=5, seed=42):
@@ -252,7 +252,7 @@ def cross_validate(X, y, model_fn, k=5, metric_fn=None, stratified=False):
     return scores
 ```
 
-### Adım 3: Kafası karışıklık matrisi ve sınıflandırma ölçütleri
+### 第3 步:混矩阵与分类指标(Konuşma matrisi ve sınıflandırma metrikleri)
 
 ```python
 def confusion_matrix(y_true, y_pred):
@@ -323,7 +323,7 @@ def auc_roc(y_true, y_scores):
     return area
 ```
 
-### 4. Adım: Gerileme ölçümleri
+### 第4 步: 归归指标 (Regresyon ölçümleri)
 
 ```python
 def mse(y_true, y_pred):
@@ -349,7 +349,7 @@ def r_squared(y_true, y_pred):
     return 1.0 - ss_res / ss_tot
 ```
 
-### Adım 5: Öğrenme eğri
+### 第 5 步:学习曲线 (Öğrenme eğri)
 
 ```python
 def learning_curve(X, y, model_fn, metric_fn, train_sizes=None, val_ratio=0.2, seed=42):
@@ -388,7 +388,7 @@ def learning_curve(X, y, model_fn, metric_fn, train_sizes=None, val_ratio=0.2, s
     return train_sizes, train_scores, val_scores
 ```
 
-### Adım 6: Test için basit bir sınıflandırıcı ve tam demo
+### 第 6 步:用于测试的简单分类器及完整演示(Teste için basit bir sınıflandırıcı, ek olarak tam demo)
 
 ```python
 class SimpleLogistic:
@@ -629,9 +629,9 @@ if __name__ == "__main__":
     print(f"  (|t| > 2.78 for significance at p<0.05 with df=4)")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Scikit-learn ile değerlendirme iş akışına dahil edilmiştir:
+Küçük öğrenme kullanarak iş akışına yerleşmeyi değerlendirebilirsiniz:
 
 ```python
 from sklearn.model_selection import cross_val_score, StratifiedKFold, learning_curve
@@ -645,35 +645,35 @@ model = LogisticRegression()
 scores = cross_val_score(model, X, y, cv=StratifiedKFold(5), scoring="f1")
 ```
 
-Çıkarılı onaylama tam olarak ne yaptığını (sihir yok, sadece ön döngüler ve indeks izleme), her metrik nasıl hesaplanır (sadece TP /FP /TN / FN sayılması) ve neden stratifikasyon önemli olduğunu (her kattaki sınıf oranlarını korumak) göstermektedir.
+Bu, bir dizi farklı sınıf oranını korumak için neden önemli olduğunu göstermek için bir dizi farklı sınıf oranını oluşturmak için bir dizi farklı sınıf oranını oluşturmak için bir dizi farklı sınıflandırma yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapımı yapışılmış yapışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışışış
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-evaluation.md`- sınıflandırma ve gerileme modelleri için değerlendirme stratejisini kapsayan bir beceri
+本课产 出:
+- `outputs/skill-evaluation.md`Kategori ve dönüş modeli değerlendirme stratejisi becerilerini kapsar:
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Precision-recall eğri uygulama: grafik doğruluğu vs. farklı eşişlerde geri çağırma. Ortalama doğruluğu hesaplayın (PR eğri altında alan). PR eğriyi dengesiz bir veri kümesinde ROC eğriyle karşılaştırın ve her biri ne zaman daha bilgilendirici olduğunu açıklayın.
-2. Bir yuva oluşturun: dış yuva model performansını değerlendirir, iç yuva hiperparametre ayarlar.
-3. Model karşılaştırması için bir permutasyon testi uygulayın: etiketleri karıştırın, yeniden eğitilin ve performans ölçülsün. Null dağılım oluşturmak için 100 kez tekrarlayın. Bu dağılımla gözlemlenen model performansının p değerini hesaplayın.
+1. 实现精确率召回率曲线(Precision-Retall Curve,PR): farklı 值下精确率与召回率的关系,计算平均精确率(平均精确率,即 PR 曲线下面积) ⋅在不平衡数据集上比较 PR 和 ROC 曲线,解释各自何时有更多信息量──
+2. 构建嵌套交叉验证(Nested Cross-validation) döngüsü: dış kattaki değerlendirme modeli performansı, iç kattaki düzenleme süperparamantalı。
+3. 实现用于模型比较的置换检验(Permutation Test):打乱标签、重新训练并测量性能──重复 100 次构建零假设分布(ZERO Distribution), bu hesaplama gerçek model özelliklerinin p △ değerine göre
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Overfitting | "Memorizing the training data" | The model captures noise in the training data, performing well on training but poorly on unseen data |
-| Cross-validation | "Testing on different subsets" | Systematically rotating which portion of data is used for validation, averaging results across all rotations |
-| Precision | "How many predicted positives are correct" | TP / (TP + FP): the fraction of positive predictions that are actually positive |
-| Recall | "How many actual positives we found" | TP / (TP + FN): the fraction of actual positives that were correctly identified |
-| AUC-ROC | "How well the model separates classes" | The area under the curve of true positive rate vs false positive rate across all thresholds, from 0.5 (random) to 1.0 (perfect) |
-| R-squared | "How much variance is explained" | 1 - (sum of squared residuals / total sum of squares): the fraction of target variance captured by the model |
-| Data leakage | "The model cheated" | Using information during training that would not be available at prediction time, leading to optimistic evaluation |
-| Learning curve | "How performance changes with more data" | A plot of training and validation scores vs training set size, revealing underfitting or overfitting |
-| Stratified split | "Keeping class ratios balanced" | Splitting data so each subset has the same proportion of each class as the full dataset |
+| 过拟合（Overfitting） | “记住训练数据” | 模型捕捉训练数据中的噪声，在训练数据上好，在未见数据上差 |
+| 交叉验证（Cross-validation） | “在不同子集上测试” | 系统轮换用于验证的数据部分，对所有轮换结果取平均 |
+| 精确率（Precision） | “预测正例中有多少正确” | $TP / (TP + FP)$：预测正例中实际为正的比例 |
+| 召回率（Recall） | “找到了多少实际正例” | $TP / (TP + FN)$：实际正例中被正确识别的比例 |
+| AUC-ROC | “模型区分类别的能力” | 所有阈值下真阳性率对假阳性率曲线的面积，从 0.5（随机）到 1.0（完美） |
+| 决定系数（R-squared） | “解释了多少方差” | $1 - (\text{sum of squared residuals} / \text{total sum of squares})$：模型捕捉的目标方差比例 |
+| 数据泄漏（Data Leakage） | “模型作弊了” | 训练时使用预测时不可获得的信息，导致评估乐观 |
+| 学习曲线（Learning Curve） | “数据增多时性能如何变化” | 训练、验证分数相对于训练集大小的图，揭示欠拟合或过拟合 |
+| 分层划分（Stratified Split） | “保持类别比例平衡” | 划分数据，使每个子集的各类别比例与完整数据集相同 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [scikit-learn Model Selection Guide](https://scikit-learn.org/stable/model_selection.html)- çapraz onaylama, ölçümler ve hiperparametre ayarlamaları hakkında kapsamlı bir referans
-- [Beyond Accuracy: Precision and Recall (Google ML Crash Course)](https://developers.google.com/machine-learning/crash-course/classification/precision-and-recall)- açık açıklama ve etkileşimli örnekler
-- [A Survey of Cross-Validation Procedures (Arlot & Celisse, 2010)](https://projecteuclid.org/journals/statistics-surveys/volume-4/issue-none/A-survey-of-cross-validation-procedures-for-model-selection/10.1214/09-SS054.full)- farklı CV stratejileri ne zaman ve neden işe yarayacağı konusunda sıkı bir
+- [scikit-learn 模型选择指南（Model Selection Guide）](https://scikit-learn.org/stable/model_selection.html)Bu nedenle, bu durumun bir diğer nedeni de, bu durumun daha da ciddiye alınmasıdır.
+- [准确率之外：精确率与召回率（Beyond Accuracy: Precision and Recall，Google ML Crash Course）](https://developers.google.com/machine-learning/crash-course/classification/precision-and-recall)Çözüm: Çözüm örneği net açıklama
+- [交叉验证过程综述（A Survey of Cross-Validation Procedures，Arlot 与 Celisse，2010）](https://projecteuclid.org/journals/statistics-surveys/volume-4/issue-none/A-survey-of-cross-validation-procedures-for-model-selection/10.1214/09-SS054.full)Şöyle diyor: "Düşünçli olmak için farklı yöntemleri kullanın.

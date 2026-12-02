@@ -1,134 +1,134 @@
-# Denetimsiz Öğrenme
+# 无监督学习(Bağımsız Öğrenme)
 
-> Etiket yok, öğretmen yok.
+> 没有标签,没有老师──算法自发发现结构──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Norms & Distances, Probability & Distributions), Phase 2 Lessons 1-6
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（范数与距离、概率与分布），阶段 2 第 1–6 课
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- K-Means, DBSCAN ve Gaussian Karışıklık Modellerini sıfırdan uygulayın ve gruplama davranışlarını karşılaştırın
-- Optimal K seçmek için silüette puanı ve dirsek yöntemi kullanarak klüster kalitesini değerlendir
-- DBSCAN'ın K-Means'ı ne zaman geçirdiğini açıklayın ve hangi algoritmanın küre dışı kümeleri ve dış değerleri ele aldığını belirleyin.
-- Normal desenlerden farklı noktaları işaretlemek için gruplama yöntemleri kullanarak anomali tespit boru hattı oluşturmak
+- K  ortalama değerleri ≠ DBSCAN ≠高斯混合 modeli, onların toplama davranışlarını karşılaştır
+- Kullanım: Ruling 分数和肘部法 聚类质量, 选择最佳 K
+-  açıklama DBSCAN 何時優越 K 平均值,识别能處理非球形和异常值的算法
+- Bir gruplama yöntemi kullanarak, normalden uzak noktaları işaretleyen bir anormal kontrol su akışı oluşturmak
 
-## Sorun
+## 问题(Problem)
 
-Şimdiye kadar her ML dersi etiketlenen verileri varsaydı: "burada bir giriş, burada doğru çıkış var". Gerçek dünyada etiketler pahalı. Bir hastanenin milyonlarca hastane kayıtları var ama kimse her hastaneyi bir hastalık kategorisine işaretlememiştir. Bir e-ticaret sitesi milyonlarca kullanıcı seansına sahiptir ama hiçbiri el etiketleri ile müşteri segmentlerine sahip değildir. Güvenlik ekibi ağ kayıtlarına sahip ama hiç kimse her anomaliyi işaretlememiştir.
+Bu, giriş, doğru çıkışdır. Gerçekte, etiket maliyeti yüksek. Hastaneler milyonlarca hasta kaydı var, ancak her kaydı belirleyen insan yok. E-ticaret siteleri milyonlarca kullanıcı toplantısı var, ancak mesleki bir işaretleme müşteri grubu yoktur. Güvenlik ekiplerinin bir ağ günlükü var, ancak her bir anormal için işaretleme yapan kimse yoktur.
 
-Gözetimsiz öğrenme, neye bakması gerektiğini söylemeden kalıpları bulur. Benzer veri noktalarını gruplar, gizli yapıları keşfeder ve anomalileri yüze çıkarır. Gözetimsiz öğrenme bir cevap anahtarı olan bir ders kitabı ile öğrenirse, gözetimsiz öğrenme kalıplar ortaya çıkana kadar ham verilere bakıyor.
+无监督学习不需要先知道寻找什么,就能发现模式――它将相似数据点分组,发现隐藏结构,并揭露异常――如果监督学习是通过附有答案的教材学习,那么无监督学习就是观察原始数据,直到模式显现――
 
-Açıkçası, etiketsiz "sağ" veya "sağ"ı doğrudan ölçemezsiniz. Algoritmanızın bulduğu yapının anlamlı olup olmadığını değerlendirmek için farklı araçlara ihtiyacınız var.
+                                                                                                                                                                                                                                                              
 
-## Anlaşım
+## 概念(Konsep)
 
-### Gruplama: Eşyaları Bir araya getirmek
+### 聚类:将相似事物分组(Klustering: Gruplama: Eşşimeş Birlikte)
 
-Gruplama, her veri noktasını bir gruba (cluster) tahsis eder, böylece aynı grubun içindeki noktalar diğer gruplardaki noktalara göre birbirine daha çok benzer.
+聚类(Clustering) her veri noktasını bir gruba, yani (cluster'a dağıtacak, böylece aynı grup noktası arasındaki farklı grup noktaları arasında daha fazla benzerlik olacaktır.
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B{Choose Method}
+    A[原始数据] --> B{选择方法}
     B --> C[K-Means]
     B --> D[DBSCAN]
-    B --> E[Hierarchical]
+    B --> E[层次聚类]
     B --> F[GMM]
-    C --> G[Flat, spherical clusters]
-    D --> H[Arbitrary shapes, noise detection]
-    E --> I[Tree of nested clusters]
-    F --> J[Soft assignments, elliptical clusters]
+    C --> G[扁平的球形簇]
+    D --> H[任意形状，噪声检测]
+    E --> I[嵌套簇构成的树]
+    F --> J[软分配，椭圆形簇]
 ```
 
-### K-Means: İş Atı
+### K 均值: 主力方法(K-Değerleri: İş Atı)
 
-K-Means verileri tam olarak K kümelerine ayırır. Her kümenin bir merkez bölgesi (masası merkezi) vardır ve her nokta en yakın merkez bölgesine aittir.
+K 均值 (K-Means) 将数据划分为恰好 K 个──每个有一个质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心 (K 均值) 质心) 质心 (K 均值) 质心 (K 均值) 质心) 质心 (K 质心) 质心 (K 质心) 质心) 质心 (K 质心) 质心) 质心 (K) 质心) 质心 (K) 质心 (K) 质心) 质心 (K) 质心 (K) 质心) 质心 (K) 质心 (K) 质心) 质心 (K) 质心) 质心 (K) 质心 (K) = 质心) 质心 (K) 质心 (K) = 质心 (K) = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 
-Lloyd'un algoritması:
+Lloyd 算法:
 
-1. K'yi başlangıç merkezleri olarak seçin
-2. Her veri noktasını en yakın merkez noktasına tahsis edin
-3. Her merkez bölgeyi, verilen noktaların ortalaması olarak hesaplayın
-4. Görevler değişmeyi bırakana kadar adımları 2-3 tekrarlayın
+1. 随机选择 K 个点作为初始质心
+2. Her veri noktasını en yakın kalite merkezine dağıt
+3.                                                                                                                                                                                                                                                               
+4. Çıkışlar değişmezken.
 
-Objektif fonksiyon (inertia) her noktadan verilen merkezine toplam kare mesafeyi ölçer. K-Means bunu en aza indirir, ancak sadece yerel bir minimum bulur.
+目標函数,即惯性(Inertia), her noktayı, kendisine ait olan kalitenin mesafesinin kare toplamı ve △K 均值's will be minimized, but only can find local minimum value, different initiation may produce different results―
 
-### K'yi seçmek
+### 选择 K(K seçmek)
 
-İki standart yöntem:
+İki standart vardır:
 
-**Elbow method:**K-Yolları çalıştır K = 1, 2, 3, ..., n. Plot inersiyası vs K. Daha fazla kümelerin eklenmesi inersiyanı önemli ölçüde azaltmayı durdurduğu "kökü" için bakın.
+**肘部法（Elbow Method）：**- Evet .$K = 1, 2, 3, \ldots, n$K                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-**Silhouette score:**Her nokta için kendi kümesine (a) karşı en yakın diğer kümesine (b) ne kadar benzer olduğunu ölçün. Silouet katılamı -1 ( yanlışı kümesi) ile +1 (iyi kümesi) arasında değişen (b - a) / max(a, b) dir.
+**轮廓分数（Silhouette Score）：**Her noktaya göre, sahip olduğu ile benzerlik derecesi ile karşılaştırıldığında$a$) ve yakın zamanda diğerlerine benzerlik derecesi$b$)― 轮系数为 $(b - a) / \max(a, b)$, aralığı -1 ((分错) ile +1 ((聚类好) 〜对所有点取平均得到全局分数──
 
-### DBSCAN: Sıklık Temelinde Gruplama
+### DBSCAN: Density Based Clustering)
 
-K-Means, kümelerin küresel olduğunu varsayır ve K'yi önceden seçmenizi gerektirir. DBSCAN hiçbir varsayım yapmaz.
+K 平均值假设为球形,并要求预先选择 K;;DBSCAN, bu iki假设yi yapmaz, fakat nadir bölge tarafından ayrılmış yoğun bölge tanımlaması için ──
 
 İki parametre:
-- **eps**: bir mahalle radyüsü
-- **min_samples**: yoğun bir bölge oluşturmak için gereken en az nokta sayısı
+- **eps**: 邻域半径
+- **min_samples**: yoğun bölge oluşturmak için gerekli en az nokta sayısı
 
-Üç tip nokta:
-- **Core point**: eps mesafesinde en az min_sampel noktaları vardır
-- **Border point**: bir çekirdek noktasının eps'lerinde ama kendisi çekirdek noktası değil
-- **Noise point**Bu değerler dış seviyelerdir.
+Üç sınıf:
+- **核心点（Core Point）**:eps                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+- **边界点（Border Point）**Bir merkez noktasının eps'inde yer alır, ama kendisi merkez noktası değildir.
+- **噪声点（Noise Point）**: hem merkezi değil de sınır noktası, yani anormal değer
 
-DBSCAN, birbirinden eps uzaklıkta bulunan çekirdek noktaları aynı küme ile bağlar. Sınır noktaları yakın bir çekirdek noktasının kümesine katılır.
+DBSCAN, birbirinden uzaklıkta bulunan eps'ler ve içindeki çekirdek noktalar birbirine bağlanır.
 
-Güçleri: herhangi bir şekildeki kümeleri bulur, kümelerin sayısını otomatik olarak belirler, dış değerleri belirler. Zayıflık: değişik yoğunluklu kümelerle mücadele eder.
+优点:任意形的,自动确定数,识别异常值──缺点:难以处理密度各不相同──
 
-### Yerarşik Gruplama
+### 层次聚类 (Hiyerarşik Gruplama)
 
-Yatağındaki kümelerden oluşan bir ağaç (dendrogram) oluşturur.
+构建由嵌套组成的树状图 (Dendrogram)
 
-Agglomeratif (altından yukarı):
-1. Her noktayı kendi kümesi olarak başlat .
-2. En yakın iki kümesi birleştir .
-3. Tekrarlayın , sadece bir küme kalana kadar
-4. K kümeleri elde etmek için dendrogramı istenen düzeyde kes
+凝聚式 (Agglomerative), yani kendi altından yukarı:
+1. İlk zamanlarda her nokta birer birer oluşturur.
+2. 合并最近的两个
+3. Tekrar tekrar, tek bir tane kalana kadar
+4. Gerekli seviyede kesim yapısı çiziminde, elde K 个
 
-Gruplar arasındaki "yakınlık" aşağıdakiler gibi ölçülebilir:
-- **Single linkage**: iki kümedeki herhangi iki noktanın arasındaki en az mesafe
-- **Complete linkage**: herhangi iki nokta arasındaki maksimum mesafe
-- **Average linkage**: tüm çiftler arasındaki ortalama mesafe
-- **Ward's method**: küme içindeki toplam değişkenliğin en küçük artışına neden olan birleşim
+间接近程度 şöyle ölçülebilir:
+- **单链接（Single Linkage）**İki  arasında herhangi iki nokta arasındaki en küçük mesafe
+- **全链接（Complete Linkage）**: herhangi iki nokta arasındaki en büyük mesafe
+- **平均链接（Average Linkage）**: tüm noktaların mesafeye karşı ortalama değeri
+- **Ward 方法（Ward's Method）**Seçim: toplam 内方差增量最小的合并
 
-### Gaussian Karışıklık Modelleri (GMM)
+### 高斯混合模型 (Gaussian Mix Models,GMM)
 
-K-Means zor görevler verir: her nokta tam olarak bir küme aittir. GMM yumuşak görevler verir: her nokta her küme aittir olasılığına sahiptir.
+K 均值给出硬分配 (Hard Assignment): Her nokta bir ──GMM 给出软分配 (Soft Assignment): Her nokta her  的概率 (概率) ──
 
-GMM verilerin her biri kendi ortalaması ve kovariansı olan K Gaussian dağılımlarının bir karışımından üretildiğini varsayır.
+GMM 假设数据由 K 个高斯分布混合生成,每个分布都有自己的平均值和协方差──期望最大化(期望最大化,EM) algoritması交替执行:
 
-- **E-step**: her noktanın her Gaussian ' a ait olma olasılığını hesaplayın
-- **M-step**: verilerin olasılığını en üst düzeye çıkarmak için her Gaussian'ın ortalama, kovarians ve karışım ağırlığını güncelleyin
+- **期望步（E-step）**: hesaplama: her nokta, her yüksek bölgede dağılımın olasılığına bağlıdır
+- **最大化步（M-step）**: Verilerin en fazla değerini elde etmek için, her yükseklik dağılımının ortalama değerini, eşdeğer farkını ve karışık ağırlığı güncelleme
 
-GMM eliptik kümeleri (K-Means gibi sadece küresel değil) modelleyebilir ve doğal olarak üst üste yığınan kümeleri ele alabilir.
+GMM 形形, K 平均值 gibi 球形,并能自然处理重叠──
 
-### Hangi Zaman Kullanılır
+### Her türlü yöntemde kullanılır.
 
-| Method | Best for | Avoid when |
+| 方法 | 最适合 | 应避免的情况 |
 |--------|----------|------------|
-| K-Means | Large datasets, spherical clusters, known K | Irregular shapes, outliers present |
-| DBSCAN | Unknown K, arbitrary shapes, outlier detection | Varying densities, very high dimensions |
-| Hierarchical | Small datasets, need dendrogram, unknown K | Large datasets (O(n^2) memory) |
-| GMM | Overlapping clusters, soft assignments needed | Very large datasets, too many dimensions |
+| K 均值（K-Means） | 大数据集、球形簇、已知 K | 形状不规则、存在异常值 |
+| DBSCAN | 未知 K、任意形状、异常值检测 | 密度不一、维度很高 |
+| 层次聚类（Hierarchical） | 小数据集、需要树状图、未知 K | 大数据集，内存为 $O(n^2)$ |
+| GMM | 重叠簇、需要软分配 | 数据集极大、维度过多 |
 
-### Gruplama ile Anomaly Deteksiyonu
+### Use聚类 performing anomaly inspection (Anomaly Deteksiyonı)
 
-Gruplama doğal olarak anomali tespitini destekler:
-- **K-Means**: herhangi bir merkezden uzak noktalar anormallikler
-- **DBSCAN**: gürültü noktaları tanımıyla anomalilerdir
-- **GMM**Tüm Gaussiler altında düşük olasılık olan noktalar anormalliklerdir .
+聚类天然支持异常检测(Anomaly Detection):
+- **K 均值**Tüm kalıntılardan uzak bir nokta .
+- **DBSCAN**Define göre, gürültü noktası bir garip noktasıdır.
+- **GMM**Tüm yüksek dağılımlarda düşük olasılıkla farklı noktalar vardır.
 
 ```figure
 kmeans-step
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: K-Yani sıfırdan
+### 第 1 步: K 均值 (K-Yöntem)
 
 ```python
 import math
@@ -178,7 +178,7 @@ def kmeans(data, k, max_iterations=100, seed=42):
     return assignments, centroids
 ```
 
-### Adım 2: Elbow metodu ve siluet skor
+### 第 2 步: Koluğunun şekli ile 轮分数
 
 ```python
 def compute_inertia(data, assignments, centroids):
@@ -244,7 +244,7 @@ def find_best_k(data, max_k=10):
     return inertias
 ```
 
-### Adım 3: DBSCAN sıfırdan
+### 第 3 步: DBSCAN'ı sıfırdan gerçekleştirmek
 
 ```python
 def dbscan(data, eps, min_samples):
@@ -298,7 +298,7 @@ def dbscan(data, eps, min_samples):
     return labels
 ```
 
-### Adım 4: Gaussian Karışıklık Modülü (EM algoritması)
+### 第 4 步:高斯混合模型与EM 算法 (Gaussian Mix Model: EM algoritması)
 
 ```python
 def gmm(data, k, max_iterations=100, seed=42):
@@ -363,7 +363,7 @@ def gmm(data, k, max_iterations=100, seed=42):
     return assignments, means, weights, responsibilities
 ```
 
-### Adım 5: Test verilerini oluşturun ve her şeyi çalıştırın
+### 第 5 步:生成测试数据并运行全部算法(Test verilerini oluşturup her şeyi çalıştırın)
 
 ```python
 def make_blobs(centers, n_per_cluster=50, spread=0.5, seed=42):
@@ -454,9 +454,9 @@ if __name__ == "__main__":
         print(f"    Point {[round(v, 2) for v in a]}")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Scikit-learn ile aynı algoritmalar tek satırlı:
+Sikit-learn kullanın, aynı algoritma her bir bir birliği kullanın.
 
 ```python
 from sklearn.cluster import KMeans, DBSCAN, AgglomerativeClustering
@@ -469,33 +469,33 @@ agg = AgglomerativeClustering(n_clusters=3).fit(data)
 gmm_model = GaussianMixture(n_components=3, random_state=42).fit(data)
 ```
 
-K-Means, tahsis ve yeniden hesaplama arasında tekrarlama yapar. DBSCAN yoğun tohumlardan kümeler büyütür. GMM bekleme ve maksimumlama arasında değişir. Kitaplık sürümleri sayısal istikrar, daha akıllı başlangıç (K-Means++) ve GPU hızlandırımı ekler, ancak temel mantık aynıdır.
+K  ortalama değerleri dağılım ve yeniden hesaplama arasında generasyon; DBSCAN yoğun bir tohum noktası genişleme ; GMM 交替执行期望和最大化──库版增加数值稳定性、更聪明的初始化;; K-Means++) 及 GPU 加速,但核心逻辑相同──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders, K-Means, DBSCAN ve GMM'nin çalışkan uygulamalarını sıfırdan üretir.
+Bu ders, sıfır yazılı ve çalıştırılabilir K   ortalama değerleri, DBSCAN ve GMM  gerçekleştirmekle oluşur.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. K-Means++ başlangıç uygulaması: rastgele centroidleri seçmek yerine, ilk merkezi rastgele ve sonraki her merkezi, en yakın mevcut merkezi arasındaki mesafesi karesine nispeten olan olasılık ile seçin.
-2. Kodlara hiyerarşik aglomeratif gruplama ekleyin. Ward'ın bağlantısını uygulayın ve bir dendrogram (birleştirme listesi olarak) oluşturun.
-3. Basit bir anomali tespit borusu oluşturun: DBSCAN ve GMM'yi aynı veriler üzerinde çalıştırın, her iki yöntemin de aynı fikirde olduğu işaret noktaları dış seviyeler (DBSCAN'da gürültü, GMM'de düşük olasılık)
+1. 实现 K-Means++初始化: artık tüm kaliteleri kendiliğinden seçmek yerine, ilk, son kaliteleri son derece iyi bir şekilde seçmek için, son derece iyi bir şekilde seçilmiştir.
+2. Kod içinde birleşik dereceleri birleştirmek. K'ye göre birleştirmek.
+3. Constructing simple abnormal inspection flowwaterline: On the same data run on DBSCAN and GMM, marking two methods are considered abnormal points, ie DBSCAN'daki gürültü noktası ve GMM'deki düşük olasılık noktası.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Clustering | "Grouping similar things" | Partitioning data into subsets where within-group similarity exceeds between-group similarity, measured by a specific distance metric |
-| Centroid | "The center of a cluster" | The mean of all points assigned to a cluster; used by K-Means as the cluster representative |
-| Inertia | "How tight the clusters are" | Sum of squared distances from each point to its assigned centroid; lower is tighter |
-| Silhouette score | "How well-separated clusters are" | For each point, (b - a) / max(a, b) where a is mean intra-cluster distance and b is mean nearest-cluster distance |
-| Core point | "A point in a dense region" | A point with at least min_samples neighbors within eps distance, in DBSCAN |
-| EM algorithm | "Soft K-Means" | Expectation-Maximization: iteratively compute membership probabilities (E-step) and update distribution parameters (M-step) |
-| Dendrogram | "A tree of clusters" | A tree diagram showing the order and distance at which clusters were merged in hierarchical clustering |
-| Anomaly | "An outlier" | A data point that does not conform to the expected pattern, identified as noise by DBSCAN or low-probability by GMM |
+| 聚类（Clustering） | “把相似事物分组” | 根据特定距离度量，将数据划分为组内相似度高于组间相似度的子集 |
+| 质心（Centroid） | “簇的中心” | 分配到簇的所有点的均值，K 均值用它代表簇 |
+| 惯性（Inertia） | “簇有多紧密” | 每个点到所属质心的距离平方和，越低越紧密 |
+| 轮廓分数（Silhouette Score） | “簇分得有多开” | 对每个点计算 $(b - a) / \max(a, b)$，$a$ 为平均簇内距离，$b$ 为到最近其他簇的平均距离 |
+| 核心点（Core Point） | “密集区域中的点” | DBSCAN 中 eps 距离内至少有 min_samples 个邻居的点 |
+| EM 算法（EM Algorithm） | “软 K 均值” | 期望最大化：迭代计算归属概率（E-step），更新分布参数（M-step） |
+| 树状图（Dendrogram） | “簇组成的树” | 展示层次聚类中簇合并顺序及合并距离的树形图 |
+| 异常（Anomaly） | “离群点” | 不符合预期模式的数据点，被 DBSCAN 识别为噪声或被 GMM 判为低概率 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Stanford CS229 - Unsupervised Learning](https://cs229.stanford.edu/notes2022fall/main_notes.pdf)- Andrew Ng'in gruplama ve EM üzerine ders notları
-- [scikit-learn Clustering Guide](https://scikit-learn.org/stable/modules/clustering.html)- Tüm gruplama algoritmalarının görsel örneklerle pratik bir karşılaştırması
-- [DBSCAN original paper (Ester et al., 1996)](https://www.aaai.org/Papers/KDD/1996/KDD96-037.pdf)- yoğunluk tabanlı gruplama başlatılan kağıt
+- [Stanford CS229：无监督学习（Unsupervised Learning）](https://cs229.stanford.edu/notes2022fall/main_notes.pdf)Andrew Ng: 聚类与EM hakkında konuşma
+- [scikit-learn 聚类指南（Clustering Guide）](https://scikit-learn.org/stable/modules/clustering.html): Görünümlü örneklerle birlikte, çeşitli toplama algoritmalarına pratik karşılaştırmalar yapmak
+- [DBSCAN 原始论文（original paper，Ester 等，1996）](https://www.aaai.org/Papers/KDD/1996/KDD96-037.pdf): yoğunluk üzerine kurulmuş bir sınıflandırma yöntemi başlatma makalesi
