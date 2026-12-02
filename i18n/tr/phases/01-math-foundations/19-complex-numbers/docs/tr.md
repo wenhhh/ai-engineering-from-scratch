@@ -1,266 +1,272 @@
-# AI için karmaşık sayılar
+# AI 中的复数(AI için karmaşık sayılar)
 
-> -1'in kare kökü hayal edici değil. Dönüşümlerin, frekansların ve sinyal işleme yarısının anahtarıdır.
+> -1'in kare kökü bir hayalet değil. Bu, dönüm, frekans ve yarım sinyal işleme alanının anahtarıdır.
 
 **Type:** Learn
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-04 (linear algebra, calculus)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01–04 课（线性代数、微积分）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Katı ve kutup şeklinde karmaşık aritmetik (ekle, kat, böl, birleştir) yapın
-- Karmaşık eksponensialler ve trigonometrik fonksiyonlar arasında dönüştürmek için Euler'in formülünü uygulayın
-- Karmaşık birlik köklerini kullanarak Diskret Fourier Transform uygulamak
-- Transformatörlerde RoPE ve sinusoidal pozisyon kodlamalarının karmaşık dönümlerin nasıl altında olduğunu açıklayın.
+- Doğrudan bir koordinat biçiminde ve极 koordinat biçiminde tekrar sayısal işlemler yapılır:
+- 应用欧拉公式,在复指数与三角函数之间转换
+- İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifadesi: İstifa edin
+- 解释复数旋转如何支 Transformer 中的 RoPE 与正弦位置编码
 
-## Sorun
+## 问题背景 (Problem)
 
-Fourier dönüşümleri üzerine bir makale açarsanız , orada bir şey var .`i`Transformer konum kodlamalarına bakıp görebilirsiniz.`sin`ve `cos`karmaşık eksponensallerin gerçek ve hayalsel kısımları. Kuantum bilgisayarı hakkında okuyorsunuz ve karmaşık vektör alanlarında ifade edilen her şeyi bulursunuz.
+Bir makale açın, her yerde fark edeceksiniz.`i`❖ Transformer'ın konum kodunu izle, farklı frekansları göreceksin `sin`和 `cos`Bu, bir dizi metinlerin gerçek ve gerçek bölümleri.
 
-Karmaşık sayılar soyut görünüyor. -1 kare kökü üzerine inşa edilmiş bir sayı sistemi bir matematik hilesi gibi hisseder. Ama bu bir hile değil. Bu dönüm ve titreşimlerin doğal dili. Bir şey her döndüğünde, titreştiğinde veya titreştiğinde, karmaşık sayılar doğru araçtır.
+复数 çok soyut görünüyor. -1's çerez kökü üzerinde kurulan sayısal sistem, sadece bir matematik tekniği gibi görünüyor.
 
-Karmaşık sayıları anlamadan, Diskret Fourier Transform'u anlayamazsınız. FFT'yi anlayamazsınız. RoPE (Rotary Position Embedding) modern dil modellerinde nasıl çalışır anlamıyorsunuz.
+Çabuk Fourier Değişimi, FFT) ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-Bu ders karmaşık aritmetikleri sıfırdan inşa eder, jeometriyle bağlar ve makine öğreniminde karmaşık sayılar tam olarak nerede göründüğünü gösterir.
+Bu ders, sıfırdan yapılandırma ve sayısal işlemlerle bağlantılıdır ve sayısalın makine öğrenimindeki uygulama yerini doğru bir şekilde gösterir.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Karmaşık bir sayı nedir?
+### 什么是复数(Kaçık bir sayı nedir?)
 
-Karmaşık bir sayı iki parçaya sahiptir: gerçek bir bölüm ve hayali bir bölüm.
+复数(Sıkıntılı Sayı) 有两部分:实部(Real Part) 和虚部(Imaginary Part) 』
 
 ```
 z = a + bi
 
-where:
-  a is the real part
-  b is the imaginary part
-  i is the imaginary unit, defined by i^2 = -1
+其中：
+  a 为实部
+  b 为虚部
+  i 为虚数单位，定义为 i^2 = -1
 ```
 
-Bu sayılar, bir düzlemde, gerçek sayılar bir tarafa, hayal sayılar diğer tarafa, her karmaşık sayı bu düzlemde bir nokta.
+仅此而已──你把数轴扩展到一个平面:实数位于一条轴上,虚数位于另一条轴上,每个复数都是平面中的一个点──
 
-### Karmaşık aritmetik
+### 复数运算 (kompleksi aritmetik)
 
-**Addition.**Gerçek parçaları bir araya getirin, hayali parçaları bir araya getirin.
+**加法。**Gerçek bir şey, gerçek bir şey.
 
-```
-(a + bi) + (c + di) = (a + c) + (b + d)i
-
-Example: (3 + 2i) + (1 + 4i) = 4 + 6i
-```
-
-**Multiplication.**Paylaştırma yasasını kullanın ve i^2 = -1 olduğunu unutmayın.
-
-```
-(a + bi)(c + di) = ac + adi + bci + bdi^2
-                 = ac + adi + bci - bd
-                 = (ac - bd) + (ad + bc)i
-
-Example: (3 + 2i)(1 + 4i) = 3 + 12i + 2i + 8i^2
-                            = 3 + 14i - 8
-                            = -5 + 14i
+```math
+\begin{aligned}
+(a + bi) + (c + di) &= (a + c) + (b + d)i \\[4pt]
+\text{Example: } (3 + 2i) + (1 + 4i) &= 4 + 6i
+\end{aligned}
 ```
 
-**Conjugate.**Hayal gücünün işaretini çevir.
+**乘法。**Uygulama kuralları,并记住 $i^2 = -1$- Evet.
 
-```
-conjugate of (a + bi) = a - bi
+```math
+\begin{aligned}
+(a + bi)(c + di) &= ac + adi + bci + bdi^2 \\
+&= ac + adi + bci - bd \\
+&= (ac - bd) + (ad + bc)i \\[8pt]
+\text{Example: } (3 + 2i)(1 + 4i) &= 3 + 12i + 2i + 8i^2 \\
+&= 3 + 14i - 8 \\
+&= -5 + 14i
+\end{aligned}
 ```
 
-Karmaşık bir sayının ve onun eşleşmesinin ürünü her zaman gerçek olur:
+**共轭（Conjugate）。**Bu da bir değişim.
 
+```math
+\text{conjugate of } (a + bi) = a - bi
 ```
+
+复数与其共的乘积始终为实数:
+
+```math
 (a + bi)(a - bi) = a^2 + b^2
 ```
 
-**Division.**Sayıcı ve adlendiricini adlendiricinin birleşikliği ile çarpın.
+**除法。**分子 ve分母 aynı zamanda 分母'nin toplamını çarpıyor.
 
-```
-(a + bi) / (c + di) = (a + bi)(c - di) / (c^2 + d^2)
-```
-
-Bu, isimlendiriciden hayali kısmı ortadan kaldırır ve size temiz karmaşık bir sayı verir.
-
-### Karmaşık düzlem
-
-Karmaşık düzlem her karmaşık sayıyı 2 boyutlu bir noktaya haritası yapar. Düz ekseni gerçek ekseni, dikey ekseni hayal ekseni.
-
-```
-z = 3 + 2i  corresponds to the point (3, 2)
-z = -1 + 0i corresponds to the point (-1, 0) on the real axis
-z = 0 + 4i  corresponds to the point (0, 4) on the imaginary axis
+```math
+\frac{a + bi}{c + di} = \frac{(a + bi)(c - di)}{c^2 + d^2}
 ```
 
-Karmaşık bir sayı aynı zamanda bir noktayı ve bir kaynağı olan vektördür. Bu çift yorumlama karmaşık sayıları jeometri için yararlı kılan şeydir.
+Böylece, bölünmenin boş kısmı ortadan kalkar ve bütünüyle çoklu bir biçim elde edilir.
 
-### Kutup şekli
+### 复平面(Kaçık düzlem)
 
-Düzende herhangi bir nokta, kökeninden uzaklığı ve pozitif gerçek eksiden açısı ile tanımlanabilir.
-
-```
-z = r * (cos(theta) + i*sin(theta))
-
-where:
-  r = |z| = sqrt(a^2 + b^2)     (magnitude, or modulus)
-  theta = atan2(b, a)             (phase, or argument)
-```
-
-Dörtgenlik biçimi (a + bi) eklemek için iyidir. Polar biçimi (r, theta) çarpma için iyidir.
-
-**Multiplication in polar form.**Büyüklükleri çarpıp açıları ekleyin.
+复平面(Complex Plane)                                                                                                                                                                                                                                                          
 
 ```
-z1 = r1 * e^(i*theta1)
-z2 = r2 * e^(i*theta2)
-
-z1 * z2 = (r1 * r2) * e^(i*(theta1 + theta2))
+z = 3 + 2i  对应点 (3, 2)
+z = -1 + 0i 对应点 (-1, 0) 位于实轴上
+z = 0 + 4i  对应点 (0, 4) 位于虚轴上
 ```
 
-Bu yüzden karmaşık sayılar dönümler için mükemmel. 1 büyüklüğü ile karmaşık sayılarla çarpmak saf bir dönümdür.
+复数 hem bir nokta hem de başlangıç noktasından çıkan bir vektördür. Bu ikili açıklama, kompleksin geometrik sorunları ele alınabilmesi için uygun hale getirir.
 
-### Euler'in formülü
+### 极坐标形式 (Polare biçimi)
 
-Karmaşık eksponensal ve trigonometri arasındaki köprü:
+Eklentide herhangi bir nokta, başlangıç noktasının mesafesini ve gerçek aksanın doğru yönüne karşı açısını tanımlamak için kullanılabilir.
 
-```
-e^(i*theta) = cos(theta) + i*sin(theta)
-```
-
-Bu dersdeki en önemli formül.
-
-```
-e^(i*pi) = cos(pi) + i*sin(pi) = -1 + 0i = -1
-
-Therefore: e^(i*pi) + 1 = 0
+```math
+\begin{aligned}
+z &= r (\cos\theta + i \sin\theta) \\[4pt]
+\text{where: } r &= |z| = \sqrt{a^2 + b^2} \quad \text{(magnitude, or modulus)} \\
+\theta &= \mathop{\mathrm{atan2}}(b, a) \quad \text{(phase, or argument)}
+\end{aligned}
 ```
 
-Beş temel sabit (e, i, pi, 1, 0) bir denklemde birbirine bağlanmıştır.
+Doğrudan bir şekilde$(a + bi)$适合加法,极坐标形式 $(r, \theta)$适合乘法。
 
-### Euler'ın formülü ML için neden önemlidir
+**极坐标形式下的乘法。**幅值相乘, açı açı加──
 
-Euler'in formülü bunu söylüyor.`e^(i*theta)`Theta = 0, teta = pi/2, teta = pi = 0, teta = 1, teta = 2, teta = 1, teta = 3, teta = 3, teta = 0, teta = 2, teta = 2, teta = 2, teta = 2, teta = 2, teta = 2, teta = 2, teta = 2, teta = 2, teta = 2, teta = 1, teta = 2, teta = 1, teta = 2, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 1, teta = 2, teta = 1, teta = 1, teta = 2, teta = 1, teta = 1, teta = 2, teta = 1, teta = 1, teta = 2, teta = 1, teta = 2, teta = 1, teta = 2, teta = 2, teta = 1, teta = 2, t = 1, teta = 2, t = 1, t = 2, t = 1, t = 2, t = 2, t = 1, t = 2, t = 2, t = 1, t = 2, t = 2, t = 2, t = 2, t = 1, t = 2, t = 1, t = 2, t = 2, t = 1, t = 2, t = 1, t = 2, t = 1, t = 2, t = 2, t = 2, t = 2, t = 1, t = 2, t = = 1, t = 2, t = = 2, t = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
-
-Bu karmaşık eksponensialler Dönüştürücüdür ve sinyal işleme ve ML'de her yerde dönüştür.
-
-### 2D dönüşümlere bağlanmak
-
-Karmaşık sayıyı (x + yi) e^(i*theta ile çarpırsak, noktayı (x, y) köşe theta tarafından köken etrafında döndürür.
-
-```
-Rotation via complex multiplication:
-  (x + yi) * (cos(theta) + i*sin(theta))
-  = (x*cos(theta) - y*sin(theta)) + (x*sin(theta) + y*cos(theta))i
-
-Rotation via matrix multiplication:
-  [cos(theta)  -sin(theta)] [x]   [x*cos(theta) - y*sin(theta)]
-  [sin(theta)   cos(theta)] [y] = [x*sin(theta) + y*cos(theta)]
+```math
+\begin{aligned}
+z_1 &= r_1 e^{i\theta_1} \\
+z_2 &= r_2 e^{i\theta_2} \\[4pt]
+z_1 z_2 &= (r_1 r_2) \, e^{i(\theta_1 + \theta_2)}
+\end{aligned}
 ```
 
-Bu iki metrekal bir dönüştürücü matrisin bir matris notasyonunda yazılmış karmaşık çarpma.
+Bu yüzden de bu sayı dönüşümün nedenini anlatmak için çok uygun.
+
+### 欧拉公式(Euler'ın formülü)
+
+欧拉公式(Euler'in Formulası)连接复指数与三角函数:
+
+```math
+e^{i\theta} = \cos\theta + i \sin\theta
+```
+
+Bu, dersinin en önemli formülü.$\theta = \pi$时:
+
+```math
+\begin{aligned}
+e^{i\pi} &= \cos\pi + i \sin\pi = -1 + 0i = -1 \\[4pt]
+\text{Therefore: } e^{i\pi} + 1 &= 0
+\end{aligned}
+```
+
+五个基本常数 (Basey sıkı sayı)$e$- Evet.$i$- Evet.$\pi$、1、0) bir eşitlikle bağlanıldı.
+
+### 欧拉公式为何对机器学习重要 (M.L. için neden Euler'in formülü önemlidir)
+
+欧拉公式表示,随随$\theta$ Değişiklik,$e^{i\theta}$沿单位圆运动──$\theta = 0$时位于 $(1, 0)$- ...$\theta = \pi/2$时位于 $(0, 1)$- ...$\theta = \pi$时位于 $(-1, 0)$- ...$\theta = 3\pi/2$时位于 $(0, -1)$完整旋转一周对应 $\theta = 2\pi$- Evet.
+
+Bu, tekrar göstergesi dönerken dönerken sinyal işleme ve makine öğreniminde döner her yerde bulunur.
+
+### İki boyutlu dönüşümlerle bağlantı
+
+- Ne ?$(x + yi)$- Yukarı .$e^{i\theta}$, bir nokta gibi .$(x, y)$绕原点旋转 $\theta$- Evet.
+
+```math
+\begin{aligned}
+&\text{Rotation via complex multiplication:} \\
+&\quad (x + yi)(\cos\theta + i \sin\theta) = (x \cos\theta - y \sin\theta) + (x \sin\theta + y \cos\theta)i \\[8pt]
+&\text{Rotation via matrix multiplication:} \\
+&\quad \begin{bmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{bmatrix} \begin{bmatrix} x \\ y \end{bmatrix} = \begin{bmatrix} x \cos\theta - y \sin\theta \\ x \sin\theta + y \cos\theta \end{bmatrix}
+\end{aligned}
+```
+
+两者结果完全相同──复数乘法就是二维旋转,旋矩阵只是用矩阵记法表达复数乘法──
 
 ```mermaid
 graph TD
-    subgraph "Complex Multiplication = 2D Rotation"
-        A["z = x + yi<br/>Point (x, y)"] -->|"multiply by e^(i*theta)"| B["z' = z * e^(i*theta)<br/>Point rotated by theta"]
+    subgraph "复数乘法 = 二维旋转"
+        A["z = x + yi<br/>点 (x, y)"] -->|"乘以 e^(i*theta)"| B["z' = z * e^(i*theta)<br/>点旋转 theta 后"]
     end
-    subgraph "Equivalent Matrix Form"
-        C["vector [x, y]"] -->|"multiply by rotation matrix"| D["[x cos theta - y sin theta,<br/> x sin theta + y cos theta]"]
+    subgraph "等价矩阵形式"
+        C["向量 [x, y]"] -->|"乘以旋转矩阵"| D["[x cos theta - y sin theta,<br/> x sin theta + y cos theta]"]
     end
-    B -.->|"same result"| D
+    B -.->|"结果相同"| D
 ```
 
-### Fasorlar ve dönük sinyaller
+### 相量与旋转信号 (Fazorlar ve dönük sinyaller)
 
-Karmaşık bir eksponensal e^(i*omega*t) açı frekansı omega'da birim döngüsünün etrafında dönen bir noktayır. t arttıkça nokta döngüyü izler.
+复指数 $e^{i\omega t}$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\omega$Birlik dönüm noktası.$t$增大,该点沿周运动──
 
-Bu dönüm noktasının gerçek kısmı cos(omega*t) imajür kısmı sin(omega*t) sinusoidal bir sinyal dönümlü bir karmaşık sayının gölgesidir.
+Bu dönüş noktasının gerçek bir parçası.$\cos(\omega t)$,虚部为 $\sin(\omega t)$△正弦信号就是旋转复数'in投影──
 
-```
-e^(i*omega*t) = cos(omega*t) + i*sin(omega*t)
-
-Real part:      cos(omega*t)    -- a cosine wave
-Imaginary part: sin(omega*t)    -- a sine wave
-```
-
-Bu fazör temsilidir. Bir sinüs dalgasını izlemek yerine, düzgün bir şekilde dönen bir ok izlersiniz. Faz değişimleri açı bozuklukları haline gelir. Amplitude değişiklikleri büyüklük değişimleri haline gelir. Sinyal eklemesi vektör eklemesi haline gelir.
-
-### Birliğin Temelleri
-
-Birlik köklerinin N-th kökü, birlik dairesinde eşit derecede uzanan N noktalardır:
-
-```
-w_k = e^(2*pi*i*k/N)    for k = 0, 1, 2, ..., N-1
+```math
+\begin{aligned}
+e^{i\omega t} &= \cos(\omega t) + i \sin(\omega t) \\[4pt]
+\text{Real part: } & \cos(\omega t) \quad \text{-- a cosine wave} \\
+\text{Imaginary part: } & \sin(\omega t) \quad \text{-- a sine wave}
+\end{aligned}
 ```
 
-N = 4 için kökler şunlardır: 1, i, -1, -i (dört pusula noktası).
-N = 8 için dört pusula noktasını artı dört diyagonalı elde edersiniz.
+İşte fazometre f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f.s. f. f.s. f. f. f.s. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f. f.
 
-Birlik kökleri Diskret Fourier Transform'un temelidir. DFT, bir sinyali bu N eşit alanlı frekanslarda bileşenlere parçalayır.
+### 单位根(Birliğin kökleri)
 
-### DFT'ye Bağlantı
+$N$Birlik kökleri (Yünitlik kökleri) birim çapları ve eşitlik dağılımlarıdır.$N$个点:
 
-Bir sinyalin x[0], x[1], ..., x[N-1] Diskret Fourier Transform'u:
-
-```
-X[k] = sum_{n=0}^{N-1} x[n] * e^(-2*pi*i*k*n/N)
+```math
+w_k = e^{2\pi i k/N} \quad \text{for } k = 0, 1, 2, \ldots, N-1
 ```
 
-Her X[k] sinyalin birliğin k-inci kökü ile ne kadar ilişkili olduğunu ölçer. Bu karmaşık sinusoid bir frekans k. DFT bir sinyalü N dönümlü fazörlere ayırır ve her birinin amplitudu ve fazını söyler.
+$N = 4$时,单位根为 $1, i, -1, -i$,对应四个正方向──
+$N = 8$Dört doğru yönden başka dört farklı yön de eklenir.
 
-### Neden ben hayali değilim?
+Birim kökleri değişimlerin temelini oluşturur.$N$个等间隔频率 üzerindeki 分量──
 
-"Fantastik" kelimesi tarihi bir tesadüf. Descartes onu reddeterek kullandı. Ama i negatif sayılar ilk defa reddedildiğinde olduğu kadar daha hayali değildir.
+### DFT ile bağlantı)
 
-Daha da kullanışlı: i 90 derecelik bir dönüm operatörüdür. Gerçek bir sayıyı bir kez i ile çarpırsak, hayalsel eksine 90 derece döndürürüz. tekrar i ile çarpırsak (i^2) bir başka 90 derece döndürürsünüz - şimdi negatif gerçek yönde işaret ediyorsunuz.
+ sinyal$x[0], x[1], \ldots, x[N-1]$Çıkarma:
 
-Bu yüzden mühendislikte karmaşık sayılar her yerde var. Dönen her şey - elektromanyetik dalgalar, kuantum durumları, sinyal titreşimleri, konum kodlamaları - doğal olarak karmaşık sayılarla tanımlanır.
-
-### Karmaşık eksponensaller vs. trigonometrik fonksiyonlar
-
-Euler'in formülünden önce mühendisler sinyalleri A*cos(omega*t + phi) olarak yazdılar. - amplitud A, frekans omega, faz phi. Bu çalışır ama aritmetik ağrılı hale getirir.
-
-Karmaşık eksponensallerle aynı sinyal A*e^(i*(omega*t + phi)). İki sinyal eklemek sadece iki karmaşık sayı eklemektir. Karşılaştırmak (modülasyon) sadece büyüklükleri çarpıtmak ve açı eklemektir. Faz değişikliği açı eklemelerine dönüşür. Frekans değişikliği fazörlerle çarpıtım olur.
-
-Tüm sinyal işleme alanı karmaşık eksponensel notasyona geçmiştir çünkü matematik daha temizdir. "gerçek sinyal" her zaman karmaşık temsilin gerçek bir parçasıdır. Hayali kısım da hesaplama olarak taşınır ve tüm cebir doğal olarak çalışır.
-
-### Transformatörlere bağlama
-
-**Sinusoidal positional encodings**(Orijinal Transformer kağıdı):
-
-```
-PE(pos, 2i) = sin(pos / 10000^(2i/d))
-PE(pos, 2i+1) = cos(pos / 10000^(2i/d))
+```math
+X[k] = \sum_{n=0}^{N-1} x[n] \, e^{-2\pi i k n/N}
 ```
 
-Günah ve cos çiftleri, karmaşık eksponensallerin gerçek ve hayalsel parçalarıdır. Her frekans kodlama pozisyonu için farklı bir " çözünürlük " sağlar. Düşük frekanslar yavaşça (kaşlı pozisyon) değişir. Yüksek frekanslar hızlıca (sık pozisyon) değişir. Birlikte her pozisyonu benzersiz bir frekans parmak izi verirler.
+Her biri .$X[k]$衡量信号与第 $k$个单位根,即频率 $k$处复正弦波的相关程度──DFT将信号拆成 $N$个旋转相量,并给出每个相量的幅值和相位──
 
-**RoPE (Rotary Position Embedding)**Bu, sorgu ve anahtar vektörlerini karmaşık döngü matrisleri ile açıkça çoğaltır. İki simge arasındaki göreceli konum bir döngü açısına dönüşür. Dikkat bu döngü vektörleri kullanarak hesaplanır.
+### Neden hayalperest değilim?
 
-| Operation | Algebraic Form | Geometric Meaning |
+虚数一词是历史偶然──Descartes ilk olarak bunu hafif bir şekilde ifade etti.$i$Halkın ilk kabul etmesini reddettiği negatif sayı daha hayali değildir.
+
+Daha yararlı bir anlayış:$i$90 derecelik bir dönüm simgesi.$i$90 dereceye doğru dönüp, tekrar tekrar tekrar.$i$(即 $i^2$), 90 derece döndürülür, bu zaman gerçek aksel negatif yönüne doğru.$i^2 = -1$Sebebi: Sırrı değil, sadece iki dörtte birinin dönüşü yarı dönüşüdür.
+
+Bu, karmaşıklığın mühendislik alanında neden yayıldığını açıklıyor. Elektromanyetik dalga, kuantum hali, sinyal dalgalanması ve konum kodlaması gibi herhangi bir dönümsel nesne, tekrarlı bir şekilde doğal olarak tanımlanabilir.
+
+### 复指数与三角函数(Kaçık eksponensialler vs. trigonometrik fonksiyonlar)
+
+Evropanın resmi ortaya çıkmadan önce mühendis sinyal yazmış.$A \cos(\omega t + \phi)$, içinden $A$- Evet.$\omega$Sıklık için,$\phi$Bu ifade geçerlidir, ancak işletim sorunları vardır.
+
+Uzu复指数表示,同一信号写作 $A e^{i(\omega t + \phi)}$◊ iki sinyal ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊                                                                                                                                                                                                                                                                    
+
+Tüm sinyal işleme alanı, matematik ifade daha basit olduğu için, sayısal işlemin daha basit olduğu için, sayısal işlemin doğal olarak oluşmasını sağlayan yardımcı bilgi olarak kalmış, sayısal işlemin gerçek anlamda sadece sayısal ifade edilmesi için kullanılan bir bölümdür.
+
+### Transformer ile bağlantı)
+
+**正弦位置编码（Sinusoidal Positional Encodings）**, orijinal Transformer'dan 论文:
+
+```math
+\begin{aligned}
+PE(pos, 2i) &= \sin\left(pos / 10000^{2i/d}\right) \\
+PE(pos, 2i+1) &= \cos\left(pos / 10000^{2i/d}\right)
+\end{aligned}
+```
+
+Sin ve cos karşı karşı farklı frekanslı bir dizileme indeksinin gerçek ve gerçek bölümleri vardır. Her frekanslı bir konum kodlaması farklı  çözünürlük sağlar. Düşük frekanslı değişim yavaş, kaba parçacıklık konumunu gösterir. Yüksek frekanslı hızlı değişim, küçük parçacık konumunu gösterir.
+
+**旋转位置嵌入（RoPE）**Daha da ileri: it manifestly will query向量(Query) and key向量(Key) multiplied by multiple number rotation矩阵──two words(Token) 'ın görevi konumuna dönüştürülmüş bir dönüm köşesi──turnaşmadan sonra olan kütle hesaplama dikkatini kullanmak, modelin sayısal olarak çarpma yönünü fark etmesini sağlar──
+
+| 运算 | 代数形式 | 几何意义 |
 |-----------|---------------|-------------------|
-| Addition | (a+c) + (b+d)i | Vector addition in the plane |
-| Multiplication | (ac-bd) + (ad+bc)i | Rotate and scale |
-| Conjugate | a - bi | Reflect over real axis |
-| Magnitude | sqrt(a^2 + b^2) | Distance from origin |
-| Phase | atan2(b, a) | Angle from positive real axis |
-| Division | multiply by conjugate | Reverse rotation and rescale |
-| Power | r^n * e^(i*n*theta) | Rotate n times, scale by r^n |
+| 加法 | $(a+c) + (b+d)i$ | 平面内的向量相加 |
+| 乘法 | $(ac-bd) + (ad+bc)i$ | 旋转与缩放 |
+| 共轭 | $a - bi$ | 关于实轴反射 |
+| 模 | $\sqrt{a^2 + b^2}$ | 到原点的距离 |
+| 相位 | $\mathop{\mathrm{atan2}}(b, a)$ | 相对实轴正方向的角度 |
+| 除法 | 乘以共轭 | 反向旋转并重新缩放 |
+| 幂 | $r^n e^{in\theta}$ | 旋转 $n$ 次，缩放 $r^n$ 倍 |
 
 ```mermaid
 graph LR
-    subgraph "Unit Circle"
+    subgraph "单位圆"
         direction TB
         U1["e^(i*0) = 1"] -.-> U2["e^(i*pi/2) = i"]
         U2 -.-> U3["e^(i*pi) = -1"]
         U3 -.-> U4["e^(i*3pi/2) = -i"]
         U4 -.-> U1
     end
-    subgraph "Applications"
-        A1["Euler's formula:<br/>e^(i*theta) = cos + i*sin"]
-        A2["DFT uses roots of unity:<br/>e^(2*pi*i*k/N)"]
-        A3["RoPE uses rotation:<br/>q * e^(i*m*theta)"]
+    subgraph "应用"
+        A1["欧拉公式：<br/>e^(i*theta) = cos + i*sin"]
+        A2["DFT 使用单位根：<br/>e^(2*pi*i*k/N)"]
+        A3["RoPE 使用旋转：<br/>q * e^(i*m*theta)"]
     end
     U1 --> A1
     U1 --> A2
@@ -271,11 +277,11 @@ graph LR
 roots-of-unity
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Karmaşık sınıf
+### 第 1 步:Kompleks 类(Adım 1: Kompleks sınıfı)
 
-Dörtgen ve kutup şekiller arasındaki aritmetik, büyüklük, faz ve dönüşümü destekleyen karmaşık bir sayı sınıfı oluşturun.
+构建 Complex 复数类,支持算术运算、模、相位,以及直角坐标形式与极坐标形式之间的转换――
 
 ```python
 import math
@@ -309,7 +315,7 @@ class Complex:
         return Complex(self.real, -self.imag)
 ```
 
-### Adım 2: Kutup dönüşümü ve Euler formülü
+### 第 2 步:极坐标转换与欧拉公式(Adım 2: Kutup dönüşümü ve Euler'in formülü)
 
 ```python
 def to_polar(z):
@@ -322,20 +328,20 @@ def euler(theta):
     return Complex(math.cos(theta), math.sin(theta))
 ```
 
-Kontrol edin:`euler(theta).magnitude()`Her zaman 1.0 olmalı.`euler(0)`vermesi gerekir (1, 0). `euler(pi)`(-1, 0) vermeli.
+验证:`euler(theta).magnitude()`1.0 olarak kullanılmalıdır.`euler(0)`应得到 (1, 0);`euler(pi)`应得到 (-1, 0)
 
-### Adım 3: Dönüşüm
+### 第 3 步:旋转(Hatım 3: Dönüşüm)
 
-Bir noktayı (x, y) açı ile teta döndürmek bir karmaşık çarpma:
+- Ben de .$(x, y)$Dönüşüm$\theta$角, sadece bir kere tekrar tekrar tekrar yapmalısın:
 
 ```python
 point = Complex(3, 4)
 rotated = point * euler(math.pi / 4)
 ```
 
-Büyüklük aynı kalır. Sadece açı değişir.
+模保持不变, sadece açı değişir.
 
-### Adım 4: Karmaşık aritmetikten DFT
+### 第 4 步: DFT'yi gerçekleştirmek için sayısal işlem kullanmak (DFT karmaşık aritmetikten 4 . adım)
 
 ```python
 def dft(signal):
@@ -350,11 +356,11 @@ def dft(signal):
     return result
 ```
 
-Bu O(N^2) DFT. Her çıkış X[k] sinyal örneklerinin toplamı birliğin kökleri ile çarpılmıştır.
+Bu .$O(N^2)$DFT'nin her çıkışı$X[k]$Tüm sinyal örnekleri birim kökünün arkasındaki toplamı çarpıyor.
 
-### Adım 5: Ters DFT
+### 第 5 步:逆 DFT(Adım 5: Inverse DFT)
 
-Ters DFT, orijinal sinyali spektrumundan yeniden oluşturur. Ön DFT'den gelen tek değişiklikler: işaretini katılamada çevir ve N ile bölün.
+逆 DFT 频谱根据重建原始信号──正向 DFT 相比, sadece indeksin simgelerini değiştirmek,并除以$N$- Evet.
 
 ```python
 def idft(spectrum):
@@ -369,24 +375,24 @@ def idft(spectrum):
     return result
 ```
 
-Bu size mükemmel bir yeniden yapılandırma sağlar. DFT uygulayın, sonra IDFT, ve orijinal sinyal makine hassaslığına geri gelir. Hiçbir bilgi kaybolmaz.
+Bu, mükemmel bir şekilde yeniden inşa edilmesini sağladı. İlk olarak DFT, yeniden uygulanarak ters ayrıştırılmış 里叶变换, IDFT, makine hassaslığı aralığında orijinal sinyalleri geri kazanmayı başarır, hiçbir bilgiyi kaybetmez.
 
-### 6 . Adım: Birliğin Temelleri
+### 第 6 步:单位根(Adım 6: Birliğin Kökleri)
 
 ```python
 def roots_of_unity(N):
     return [euler(2 * math.pi * k / N) for k in range(N)]
 ```
 
-İki özellik doğrulanıyor:
-- Her kökenin büyüklüğü tam olarak 1'dir.
-- Tüm N köklerinin toplamı sıfırdır (simetri ile iptal edilirler).
+验证 iki nitelik:
+- Her kökün tam olarak bir tane olması lazım.
+- Tüm$N$个根的和为零, çünkü onlar karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı
 
-Bu özellikler DFT'yi dönüştürülebilir yapanlardır. Birlik kökleri frekans alanı için ortogonal bir temel oluşturur.
+Bu özellikler DFT'yi tersine çevirir.
 
-## Kullan
+## 实际应用(Use It)
 
-Python'da karmaşık sayı desteği yer alıyor.`j`Hayal birimi temsil eder.
+Python 内置复数支持,字面量 `j`Göstermek için birim.
 
 ```python
 z = 3 + 2j
@@ -401,7 +407,7 @@ print(cmath.phase(z))
 print(cmath.exp(1j * cmath.pi))
 ```
 
-Arraylar için, numpy karmaşık sayıları doğuştan ele alır:
+对于数组,numpy 原生支持复数:
 
 ```python
 import numpy as np
@@ -418,44 +424,56 @@ spectrum = np.fft.fft(signal)
 freqs = np.fft.fftfreq(128, d=1/128)
 ```
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Çık .`code/complex_numbers.py`üretmek için`outputs/skill-complex-arithmetic.md`- Evet .
+运行  İşlem`code/complex_numbers.py`Ya da`npx tsx code/complex_numbers.ts`, generate `outputs/skill-complex-arithmetic.md`- Evet.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Complex arithmetic by hand.**Hesaplayın (2 + 3i) * (4 - i) ve kod ile doğrulayın. Sonra hesaplayın (5 + 2i) / (1 - 3i). Her iki sonucu da karmaşık düzlemde çizin ve çarpımın ilk sayıyı döndüğünü ve ölçeklediğini kontrol edin.
+1. **手算复数。**计算 $(2 + 3i)(4 - i)$,并用代码验证──然后计算 $(5 + 2i) / (1 - 3i)$                                                                                                                                                                                                                                                              
 
-2. **Rotation sequence.**Bu sayede, e^(i*pi/6) ile on iki kez çarpın. 12 çarpımdan sonra (1, 0) 'ye döndüğünüzü kontrol edin.
+2. **旋转序列。**Çekil .$(1, 0)$Başlayın, devam edin$e^{i\pi/6}$12 kez... 12 kez... 12 kez...$(1, 0)$❖ Her adımın bir çizgisini basıp, doğru 12 boyutlu şekil oluşturduğunu belirleyin.
 
-3. **DFT of a known signal.**32 noktada örneklenen sin ((2*pi*3*t) ve 0.5*sin ((2*pi*7*t) toplamı olan bir sinyal oluşturun. DFT'ni çalıştırın. Büyüklük spektrumun 3 ve 7 frekanslarında zirvelerinin olup olmadığını kontrol edin.
+3. **已知信号的 DFT。**创建 $\sin(2\pi \cdot 3t)$ile$0.5 \sin(2\pi \cdot 7t)$之和的信号,在32点采样中――运行你的DFT,验证幅度谱在频率 3 和 7 处有峰,且频率 7 处的峰为频率 3 处的半──
 
-4. **Roots of unity visualization.**Birliğin 8. kökü hesaplayın. Onların sıfıra kadar toplamını kontrol edin. Bir kökü ilk kökü e^(2*pi*i/8) ile çarpmanın bir sonraki kökü verdiğini kontrol edin.
+4. **单位根可视化。**計算 8 次单位根,验证它们的和为零.$e^{2\pi i/8}$Bir köşe daha var.
 
-5. **Rotation matrix equivalence.**10 rastgele açı ve 10 rastgele nokta için, karmaşık çarpımın 2x2 döngü matrisinde matris-vektor çarpımı ile aynı sonucu verdiğini kontrol edin.
+5. **与旋转矩阵等价。**10 随机角 ve 10 随机点 için, test sayı çarpı çarpı 2x2 旋矩阵ın矩阵 yönü çarpı çarpı çarpı sonuçları aynıdır.
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What it means |
+**练习 1。**Kullanım$i^2 = -1$展开乘积, sonra molekül bölümü ile乘共 $1 + 3i$計算除法──用 `Complex(2, 3) * Complex(4, -1)`检查乘积:其 `magnitude()`İki modun çarpı eşit olmalıdır.`phase()`İki fazın birine eşit olmalı.
+
+**练习 2。**Kullanım`euler(math.pi / 6)`构建步进旋转并连乘 12次──每步都检查模模保持为1 且角增加30 度──最终点必须落在距离 (1, 0) 约1e-12 范围内──
+
+**练习 3。**Kullan .$t = n/32$构建时间点并调用 `dft`❖ Sadece 0 ila 15 oranı frekans kutusuna bak, çünkü üst yarısı ayna şeklinde ifade edilir.$A$Çekilen sesler.$k$号频率箱的幅值为 $AN/2$Bu yüzden 3. sayı yaklaşık 16'dır. 7. sayı yaklaşık 8'dir.
+
+**练习 4。**调用 `roots_of_unity(8)`Ve tüm köklerin araması için: ve modellerin 0'ya yakın olması gerekir.`euler(2 * math.pi / 8)`- Evet.
+
+**练习 5。**旋转矩阵为 [[cos t, -sin t], [sin t, cos t]]──对每个角度和点计算 `euler(t) * Complex(x, y)`Ve sonra en büyük mutlak fark değerini kaydetmek için.$10^{-15}$- Evet.
+
+## 关键术语(Key Terms)
+
+| 术语 | 含义 |
 |------|---------------|
-| Complex number | A number a + bi where a is the real part, b is the imaginary part, and i^2 = -1 |
-| Imaginary unit | The number i, defined by i^2 = -1. Not imaginary in the philosophical sense -- it is a rotation operator |
-| Complex plane | The 2D plane where the x-axis is real and the y-axis is imaginary. Also called the Argand plane |
-| Magnitude (modulus) | The distance from the origin: sqrt(a^2 + b^2). Written as \|z\| |
-| Phase (argument) | The angle from the positive real axis: atan2(b, a). Written as arg(z) |
-| Conjugate | The mirror image across the real axis: conjugate of a + bi is a - bi |
-| Polar form | Expressing z as r * e^(i*theta) instead of a + bi. Makes multiplication easy |
-| Euler's formula | e^(i*theta) = cos(theta) + i*sin(theta). Connects exponentials to trigonometry |
-| Phasor | A rotating complex number e^(i*omega*t) representing a sinusoidal signal |
-| Roots of unity | The N complex numbers e^(2*pi*i*k/N) for k = 0 to N-1. N equally spaced points on the unit circle |
-| DFT | Discrete Fourier Transform. Decomposes a signal into complex sinusoidal components using roots of unity |
-| RoPE | Rotary Position Embedding. Uses complex multiplication to encode relative position in transformer attention |
+| 复数（Complex Number） | 形如 $a + bi$ 的数，$a$ 为实部，$b$ 为虚部，$i^2 = -1$ |
+| 虚数单位（Imaginary Unit） | 由 $i^2 = -1$ 定义的数 $i$。并非哲学意义上的虚构，它是旋转算子 |
+| 复平面（Complex Plane） | x 轴为实轴、y 轴为虚轴的二维平面，也称 Argand 平面 |
+| 幅值/模（Magnitude/Modulus） | 到原点的距离：$\sqrt{a^2 + b^2}$，记为 $\lvert z \rvert$ |
+| 相位/辐角（Phase/Argument） | 相对实轴正方向的角度：$\mathop{\mathrm{atan2}}(b, a)$，记为 $\arg(z)$ |
+| 共轭（Conjugate） | 关于实轴的镜像：$a + bi$ 的共轭为 $a - bi$ |
+| 极坐标形式（Polar Form） | 将 $z$ 表示为 $r e^{i\theta}$，而非 $a + bi$，使乘法更容易 |
+| 欧拉公式（Euler's Formula） | $e^{i\theta} = \cos\theta + i \sin\theta$，连接指数函数与三角函数 |
+| 相量（Phasor） | 表示正弦信号的旋转复数 $e^{i\omega t}$ |
+| 单位根（Roots of Unity） | 从 $k = 0$ 到 $N-1$ 时的 $N$ 个复数 $e^{2\pi i k/N}$，即单位圆上等距分布的 $N$ 个点 |
+| 离散傅里叶变换（DFT） | 使用单位根，将信号分解为复正弦分量 |
+| 旋转位置嵌入（RoPE） | 使用复数乘法在 Transformer 注意力中编码相对位置 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Visual Introduction to Euler's Formula](https://betterexplained.com/articles/intuitive-understanding-of-eulers-formula/)- ağır notasyon olmadan geometrik algı oluşturur
-- [Su et al.: RoFormer (2021)](https://arxiv.org/abs/2104.09864)- karmaşık dönümleri kullanarak Rotary Position Embedding'i tanıtan kağıt
-- [Vaswani et al.: Attention Is All You Need (2017)](https://arxiv.org/abs/1706.03762)- Sinusoidal pozisyon kodlamaları olan orijinal Transformer kağıdı
-- [3Blue1Brown: Euler's formula with introductory group theory](https://www.youtube.com/watch?v=mvmuCPvRoWQ)- e^(i*pi) = -1 nedeninin görsel açıklaması
-- [Needham: Visual Complex Analysis](https://global.oup.com/academic/product/visual-complex-analysis-9780198534464)- karmaşık sayılar için en iyi görsel tedavi, geometrik anlayışla dolu
-- [Strang: Introduction to Linear Algebra, Ch. 10](https://math.mit.edu/~gs/linearalgebra/)- Düzsel cebir ve öz değerler bağlamında karmaşık sayılar
+- [欧拉公式的直观介绍（Visual Introduction to Euler's Formula）](https://betterexplained.com/articles/intuitive-understanding-of-eulers-formula/)Geometriyi oluşturmak için zorluk yoktur.
+- [Su 等：RoFormer（2021）](https://arxiv.org/abs/2104.09864): ikili sayı dönüşümleri kullanılarak yerleşik makale önerdi
+- [Vaswani 等：注意力就是你所需要的一切（Attention Is All You Need，2017）](https://arxiv.org/abs/1706.03762):包含正弦位置编码的原始变压器论文
+- [3Blue1Brown：用入门群论理解欧拉公式（Euler's formula with introductory group theory）](https://www.youtube.com/watch?v=mvmuCPvRoWQ):直观解释 $e^{i\pi} = -1$Nedenler
+- [Needham：复分析的可视化方法（Visual Complex Analysis）](https://global.oup.com/academic/product/visual-complex-analysis-9780198534464)En çok görülebilen sayı:
+- [Strang：线性代数导论第 10 章（Introduction to Linear Algebra, Ch. 10）](https://math.mit.edu/~gs/linearalgebra/): Online element ve özellik değerleri

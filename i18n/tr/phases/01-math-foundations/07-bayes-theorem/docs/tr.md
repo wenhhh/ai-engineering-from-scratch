@@ -1,207 +1,207 @@
 # Bayes teoremi
 
-> Muhtemelen beklediğiniz şeyle ilgili Bayes teoremi de öğrendiğiniz şeyle ilgili.
+> 概率, beklentilerinizi anlatır; Bayes teorisi, yeni bilgilerden nasıl öğrendiğinizi anlatır.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lesson 06 (Probability Fundamentals)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 06 课（概率基础）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Önceden, olasılıklardan ve kanıtlardan sonraki olasılıkları hesaplamak için Bayes teorimini uygulayın
-- Laplace düzeltmesi ve log- uzay hesaplama ile Naive Bayes metin sınıflandırıcısını sıfırdan oluşturun
-- MLE ve MAP tahminlerini karşılaştırın ve MAP'nin L2 düzenlenmesine nasıl karşılık verdiğini açıklayın
-- A/B testleri için Beta-Binomial konjugat öncüleri kullanarak sıralı Bayesian güncelleştirmeyi uygulayın
+-  Bayleş teorisi, ön deney ≠ görünüş ve kanıt hesaplama sonrası deney olasılığı
+- Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çıktı, Çı, Çıktı, Çı, Çı, Çı, Çıktı.
+- MAP'ı açıklamak için en büyük olasılık tahminini (MLE) ile en büyük son deney tahminini (MAP) açıklamak için en büyük olasılık tahminini (MAP)
+- kullanın: WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB WEB
 
-## Sorun
+## 问题(Problem)
 
-Teste yüzde 99 doğruluk gösteriyor, test pozitif.
+Bir tıbbi testi için doğru oran %99'dur. Sonuçlarınız olumlu.
 
-Çoğu insan 99% diyor. Gerçek cevap hastalığın ne kadar nadir olduğuna bağlıdır. Eğer 10.000 kişiden 1 kişi hastalıktırsa, olumlu sonuçlar sadece hasta olma şansının %1'ini verir. Diğer olumlu sonuçların %99'u sağlıklı insanlardan gelen sahte alarmlardır.
+Çoğu insan 99% diyecektir. Gerçek cevap bu hastalığın nadir olmasına bağlıdır. Eğer her 10.000 kişiden sadece 1 kişi hastalanırsa, olumlu sonuçların tedavisi için hasta olma olasılığı sadece %1'dir.
 
-Bu bir hile sorusu değil. Bayes teoremi. Her spam filtre, her tıbbi teşhis, belirsizlikleri ölçen her makine öğrenme modeli bu tam olarak mantık kullanır. İnançla başlarsınız. Kanıt görürsünüz. Güncelleştiriyorsunuz.
+Bu bir beyin dönüşümü değil, Bayes'in teorisi. Her bir çöp posta filtresi, tıbbi teşhis sistemi ve ölçümsel belirsizlik makinesi öğrenme modeli, bu tür bir teorisi kullanır: Bir inançtan çıkmak, kanıtları gözlemlemek, sonra inançları yenilemek.
 
-Bunu anlamadan ML sistemleri inşa ederseniz, model çıkışlarını yanlış yorumlarsınız, kötü eşiği belirlersiniz ve aşırı güvenli tahminler gönderirsiniz.
+Bu konuyu anlamamak, bir makine öğrenme sistemi oluşturmakla ilgili yanlış bir anlayışın ortaya çıkmasına yol açar, yanlış değerler belirler ve aşırı güvenli tahminler verir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Ortak olasılıktan Bayes'e
+### Birleştirilmiş olasılıktan Bayes'e kadar.
 
-Ders 06 ' dan beri şartsal olasılığın:
+第 06 课已介绍,条件概率为:
 
-```
-P(A|B) = P(A and B) / P(B)
-```
-
-Ve simetrik olarak:
-
-```
-P(B|A) = P(A and B) / P(A)
+```math
+P(A \mid B) = \frac{P(A \text{ and } B)}{P(B)}
 ```
 
-Her iki ifade de aynı sayıcıya sahiptir: P(A ve B).
+Görevi:
 
-```
-P(A and B) = P(A|B) * P(B) = P(B|A) * P(A)
-
-Therefore:
-
-P(A|B) = P(B|A) * P(A) / P(B)
+```math
+P(B \mid A) = \frac{P(A \text{ and } B)}{P(A)}
 ```
 
-Bu Bayes teoremi. 4 büyüklük, 1 denklem.
+İki ifade aynı molekülün içindedir:$P(A \text{ and } B)$❖ onları yeniden düzenlemek:
 
-### Dört bölüm
+```math
+\begin{aligned}
+P(A \text{ and } B) &= P(A \mid B) \cdot P(B) = P(B \mid A) \cdot P(A) \\[4pt]
+&\text{Therefore:} \\[4pt]
+P(A \mid B) &= \frac{P(B \mid A) \cdot P(A)}{P(B)}
+\end{aligned}
+```
 
-| Part | Name | What it means |
+İşte Bayes'in sonucu: dört boyut, bir eşitlik.
+
+### Dört bölüm)
+
+| 部分 | 名称 | 含义 |
 |------|------|---------------|
-| P(A\|B) | Posterior | Your updated belief about A after seeing evidence B |
-| P(B\|A) | Likelihood | How probable the evidence B is if A is true |
-| P(A) | Prior | Your belief about A before seeing any evidence |
-| P(B) | Evidence | Total probability of seeing B under all possibilities |
+| $P(A \mid B)$ | 后验（Posterior） | 观察证据 $B$ 后，对 $A$ 更新后的信念 |
+| $P(B \mid A)$ | 似然（Likelihood） | 如果 $A$ 为真，证据 $B$ 出现的可能性 |
+| $P(A)$ | 先验（Prior） | 观察任何证据之前，对 $A$ 的信念 |
+| $P(B)$ | 证据（Evidence） | 在所有可能情况下观察到 $B$ 的总概率 |
 
-Kanıt terimi P(B) normalleştiricidir. Toplam olasılık yasasını kullanarak genişletebilirsiniz:
+证项 $P(B)$起归一化作用──全概率公式ı ile başlatabilir:
 
-```
-P(B) = P(B|A) * P(A) + P(B|not A) * P(not A)
-```
-
-### Tıbbi test örneği
-
-Bir hastalık 10.000 kişiden 1'i etkiliyor. Test %99 doğrudur (hastalık olanların %99'unu yakalar, %1'inde yanlış pozitif verir).
-
-```
-P(sick)          = 0.0001     (prior: disease is rare)
-P(positive|sick) = 0.99       (likelihood: test catches it)
-P(positive|healthy) = 0.01    (false positive rate)
-
-P(positive) = P(positive|sick) * P(sick) + P(positive|healthy) * P(healthy)
-            = 0.99 * 0.0001 + 0.01 * 0.9999
-            = 0.000099 + 0.009999
-            = 0.010098
-
-P(sick|positive) = P(positive|sick) * P(sick) / P(positive)
-                 = 0.99 * 0.0001 / 0.010098
-                 = 0.0098
-                 = 0.98%
+```math
+P(B) = P(B \mid A) \cdot P(A) + P(B \mid \text{not } A) \cdot P(\text{not } A)
 ```
 
-Bir hastalığa rastlananlar bile, çoğu kez yanlış pozitif sonuçlar verir.
+### 医学检测示例 (Tıbbi test örneği)
 
-### Spam filtre örneği
+某病每10,000人中影响 1人──检测准确率为99%(能检出99%患者,假阳性率为1%)──
 
-"Lotteri" kelimesini içeren bir e-posta aldınız.
-
-```
-P(spam)                = 0.3      (30% of email is spam)
-P("lottery"|spam)      = 0.05     (5% of spam emails contain "lottery")
-P("lottery"|not spam)  = 0.001    (0.1% of legitimate emails contain "lottery")
-
-P("lottery") = 0.05 * 0.3 + 0.001 * 0.7
-             = 0.015 + 0.0007
-             = 0.0157
-
-P(spam|"lottery") = 0.05 * 0.3 / 0.0157
-                  = 0.955
-                  = 95.5%
-```
-
-Bir kelime olasılığı %30'dan %95.5'e kaydırır. Gerçek bir spam filtresi Bayes'i yüzlerce kelime üzerinde aynı anda uyguluyor.
-
-### Naive Bayes: Bağımsızlık varsayımı
-
-Naive Bayes, tüm özelliklerin sınıfı göz önüne alındığında koşulsuz bağımsız olduğunu varsayarak bunu birden fazla özelliğe uzattı:
-
-```
-P(class | feature_1, feature_2, ..., feature_n)
-  = P(class) * P(feature_1|class) * P(feature_2|class) * ... * P(feature_n|class)
-    / P(feature_1, feature_2, ..., feature_n)
+```math
+\begin{aligned}
+P(\text{sick}) &= 0.0001 \quad \text{(prior: disease is rare)} \\
+P(\text{positive} \mid \text{sick}) &= 0.99 \quad \text{(likelihood: test catches it)} \\
+P(\text{positive} \mid \text{healthy}) &= 0.01 \quad \text{(false positive rate)} \\[6pt]
+P(\text{positive}) &= P(\text{positive} \mid \text{sick}) \cdot P(\text{sick}) + P(\text{positive} \mid \text{healthy}) \cdot P(\text{healthy}) \\
+&= 0.99 \cdot 0.0001 + 0.01 \cdot 0.9999 \\
+&= 0.000099 + 0.009999 \\
+&= 0.010098 \\[6pt]
+P(\text{sick} \mid \text{positive}) &= P(\text{positive} \mid \text{sick}) \cdot P(\text{sick}) / P(\text{positive}) \\
+&= 0.99 \cdot 0.0001 / 0.010098 \\
+&= 0.0098 \\
+&= 0.98\%
+\end{aligned}
 ```
 
-"Sane" kısmı bağımsızlık varsayımıdır. Metinde, kelime olayları bağımsız değildir ("Yeni" ve "York" ilişkilidir). Ancak varsayım pratikte şaşırtıcı derecede iyi çalışır çünkü sınıflandırıcı sadece sınıfları sıralamalı, kalibrli olasılıkları üretmemelidir.
+%1'e kadar değil. İlk deneylerin çoğunluğu. Hastalık nadir olduğunda, test doğru olsa bile, olumlu sonuçlar da sahte olumlu olarak görülür.
 
-Tüm sınıflar için isimlendirici aynı olduğundan, onu atlayıp saylayıcıları karşılaştırabilirsiniz:
+### 垃垃圾邮件过示例(Spam filtre örneği)
 
-```
-score(class) = P(class) * product of P(feature_i | class)
-```
+"Lotteri" kelimesini içeren bir e-posta aldın mı?
 
-En yüksek puanı alan sınıfı seç.
-
-### Maksimum olasılık tahminleri (MLE)
-
-Eğitim verilerinden P                                                                                                                                                                                                                                                            
-
-```
-P("free"|spam) = (number of spam emails containing "free") / (total spam emails)
-```
-
-Bu MLE: gözlemlenen verileri en olası yapan parametreler değerlerini seçin. Muhtemelenlik fonksiyonunu en üst düzeye çıkarıyorsunuz, bu da ayrı sayılar için nispet frekansına düşürür.
-
-Sorun: Eğer bir kelime eğitim sırasında spam'de hiç görünmezse, MLE ona sıfır olasılık verir.
-
-```
-P(word|class) = (count(word, class) + 1) / (total_words_in_class + vocabulary_size)
+```math
+\begin{aligned}
+P(\text{spam}) &= 0.3 \quad \text{(30\% of email is spam)} \\
+P(\text{"lottery"} \mid \text{spam}) &= 0.05 \quad \text{(5\% of spam emails contain "lottery")} \\
+P(\text{"lottery"} \mid \text{not spam}) &= 0.001 \quad \text{(0.1\% of legitimate emails contain "lottery")} \\[6pt]
+P(\text{"lottery"}) &= 0.05 \cdot 0.3 + 0.001 \cdot 0.7 \\
+&= 0.015 + 0.0007 \\
+&= 0.0157 \\[6pt]
+P(\text{spam} \mid \text{"lottery"}) &= 0.05 \cdot 0.3 / 0.0157 \\
+&= 0.955 \\
+&= 95.5\%
+\end{aligned}
 ```
 
-Her saymaya 1 eklemek, hiç bir olasılığın asla sıfır olmadığını sağlar.
+Bir kelime oranı %30'dan %95.5'e doğru yükseltilmiştir.
 
-### Maksimum a posteriori (MAP)
+### 朴素贝叶斯:独立性假设 (Bayan'ın bağımsızlık varsayımını)
 
-MLE soruyor: hangi parametreler P ((dataparameters) maksimum olarak değerlendiriyor?
+Basitçe Beyaz'ın, tüm özelliklerin bağımsız olduğunu ve bu nedenle yöntemin çeşitli özelliklere yayıldığını varsaydı:
 
-MAP soruyor: hangi parametreler P                                                                                                                                                                                                                                                           
-
-Bayes teoremiyle:
-
-```
-P(parameters|data) proportional to P(data|parameters) * P(parameters)
+```math
+P(\text{class} \mid \text{feature}_1, \text{feature}_2, \ldots, \text{feature}_n) = \frac{P(\text{class}) \cdot P(\text{feature}_1 \mid \text{class}) \cdot P(\text{feature}_2 \mid \text{class}) \cdots P(\text{feature}_n \mid \text{class})}{P(\text{feature}_1, \text{feature}_2, \ldots, \text{feature}_n)}
 ```
 
-MAP, parametrelerin kendileri üzerinde bir öncü ekler. Eğer parametrelerin küçük olması gerektiğine inanıyorsanız, bunu büyük değerleri cezalandıran bir öncü olarak kodlarsınız. Bu ML'deki L2 düzenlenmesine benzer. Kırmızı tepede "boğaz" cezası, ağırlıklarda kelimenin tam anlamıyla Gaussian öncüdür.
+朴素指的就是独立性假设──文本中词语的出现不独立──"Yeni"与"York" 相关)──但是这种假设在实践中效果显著好,因为分类器只需要对类排序,而不必产生校准后的概率──
 
-| Estimation | Optimizes | ML equivalent |
+Tüm sınıfların分母 aynı olduğu için, sadece molekülleri karşılaştırarak,分母'i göz ardı edebilirsiniz:
+
+```math
+\text{score}(\text{class}) = P(\text{class}) \cdot \prod_i P(\text{feature}_i \mid \text{class})
+```
+
+选择得分最高的类──
+
+### Maksimum似然估计 (MLE)
+
+ nasıl eğitim verilerini elde edebilirsiniz $P(\text{feature} \mid \text{class})$- Sayıları.
+
+```math
+P(\text{"free"} \mid \text{spam}) = \frac{\text{number of spam emails containing "free"}}{\text{total spam emails}}
+```
+
+İşte MLE: Seçim gözlem verisini en olası ortaya çıkan parametreler değerini oluşturur.
+
+问题是:如果某词从未出现在训练垃圾邮件中,MLE就会赋予它零概率――一个未见词就会使整个乘积归零――拉普拉斯平滑可以解决这个问题:
+
+```math
+P(\text{word} \mid \text{class}) = \frac{\text{count}(\text{word}, \text{class}) + 1}{\text{total\_words\_in\_class} + \text{vocabulary\_size}}
+```
+
+√1'ye her sayı ekle, √0'ye oranı 0' olsun.
+
+Tüm eğitim haberleri içinde hiç ortaya çıkmamış kelimeler, kelimeler arasında bulunmuyor.`predict`Bunu atlayacağım çünkü iki sınıf için hiçbir kanıt vermiyor.
+
+### Maksimum a posteriori,MAP)
+
+MLE 问: hangi parametreler en üst düzeyde kullanılabilir ?$P(\text{data} \mid \text{parameters})$- Ne ?
+
+MAP 问: hangi parametreler en üst düzeyde kullanılabilir ?$P(\text{parameters} \mid \text{data})$- Ne ?
+
+Bayes'in teorisine göre:
+
+```math
+P(\text{parameters} \mid \text{data}) \propto P(\text{data} \mid \text{parameters}) \cdot P(\text{parameters})
+```
+
+MAP, parametre kendisini önlemlere katmaktadır. Eğer parametre daha küçük olması gerektiğini düşünüyorsanız, daha büyük sayısal değerlerin önlemlerini ifade etme inancını kullanın.
+
+| 估计方法 | 优化目标 | 机器学习中的对应方法 |
 |------------|-----------|---------------|
-| MLE | P(data\|params) | Unregularized training |
-| MAP | P(data\|params) * P(params) | L2 / L1 regularization |
+| MLE | $P(\text{data} \mid \text{params})$ | 不带正则化的训练 |
+| MAP | $P(\text{data} \mid \text{params}) \cdot P(\text{params})$ | L2 / L1 正则化 |
 
-### Bayesian vs. Frequentist: pratik fark
+### 贝叶斯学派与频率学派:实践差异 (Bayesian vs. frequentist: pratik fark)
 
-Frequentistler parametreyi bilinmeyen bir şey olarak görüyor ve "Bu deneyi defalarca tekrarlarsam ne olur?" diye soruyorlar.
+频率学派(Frequentist) parametreyi sabit bilinmeyen bir miktar olarak görür.
 
-Bayesililer parametreleri dağılım olarak görüyor ve "Ben gözlemlediğimden dolayı parametreler hakkında ne düşünüyorum?" diye soruyorlar.
+Bayesçe) dağılım gösterimleri için parametre kullanırlar.
 
-ML sistemlerinin inşaatı için pratik fark:
+构建机器学习系统时, ikisinin gerçek farkları aşağıdakiler:
 
-| Aspect | Frequentist | Bayesian |
+| 方面 | 频率学派 | 贝叶斯学派 |
 |--------|-------------|----------|
-| Output | Point estimate | Distribution over values |
-| Uncertainty | Confidence intervals (about procedure) | Credible intervals (about parameter) |
-| Small data | Can overfit | Prior acts as regularization |
-| Computation | Usually faster | Often requires sampling (MCMC) |
+| 输出 | 点估计 | 数值上的分布 |
+| 不确定性 | 置信区间（Confidence Interval，针对过程） | 可信区间（Credible Interval，针对参数） |
+| 小样本数据 | 可能过拟合 | 先验起正则化作用 |
+| 计算 | 通常更快 | 常需要采样（马尔可夫链蒙特卡洛，Markov Chain Monte Carlo，MCMC） |
 
-Çoğu üretim ML frekansist (SGD, nokta tahminleri) Bayesian yöntemler kalibrli belirsizlik (tıp kararları, güvenlik kritik sistemleri) veya verilerin az olduğu (çık atışlı öğrenme, soğuk başlangıç) zaman parlaklık gösterir.
+Çoğu üretim ortamında makineler öğrenme sıklıklı okul yöntemlerini kullanır.
 
-### Bayesian düşüncesinin ML için neden önemli olduğu
+### 贝叶斯思维为何对机器学习重要 (Bayez düşüncesi neden ML için önemlidir)
 
-Bağlantı analogiden daha derin:
+Bu tür bağlantılar sadece bir şey değil:
 
-**Priors are regularization.**Gaussian önlemleri L2 düzenlemesi, Laplace önlemleri L1'dir. Her düzenleme terimini eklediğinizde, hangi parametreler değerlerini beklediğiniz hakkında Bayesian bir ifade yapıyorsunuz.
+**先验就是正则化。**权重的高斯先验对应 L2 正则化,拉普拉斯先验对应 L1── her zaman 正则化项ime katıldığında, kendi beklediği parametreleri Beyaz'ın bir şekilde ifade etmelisin.
 
-**Posteriors are uncertainty.**Tek tahmin edilen olasılık, modelin bu tahminle ilgili ne kadar güvenli olduğunu söylemez. Bayesian yöntemleri size bir dağılım verir: "P(spam) 0.8 ile 0.95 arasında olduğunu düşünüyorum".
+**后验表示不确定性。**Tek tahmin olasılığı, modelin tahmin hakkında ne kadar fazla bilgi sahibi olduğunu söyleyemez.$P(\text{spam})$0.8 ile 0.95 arasında.
 
-**Bayes updates are online learning.**Bugünün arkası yarınki öncesidir. Modeliniz yeni verileri gördüğünde, inançlarını sıfırdan yeniden eğitmek yerine, aşamalı olarak güncelleyecek.
+**贝叶斯更新就是在线学习。**Bugünün sonucunda olan deneyimler yarının önucusudur. Yeni verileri gördüğünde, yeni inançlar artır, sıfırdan yeniden eğitilmeye gerek kalmaz.
 
-**Model comparison is Bayesian.**Bayesian bilgi kriterleri (BIC), sınırlı olasılıkla ve Bayes faktörleri, aşırı uygun olmadan modeller arasında seçim yapmak için Bayesian mantık kullanır.
+**模型比较也是贝叶斯式的。**Bayes Bilgi Kuralları (BIC) 边缘似然 (Marginal Probability) 及 Bayes因子 (Bayes Factor) 均用贝叶斯推理在模型之间做选择,同时避免过拟合──
 
 ```figure
 bayes-update
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Bayes teoremi işlevi
+### 第 1 步:贝叶斯定理函数(Adım 1: Bayes teoremi işlevi)
 
 ```python
 def bayes(prior, likelihood, false_positive_rate):
@@ -213,7 +213,7 @@ result = bayes(prior=0.0001, likelihood=0.99, false_positive_rate=0.01)
 print(f"P(sick|positive) = {result:.4f}")
 ```
 
-### Adım 2: Naive Bayes sınıflandırıcısı
+### 第 2 步:朴素贝叶斯分类器(Adım 2: Naive Bayes sınıflandırıcısı)
 
 ```python
 import math
@@ -237,7 +237,7 @@ class NaiveBayes:
                 self.vocab.add(word)
 
     def predict(self, document):
-        words = document.lower().split()
+        words = [word for word in document.lower().split() if word in self.vocab]
         total_docs = sum(self.class_counts.values())
         vocab_size = len(self.vocab)
         best_class = None
@@ -254,9 +254,9 @@ class NaiveBayes:
         return best_class
 ```
 
-Log olasılığı, düşük akışın önlenmesini sağlar. Birçok küçük olasılığı çarpırken yüzen nokta için çok küçük sayılar üretilir. Log olasılığı toplamı sayısal olarak istikrarlıdır ve matematiksel olarak eşittir.
+Sayı olasılığı önlemek için aşağı sıfırlanmak. Birçok küçük olasılığın çarpması, sonuç küçük veya yükselme noktaları sayısını ifade edemez.
 
-### Adım 3: Spam verilerini eğit
+### 第 3 步:垃圾邮件数据训练(Adım 3: Spam verileri eğitmek)
 
 ```python
 train_docs = [
@@ -293,7 +293,7 @@ for msg in test_messages:
     print(f"  '{msg}' -> {classifier.predict(msg)}")
 ```
 
-### Dördüncü adım: Öğrenilen olasılıkları incelemek
+### 第4 步:检查学得的概率(Adım 4: Öğrenilen olasılıkları incelemek)
 
 ```python
 def show_top_words(classifier, cls, n=5):
@@ -313,9 +313,9 @@ print("\nTop ham words:")
 show_top_words(classifier, "ham")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Scikit-Learn gemileri üretime hazır saf Bayes uygulamalar:
+Sikit-learn  üretime yararlı basit bir uygulama sunar:
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -333,142 +333,154 @@ for msg, pred in zip(test_messages, predictions):
     print(f"  '{msg}' -> {pred}")
 ```
 
-Aynı algoritma. CountVectorizer, işaretleme ve kelime birikimi oluşturmayı halleder. MultinomialNB, düzeltmeyi ve kayıt olasılıklarını içeride haller.
+算法相同──CountVectorizer 负责分词和构建词表──MultinomialNB 内部处理平滑和对数概率──你从零编写的版本用40 行实现了同样的功能──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Burada inşa edilen NaiveBayes sınıfı tüm hattı gösterir: tokenizasyon, Laplace düzleştirmesi ile olasılık tahminleri, log- uzay tahminleri.`code/bayes.py`Python'un standart kütüphanesi dışında hiçbir bağımlılık olmadan son-son çalıştırılır.
+Bu yapılandırılmış NaiveBayes sınıfı, tüm süreci göstermiştir:分词、带拉普拉斯平滑的概率估算,以及对数空间预测──`code/bayes.py`İçinde kod sadece Python standart kitlesine bağlıdır, biten bitene kadar çalıştırılabilir.`code/bayes.ts`, aynı zamanda sadece Node 標準庫を kullanmak
 
-### Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte Birlikte
+### 共先验(Konkügat Öncüleri)
 
-Ön ve arka bölünme aynı bölünme ailesine ait olduğunda ön bölünme "konjugat" olarak adlandırılır. Bu Bayesian güncelleştirmesini cebirsel olarak temiz yapar.
+İlk ve son deney aynı dağılımcı bir gruba ait olduğunda, bu ilk deney 共先验── olarak adlandırılır. Bu da, 代数 üzerinde yeni bir gelişme yapmasını sağlıyor.
 
-| Likelihood | Conjugate Prior | Posterior | Example |
+| 似然 | 共轭先验 | 后验 | 示例 |
 |-----------|----------------|-----------|---------|
-| Bernoulli | Beta(a, b) | Beta(a + successes, b + failures) | Coin flip bias estimation |
-| Normal (known variance) | Normal(mu_0, sigma_0) | Normal(weighted mean, smaller variance) | Sensor calibration |
-| Poisson | Gamma(a, b) | Gamma(a + sum of counts, b + n) | Modeling arrival rates |
-| Multinomial | Dirichlet(alpha) | Dirichlet(alpha + counts) | Topic modeling, language models |
+| 伯努利分布（Bernoulli） | $\text{Beta}(a, b)$ | $\text{Beta}(a + \text{successes}, b + \text{failures})$ | 估计硬币正面概率的偏差 |
+| 正态分布（Normal，方差已知） | $\text{Normal}(\mu_0, \sigma_0)$ | Normal(weighted mean, smaller variance) | 传感器校准 |
+| 泊松分布（Poisson） | $\text{Gamma}(a, b)$ | $\text{Gamma}(a + \text{sum of counts}, b + n)$ | 到达率建模 |
+| 多项分布（Multinomial） | $\text{Dirichlet}(\alpha)$ | $\text{Dirichlet}(\alpha + \text{counts})$ | 主题建模、语言模型 |
 
-Bu neden önemlidir: konjugat ön önlemleri olmadan, sonradan yaklaşmak için Monte Carlo örneklemesine veya varyasyon sonucuya ihtiyacınız var.
+Bu neden önemlidir: herhangi bir ortak ön deney yoktur, sadece iki sayı yenilemek gerekir.
 
-Beta dağılım, pratikte en yaygın konjugat öncidir. Beta(a, b) bir olasılık parametri hakkında inancınızı temsil eder. Ortalama a/(a+b.
+Beta dağıtım) uygulamada en yaygın ortaklık önlemidir.$\text{Beta}(a, b)$Probabilite parametrelerine inancınızı göstermek, ortalama değer olarak $a/(a+b)$- Evet.$a+b$越大,分布越集中(信心越强)
 
-Beta öncesi özel durumlar:
-- Beta ((1, 1) = üniform. Parametre hakkında hiçbir fikriniz yok.
-- Beta ((10, 10) = 0.5'e ulaştı.
-- Beta ((1, 10) = 0'a doğru eğilen. Parametre küçük olduğuna inanıyorsun.
+贝塔先验的特殊情况:
+- $\text{Beta}(1, 1)$= 均分布──你对该参数没有偏见──
+- $\text{Beta}(10, 10)$= 峰 değeri 0.5 ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅                                                                                                                                                                                                                                                  
+- $\text{Beta}(1, 10)$= 偏向0──你认为参数较小──
 
-Güncelleme kuralı çok basit:
+更新规则非常简单:
 
+```math
+\begin{aligned}
+\text{Prior:} \quad & \text{Beta}(a, b) \\
+\text{Data:} \quad & s \text{ successes}, f \text{ failures} \\
+\text{Posterior:} \quad & \text{Beta}(a + s, b + f)
+\end{aligned}
 ```
-Prior:     Beta(a, b)
-Data:      s successes, f failures
-Posterior: Beta(a + s, b + f)
-```
 
-Entegral yok, örnekleme yok, sadece ekleme.
+Ne de bir tane, ne de bir tane, sadece bir tane daha.
 
-### Bayesian Değişiklikleri
+### 序贯贝叶斯更新(Sequential Bayesian Updating)
 
-Bayesian sonuçları doğal olarak sıradan bir şekilde gerçekleşir. Bugünün arkası yarınki öncesine dönüşür. Gerçek sistemler tüm tarihi verileri yeniden işleme yapmadan bu şekilde adım adım öğrenir.
+Bayes, doğal destekleme sürecini sürdürmeyi­ne öne sürdü. Bugünün sonucunun yarınun sonucuna dönüşmesi. Gerçek sistem, tüm tarihi verileri yeniden işleme gereksiniminden ötürü büyütme öğrenmesidir.
 
-Konkrete bir örnek: bir madeni paranın adil olup olmadığını tahmin etmek.
+具体例: bir kârın adil olup olmadığını tahmin etmek
 
-**Day 1: No data yet.**
-Beta'dan başlayalım. 1'den başlayalım.
-- Önceki ortalama: 0,5
-- Prior, düz bir [0, 1]
+**第 1 天：尚无数据。**
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\text{Beta}(1, 1)$Başlayın. Sen hiç tercih etmiyorsun.
+- Ön deneme ortalama değer:0.5
+- Önceki deneyimler [0, 1] 上平坦
 
-**Day 2: Observe 7 heads, 3 tails.**
-Arka = Beta(1 + 7, 1 + 3) = Beta(8, 4)
-- Arka ortalama: 8/12 = 0.667
-- Kanıtlar para başlara doğru yönlendirilmiş olduğunu gösteriyor
+**第 2 天：观察到 7 次正面、3 次反面。**
+$\text{Posterior} = \text{Beta}(1 + 7, 1 + 3) = \text{Beta}(8, 4)$
+- 后验平均值:$8/12 = 0.667$
+- Dolayısıyla , para birimi doğru yönde hareket ediyor .
 
-**Day 3: Observe 5 more heads, 5 more tails.**
-Dünki arka parayı bugünün ön parayı olarak kullan.
-Arka = Beta(8 + 5, 4 + 5) = Beta(13, 9)
-- Ardından ortalama: 13/22 = 0,591
-- Dengeli yeni veriler tahminleri 0.5'e geri çekmiş.
+**第 3 天：又观察到 5 次正面、5 次反面。**
+Dünki sonu bugünki sonucu olarak değerlendirelim.
+$\text{Posterior} = \text{Beta}(8 + 5, 4 + 5) = \text{Beta}(13, 9)$
+- 后验平均值:$13/22 = 0.591$
+- Yeni veri , 0.5'e yakın bir yere geri dönecek .
 
 ```mermaid
 graph LR
-    A["Prior<br/>Beta(1,1)<br/>mean = 0.50"] -->|"7H, 3T"| B["Posterior 1<br/>Beta(8,4)<br/>mean = 0.67"]
-    B -->|"becomes prior"| C["Prior 2<br/>Beta(8,4)"]
-    C -->|"5H, 5T"| D["Posterior 2<br/>Beta(13,9)<br/>mean = 0.59"]
+    A["先验<br/>Beta(1,1)<br/>均值 = 0.50"] -->|"7 次正面，3 次反面"| B["后验 1<br/>Beta(8,4)<br/>均值 = 0.67"]
+    B -->|"成为先验"| C["先验 2<br/>Beta(8,4)"]
+    C -->|"5 次正面，5 次反面"| D["后验 2<br/>Beta(13,9)<br/>均值 = 0.59"]
 ```
 
-Gözetimlerin sırası önemli değildir. Beta(1,1) aynı anda tüm 12 baş ve 8 kuyruğu ile güncellenmiş Beta(13, 9) - aynı sonuç verir.
+观测顺序 önemli değil.$\text{Beta}(1,1)$Bir kez, 12 defa tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar$\text{Beta}(13, 9)$◊ her aşamada kararlar verebilmesi için, her aşamada orijinal verileri depolamak gerekmez.
 
-Bu, üretim ML sistemlerinde çevrimiçi öğrenmenin temelidir. Thompson'un banditler için örneklemesi, artışlı önerme sistemleri ve akış anomali tespitçileri bu örneği kullanır.
+Bu, üretim makineler öğrenme sisteminin temelini oluşturur.
 
-### A/B Testlerine Bağlantı
+### A/B 测试的联系(A/B Testing bağlantısı)
 
-A/B testleri Bayesian sonucu olarak gizlenir.
+A/B test, Bayes'in önerisinin başka bir göstergesidir.
 
-Kurulum: iki düğme rengi test ediyorsunuz. A (mavi) ve B (yeşil) variansı. Hangisinin daha fazla tıklama aldığını bilmek istiyorsunuz.
+场景:你在测试两种按颜色,版本 A(蓝色) 和版本 B(绿色),想知道哪一种能获得更多点击──
 
-Bayesian A/B testi:
+贝叶斯 A/B 测试:
 
-1. **Prior.**Her iki varians için Beta ((1, 1) ile başlayın.
-2. **Data.**A Variant: 1000 görüntüden 50 tıklama. B Variant: 1000 görüntüden 65 tıklama.
-3. **Posteriors.**
-   - A: Beta(1 + 50, 1 + 950) = Beta(51, 951). Ortalama = 0.051
-   - B: Beta(1 + 65, 1 + 935) = Beta(66, 936). Ortalama = 0,066
-4. **Decision.**P ((B > A) hesaplayın -- B'nin gerçek dönüşüm oranının A'dan daha yüksek olasılığı.
+1. **先验。**İki versiyon var .$\text{Beta}(1, 1)$Başlayın, hiç önde gelen yok.
+2. **数据。**版本 A:1000 defa gösterimden 50 kez klik...
+3. **后验。**
+   - A: $\text{Beta}(1 + 50, 1 + 950) = \text{Beta}(51, 951)$△ ortalama değer = 0.051
+   - B: $\text{Beta}(1 + 65, 1 + 935) = \text{Beta}(66, 936)$△ Ortalama değer = 0.066
+4. **决策。**计算 $P(B > A)$, yani B'nin gerçek dönüşüm oranı A'nın olasılığından daha yüksek.
 
-P (B) > A) hesaplamak analitik olarak zor ama Monte Carlo onu önemsiz kılar:
+解析计算 $P(B > A)$Çok zor ama Monte Carlo'nun yöntemini basitleştir:
 
 ```
-1. Draw 100,000 samples from Beta(51, 951)  -> samples_A
-2. Draw 100,000 samples from Beta(66, 936)  -> samples_B
-3. P(B > A) = fraction of samples where B > A
+1. 从 Beta(51, 951) 抽取 100,000 个样本 -> samples_A
+2. 从 Beta(66, 936) 抽取 100,000 个样本 -> samples_B
+3. P(B > A) = 样本中 B > A 的比例
 ```
 
-Eğer P(B > A) > 0.95, B varianti gönderirsiniz. Eğer 0.05 ile 0.95 arasında ise, verileri toplamaya devam edersiniz.
+Eğer $P(B > A) > 0.95$,B. if between 0.05 and 0.95  arasında ise, verileri toplamaya devam edelim.$P(B > A) < 0.05$, Online sürüm A:
 
-Sıklıklı A/B testlerine göre avantajlar:
-- Doğrudan bir olasılık ifadesi elde ediyorsunuz: "B'nin daha iyi olma ihtimali %97'dir"
-- P değerini karıştırmak yok, "siflet hipotezini reddetme" koruma yok.
-- Yanlış pozitif oranları şişirmeyerek sonuçları herhangi bir zamanda kontrol edebilirsiniz (bir "bakma sorunu" yok)
-- Önceki bilgiyi içerebilirsiniz (örneğin, önceki testler dönüşüm oranlarının genellikle %3-8 olduğunu göstermektedir)
+Ocak okulda yapılan A/B testlerin avantajları:
+-  get direct 概率 陈述: B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B BB BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+- 没有 p 值的差义,也不必绕绕着无法拒绝原假设来表达
+- Her zaman sonuçları kontrol edebilirsiniz, yanlış oranı arttırmadan.
+- İlk deneylerde de dönüşüm oranı genellikle %3'den %8'e kadar olduğunu göstermektedir.
 
-| Aspect | Frequentist A/B | Bayesian A/B |
+| 方面 | 频率学派 A/B | 贝叶斯 A/B |
 |--------|----------------|--------------|
-| Output | p-value | P(B > A) |
-| Interpretation | "How surprising is this data if A=B?" | "How likely is B better than A?" |
-| Early stopping | Inflates false positives | Safe at any point (given a well-chosen prior and correctly specified model) |
-| Prior knowledge | Not used | Encoded as Beta prior |
-| Decision rule | p < 0.05 | P(B > A) > threshold |
+| 输出 | p 值 | $P(B > A)$ |
+| 解释 | “如果 A=B，这些数据有多出乎意料？” | “B 优于 A 的可能性有多大？” |
+| 提前停止 | 增加假阳性 | 可随时安全停止（前提是先验选择恰当且模型设定正确） |
+| 先验知识 | 不使用 | 编码为贝塔先验 |
+| 决策规则 | $p < 0.05$ | $P(B > A) > \text{threshold}$ |
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Multiple tests.**Bir hasta iki kez bağımsız testlerde pozitif testler yapar (her ikisi de %99 doğrudur, hastalık yayılması 10.000'den 1'dir).
+1. **多次检测。**某 hasta iki bağımsız testte ortalama olumlu gösterdi.$P(\text{sick})$İlk testin sonucunda ikinci testin önucusu olarak görülecek.
 
-2. **Smoothing impact.**Spam sınıflandırıcısını 0.01, 0.1, 1.0 ve 10.0'luk düzeltme değerleriyle çalıştırın.
+2. **平滑的影响。**Bölüm 0.01 ̊ 0.1 ̊ 1.0 ̊ 10.0 ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊                                                                                                                       
 
-3. **Add features.**NaiveBayes sınıfını genişletmek için mesaj uzunluğu (kısık/uzun) kelimeler sayısının yanında bir özellik olarak kullanın.
+3. **添加特征。**扩展 NaiveBayes 类,除词频外,也将消息长度(短/长) 作为特征──从训练数据估计 $P(\text{short} \mid \text{spam})$和 $P(\text{short} \mid \text{ham})$, ve onları tahmin puanlarına dahil edecektir.
 
-4. **MAP by hand.**Görülen verileri (7 baş 10 para atışında) göz önüne alarak, tarafsızlığın MAP tahminini Beta ((2,2) öncesi kullanılarak hesaplayın.
+4. **手算 MAP。**给定观测数据(10 kez抛硬币中7 kez正面),使用 $\text{Beta}(2,2)$Önceki deney hesaplama  MAP  tahminleri  MLE  tahminleri                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           $7/10$) karşılaştırmak
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**调用 `bayes`Birinci kez elde edilen ilk deneme sonrası test olasılığı, tekrar bu sonraki test olasılığı olarak tekrar kullanılır.`sequential_bayes(prior, likelihood, false_positive_rate, 2)`Aynı değer, yaklaşık 0.5'e yakın vermeli.
+
+**练习 2。**Her değer için bir tane oluştur .`NaiveBayes(smoothing=s)`Aynı veri üzerinde eğitim, ve kendi başlarına basmak`top_words`◊ 0'da sıradan bir değere sahipken, hiç çöp postalarında ortaya çıkmamış kelimelerin olasılığı 0'dur, bu nedenle sayısına karşı tanımlanmamıştır.
+
+**练习 3。**统计垃圾邮件和正常邮件中各有多少条短消息,分别分为各类信息总数,并分为各类短消息总数,并分为各类短消息总数,并分为各类短消息总数,并分为各类短消息总数,并分为各类短消息总数,并分为各类短消息总数,并分为各类短消息总数,并分为各类短消息总数,并分为各类短消息总数,并分为各类短消息总数,并分为各类短消息总数,并分为各类短消息总数,并分为`predict`Ortalama oranı oranı oranı ile birlikte. Her sınıfın altındaki iki olasılığın 1 olup olmadığını kontrol et.
+
+**练习 4。**- Evet .$\text{Beta}(\alpha, \beta)$Önceki deney,MAP  tahminleri$\frac{h + \alpha - 1}{n + \alpha + \beta - 2}$- Evet.$h = 7$- Evet.$n = 10$Sonuçlar MLE  0.7) ile öncesindeki  0.5) arasında olmalıdır.
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prior | "My initial guess" | P(hypothesis) before observing evidence. In ML: the regularization term. |
-| Likelihood | "How well the data fits" | P(evidence\|hypothesis). How probable the observed data is under a specific hypothesis. |
-| Posterior | "My updated belief" | P(hypothesis\|evidence). The prior multiplied by the likelihood, then normalized. |
-| Evidence | "The normalizing constant" | P(data) across all hypotheses. Ensures the posterior sums to 1. |
-| Naive Bayes | "That simple text classifier" | A classifier that assumes features are independent given the class. Works well despite the false assumption. |
-| Laplace smoothing | "Add-one smoothing" | Adding a small count to every feature to prevent zero probabilities from unseen data. |
-| MLE | "Just use the frequencies" | Choose parameters that maximize P(data\|parameters). No prior. Can overfit with small data. |
-| MAP | "MLE with a prior" | Choose parameters that maximize P(data\|parameters) * P(parameters). Equivalent to regularized MLE. |
-| Log-probability | "Work in log space" | Using log(P) instead of P to avoid floating-point underflow when multiplying many small numbers. |
-| False positive | "A wrong alarm" | The test says positive, but the true state is negative. Drives the base rate fallacy. |
+| 先验（Prior） | “我的初始猜测” | 观察证据之前的 $P(\text{hypothesis})$。在机器学习中对应正则化项。 |
+| 似然（Likelihood） | “数据有多吻合” | $P(\text{evidence} \mid \text{hypothesis})$。在特定假设下，观测数据出现的可能性。 |
+| 后验（Posterior） | “我更新后的信念” | $P(\text{hypothesis} \mid \text{evidence})$。先验乘以似然，再归一化。 |
+| 证据（Evidence） | “归一化常数” | 所有假设下的 $P(\text{data})$。保证后验之和为 1。 |
+| 朴素贝叶斯（Naive Bayes） | “那个简单的文本分类器” | 假设给定类别后特征独立的分类器。即使假设不成立，也能取得良好效果。 |
+| 拉普拉斯平滑（Laplace Smoothing） | “加一平滑” | 给每个特征添加一个小计数，防止未见数据导致零概率。 |
+| 最大似然估计（MLE） | “直接用频率” | 选择最大化 $P(\text{data} \mid \text{parameters})$ 的参数。没有先验，数据少时可能过拟合。 |
+| 最大后验估计（MAP） | “带先验的 MLE” | 选择最大化 $P(\text{data} \mid \text{parameters}) \cdot P(\text{parameters})$ 的参数，等价于正则化 MLE。 |
+| 对数概率（Log-probability） | “在对数空间中计算” | 用 $\log(P)$ 代替 $P$，避免许多小数相乘时浮点下溢。 |
+| 假阳性（False Positive） | “误报” | 检测为阳性，但真实状态为阴性。它是基础概率谬误的成因。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [3Blue1Brown: Bayes' theorem](https://www.youtube.com/watch?v=HZGCoVF3YvM)- tıbbi test örneği ile görsel açıklama
-- [Stanford CS229: Generative Learning Algorithms](https://cs229.stanford.edu/notes2022fall/cs229-notes2.pdf)- Naif Bayes ve onun ayrımcılık modellerine ilişkisi
-- [Think Bayes](https://greenteapress.com/wp/think-bayes/)- ücretsiz kitap, Bayesian istatistikleri Python kodu ile
-- [scikit-learn Naive Bayes](https://scikit-learn.org/stable/modules/naive_bayes.html)- üretim uygulamaları ve her variantın ne zaman kullanılacağı
+- [3Blue1Brown：贝叶斯定理](https://www.youtube.com/watch?v=HZGCoVF3YvM)- Tıp testi örnekleri kullanmak için görülebilir açıklama
+- [Stanford CS229：生成式学习算法](https://cs229.stanford.edu/main_notes.pdf)- 朴素贝叶斯 ve onun ayırt etme modeline ilişkisi
+- [Think Bayes（贝叶斯思维）](https://greenteapress.com/wp/think-bayes/)- Python kodları ile birlikte ücretsiz Bayes istatistik kitapları
+- [scikit-learn 朴素贝叶斯](https://scikit-learn.org/stable/modules/naive_bayes.html)- Üretim ve değişkenlerin uygulanabilirlik sahnesini gerçekleştirmek

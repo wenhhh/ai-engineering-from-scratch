@@ -1,374 +1,371 @@
-# Tek değerlerin parçalanması
+# 奇异值分解(Singular Value Decomposition)
 
-> SVD, çizgisi cebirdeki İsviçre ordusu bıçağı. Her matrisin bir tane vardır. Her veri bilimcisi bir taneye ihtiyaç duyar.
+> 奇异值分解 (奇异值分解) 线性代数'in bir İsviçre askeri aracıdır.
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors & Matrices Operations), 03 (Matrix Transformations)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）、第 02 课（向量与矩阵运算）、第 03 课（矩阵变换）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Güç İterasyonu yoluyla SVD uygulamak ve U, Sigma ve V^T'nin geometrik anlamını açıklamak
-- Resim sıkıştırılması için kısaltılmış SVD uygulayın ve sıkıştırma oranı vs. yeniden yapılandırma hatasını ölçün
-- SVD üzerinden Moore-Penrose pseudoinversini hesaplayın .
-- SVD'yi PCA'ya, tavsiye sistemlerine (latent faktörler) ve NLP'deki latent semantik analizi ile bağlayın
+- 通過代(Power Iteration)实现奇异值分解(Singular Value Decomposition,SVD),解释 $U$- Evet.$\Sigma$和 $V^T$                                                                                                                                                                                                                                                              
+- 应用截断 SVD 压缩图像,并衡量压缩比与重建差之间的关系
+- 通过 SVD 计算 Moore-Penrose 伪逆(Pseudoinverse),求解超定最小二乘系统
+- SVD ile ana bileşen analizi (PK) 、推系统 (PK) 、潜在因子 (潜在因子) 及自然语言处理 (Natural Language Processing,NLP) ındaki potansiyel语义分析 (潜在语义分析)
 
-## Sorun
+## 问题(Problem)
 
-Bir 1000x2000 matrisiniz var. Belki de kullanıcı filmleri dereceleri. Belki de bir belge term frekans tablosudur. Belki de bir resmin piksel değerleri. Onu sıkıştırmak, tanımlamak, içinde gizli bir yapı bulmak veya en az kareli bir sistem çözmek gerekir. Eigendecomposition sadece kareli matrislerde çalışır.
+1000x2000 矩阵── bu kullanıcı  filmi değerlendirmeleri, dosya  sözcük sıklık çizelgesi, ayrıca görüntülerin bileşen değeri olabilir── bu görüntüde gizlenmiş yapıların sıkıştırılması, gürültü çıkarılması veya en az iki katlı sistemlerin çözülmesi gerekir.
 
-SVD herhangi bir matris üzerinde çalışır. Herhangi bir şekil. Her sıra. Hiç koşul yoktur. Matrisin uzayla ne yaptığını ortaya çıkaran üç faktöre parçaladı.
+SVD, herhangi bir matç, herhangi bir biçim, herhangi bir düzen, herhangi bir ek koşul yoktur için uygundur.
 
-## Anlaşım
+## 概念(Konsep)
 
-### SVD'nin geometrik olarak ne yaptığını
+### SVD'nin几何作用(SVD'nin geometrik olarak ne yaptığını)
 
-Her matris, şekilinden bağımsız olarak, üç işlem yapar: dön, ölçek, dön.
+Her bir matron, nasıl bir şekil olursa olsun, üç işlem gerçekleştirir: dönmek, kısaltmak, dönmek.
 
-```
-A = U * Sigma * V^T
-
-      m x n     m x m    m x n    n x n
-     (any)    (rotate)  (scale)  (rotate)
+```math
+\underset{\substack{m \times n \\ \text{(any)}}}{A} = \underset{\substack{m \times m \\ \text{(rotate)}}}{U} \cdot \underset{\substack{m \times n \\ \text{(scale)}}}{\Sigma} \cdot \underset{\substack{n \times n \\ \text{(rotate)}}}{V^T}
 ```
 
-A matrisi göz önüne alındığında, SVD onu aşağıdaki konularda değerlendirir:
-- V^T giriş alanında vektörleri döndürür (n boyutlu)
-- Her eksesi boyunca Sigma ölçekleri (kendi veya kompres)
-- U sonucu çıkış alanına döndürür (m boyutlu)
+给定任意矩阵 $A$,SVD'nin bölüştürmesi:
+- $V^T$İçeri girdiğim yerden$n$维) Dönüştürme
+- $\Sigma$沿各轴缩放 (bkz: 沿各轴缩放)
+- $U$Sonuçlar dışarı çıkış alanına döner.$m$维)
 
 ```mermaid
 graph LR
-    A["Input space (n-dim)\nData cloud\n(arbitrary orientation)"] -->|"V^T\n(rotate)"| B["Scaled space\nAligned with axes\nthen scaled by Sigma"]
-    B -->|"U\n(rotate)"| C["Output space (m-dim)\nRotated to output\norientation"]
+    A["输入空间（n 维）\n数据点云\n（任意朝向）"] -->|"V^T\n（旋转）"| B["缩放后的空间\n对齐坐标轴\n再由 Sigma 缩放"]
+    B -->|"U\n（旋转）"| C["输出空间（m 维）\n旋转至输出\n朝向"]
 ```
 
-SVD'ye bir matris verilir. "Bu matris bir giriş küresini alır, önce V^T ile döndürür, sonra Sigma ile elipsoide uzatır, sonra elipsoide U ile döndür".
+Bu şekilde anlayabilirsiniz: SVD'ye bir matron verirseniz, size söyler:$V^T$旋转,再用 $\Sigma$拉伸成球,最后用 $U$旋球──奇异值就是球各轴的长度──
 
-### Tam bir parçalanma
+### 完整分解(Tüm parçalanma)
 
-M x n şekli olan A matrisi için:
+对于形为 $m \times n$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $A$- ...
 
+```math
+\begin{aligned}
+& A = U \cdot \Sigma \cdot V^T \\[6pt]
+& \text{where:} \\
+& \quad U \text{ is } m \times m, \text{ orthogonal } (U^T U = I) \\
+& \quad \Sigma \text{ is } m \times n, \text{ diagonal (singular values on the diagonal)} \\
+& \quad V \text{ is } n \times n, \text{ orthogonal } (V^T V = I) \\[6pt]
+& \text{The singular values } \sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_r > 0 \\
+& \text{where } r = \mathop{\mathrm{rank}}(A)
+\end{aligned}
 ```
-A = U * Sigma * V^T
 
-where:
-  U     is m x m, orthogonal (U^T U = I)
-  Sigma is m x n, diagonal (singular values on the diagonal)
-  V     is n x n, orthogonal (V^T V = I)
+$U$Çekilen Singular vektör (Left Singular Vector)$V$Çekilen Singular vektör (D)$\Sigma$Bu değişik değerlerin birçoğu, genellikle sıradan bir sırada bulunarak, sıradan bir değer olarak adlandırılır.
 
-The singular values sigma_1 >= sigma_2 >= ... >= sigma_r > 0
-where r = rank(A)
-```
+### 左奇异向量、奇异值与右奇异向量(Sağ tek tek vektör, tek tek değerler, sağ tek tek vektör)
 
-U sütunları sol tek tek vektörler olarak adlandırılır. V sütunları sağ tek tek vektörler olarak adlandırılır. Sigma'nın diyagonal girişleri tek tek değerler olarak adlandırılır. Onlar her zaman negatif olmayan ve geleneksel olarak azalır sırada sıralanmıştır.
+SVD'nin her bir parçası net bir anlam taşıyor.
 
-### Sol tekerleyici vektörler, tekerleyici değerler, sağ tekerleyici vektörler
+**右奇异向量（$V$ 的列）：**构成输入空间($\mathbb{R}^n$Bu giriş yönleri, bir matçın çizilmesinden sonra, bir çıkış alanındaki doğru giriş yönlerine göre tanımlanmış alanın doğal koordinatları olarak görülebilir.
 
-SVD'nin her bileşeninin farklı bir geometrik anlamı vardır.
+**奇异值（$\Sigma$ 的对角线）：**它们是缩小因子.                                                                                                                                                                                                                                                           
 
-**Right singular vectors (columns of V):**Bunlar giriş alanı (R^n) için bir ortonomal temel oluşturur. Bunlar giriş alanındaki yönleridir. Matris çıkış alanındaki ortogonal yönlere haritası yapar.
-
-**Singular values (diagonal of Sigma):**Bu, ölçekleme faktörleri. i. tek değer, matrisin i. sağ tek vektör boyunca vektörleri ne kadar uzattığını söyler.
-
-**Left singular vectors (columns of U):**Bunlar çıkış alanı için bir ortonomal temel oluşturur (R^m). I. sol tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek
+**左奇异向量（$U$ 的列）：**构成输出空间($\mathbb{R}^m$) standardı doğru olarak değişir.
 
 Arasındaki ilişki:
 
 ```
 A * v_i = sigma_i * u_i
 
-The matrix A takes the i-th right singular vector v_i,
-scales it by sigma_i, and maps it to the i-th left singular vector u_i.
+矩阵 A 将第 i 个右奇异向量 v_i
+按 sigma_i 缩放，并映射到第 i 个左奇异向量 u_i 的方向。
 ```
 
-Bu size herhangi bir matrisin ne yaptığını koordinat-koordinat bir resim verir.
+Bu, herhangi bir matronun rolünü bireysel olarak anlamanıza izin verir.
 
-### Dış ürün biçimi
+### 外积形式(Birinci ürün biçimi)
 
-SVD, 1 sınıf matrislerinin toplamı olarak yazılabilir:
+SVD'nin 1 olarak düzenlenmesi için:
 
 ```
 A = sigma_1 * u_1 * v_1^T + sigma_2 * u_2 * v_2^T + ... + sigma_r * u_r * v_r^T
 
-Each term sigma_i * u_i * v_i^T is a rank-1 matrix (an outer product).
-The full matrix is the sum of r such matrices, where r is the rank.
+每一项 sigma_i * u_i * v_i^T 都是秩为 1 的矩阵（外积）。
+完整矩阵是 r 个这样的矩阵之和，其中 r 为秩。
 ```
 
-Bu form düşük sıralama yaklaşımının temelidir. Her terim bir yapı katmanı ekler. Birinci terim tek en önemli örneği yakalar. İkinci terim bir sonraki en önemli olanı yakalar. Ve buna benzer. Bu toplamı kısaltmak size verilen herhangi bir sıralamada mümkün olan en iyi yaklaşım sağlar.
+Bu biçim düşük sıra yaklaşımının temelini oluşturur. Her bir katmanın bir katman yapısı artıyor: 1. en önemli biçimi algılamak, 2. en önemli biçimi algılamak, 2. en önemli biçimi algılamak, 2. en önemli biçimi algılamak, 2. en iyi yaklaşımı elde etmek.
 
+```math
+\begin{aligned}
+\text{Rank-1 approx:} \quad & A_1 = \sigma_1 u_1 v_1^T \\
+& \text{(captures the dominant pattern)} \\[6pt]
+\text{Rank-2 approx:} \quad & A_2 = \sigma_1 u_1 v_1^T + \sigma_2 u_2 v_2^T \\
+& \text{(captures the two most important patterns)} \\[6pt]
+\text{Rank-}k\text{ approx:} \quad & A_k = \text{sum of top } k \text{ terms} \\
+& \text{(optimal by the Eckart-Young theorem)}
+\end{aligned}
 ```
-Rank-1 approx:    A_1 = sigma_1 * u_1 * v_1^T
-                  (captures the dominant pattern)
 
-Rank-2 approx:    A_2 = sigma_1 * u_1 * v_1^T + sigma_2 * u_2 * v_2^T
-                  (captures the two most important patterns)
+### Etkilerin ayrılması ile ilişki (Relation to its owncomposition)
 
-Rank-k approx:    A_k = sum of top k terms
-                  (optimal by the Eckart-Young theorem)
-```
-
-### Kendi bileşimi ile ilişki
-
-SVD ve eigende kompozisyon derin bir bağlantıya sahiptir. A'nın tek değerleri ve vektörleri doğrudan A^T A ve A^T'nin öz değerlerinden ve öz vektörlerinden gelir.
+SVD ile karakteristik ayrıntılar arasında derin bir bağlantı vardır.$A$- Evet. - Evet.$A^T A$和 $A A^T$∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ 
 
 ```
 A^T A = V * Sigma^T * U^T * U * Sigma * V^T
       = V * Sigma^T * Sigma * V^T
       = V * D * V^T
 
-where D = Sigma^T * Sigma is a diagonal matrix with sigma_i^2 on the diagonal.
+其中 D = Sigma^T * Sigma 是对角矩阵，对角元素为 sigma_i^2。
 
-So:
-- The right singular vectors (V) are eigenvectors of A^T A
-- The singular values squared (sigma_i^2) are eigenvalues of A^T A
+因此：
+- 右奇异向量（V）是 A^T A 的特征向量
+- 奇异值的平方（sigma_i^2）是 A^T A 的特征值
 
-Similarly:
+类似地：
 A A^T = U * Sigma * V^T * V * Sigma^T * U^T
       = U * Sigma * Sigma^T * U^T
 
-So:
-- The left singular vectors (U) are eigenvectors of A A^T
-- The eigenvalues of A A^T are also sigma_i^2
+因此：
+- 左奇异向量（U）是 A A^T 的特征向量
+- A A^T 的特征值也是 sigma_i^2
 ```
 
-Bu bağlantı size üç şeyi anlatıyor:
-1. Tek değerler her zaman gerçek ve negatif değildir (pozitif yarı tanımlı bir matrisin öz değerlerinin kare köküdürler).
-2. SVD'yi A^T A'nın kendi bileşimi ile hesaplayabilirsiniz, ancak bu durum numarasını karesine katarak sayısal doğruluğu kaybeder.
-3. A kare ve simetrik pozitif yarı belirlenmiş olduğunda, SVD ve eigende kompozisyon aynı şeydir.
+Bu bağlantı açıklaması üç nokta:
+1. 奇异值始终为非负实数 (r) ∈ R (r) ∈ R) ∈ R
+2. Geçebilir.$A^T A$SVD'yi hesaplama özellikleri, ancak bu durumun sayısal olarak çarpı, sayısal olarak değer doğruluğunu kaybedeceğini sağlar.
+3. - Evet .$A$SVD'nin özellik ayrımı ile aynı şey.
 
-### Kısaltılmış SVD: düşük seviye yakınlaştırma
+### 截断 SVD:低秩近似(Truncated SVD: low-rank approximation)
 
-Eckart-Young-Mirsky teoremi, A'ya en iyi sıra-k yaklaşımının (hem Frobenius hem de spektral normda) sadece üst k tek değerlerini ve ilgili vektörlerini tutarak elde edildiğini belirtir:
+Eckart-Young-Mirsky                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     $k$个异值及应向量,即可得到 $A$En iyi$\text{rank-}k$Yakınlarda, röbenüs rönümleri ve rönümleri rönümleri rünümlüdür:
 
+```math
+\begin{aligned}
+& A_k = U_k \cdot \Sigma_k \cdot V_k^T \\[6pt]
+& \text{where:} \\
+& \quad U_k \text{ is } m \times k \quad \text{(first } k \text{ columns of } U\text{)} \\
+& \quad \Sigma_k \text{ is } k \times k \quad \text{(top-left } k \times k \text{ block of } \Sigma\text{)} \\
+& \quad V_k \text{ is } n \times k \quad \text{(first } k \text{ columns of } V\text{)} \\[6pt]
+& \text{Approximation error} = \sigma_{k+1} \quad \text{(in spectral norm)} \\
+& \text{Approximation error} = \sqrt{\sigma_{k+1}^2 + \cdots + \sigma_r^2} \quad \text{(in Frobenius norm)}
+\end{aligned}
 ```
-A_k = U_k * Sigma_k * V_k^T
 
-where:
-  U_k     is m x k  (first k columns of U)
-  Sigma_k is k x k  (top-left k x k block of Sigma)
-  V_k     is n x k  (first k columns of V)
+Bu sadece yanlış bir yaklaşım değil, en iyi örneği kanıtlayabilir.$k$Yakınlık yok.$\text{rank-}k$- Daha yakınındayız.$A$- Evet.
 
-Approximation error = sigma_{k+1}  (in spectral norm)
-                    = sqrt(sigma_{k+1}^2 + ... + sigma_r^2)  (in Frobenius norm)
-```
-
-Bu sadece "iyi" bir yaklaşım değil. Bu, provable olarak, sıra k'nin en iyi yaklaşımıdır.
-
-| Component | Relative magnitude | Kept in rank-3 approx? |
+| 分量 | 相对大小 | 秩 3 近似中保留？ |
 |-----------|-------------------|------------------------|
-| sigma_1 | Largest | Yes |
-| sigma_2 | Large | Yes |
-| sigma_3 | Medium-large | Yes |
-| sigma_4 | Medium | No (error) |
-| sigma_5 | Medium-small | No (error) |
-| sigma_6 | Small | No (error) |
-| sigma_7 | Very small | No (error) |
-| sigma_8 | Tiny | No (error) |
+| $\sigma_1$ | 最大 | 是 |
+| $\sigma_2$ | 大 | 是 |
+| $\sigma_3$ | 中等偏大 | 是 |
+| $\sigma_4$ | 中等 | 否（误差） |
+| $\sigma_5$ | 中等偏小 | 否（误差） |
+| $\sigma_6$ | 小 | 否（误差） |
+| $\sigma_7$ | 很小 | 否（误差） |
+| $\sigma_8$ | 极小 | 否（误差） |
 
-A_3 en büyük üç tek değerini yakalar. Hata = kalan değerler (sigma_4 ile sigma_8).
+Devam et 3 kişi:$A_3$捕捉三个最大的奇异值──误差 = 剩余值($\sigma_4$- Ne ?$\sigma_8$)。
 
-Tek değerler hızlı bir şekilde bozulursa, küçük bir k matrisin çoğunu yakalar.
+Eğer garip değerler azalırsa, daha küçük olur.$k$Eğer yavaşlarsa, bir matçın düşük bir yapısı yoktur.
 
-### SVD ile görüntü sıkıştırma
+### SVD kullanın 压缩图像(SVD ile görüntü sıkıştırma)
 
-Gri ölçekli bir görüntü, piksel yoğunlukları matrisidir. 800x600 görüntüde 480.000 değer vardır. SVD onu daha az ile yaklaştırmanıza izin verir.
-
-```
-Original image: 800 x 600 = 480,000 values
-
-SVD with rank k:
-  U_k:      800 x k values
-  Sigma_k:  k values
-  V_k:      600 x k values
-  Total:    k * (800 + 600 + 1) = k * 1401 values
-
-  k=10:   14,010 values   (2.9% of original)
-  k=50:   70,050 values  (14.6% of original)
-  k=100: 140,100 values  (29.2% of original)
-
-  The compression ratio improves as k gets smaller,
-  but visual quality degrades.
-```
-
-Anahtar anlayış: doğal görüntüler hızlı bir şekilde bozulan tekerlek değerlerine sahiptir. İlk birkaç tekerlek değerleri geniş yapıyı (şekiller, gradientler) yakalar. Sonrakiler ince ayrıntıları ve gürültüyi yakalar. 50'de kesmek genellikle orijinaline neredeyse benzer görünen bir görüntü üretir.
-
-### Önerme sistemleri için SVD
-
-Netflix Ödülü bunu ünlü kıldı. Çoğu giriş kayıp olduğu bir kullanıcı filmleri derecelendirme matrisiniz var.
+灰度图像是像素强度矩阵──一张 800x600 图像包含480,000 数值──SVD 让你使用更少的数值接近它──
 
 ```
-             Movie1  Movie2  Movie3  Movie4  Movie5
-  User1      [  5      ?       3       ?       1  ]
-  User2      [  ?      4       ?       2       ?  ]
-  User3      [  3      ?       5       ?       ?  ]
-  User4      [  ?      ?       ?       4       3  ]
+原始图像：800 x 600 = 480,000 个数值
 
-  ? = unknown rating
+秩为 k 的 SVD：
+  U_k:      800 x k 个数值
+  Sigma_k:  k 个数值
+  V_k:      600 x k 个数值
+  总计：    k * (800 + 600 + 1) = k * 1401 个数值
+
+  k=10:   14,010 个数值（原始的 2.9%）
+  k=50:   70,050 个数值（原始的 14.6%）
+  k=100: 140,100 个数值（原始的 29.2%）
+
+  k 越小，压缩效果越好，
+  但视觉质量会下降。
 ```
 
-Bu değerlendirme matrisi düşük bir sıralama sahiptir. Kullanıcıların tamamen bağımsız zevkleri yoktur. Çoğu tercihleri açıklayan bir avuç gizli faktör vardır (harekete karşı drama, eskiye karşı yeniye, beyinye karşı visceral).
+Önemli olan: Doğal görüntülerin garip değerleri genellikle hızla azalır. Önceki birkaç garip değer tüm yapıları (şekil biçimleri) ele alırken, sonrakilerdeki detayları ve sesleri ele alırken, 50'ye kadar kesilen görüntü genellikle orijinal görüntü ile neredeyse aynı görünmektedir, ancak %85'lik depolama alanını kullanır.
 
-SVD (dolmuş) derecelendirme matrisinde, aşağıdaki bölümlere ayrılır:
-- U: gizli faktör alanında kullanıcı profilleri
-- Sigma: her gizli faktörün önemi
-- V^T: gizli faktör alanında film profili
+### SVD 用于推系统(SVD için önerme sistemleri)
 
-Bir kullanıcı tarafından bir film için tahmin edilen derece, kullanıcı profilinin film profilinin nokta ürünüdür (birbirlik değerleriyle ağırlanır).
-
-Bu yöntemler, simon funk'in en az kareyi değiştiren ve eksik olan verileri doğrudan ele alan eksel SVD veya ALS gibi değişkenleri kullanır.
-
-### NLP'de SVD: Latent Semantik Analiz
-
-Latent Semantic Analysis (LSA), ayrıca Latent Semantic Indexing (LSI) olarak da adlandırılır, SVD'yi bir term-dokümant matrisine uyguluyor.
+Netflix Ödülü 让这种方法广为人知──你有一个用户电影评分矩阵,其中大部分条目缺失──
 
 ```
-             Doc1   Doc2   Doc3   Doc4
+             电影1   电影2   电影3   电影4   电影5
+  用户1      [  5      ?       3       ?       1  ]
+  用户2      [  ?      4       ?       2       ?  ]
+  用户3      [  3      ?       5       ?       ?  ]
+  用户4      [  ?      ?       ?       4       3  ]
+
+  ? = 未知评分
+```
+
+Düşünce: Rating matrix has low ranked structure── user's taste is not completely independent── minor potential factors (Latin faktör, örneğin hareketli filmler ve oyunlar, yeni filmler ve eski filmler, yeniden düşünme ve ağır duygular)
+
+Doldurma sonrası değerleme matçına SVD olarak ayrılır:
+- $U$: potansiyel faktörler
+- $\Sigma$: Her olası faktörün önemi
+- $V^T$:潜在因子空间中的电影画像
+
+Kullanıcı filmleri için tahmin puanları, kullanıcı resim ve film resimleri için değerlendirme puanları, eksik bir değer artışı ile doldurulmuş.
+
+实践中会使用Simon Funk'ın artışı SVD 或交替最小二乘 (S) 等能直接处理缺失数据的变体──但核心思想相同:通过SVD 分解潜在因子──
+
+### NLP 中的 SVD:潜在语义分析(SVD in NLP: Latent Semantic Analysis)
+
+潜在语义分析(Latent Semantic Analysis,LSA), ayrıca潜在语义索引(Latent Semantic Indexing,LSI),将 SVD 应用于词项文档矩阵。
+
+```
+             文档1  文档2  文档3  文档4
   "cat"      [  3      0      1      0  ]
   "dog"      [  2      0      0      1  ]
   "fish"     [  0      4      1      0  ]
   "pet"      [  1      1      1      1  ]
   "ocean"    [  0      3      0      0  ]
 
-After SVD with rank k=2:
+进行秩 k=2 的 SVD 后：
 
-  Each document becomes a point in 2D "concept space."
-  Each term becomes a point in the same 2D space.
-  Documents about similar topics cluster together.
-  Terms with similar meanings cluster together.
+  每篇文档成为二维“概念空间”中的一个点。
+  每个词项成为同一二维空间中的一个点。
+  主题相似的文档聚在一起。
+  含义相似的词项聚在一起。
 
-  "cat" and "dog" end up near each other (land pets).
-  "fish" and "ocean" end up near each other (water concepts).
-  Doc1 and Doc3 cluster if they share similar topics.
+  "cat" 与 "dog" 最终相邻（陆生宠物）。
+  "fish" 与 "ocean" 最终相邻（水相关概念）。
+  文档1 和文档3 若主题相似，就会聚在一起。
 ```
 
-LSA, çiğ metinden semantik benzerliği yakalamak için ilk başarılı yöntemlerden biriydi. Aynı metinlerde eş anlamlı terimler görünmeye eğilimli olduğu için çalışır.
+LSA, orijinal metinlerden语义相似性的方法lerden biridir. Bu nedenle geçerlidir, çünkü近义词 genellikle benzer metinlerde ortaya çıkar.
 
-### Gürültü azaltmak için SVD
+### SVD için kullanılır)
 
-Gürültülü veriler, sinyalin en üst tek değerlerde yoğunlaştığını ve gürültü tüm tek değerlere yayıldığını gösterir.
+                                                                                                                                                                                                                                                              
 
-**Clean signal singular values:**
+**纯净信号的奇异值：**
 
-| Component | Magnitude | Type |
+| 分量 | 大小 | 类型 |
 |-----------|-----------|------|
-| sigma_1 | Very large | Signal |
-| sigma_2 | Large | Signal |
-| sigma_3 | Medium | Signal |
-| sigma_4 | Near zero | Negligible |
-| sigma_5 | Near zero | Negligible |
+| $\sigma_1$ | 很大 | 信号 |
+| $\sigma_2$ | 大 | 信号 |
+| $\sigma_3$ | 中等 | 信号 |
+| $\sigma_4$ | 接近零 | 可忽略 |
+| $\sigma_5$ | 接近零 | 可忽略 |
 
-**Noisy signal singular values (noise adds to all):**
+**含噪信号的奇异值（噪声影响所有分量）：**
 
-| Component | Magnitude | Type |
+| 分量 | 大小 | 类型 |
 |-----------|-----------|------|
-| sigma_1 | Very large | Signal |
-| sigma_2 | Large | Signal |
-| sigma_3 | Medium | Signal |
-| sigma_4 | Small | Noise |
-| sigma_5 | Small | Noise |
-| sigma_6 | Small | Noise |
-| sigma_7 | Small | Noise |
+| $\sigma_1$ | 很大 | 信号 |
+| $\sigma_2$ | 大 | 信号 |
+| $\sigma_3$ | 中等 | 信号 |
+| $\sigma_4$ | 小 | 噪声 |
+| $\sigma_5$ | 小 | 噪声 |
+| $\sigma_6$ | 小 | 噪声 |
+| $\sigma_7$ | 小 | 噪声 |
 
 ```mermaid
 graph TD
-    A["All singular values"] --> B{"Clear gap?"}
-    B -->|"Above gap"| C["Signal: keep these (top k)"]
-    B -->|"Below gap"| D["Noise: discard these"]
-    C --> E["Reconstruct with A_k to get denoised version"]
+    A["所有奇异值"] --> B{"是否存在明显间隙？"}
+    B -->|"间隙上方"| C["信号：保留这些（前 k 个）"]
+    B -->|"间隙下方"| D["噪声：丢弃这些"]
+    C --> E["用 A_k 重建，得到去噪版本"]
 ```
 
-Bu, sinyal işleme, bilimsel ölçüm ve veri temizlemesinde kullanılır.
+Bu yöntem sinyal işleme, bilimsel ölçüm ve veri temizliği için kullanılır.
 
-### SVD yoluyla sahte tersleşme
+### 通過 SVD 计算伪逆 (SVD üzerinden sahte ters)
 
-Moore-Penrose pseudoinverse A+ metrik inversiyonunu kareler olmayan ve tekerlekli metriklere genelleştirir.
+Moore-Penrose 伪逆 $A^+$SVD'nin hesaplamalarını basitleştirmek için.
 
 ```
-If A = U * Sigma * V^T, then:
+如果 A = U * Sigma * V^T，则：
 
 A+ = V * Sigma+ * U^T
 
-where Sigma+ is formed by:
-  1. Transpose Sigma (swap rows and columns)
-  2. Replace each non-zero diagonal entry sigma_i with 1/sigma_i
-  3. Leave zeros as zeros
+其中 Sigma+ 通过以下步骤构造：
+  1. 转置 Sigma（交换行列）
+  2. 将每个非零对角元素 sigma_i 替换为 1/sigma_i
+  3. 零保持为零
 
-For A (m x n):      A+ is (n x m)
-For Sigma (m x n):  Sigma+ is (n x m)
+对于 A (m x n)：     A+ 为 (n x m)
+对于 Sigma (m x n)： Sigma+ 为 (n x m)
 ```
 
-Pseudoinverse en az kare problemlerini çözür. Ax = b'nin kesin çözümü yoksa (över belirlenmiş sistem), o zaman x = A + b en az kare çözümüdür (BXAx - b'yi en az azaltır).
+伪逆可求解最小二乘 (En az kare) soru──如果$Ax = b$没有精确解(超定系统), o zaman $x = A^+ b$İşte en az iki katı $\lVert Ax - b \rVert$)。
 
 ```
-Overdetermined system (more equations than unknowns):
+超定系统（方程数多于未知数）：
 
   [1  1]         [3]
-  [2  1] x   =   [5]       No exact solution exists.
+  [2  1] x   =   [5]       不存在精确解。
   [3  1]         [6]
 
   x_ls = A+ b = V * Sigma+ * U^T * b
 
-  This gives the x that minimizes the sum of squared residuals.
-  Same result as the normal equations (A^T A)^(-1) A^T b,
-  but numerically more stable.
+  得到使残差平方和最小的 x。
+  结果与正规方程 (A^T A)^(-1) A^T b 相同，
+  但数值上更稳定。
 ```
 
-### Sayısal istikrar avantajları
+### Numerikal istikrar avantajları)
 
-A^T A'nın kendi bileşimi hesaplamak tek değerleri karıştırır (A^T A'nın kendi değerleri sigma_i^2) Bu durum sayısını karıştırır ve sayısız hataları artırır.
-
-```
-Example:
-  A has singular values [1000, 1, 0.001]
-  Condition number of A: 1000 / 0.001 = 10^6
-
-  A^T A has eigenvalues [10^6, 1, 10^{-6}]
-  Condition number of A^T A: 10^6 / 10^{-6} = 10^{12}
-
-  Computing SVD directly: works with condition number 10^6
-  Computing via A^T A:     works with condition number 10^{12}
-                           (6 extra digits of precision lost)
-```
-
-Modern SVD algoritmaları (Golub-Kahan bidiagonalizasyonu) doğrudan A'da çalışırlar, asla A^T A oluşturmazlar. Bu nedenle her zaman tercih edilmelidir `np.linalg.svd(A)`- Tamam .`np.linalg.eig(A.T @ A)`- Evet .
-
-### PCA'ya bağlantı
-
-PCA, merkezi veriler üzerinde SVD'dir. Bu bir benzerlik değil.
+计算 $A^T A$Çekirdeği ayırt ederken$A^T A$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\sigma_i^2$Bu durum, koşul sayısını (square) artırır.
 
 ```
-Given data matrix X (n_samples x n_features), centered (mean subtracted):
+示例：
+  A 的奇异值为 [1000, 1, 0.001]
+  A 的条件数：1000 / 0.001 = 10^6
 
-Covariance matrix: C = (1/(n-1)) * X^T X
+  A^T A 的特征值为 [10^6, 1, 10^{-6}]
+  A^T A 的条件数：10^6 / 10^{-6} = 10^{12}
 
-PCA finds eigenvectors of C. But:
+  直接计算 SVD：面对的条件数为 10^6
+  通过 A^T A 计算：面对的条件数为 10^{12}
+                    （额外损失 6 位精度）
+```
 
-  X = U * Sigma * V^T    (SVD of X)
+现代 SVD 算法(Golub-Kahan 双对角化) doğrudan işlem $A$,                                 $A^T A$                                                                                                                                                                                                                                                              `np.linalg.svd(A)`- Hayır .`np.linalg.eig(A.T @ A)`- Evet.
+
+### PCA ile bağlantı
+
+PCA, merkezi verilere SVD yapmaktır.
+
+```
+给定已中心化（减去均值）的数据矩阵 X (n_samples x n_features)：
+
+协方差矩阵：C = (1/(n-1)) * X^T X
+
+PCA 寻找 C 的特征向量。但：
+
+  X = U * Sigma * V^T    （X 的 SVD）
 
   X^T X = V * Sigma^2 * V^T
 
   C = (1/(n-1)) * V * Sigma^2 * V^T
 
-So the principal components are exactly the right singular vectors V.
-The explained variance for each component is sigma_i^2 / (n-1).
+因此主成分恰好就是右奇异向量 V。
+每个主成分的解释方差为 sigma_i^2 / (n-1)。
 
-In sklearn, PCA is implemented using SVD, not eigendecomposition.
-It is faster and more numerically stable.
+sklearn 使用 SVD 实现 PCA，而不是特征分解。
+这样更快，数值上也更稳定。
 ```
 
-Bu, 10. derste boyut azaltma hakkında öğrendiğiniz her şey SVD'nin kapuk altında olduğunu gösterir. PCA, makine öğreniminde SVD'nin en yaygın uygulamasıdır.
+Bu, 10. sınıf öğrenilen öğrenimlerin en yaygın uygulamaları olan SVD'nin alt katı olduğunu gösterir.
 
 ```figure
 svd-rank-reconstruction
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Güç İterasyonu kullanarak sıfırdan SVD
+### 第 1 步:用代从零实现 SVD(Adım 1: Güç İterasyonu kullanarak sıfırdan SVD)
 
-Fikir: en büyük tek değer ve vektörlerini bulmak için, A^T A (veya A A^T) üzerinde güç iterasyonunu kullanın.
+Düşünce:$A^T A$(Yada $A A^T$) 代代求最大奇异值及其向量──然后从矩阵中消灭该分量,再重复求下一个奇异值──
 
 ```python
 import numpy as np
@@ -419,7 +416,7 @@ def svd_from_scratch(A, k=None):
     return U, S, V
 ```
 
-### Adım 2: NumPy ile test ve karşılaştırma
+### 第 2 步:测试并与 NumPy 比较(Adım 2: NumPy ile test ve karşılaştır)
 
 ```python
 np.random.seed(42)
@@ -435,7 +432,7 @@ A_reconstructed = U_ours @ np.diag(S_ours) @ V_ours.T
 print(f"Reconstruction error: {np.linalg.norm(A - A_reconstructed):.8f}")
 ```
 
-### Adım 3: Resim sıkıştırma göstergesi
+### 第 3 步:图像压缩演示(Adım 3: Görüntü sıkıştırma göstergesi)
 
 ```python
 def compress_image_svd(image_matrix, k):
@@ -456,7 +453,7 @@ for k in [1, 5, 10, 20, 50]:
     print(f"k={k:>3d}  error={error:.4f}  storage={ratio:.1%}")
 ```
 
-### 4. Adım: Gürültü azaltma
+### 第 4 步:去噪音(Adım 4: Ses azaltma)
 
 ```python
 np.random.seed(42)
@@ -473,7 +470,7 @@ print(f"Denoised error: {np.linalg.norm(denoised - clean):.4f}")
 print(f"Improvement:    {(1 - np.linalg.norm(denoised - clean) / np.linalg.norm(noisy - clean)):.1%}")
 ```
 
-### Adım 5: Pseudoinverse
+### 第 5 步:伪逆(Adım 5: Pseudoinverse)
 
 ```python
 A = np.array([[1, 1], [2, 1], [3, 1]], dtype=float)
@@ -492,59 +489,71 @@ print(f"np.linalg.lstsq solution:   {x_lstsq}")
 print(f"np.linalg.pinv solution:    {x_pinv}")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Tam çalışma gösterileri var .`code/svd.py`.SVD'yi görüntü sıkıştırma, tavsiye sistemleri, gizli semantik analiz ve gürültü azaltma için kullanmak için çalıştırın.
+完整可运行演示位于 `code/svd.py`◊ Yapım, SVD'nin görüntü sıkıştırma ◊ önerme sistemleri ◊ potansiyel anlam analizi ve sesli analizleri ◊
 
 ```bash
 python svd.py
 ```
 
-Julia versiyonu .`code/svd.jl`Julia'nın doğuştan kullandığı aynı kavramları gösterir.`svd()`işlevi ve `LinearAlgebra`Paket.
+`code/svd.jl`中的 Julia 版本使用 Julia 原生 `svd()`函数和 `LinearAlgebra`包演示相同概念──
 
 ```bash
 julia svd.jl
 ```
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-svd.md`- Gerçek projelerde SVD'yi ne zaman ve nasıl uygulayacağınızı bilme yeteneği
+本课交付:
+- `outputs/skill-svd.md`-  yardım etmek için gerçek projelerde nasıl ve nasıl uygulanacak SVD becerilerini belirlemek
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. A^T A'nın kendi bileşimini hesaplayın ve V ve tek değerleri elde edin, sonra U = A V Sigma^{-1} hesaplayın.
+1. 代, 零 零 实现完整SVD──改为对 $A^T A$Bu özellikleri çözün, elde edin.$V$Farklı değerlerle yeniden hesaplanmak$U = A V \Sigma^{-1}$△与代版本及 NumPy 比较数值精度──
 
-2. Gerçek bir gri ölçekli görüntü yükleyin (veya birini gri ölçekli olarak dönüştürün). 1, 5, 10, 25, 50, 100 sıralarında sıkıştırın. Her bir sıra için sıkıştırma oranını ve görevi hatayı hesaplayın.
+2. Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretim: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üretmek: Üreyin: Üreyin: Üre
 
-3. Küçük bir önerme sistemi oluşturun. Bilinen bazı girişlerle 10x8 kullanıcı filmi dereceleri matrisi oluşturun. Kayıp girişleri satır araçlarıyla doldurun. SVD hesaplayın ve sıra-3 yaklaşımını yeniden yapılandırın. Kayıp dereceleri tahmin etmek için yeniden yapılandırılmış matrisi kullanın. Tahminlerin makul olup olmadığını kontrol edin.
+3. 构建一个微型推系统――创建一个部分条目已知的 10x8 用户电影评分矩阵,使用行平均值填补缺失条目――计算 SVD,重建排 3 近似――用重建矩阵预测缺失评分,并验证预测是否合理――
 
-4. Her konu 5 ilişkili terimlere sahiptir. Ses ekleyin. SVD uygulayın ve üst 3 tek kelime değerinin diğerlerinden çok daha büyük olduğunu doğrulayın. 3 boyutlu gizli alanı belgeleri projelendir ve aynı konu kümesinden gelen belgeleri birlikte kontrol edin.
+4. 创建有3个合成主题的100x50 文档词项矩阵,每个主题有5个相关词项――加入噪音后应用 SVD,验证前3个奇异值远大于其余值――将文档投影到三维潜在空间,检查相同主题的文档是否聚在一起――
 
-5. Temiz bir düşük sıralama matrisi oluşturun (seviye 3, boyut 50x40) ve farklı seviyelerde Gaussian gürültüsü ekleyin (sigma = 0.1, 0.5, 1.0, 2.0). Her gürültü seviyesine göre, k'yi 1'den 40'a doğru süpürerek ve temiz matrisle yeniden yapılandırma hatasını ölçerek en uygun kesim seviyesini bulun.
+5. 生成純純低階矩阵 (Rich 3, 大小 50x40), farklı 强度 高音 (高音) 加入$\sigma$= 0.1, 0.5, 1.0, 2.0)$k$1'den 40'a kadar tarama, temizlik matrasına göre yeniden inşaat hatalarını ölçmek, en iyi kesim çizimlerini bulmak.$k$                                                                                                                                                                                                                                                              
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**计算 $A^T A$, kullan `np.linalg.eigh`求其特征值和特征向量,并按降序排序──奇异值就是特征值的平方根;检查 $U \Sigma V^T$Yeniden inşa edilebilir mi ?$A$,并与 `svd_from_scratch`和 `np.linalg.svd`- Bu bir hata.
+
+**练习 2。**Her bir düzenle`truncated_svd`, kullan `reconstruct`Şekil oluşturmak,并用 `compression_ratio(m, n, k)`計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算存儲大小── 計算計算計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 計算 
+
+**练习 3。**标记缺失单元格,行平均值 doldur, sonra kullan `truncated_svd`和 `reconstruct`重建秩 3 近似──接着评估结果:统计超出评分范围的预测数,并印已知单元格中最大变量量──排列 3 近似不保证这两种性质,因此如果需要有效评分,应将预测值剪到合法范围内──
+
+**练习 4。**Her bir konu için bir grup 5 kelimeyi ayırıp, bu konuyu ait olan dosyalara yüksek sayı vererek, küçük gürültü ekleyin.
+
+**练习 5。**Temiz bir matronı 50x3 matron ve 3x40 matron çarpımına inşa ederek, sonra her birine yönlendirir.$\sigma$加入噪声──对每个 $k$,将秩 $k$Yeniden inşa edilen sonuçlar, saf metraj ile karşılaştırıldığında; düşük gürültü sırasında en iyi$k$应接近3,高噪时则应更小──
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| SVD | "Factor any matrix" | Decompose A into U Sigma V^T where U and V are orthogonal and Sigma is diagonal with non-negative entries. Works for any matrix of any shape. |
-| Singular value | "How important this component is" | The i-th diagonal entry of Sigma. Measures how much the matrix stretches along the i-th principal direction. Always non-negative, sorted in decreasing order. |
-| Left singular vector | "Output direction" | A column of U. The direction in output space that the i-th right singular vector maps to (after scaling by sigma_i). |
-| Right singular vector | "Input direction" | A column of V. The direction in input space that the matrix maps to the i-th left singular vector (after scaling by sigma_i). |
-| Truncated SVD | "Low-rank approximation" | Keep only the top k singular values and their vectors. Produces the provably best rank-k approximation to the original matrix (Eckart-Young theorem). |
-| Rank | "True dimensionality" | The number of non-zero singular values. Tells you how many independent directions the matrix actually uses. |
-| Pseudoinverse | "Generalized inverse" | V Sigma+ U^T. Inverts non-zero singular values, leaves zeros as zeros. Solves least-squares problems for non-square or singular matrices. |
-| Condition number | "How sensitive to errors" | sigma_max / sigma_min. A large condition number means small input changes cause large output changes. SVD reveals this directly. |
-| Latent factor | "Hidden variable" | A dimension in the low-rank space discovered by SVD. In recommendations, a latent factor might correspond to genre preference. In NLP, it might correspond to a topic. |
-| Frobenius norm | "Total matrix size" | Square root of the sum of squared entries. Equals the square root of the sum of squared singular values. Used to measure approximation error. |
-| Eckart-Young theorem | "SVD gives the best compression" | For any target rank k, the truncated SVD minimizes the approximation error over all possible rank-k matrices. |
-| Power iteration | "Find the biggest eigenvector" | Repeatedly multiply a random vector by the matrix and normalize. Converges to the eigenvector with the largest eigenvalue. The building block of many SVD algorithms. |
+| 奇异值分解（SVD） | “分解任意矩阵” | 将 $A$ 分解为 $U \Sigma V^T$，其中 $U$、$V$ 正交，$\Sigma$ 为非负对角矩阵。适用于任意形状的矩阵。 |
+| 奇异值（Singular Value） | “这个分量有多重要” | $\Sigma$ 的第 $i$ 个对角元素，衡量矩阵沿第 i 个主方向拉伸多少。始终非负，按降序排列。 |
+| 左奇异向量（Left Singular Vector） | “输出方向” | $U$ 的一列，即第 $i$ 个右奇异向量按 $\sigma_i$ 缩放后映射到的输出方向。 |
+| 右奇异向量（Right Singular Vector） | “输入方向” | $V$ 的一列，即矩阵按 $\sigma_i$ 缩放后映射到第 $i$ 个左奇异向量的输入方向。 |
+| 截断 SVD（Truncated SVD） | “低秩近似” | 只保留前 $k$ 个奇异值及向量，产生可以证明的原矩阵最佳 $\text{rank-}k$ 近似（Eckart-Young 定理）。 |
+| 秩（Rank） | “真实维度” | 非零奇异值的数量，表示矩阵实际使用多少个独立方向。 |
+| 伪逆（Pseudoinverse） | “广义逆” | $V \Sigma^+ U^T$。将非零奇异值取倒数，零保持不变。求解非方阵或奇异矩阵的最小二乘问题。 |
+| 条件数（Condition Number） | “对误差有多敏感” | $\sigma_{\max} / \sigma_{\min}$。条件数大意味着微小输入变化会导致大幅输出变化，SVD 直接揭示这一点。 |
+| 潜在因子（Latent Factor） | “隐藏变量” | SVD 发现的低秩空间中的一个维度。在推荐中可能对应类型偏好，在 NLP 中可能对应主题。 |
+| 弗罗贝尼乌斯范数（Frobenius Norm） | “矩阵整体大小” | 所有元素平方和的平方根，也等于奇异值平方和的平方根，用于衡量近似误差。 |
+| Eckart-Young 定理（Eckart-Young Theorem） | “SVD 给出最佳压缩” | 对任意目标秩 $k$，截断 SVD 在所有可能的 $\text{rank-}k$ 矩阵中使近似误差最小。 |
+| 幂迭代（Power Iteration） | “寻找最大特征向量” | 反复将随机向量乘以矩阵并归一化，收敛到最大特征值对应的特征向量，是许多 SVD 算法的基础。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Gilbert Strang: Linear Algebra and Its Applications, Chapter 7](https://math.mit.edu/~gs/linearalgebra/)- SVD' nin uygulamalar ile iyice tedavi edilmesi
-- [3Blue1Brown: But what is the SVD?](https://www.youtube.com/watch?v=vSczTbgc8Rc)- SVD için geometrik algılama
-- [We Recommend a Singular Value Decomposition](https://www.ams.org/publicoutreach/feature-column/fcarc-svd)- Amerikan Matematik Derneği tarafından erişilebilir genel bakış
-- [Netflix Prize and Matrix Factorization](https://sifter.org/~simon/journal/20061211.html)- Simon Funk'ın SVD'deki orijinal blog yazısı tavsiyeler için
-- [Latent Semantic Analysis](https://en.wikipedia.org/wiki/Latent_semantic_analysis)- SVD'nin orijinal NLP uygulaması
-- [Numerical Linear Algebra by Trefethen and Bau](https://people.maths.ox.ac.uk/trefethen/text.html)- SVD algoritmaları ve sayısal özelliklerini anlamak için altın standart
+- [Gilbert Strang：《线性代数及其应用》第 7 章](https://math.mit.edu/~gs/linearalgebra/)- Sistemle SVD'yi ve uygulamalarını
+- [3Blue1Brown：SVD 究竟是什么？](https://www.youtube.com/watch?v=vSczTbgc8Rc)- SVD'nin geometrisinde
+- [我们推荐奇异值分解](https://www.ams.org/publicoutreach/feature-column/fcarc-svd)- 美国数学学会 tarafından sağlanan kolay anlaşılır bir açıklama
+- [Netflix Prize 与矩阵分解](https://sifter.org/~simon/journal/20061211.html)- Simon Funk SVD hakkında  推算法 hakkında orijinal yazı
+- [潜在语义分析](https://en.wikipedia.org/wiki/Latent_semantic_analysis)- SVD ilk olarak NLP'de uygulanmıştır
+- [Trefethen 与 Bau 的《数值线性代数》](https://people.maths.ox.ac.uk/trefethen/text.html)- SVD algoritmasını ve sayısal değerlerin doğasını anlamak

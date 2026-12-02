@@ -1,60 +1,60 @@
-# Düzsel Cevab İçselliği
+# 线性代数直觉(Hattı Cevab İntüition)
 
-> Her AI modeli sadece matris matematikası ve şık bir şapka giyiyor.
+> AI modeline göre karmaşık, alt katı da açık bir metrajdan ayrılmış.
 
 **Type:** Learn
 **Languages:** Python, Julia
-**Prerequisites:** Phase 0
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 0
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Python'da vektör ve matris işlemlerini (ekle, nokta ürünü, matris çarpımı) sıfırdan uygula
-- Düğüm ürünü, projeksiyon ve Gram-Schmidt işleminin ne yaptığını jeometrik olarak açıklayın
-- Satır azaltımı kullanarak bir dizi vektörün doğrusal bağımsızlığını, sıra ve tabanını belirleyin
-- Düzsel cebir kavramlarını AI uygulamalarına bağlayın: yerleşimler, dikkat puanları ve LoRA
+- Python'dan sıfırdan gerçekleşen vektör ve matron işlemleri, ayrıca ekleme √√√√√√√√√√√√√√√√√√√√√√√
+- Görevi açısından açıklama nokta çekim (Dot product) 投影 (投影) 投影 (projection) 及格拉姆施密特过程 (Gram-Schmidt süreç) 作用
+- 通過行化简 (Row Reduction) 判断一组向量的线性无关性 (线性无关性) ⇒ 秩 (rango) 和基 (基) 
+- 将线性代数概念与嵌入 (嵌入) 、注意力分数 (注意力分数) 及低秩适配 (LoRA) 等 AI 应用联系起来
 
-## Sorun
+## 问题(Problem)
 
-Herhangi bir ML kağıdı açın. İlk sayfada vektörler, matrisler, nokta ürünleri ve dönüşümleri göreceksiniz. Sınırlı cebir içgüdüsi olmadan bunlar sadece semboller.
+Birinci sayfa genellikle bir vektör, bir matron, bir nokta toplama ve bir değişim ortaya çıkar.
 
-Matematikçi olman gerekmez, bu işlemlerin geometrik anlamını görmelisin ve sonra da kendin kodla.
+Matematikçi olmak zorunda değilsin ama bu işlemlerin geometrik anlamını anlamalısın, yeniden baştan başta yazman gerekiyor.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### vektörler noktalardır (ve yönler)
+### 向量表示点,也表示方向(Vektorlar Noktalar (ve Yönler))
 
-Vectör sadece sayılar listesi. Ama bu sayılar bir anlam taşır. Uzaydaki koordinatlar.
+Doğal olarak bir dizi sayıdır. Bu sayıların da özel anlamları vardır.
 
-**2D vector [3, 2]:**
+**二维向量 [3, 2]：**
 
-| x | y | Point |
+| x | y | 点 |
 |---|---|-------|
-| 3 | 2 | The vector points from origin (0,0) to (3, 2) on the plane |
+| 3 | 2 | 向量从原点 (0,0) 指向平面上的 (3, 2) |
 
-vektörün büyüklüğü karartı ((3^2 + 2^2) = karartı ((13) ve yukarı ve sağa doğru gösterir.
+Bu miktarın büyüklüğü$\sqrt{3^2 + 2^2} = \sqrt{13}$, dire朝右上方──
 
-Yapay zeka'da vektörler her şeyi temsil eder:
-- Bir kelime → 768 sayının vektörü (eğlenme alanında "mavzu")
-- Bir görüntü → milyonlarca piksel değerinin vektörü
-- Bir kullanıcı → bir tercih vektörü
+AI'de neredeyse her şey, ′′volume"yi ifade eder:
+- Bir kelime → by 768 个数构成的向量,表示它在嵌入空间 (嵌入空间) 中的含义
+- Bir resim → Bir milyon resim değeri oluşturan bir kütle
+- 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 
 
-### Matrisler Değişikliklerdir
+### Matrisler Değişikliklerdir)
 
-Bir matris bir vektörü başka bir vektöre dönüştürür. Döner, ölçeklendirir, uzanır veya projekte edebilir.
+Matrix) bir vektörü diğer vektörüne dönüştürür, dönüp, küçülüp, uzanıp, bir proje yapabilir.
 
 ```mermaid
 graph LR
-    subgraph Before
-        A["Point A"]
-        B["Point B"]
+    subgraph Before["变换前（Before）"]
+        A["点 A"]
+        B["点 B"]
     end
-    subgraph Matrix["Matrix Multiplication"]
-        M["M (transformation)"]
+    subgraph Matrix["矩阵乘法（Matrix Multiplication）"]
+        M["M（变换）"]
     end
-    subgraph After
-        A2["Point A'"]
-        B2["Point B'"]
+    subgraph After["变换后（After）"]
+        A2["点 A'"]
+        B2["点 B'"]
     end
     A --> M
     B --> M
@@ -62,105 +62,106 @@ graph LR
     M --> B2
 ```
 
-Yapay zeka'da, matrisler model:
-- Nöral ağ ağırlıkları → girişleri çıkışa dönüştüren matrisler
-- Dikkat puanları → hangi şeye odaklanacağımızı belirleyen matrisler
-- Sözcükleri vektörlere haritası yapan yerleşimler → matrisler
+AI'de,矩阵就是模型'ın çekirdeği ifade eder:
+- Nörel ağ ağırlığı → giriş değişimi çıkış matronuna dönüştürülecek
+- dikkat çekme → hangi içeriğe odaklanmayı karar vermek
+- 嵌入 → 将词映射到向量的矩阵
 
-### Dot Ürün Ölçümleri Benzerliği
+### 点积衡量相似程度 (Dot Ürün Ölçümleri Benzerliği)
 
-İki vektörün nokta ürünü, birbirlerine ne kadar benzer olduklarını gösterir.
+ iki vektörün noktaları arasındaki benzerliği yansıtabilir.
 
+```math
+\begin{aligned}
+a \cdot b &= a_1 \times b_1 + a_2 \times b_2 + \cdots + a_n \times b_n \\[4pt]
+\text{Same direction:} \quad a \cdot b &> 0 \quad \text{(similar)} \\
+\text{Perpendicular:} \quad a \cdot b &= 0 \quad \text{(unrelated)} \\
+\text{Opposite direction:} \quad a \cdot b &< 0 \quad \text{(dissimilar)}
+\end{aligned}
 ```
-a · b = a₁×b₁ + a₂×b₂ + ... + aₙ×bₙ
 
-Same direction:      a · b > 0  (similar)
-Perpendicular:       a · b = 0  (unrelated)
-Opposite direction:  a · b < 0  (dissimilar)
-```
+搜索引擎、推系统和检索增强生成(RAG) bu tür işlemler yoluyla gerçekleştiriliyor:
 
-Arama motorları, tavsiye sistemleri ve RAG'lar bu şekilde çalışır. Yüksek nokta ürünleri olan vektörleri bulurlar.
+### 线性无关(Hattı Bağımsızlık)
 
-### Düzsel Bağımsızlık
+Eğer bir grup vektörün içinde, herhangi bir vektör diğer vektörlerin birliğine ifade edilemezse, bu grup vektörün doğaya bağlı değildir.$v_1, v_2, v_3$线性无关, bunlar 张成三维空间; eğer bunlardan biri diğer 矢量组合 tarafından elde edilirse, onlar sadece 张成平面──
 
-Eğer v1, v2, v3 bağımsız ise, 3 boyutlu bir alanı kapsarlar. Eğer bir vektör diğerlerinin bir kombinasyonu ise, sadece bir düzlem kapsarlar.
+Bu, AI'ye ilişkin bir anlamdır: Özellik matçının sırası liniyel değildir. İki özellik tamamen ilişkili ise, yani liniyel olarak bağımlı ise, model kendi etkilerini ayırt edemez. Bu, dönüşüm sırasında çoklu bir ortaklık oluşur.
 
-Bu, AI için neden önemlidir: Özellik matrisinizin doğrusal bağımsız sütunları olması gerekir. İki özellik mükemmel bir şekilde ilişkili (linear olarak bağımlı) ise, model onların etkilerini ayırt edemez. Bu, gerileme sırasında çok doğrusallığa neden olur - ağırlık matrisi istikrarsız hale gelir ve küçük giriş değişiklikleri vahşi çıkış dalgalanmaları üretir.
+**具体示例：**
 
-**Concrete example:**
-
-```
+```text
 v1 = [1, 0, 0]
 v2 = [0, 1, 0]
 v3 = [2, 1, 0]   # v3 = 2*v1 + v2
 ```
 
-v1 ve v2 bağımsızdır. Ne bir skalar katı ne de diğerinin kombinasyonu. ama v3 = 2*v1 + v2, bu yüzden {v1, v2, v3} bağımlı bir set. Bu üç vektör hepsi xy düzleminde.
+$v_1$和 $v_2$线性无关, hiçbirisi diğerinin ölçüm çarpı veya 线性组合 değildir.$v_3 = 2 v_1 + v_2$Bu yüzden $\lbrace v_1, v_2, v_3 \rbrace$Bu üç vektör xy düzleminde yer almaktadır, nasıl birleştirilmesine rağmen, [0, 0, 1] elde edemezler.
 
-Veriler kümesinde: eğer feature_3 = 2*feature_1 + feature_2, ekleyerek feature_3 modelde sıfır yeni bilgi verir. Daha da kötüsü, normal denklemleri tek başına yapar - ağırlıklar için benzersiz bir çözüm yoktur.
+Data center'da, eğer feature_3 = 2*feature_1 + feature_2, feature_3'ye katılırsa modelde yeni bir bilgi eklenmez. Daha da kötüsü, normal denklemleri düzenleyerek, bu yüzden tek bir güçleme çözümü elde edemez.
 
-### Temel ve Renk
+### 基与秩(Basis ve Rank)
 
-Bir temel, tüm alanı kaplayan asgari bir dizi doğrusal bağımsız vektördür.
+基(Basis) 基向量的个数就是空间的维度──
 
-3D alanı için standart temel {1,0,0], [0,1,0], [0,0,1]}. Ancak 3D'deki herhangi üç bağımsız vektör geçerli bir temel oluşturur.
+Üç dimensiyonun standart kökü {1,0,0], [0,1,0], [0,0,1]}──.
 
-Bir matrisin rütbesi = doğrusal bağımsız sütun sayısı = doğrusal bağımsız satır sayısı.
-- Sistemde sonsuz sayıda çözüm vardır (veya hiç yoktur)
-- Değişiklik sırasında bilgi kaybolur.
-- Matris tersine çevirilemez
+矩阵的秩 = 线性无关列的数量 = 线性无关列的数量──若$\text{rank} < \min(\text{rows}, \text{cols})$,矩阵就是排亏 (rank-deficient) ⋅
+- 方程组有无穷多个解,或无解
+- 变换会丢失信息
+- 矩阵不可逆
 
-| Situation | Rank | What it means for ML |
+| 情况 | 秩 | 对机器学习的意义 |
 |-----------|------|---------------------|
-| Full rank (rank = min(m, n)) | Maximum possible | Unique least-squares solution exists. Model is well-conditioned. |
-| Rank deficient (rank < min(m, n)) | Below maximum | Features are redundant. Infinitely many weight solutions. Regularization needed. |
-| Rank 1 | 1 | Every column is a scaled copy of one vector. All data lies on a line. |
-| Near rank-deficient (small singular values) | Numerically low | Matrix is ill-conditioned. Tiny input noise causes large output changes. Use SVD truncation or ridge regression. |
+| 满秩 $(\text{rank} = \min(m, n))$ | 达到最大可能值 | 当行数不少于列数（列满秩）时，最小二乘解唯一；当行数少于列数时，存在无穷多个精确拟合的解。 |
+| 秩亏 $(\text{rank} < \min(m, n))$ | 小于最大值 | 特征冗余，权重解有无穷多个，需要正则化（Regularization）。 |
+| 秩为 1 | 1 | 每一列都是同一个向量的缩放副本，所有数据都位于一条直线上。 |
+| 接近秩亏，奇异值很小 | 数值意义上的秩较低 | 矩阵病态（Ill-conditioned），微小输入噪声会引起很大的输出变化，应使用奇异值分解（SVD）截断或岭回归（Ridge regression）。 |
 
-### Proje
+### 投影(Yönlendirme)
 
-Proje vectörü **a**vektörüne**b****a****b**- ...
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             **a**投影到向量 **b**Ü, al **a**- Evet .**b**方向上的分量:
 
+```math
+\mathop{\mathrm{proj}}_b(a) = \frac{a \cdot b}{b \cdot b} \, b
 ```
-proj_b(a) = (a dot b / b dot b) * b
-```
 
-Geri kalan (a - proj_b(a)) b'ye diktir. Bu ortogonal parçalanma en az karelik yerleşimlerin temelidir.
+残差(Kalan)$(a - \mathop{\mathrm{proj}}_b(a))$ile$b$垂直──这种正交分解 (正交分解) 正交分解 (正交分解) 正交分解 (正交分解) 正交分解 (正交分解) 正交分解 (正交分解) 垂直──正交分解 (正交分解) 垂直──正交分解 (正交分解) 垂直──正交分解 (正交分解) 垂直──正交分解 (正交分解) 垂直分解 (正交分解) 垂直分解 (正交分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正交分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正交分解) 垂直分解) 垂直分解 (正分解) 垂直分解 (正分解) 垂直分解) 垂直分解 (正分解) 垂直分解) 垂直分解 (正分解) 垂直分解 (正分解) 正分解) 正分解 (正分解) 正分解) 
 
-Projection her yerde ML'de:
-- Düzsel gerileme gözlemlerden sütun alanına olan mesafeyi en aza indirir.
-- PCA, en yüksek değişikliğin yönlerine yönelik verileri projeseler
-- Transformatörlerde dikkat, sorguların anahtarlara projeksiyonlarını hesaplar
+投影在机器学习中随处可见:
+- 线性归归最小化观测值到列空间 (列空间) 列空间) 列空间) 列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间 (列空间) 列空间) 列空间) 列空间 (列空间) 列空间) 列空间) 列空间 (列空间) 列空间) 列空间) 列空间 (列空间) 列空间) 列空间) 列空间 (列空间) 列空间) 列空间) 列空间 (列空间) 列空间) 列空间) 列空间
+- PCA) verileri en büyük yönde özetleyecektir.
+- Transformer 中的注意力计算查询(Key üzerinde bir proje
 
 ```mermaid
 graph LR
-    subgraph Projection["Projection of a onto b"]
+    subgraph Projection["a 在 b 上的投影（Projection）"]
         direction TB
-        O["Origin"] --> |"b (direction)"| B["b"]
-        O --> |"a (original)"| A["a"]
-        O --> |"proj_b(a)"| P["projection"]
-        A -.-> |"residual (perpendicular)"| P
+        O["原点（Origin）"] --> |"b（方向）"| B["b"]
+        O --> |"a（原向量）"| A["a"]
+        O --> |"proj_b(a)"| P["投影"]
+        A -.-> |"残差（垂直）"| P
     end
 ```
 
-**Example:**A = [3, 4], b = [1, 0]
+**示例：** $a = [3, 4]$- Evet .$b = [1, 0]$
 
-proj_b(a) = (3*1 + 4*0) / (1*1 + 0*0) * [1, 0] = 3 * [1, 0] = [3, 0]
+Bilinç:$\mathop{\mathrm{proj}}_b(a) = (3 \cdot 1 + 4 \cdot 0) / (1 \cdot 1 + 0 \cdot 0) \cdot [1, 0] = 3 \cdot [1, 0] = [3, 0]$
 
-Y bileşenini düşüren projeksiyon, en basit biçimindeki boyutların azalmasıdır.
+投影舍弃了 y 方向的分量──这是最简单的降维(Dimensionality reduction): 投影舍弃了 y 方向的分量──
 
-### Gram-Schmidt Süreci
+### 格拉姆施密特过程 (Gram-Schmidt süreci)
 
-Ortonormal, her vektörün uzunluğu 1 ve her çiftin dik olması anlamına gelir.
+Bu süreç herhangi bir grup liniyel olmayan yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönü yönü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü
 
-Algoritm:
-1. İlk vektörü alın, normalleştirin.
-2. İkinci vektörü alın, ilk vektörün üzerinde projeksiyonunu çıkarın, normalleştirin.
-3. Üçüncü vektörü alın, tüm önceki vektörlere projeksiyonlarını çıkarın, normalleştirin.
-4. Geri kalan vektörler için tekrarlayın
+算法步骤:
+1. 取第一个向量,进行归一化 (Normalleştir)
+2. İkinci bir vektör al, ilk vektördeki atışını indirip yeniden birleştir.
+3. Üçüncü vektörü al, önceki tüm vektördeki projeksiyonları indirip yeniden birleştir.
+4. Geri kalan devreye tekrar yukarıdaki adımlara
 
-```
-Input:  v1, v2, v3, ... (linearly independent)
+```text
+输入：  v1, v2, v3, ... （线性无关）
 
 u1 = v1 / |v1|
 
@@ -170,21 +171,21 @@ u2 = w2 / |w2|
 w3 = v3 - (v3 dot u1) * u1 - (v3 dot u2) * u2
 u3 = w3 / |w3|
 
-Output: u1, u2, u3, ... (orthonormal basis)
+输出： u1, u2, u3, ... （标准正交基）
 ```
 
-QR parçalanması içsel olarak bu şekilde çalışır. Q ortonomal temeldir, R projeksiyon katılıklarını yakalar. QR parçalanması:
-- Düzsel sistemlerin çözümü (Gaussian ortadan kaldırılmasından daha istikrarlı)
-- Bilgisayar öz değerleri (QR algoritması)
-- En az kare geri dönüşü (standard sayısal yöntem)
+Bu da QR 分解(QR parçalanmasının) içsel prensibi.
+- 求解线性方程组,比高斯消元(Gaussian elimination) daha sabit
+- 计算特征值(Eigenvalue), yani QR 算法
+- En küçük ikinci çarpı geri dönüş, bu onun standart sayısal değer yöntemi.
 
 ```figure
 eigen-directions
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: sıfırdan vektörler (Python)
+### 步骤 1: 零实现向量 (Sırfdan vektörler, Python)
 
 ```python
 class Vector:
@@ -224,7 +225,7 @@ print(f"|a| = {a.magnitude():.4f}")
 print(f"cosine similarity = {a.cosine_similarity(b):.4f}")
 ```
 
-### Adım 2: sıfırdan matrisler (Python)
+### 步骤 2: 零实现矩阵 (Matriçler sıfırdan, Python)
 
 ```python
 class Matrix:
@@ -267,7 +268,7 @@ print(f"Original: {point}")
 print(f"Rotated 90°: {rotated}")
 ```
 
-### Adım 3: Bu neden AI için önemli
+### 步骤 3: Bunlar AI ile ilgili nedir?
 
 ```python
 import random
@@ -282,7 +283,7 @@ print(f"Output (2D): {output}")
 print("This is what a neural network layer does -- matrix multiplication.")
 ```
 
-### Dördüncü adım: Julia versiyonu
+### 步骤 4: Julia 版本(Julia versiyonu)
 
 ```julia
 a = [1.0, 2.0, 3.0]
@@ -300,7 +301,7 @@ println("Wx = ", W * x)
 println("This is a neural network layer.")
 ```
 
-### Adım 5: Düzsel bağımsızlık ve sıfırdan projeksiyon (Python)
+### 步骤 5: from zero实现线性无关判断与投影(Linear independence and projection from scratch,Python)
 
 ```python
 def is_linearly_independent(vectors):
@@ -359,9 +360,9 @@ print(f"u1 · u3 = {basis[0].dot(basis[2]):.6f}")
 print(f"u2 · u3 = {basis[1].dot(basis[2]):.6f}")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-NumPy ile aynı şey -- pratikte kullanacağınız şey:
+NumPy ile aynı işlemleri yapın, bu uygulamada genellikle kullanılan yöntemdir:
 
 ```python
 import numpy as np
@@ -379,7 +380,7 @@ x = np.array([1.0, 0.5, -0.3])
 print(f"Wx = {W @ x}")
 ```
 
-### NumPy ile sıralama, projeksiyon ve QR
+### NumPy kullan 计算秩、投影和 QR 分解(Rank, Projection ve QR NumPy ile)
 
 ```python
 import numpy as np
@@ -397,7 +398,7 @@ print(f"Q is orthogonal: {np.allclose(Q @ Q.T, np.eye(3))}")
 print(f"R is upper triangular: {np.allclose(R, np.triu(R))}")
 ```
 
-### PyTorch - Tensörler Otodiff ile vektörler
+### PyTorch:张量支持自动微分(Tensörler Otodiff'li vektörlerdir)
 
 ```python
 import torch
@@ -414,50 +415,78 @@ print(f"dot product = {similarity.item():.4f}")
 print(f"d(dot)/dx = {x.grad}")
 ```
 
-Doppler ürününün x ile ilgili gradiyenti sadece y. PyTorch bunu otomatik olarak hesapladı. Bir sinir ağındaki her işlem bu tür işlemlerden oluşur. Matris çarpıcıları, nokta ürünleri, projeksiyonlar ve tüm bunlar üzerinden gradiyenti otomatik olarak izler.
+Ponto积对 x'in merdivi y'dir, PyTorch otomatik olarak bu sonucu hesapladı.
 
-NumPy'nin yaptığı şeyi bir satırdan inşa ettin.
+NumPy'nin bir kod satırı tamamlanınca, artık bu kodın arkasındaki mekanizmayı da anladın.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-linear-algebra-tutor.md`-- AI asistanlarının geometrik algebereyi öğretmeleri için bir ipucu
+本课产 出:
+- `outputs/prompt-linear-algebra-tutor.md`: için AI 助手使用的提示词,通过几何直觉讲授线性代数
 
-## Bağlantılar
+## 概念关联(İlişkiler)
 
-Bu dersdeki her şey modern Yapay zeka'nın belirli parçalarıyla bağlantılı:
+Bu dersin her kavramı modern AI'nin özel bölümlerine göre:
 
-| Concept | Where it shows up |
+| 概念 | 应用位置 |
 |---------|------------------|
-| Dot product | Attention scores in transformers, cosine similarity in RAG |
-| Matrix multiply | Every neural network layer, every linear transformation |
-| Linear independence | Feature selection, avoiding multicollinearity |
-| Rank | Determining if a system is solvable, LoRA (low-rank adaptation) |
-| Projection | Linear regression (projecting onto column space), PCA |
-| Gram-Schmidt / QR | Numerical solvers, eigenvalue computation |
-| Orthonormal basis | Stable numerical computation, whitening transforms |
+| 点积（Dot product） | Transformer 中的注意力分数、RAG 中的余弦相似度（Cosine similarity） |
+| 矩阵乘法（Matrix multiply） | 每一层神经网络、每一次线性变换 |
+| 线性无关（Linear independence） | 特征选择、避免多重共线性 |
+| 秩（Rank） | 判断系统是否可解、低秩适配（Low-Rank Adaptation，LoRA） |
+| 投影（Projection） | 线性回归中向列空间投影、PCA |
+| 格拉姆–施密特 / QR（Gram-Schmidt / QR） | 数值求解器、特征值计算 |
+| 标准正交基（Orthonormal basis） | 稳定的数值计算、白化变换（Whitening transform） |
 
-LoRA özel bir değinime layık. Ağır dil modellerini düşük sıralama matrislerine parçalayarak ince ayarlar. LoRA, 4096x4096 ağırlık matrisini (16M parametreleri) güncelleme yerine, 4096x16 ve 16x4096 boyutlarındaki iki matrisi (131K parametreleri) güncelleme yapmaktadır. 16 sıradaki kısıtlama, LoRA'nın ağırlık güncellemeyi 4096 boyutlu alanın 16 boyutlu bir alt alanında yaşatmasını varsaydığını gösterir. Bu gerçek iş yapan doğrusal cebir.
+LoRA 尤其值得一提──它将权重更新分解为低排矩阵,从而微调大语言模型──LoRA, 4096x4096'ın bir ağırlık矩阵ını doğrudan yenilemez, yani 16M 个参数,而是更新大小分别为 4096x16和 16x4096'ın iki矩阵,共 131K 个参数──排列为 16'ın kısıtlaması, LoRA 设权重更新位于整体4096 维空间的一个16 维空间中──这是线性代数在实际系统中的作用──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Uygulama`Vector.angle_between(other)`İki vektör arasındaki açıyı derecelerdeki dönüştürür.
-2. X koordinatını ikiye katlayan ve y koordinatını üç katlayan 2 boyutlu bir ölçekleme matrisi oluşturup, sonra vektöre uygulayın [1, 1]
-3. 5 rastgele kelime benzeri vektör ( boyut 50), iki en benzerini cosine benzerliği kullanarak bul
-4. Gram-Schmidt çıkışının gerçekten ortonom olduğunu kontrol edin: Her çiftin 0 nokta ürünü ve her vektörün 1 büyüklüğü olduğunu kontrol edin
-5. 2 sıralı 3x3 bir matris oluşturun. `rank()`Sonra sütunların hangi geometrik nesneyi kapsadığını açıklayın.
-6. [1, 2, 3] vektörünü [1, 1, 1] üzerine projekt edin.
+1.  gerçekleştirmek `Vector.angle_between(other)`, iki                                                                                                                                                                                                                                                              
+2. 创建二维缩矩阵,使 x 坐标变为两倍、y 坐标变为三倍,再将其作用于向量 [1, 1]
+3.  5 ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′     ′ ′ ′     ′                                                                       
+4. 验证格拉姆施密特过程的输出确实标准正交:任意两个向量的点积为0,每个向量的模长为1
+5. 创建一个秩为 2 的 3x3 矩阵,并用 `rank()`方法验证, sonra açıklamak 列向量张成何几何对象
+6. Yukarıdaki değerleri [1, 2, 3] 投投到 [1, 1, 1] 上, sonuçlar hangi yöntemi temsil eder?
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**- Evet .`cosine_similarity`入手, △数值 limit between -1 to 1 arasında, sonra △反余弦并将弧度转换为角──检查 `Vector([1, 0])`ile`Vector([0, 1])`Sonuç 90 olmalıdır, akım ve kendi sonucu 0 olmalıdır.
+
+**练习 2。**İki kısaltma faktörünü 2x2 矩阵'nın karşı köşesinde yerleştirirken, diğer iki konum 0 ⋅ 1 ⋅ 1 ⋅ 2 ⋅ 3 ⋅ olmalıdır.
+
+**练习 3。**計算 5 个向量两两之间 (共 10 对) 余弦相似度并保留最大值── önce 矢量 ile kendi test döngüsü, sonuç 1 olmalıdır──
+
+**练习 4。**Üç hattı için bir bağlantı yok.`gram_schmidt`Sonra da her bir yönü hesaplar .`dot`Ve her bir `magnitude`❖ kullanmak gibi`1e-9`Bu nedenle, bu değerlerin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerinin değerini bilmesidir.
+
+**练习 5。**让第三行或第三列等于前两行或前两列之和,使其中一个方向重复──`rank()`2. tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar
+
+**练习 6。**计算缩放因子 $\frac{a \cdot b}{b \cdot b}$Ve onu da katlar.$b$Ya da doğrudan kullanmak için.`project_onto`❖ Kontrol Üyelikleri$a$减去投影后与 [1, 1, 1] 的点积是否为 0──
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Vector | "An arrow" | A list of numbers representing a point or direction in n-dimensional space |
-| Matrix | "A table of numbers" | A transformation that maps vectors from one space to another |
-| Dot product | "Multiply and sum" | A measure of how aligned two vectors are -- the core of similarity search |
-| Embedding | "Some AI magic" | A vector that represents the meaning of something (word, image, user) |
-| Linear independence | "They don't overlap" | No vector in the set can be written as a combination of the others |
-| Rank | "How many dimensions" | The number of linearly independent columns (or rows) in a matrix |
-| Projection | "The shadow" | The component of one vector in the direction of another |
-| Basis | "The coordinate axes" | A minimal set of independent vectors that span the space |
-| Orthonormal | "Perpendicular unit vectors" | Vectors that are mutually perpendicular and each have length 1 |
+| 向量（Vector） | “一支箭头” | 表示 n 维空间中的点或方向的一列数字 |
+| 矩阵（Matrix） | “一张数字表” | 将向量从一个空间映射到另一个空间的变换 |
+| 点积（Dot product） | “相乘再相加” | 衡量两个向量方向一致程度的量，是相似性搜索的核心 |
+| 嵌入（Embedding） | “某种 AI 魔法” | 表示词、图像或用户等对象含义的向量 |
+| 线性无关（Linear independence） | “它们不重叠” | 向量组中没有任何一个向量可由其他向量线性组合得到 |
+| 秩（Rank） | “有多少个维度” | 矩阵中线性无关列或行的数量 |
+| 投影（Projection） | “影子” | 一个向量在另一个向量方向上的分量 |
+| 基（Basis） | “坐标轴” | 张成空间所需的最小线性无关向量组 |
+| 标准正交（Orthonormal） | “相互垂直的单位向量” | 向量两两垂直，且每个向量的长度均为 1 |
+
+## 总结(Kısaltma)
+
+| 公式 | 含义 |
+|------|------|
+| $a \cdot b = \sum_i a_i b_i$ | 点积。衡量向量对齐程度，是注意力分数和余弦相似度的核心 |
+| $\cos\theta = \frac{a \cdot b}{\lvert a\rvert \lvert b\rvert}$ | 向量间夹角。1 表示同向，0 表示正交 |
+| $\lvert a\rvert = \sqrt{a \cdot a}$ | 向量的模长（长度） |
+| $y = Ax, y_i = \sum_j A_{ij} x_j$ | 矩阵与向量乘积。神经网络每一层都会对每个输入执行此运算 |
+| $\text{proj}_b a = \frac{a \cdot b}{b \cdot b} b$ | $a$ 在 $b$ 上的投影，即 $a$ 沿 $b$ 方向的分量 |
+| $b^\perp = a - \text{proj}_b a$ | $a$ 垂直于 $b$ 的分量，用于格拉姆–施密特过程 |
+| $\text{rank}(A) \leq \min(m,n)$ | 秩，线性无关列的数量，决定 $Ax = b$ 是否有解 |
+| $\Delta W = BA$, $B$ 是 4096×16，$A$ 是 16×4096 | 低秩更新。LoRA 用两个秩为 16 的因子（131K 参数）替代 4096×4096 的更新（16M 参数） |
+| 标准正交基：$\lvert v_i\rvert = 1, v_i \cdot v_j = 0$ | 稳定、可逆的变换，例如白化和 QR 分解 |

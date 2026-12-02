@@ -1,266 +1,284 @@
-# Muhtemelenlik ve dağıtımlar
+# 概率与分布 (Yeterlilik ve dağılım)
 
-> Muhtemelenlik, AI'nin belirsizlikleri ifade etmek için kullandığı dildir.
+> 概率, AI'nin belirsizlik ifade etmek için kullandığı bir dildir.
 
 **Type:** Learn
 **Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-04
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 01–04 课
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Bernoulli, kategorik, Poisson, üniform ve normal dağılımlar için PMF ve PDF'leri sıfırdan uygulayın
-- Beklenen değeri, varyansi hesaplayın ve Gaussians'ın neden egemen olduğunu açıklamak için Merkez Sınır Teoremi kullanın
-- Sayısal istikrar hilesini kullanarak softmax ve log-softmax fonksiyonlarını oluştur (maksimum logit çıkar)
-- Logitlerden çapraz entropik kaybı hesaplayın ve onu negatif log olasılığı ile bağlayın
+- 0'dan gerçekleşen                                                                                                                                                                                                                                                             
+- 計算期望值与方差,并用中心极限理 (Central Limit Theorem,CLT)
+- Use numeric value stability techniques(degradation of maximum logit) oluştur softmax 和 log-softmax  işlevi
+- Logit) hesaplama 交叉 损失 交叉 损失 交叉  entropi kaybı) 并将其与负对数似然 负 数似然 负 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻辑 逻 逻 逻辑 逻 逻 逻辑 逻 逻 
 
-## Sorun
+## 问题(Problem)
 
-Bir sınıflandırıcı çıkışları `[0.03, 0.91, 0.06]`Dil modeli 50.000 adaydan bir sonraki kelimeyi seçer. Bir difüzyon modeli öğrenilen dağılımlardan örnek alarak görüntüler üretir. Bunların hepsi etkin olasılıklardır.
+Çıkış ve çıkış`[0.03, 0.91, 0.06]`◊ dil modeli 50.000 个候选词中选择下一个词―― 扩散模型通过学到的分布中采样来生成图像―― 这些都是概率在发挥作用――
 
-Bir modelin yaptığı her tahmin bir olasılık dağılımıdır. Her kayıp işlevi tahmin edilen dağılımın gerçek olanlardan ne kadar uzak olduğunu ölçer. Her eğitim adımında bir dağılımın diğerine daha çok benzeyebilmesi için parametreler ayarlanır.
+Model yapılan her tahmin bir olasılık dağılımıdır. Her kayıp işlevi, tahmin dağılımını gerçek dağılımla ölçen bir mesafeden uzaklaştırır. Her adım, bir dağılımın diğer bir dağılımına daha yakın hale gelmesini sağlar.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Olaylar, Örnek Alanlar ve Muhtemelenlik
+### 事件、样本空间与概率 (Hadiseler, Örnek Alanlar ve Muhtemelenlik)
 
-Örnek alanı S, tüm olası sonuçların toplamıdır. Bir olay örnek alanının bir alt kümesidir. Muhtemelenlik olayları 0 ile 1 arasındaki rakamlara haritasıyor.
+样本空间(Önümleri Uzay)$S$Bu, tüm olası sonuçların bir toplamıdır.
 
 ```
-Coin flip:
+抛硬币：
   S = {H, T}
   P(H) = 0.5,  P(T) = 0.5
 
-Single die roll:
+掷一次骰子：
   S = {1, 2, 3, 4, 5, 6}
   P(even) = P({2, 4, 6}) = 3/6 = 0.5
 ```
 
-Üç aksiom tüm olasılıkları tanımlar:
-1. P(A) >= 0 herhangi bir olay için A
-2. P(S) = 1 (her zaman bir şeyler olur)
-3. P(A veya B) = P(A) + P(B) A ve B'nin ikisi de gerçekleşemediği zaman
+Üç条公理 tüm概率 sistemini tanımladı:
+1. Herhangi bir olay için .$A$- Evet .$P(A) \ge 0$
+2. $P(S) = 1$(her zaman bir sonuç olur)
+3. - Evet .$A$和 $B$Aynı anda gerçekleşemez.$P(A \text{ or } B) = P(A) + P(B)$
 
-Diğer her şey (Bayes teoremi, beklentiler, dağılımlar) bu üç kuralı takip eder.
+Diğer tüm içerikler Bayes'in teorisi, beklentileri, dağılımları bu üç kural tarafından yönlendirilir.
 
-### Şartlı Muhtemelenlik ve Bağımsızlık
+### 条件概率与独立性 (Şartlı olasılık ve bağımsızlık)
 
-P ((A) B) A'nın B'nin gerçekleşmesi olasılığıdır.
+$P(A \mid B)$- Evet .$B$已发生的条件下 $A$发生的概率――
 
 ```
 P(A|B) = P(A and B) / P(B)
 
-Example: deck of cards
+示例：一副扑克牌
   P(King | Face card) = P(King and Face card) / P(Face card)
                       = (4/52) / (12/52)
                       = 4/12 = 1/3
 ```
 
-İki olay bağımsızdır. Birini bilmek diğerini anlatmaz.
+Eğer bir olay olup olmadığını bilse ve diğer olay hakkında bilgi veremezse, bu iki olay birbirinden bağımsızdır:
 
+```math
+\begin{aligned}
+\text{Independent:} \quad & P(A \mid B) = P(A) \\
+\text{Equivalent to:} \quad & P(A \text{ and } B) = P(A) \cdot P(B)
+\end{aligned}
 ```
-Independent:   P(A|B) = P(A)
-Equivalent to: P(A and B) = P(A) * P(B)
-```
 
-Para atmak bağımsızdır, değiştirilmeden çizmek de değil.
+Birbirlerine bağımsız olarak para atmak çok zor.
 
-### Muhtemelen Masa Fonksiyonları vs. Muhtemelen Sıklık Fonksiyonları
+### 概率质量函数与概率密度函数(Muhtemelen Masa Fonksiyonları vs. Muhtemelen Sıklık Fonksiyonları)
 
-Diskret rastgele değişkenlerin olasılık kütle fonksiyonu (PMF) vardır. Her sonuç doğrudan okuyabileceğiniz belirli bir olasılığa sahiptir.
+离散随机变量使用概率质量函数 (PMF) ⋅ her sonuçta doğrudan okunur belirli bir olasılıkla bulunur.
 
 ```
 PMF: P(X = k)
 
-Fair die:
+公平骰子：
   P(X = 1) = 1/6
   P(X = 2) = 1/6
   ...
   P(X = 6) = 1/6
 
-  Sum of all probabilities = 1
+  所有概率之和 = 1
 ```
 
-Sürekli rastgele değişkenlerin olasılık yoğunluğu işlevi vardır. Tek bir noktada yoğunluk olasılık değildir.
+连续随机变量使用概率密度函数 (PDF) ⋅ tek noktaların yoğunluğu olasılıkla değil ⋅ belirli bir bölgede yoğunluk积分 için, olasılıkla elde etmek için ⋅
 
 ```
 PDF: f(x)
 
 P(a <= X <= b) = integral of f(x) from a to b
 
-f(x) can be greater than 1 (density, not probability)
+f(x) 可以大于 1（它是密度，不是概率）
 integral from -inf to +inf of f(x) dx = 1
 ```
 
-Bu ayrım ML'de önemlidir. Sınıflama çıkışları PMF'lerdir (diskret seçimler). VAE gizli alanları PDF'leri (daima) kullanır.
+Bu fark, makinelerle öğrenmede çok önemlidir.                                                                                                                                                                                                                                                          
 
-### Genel dağıtımlar
+### 常见分布(Ortaq dağıtımlar)
 
-**Bernoulli:**Bir deney, iki sonuç.
+**伯努利分布（Bernoulli）：**Bir deney, iki sonuç.
 
-```
-P(X = 1) = p
-P(X = 0) = 1 - p
-Mean = p,  Variance = p(1-p)
-```
-
-**Categorical:**Modeller çok sınıflı sınıflandırma (softmax çıkışı).
-
-```
-P(X = i) = p_i,  where sum of p_i = 1
-Example: P(cat) = 0.7,  P(dog) = 0.2,  P(bird) = 0.1
+```math
+\begin{aligned}
+P(X = 1) &= p \\
+P(X = 0) &= 1 - p \\
+\text{Mean} = p, &\quad \text{Variance} = p(1-p)
+\end{aligned}
 ```
 
-**Uniform:**- Tüm sonuçlar eşit olasılıkla.
+**类别分布（Categorical）：**Bir deney,$k$种结果──用于多类建模(softmax 输出)
 
-```
-Discrete: P(X = k) = 1/n for k in {1, ..., n}
-Continuous: f(x) = 1/(b-a) for x in [a, b]
+```math
+\begin{aligned}
+& P(X = i) = p_i, \quad \text{where } \textstyle\sum_i p_i = 1 \\
+& \text{Example: } P(\text{cat}) = 0.7, \quad P(\text{dog}) = 0.2, \quad P(\text{bird}) = 0.1
+\end{aligned}
 ```
 
-**Normal (Gaussian):**Çan eğri. ortalama (mu) ve varyansa (sigma^2) ile parametrelidir.
+**均匀分布（Uniform）：**Tüm sonuçlar mümkün.
+
+```math
+\begin{aligned}
+\text{Discrete:} \quad & P(X = k) = 1/n \text{ for } k \in \lbrace 1, \ldots, n \rbrace \\
+\text{Continuous:} \quad & f(x) = 1/(b-a) \text{ for } x \in [a, b]
+\end{aligned}
+```
+
+**正态分布（Normal，又称 Gaussian，高斯分布）：**钟形曲线,由均值($\mu$) ve 方差$\sigma^2$) parametreleştirme
 
 ```
 f(x) = (1 / sqrt(2*pi*sigma^2)) * exp(-(x - mu)^2 / (2*sigma^2))
 
-Standard normal: mu = 0, sigma = 1
-  68% of data within 1 sigma
-  95% within 2 sigma
-  99.7% within 3 sigma
+标准正态分布：mu = 0, sigma = 1
+  68% 的数据位于均值两侧 1 sigma 内
+  95% 位于 2 sigma 内
+  99.7% 位于 3 sigma 内
 ```
 
-**Poisson:**Sık rastlanan olayların belirli bir aralıkta sayılması.
+**泊松分布（Poisson）：**固定区间内罕见事件の発生次数──
 
-```
-P(X = k) = (lambda^k * e^(-lambda)) / k!
-Mean = lambda,  Variance = lambda
-```
-
-### Beklenen Değer ve Çeşitlilik
-
-Beklenen değer, ağırlıklı ortalama sonuçtır.
-
-```
-Discrete:   E[X] = sum of x_i * P(X = x_i)
-Continuous: E[X] = integral of x * f(x) dx
+```math
+\begin{aligned}
+P(X = k) &= \frac{\lambda^k e^{-\lambda}}{k!} \\
+\text{Mean} = \lambda, &\quad \text{Variance} = \lambda
+\end{aligned}
 ```
 
-Değişiklik ölçümleri ortalama etrafında yayılmış.
+### 期望值与方差 (Beklenmiş Değer ve Değişiklik)
 
+期望值 (Hemmedilen Değer) = her sonuçın artış oranı
+
+```math
+\begin{aligned}
+\text{Discrete:} \quad & \mathbb{E}[X] = \sum_i x_i \, P(X = x_i) \\
+\text{Continuous:} \quad & \mathbb{E}[X] = \int x \, f(x) \, dx
+\end{aligned}
 ```
-Var(X) = E[(X - E[X])^2] = E[X^2] - (E[X])^2
-Standard deviation = sqrt(Var(X))
+
+方差 (Variance) ortalama değer etrafında ayrıştırma derecesini ölçmek için
+
+```math
+\begin{aligned}
+\mathrm{Var}(X) &= \mathbb{E}[(X - \mathbb{E}[X])^2] = \mathbb{E}[X^2] - (\mathbb{E}[X])^2 \\
+\text{Standard deviation} &= \sqrt{\mathrm{Var}(X)}
+\end{aligned}
 ```
 
-ML'de, beklenen değer kayıp işlevi (verilerin dağılımında ortalama kayıp) olarak görünür.
+Makineler öğreniminde, beklenmedik değerler, veri dağılımında ortalama kayıp işlevi olarak gösterilmektedir.
 
-### Ortak ve Marjinal dağıtımlar
+### 联合分布与边缘分布 (Yengince ve Marjinal dağıtımlar)
 
-Bir ortak dağılım P ((X, Y) iki rastgele değişkenyi birlikte tanımlar.
+联合分布(Birleştirilmiş dağıtım)$P(X, Y)$Aynı zamanda iki değişkenini tanımlayın.
 
-Ortak PMF örneği (X = hava durumu, Y = şemsiye):
+联合 PMF 示例($X$= 天气,$Y$= 是否带):
 
-| | Y=0 (no umbrella) | Y=1 (umbrella) | Marginal P(X) |
+| | $Y=0$（不带伞） | $Y=1$（带伞） | 边缘分布 $P(X)$ |
 |---|---|---|---|
-| X=0 (sun) | 0.40 | 0.10 | P(X=0) = 0.50 |
-| X=1 (rain) | 0.05 | 0.45 | P(X=1) = 0.50 |
-| **Marginal P(Y)** | P(Y=0) = 0.45 | P(Y=1) = 0.55 | 1.00 |
+| $X=0$（晴天） | 0.40 | 0.10 | $P(X=0) = 0.50$ |
+| $X=1$（雨天） | 0.05 | 0.45 | $P(X=1) = 0.50$ |
+| **边缘分布 $P(Y)$** | $P(Y=0) = 0.45$ | $P(Y=1) = 0.55$ | 1.00 |
 
-Sınırsal dağılım diğer değişkenin toplamını içerir:
+边缘分布 (Kâre dağılım) diğer bir değişimle karşı karşıya kalıp giderek gider:
 
-```
-P(X = x) = sum over all y of P(X = x, Y = y)
-```
-
-Yukarıdaki tabloda sırada ve sütunda toplamlar, kenarlıklardır.
-
-### Normal Değişiklik Neden Her Yerde Görülüyor?
-
-Merkez Sınır Teoremi: birçok bağımsız rastgele değişkenin toplamı (veya ortalaması) orijinal dağılımdan bağımsız olarak normal bir dağılım için birleşti.
-
-```
-Roll 1 die:  uniform distribution (flat)
-Average of 2 dice:  triangular (peaked)
-Average of 30 dice: nearly perfect bell curve
-
-This works for ANY starting distribution.
+```math
+P(X = x) = \sum_{y} P(X = x, Y = y)
 ```
 
-İşte bu yüzden:
-- Ölçüm hataları yaklaşık olarak normaldir (çok küçük bağımsız kaynaklar)
-- Nöral ağlarda ağırlık başlangıçları normal dağılımları kullanır
-- SGD'deki gradient gürültüsü yaklaşık olarak normaldir (çok sayıda örnek gradientinin toplamı)
-- Normal dağılım, verilen bir ortalama ve varyansa için en fazla entropi dağılımıdır.
+Yukarıdaki tabloların her satırı ve her satırın toplamı kenar dağılımdır.
 
-### Kayıt olasılıkları
+### 正态分布为何无处不在 (Neden normal dağılım her yerde görünür)
 
-Çiğ olasılıklar sayısal sorunlara neden olur. Çok küçük olasılıkları bir araya getirmek hızla sıfıra düşer.
+Ortalama sınırlama: merkezlendirilmiş ve sabit olarak aynı dağılımdan gelen birçok bağımsız değişkenin ortalama değeri$\sqrt{n}$缩riden sonra, orijinal dağılımın farklılıkları sınırlı olduğu sürece, şekli ne olursa olsun, tümü normal dağılımlara yaklaşır.
 
 ```
-P(sentence) = P(word1) * P(word2) * ... * P(word_n)
-            = 0.01 * 0.003 * 0.02 * ...
-            -> 0.0 (underflow after ~30 terms)
+掷 1 个骰子：均匀分布（平坦）
+2 个骰子的平均值：三角形分布（有峰）
+30 个骰子的平均值：近乎完美的钟形曲线
+
+只要方差有限，这对任意初始分布都成立。
 ```
 
-Log olasılıkları bunu düzeltir.
+Bu nedenini açıklıyor:
+- 测量差近似从正态分布 (Büyük miktarda küçük ve bağımsız kaynaklardan gelen)
+- Nöral ağların ağırlık başlangıcı normal dağılım kullanımı
+- 随机梯度下降(Stochastic Gradient Descent,SGD) 梯度 gürültüsü yakın bir şekilde normal dağılımdan uyarı olur(
+- Verilmiş ortalama değer ve eşitlik farkında, normal dağılım en büyük dağılımdır.
 
+### % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % %
+
+İlk olasılık sayısal değer sorunu getirir.
+
+```math
+\begin{aligned}
+P(\text{sentence}) &= P(\text{word}_1) \cdot P(\text{word}_2) \cdot \ldots \cdot P(\text{word}_n) \\
+&= 0.01 \cdot 0.003 \cdot 0.02 \cdot \ldots \\
+&\to 0.0 \quad \text{(underflow after } \sim 30 \text{ terms)}
+\end{aligned}
 ```
-log P(sentence) = log P(word1) + log P(word2) + ... + log P(word_n)
-                = -4.6 + -5.8 + -3.9 + ...
-                -> finite number (no underflow)
+
+Sayı olasılığı için bu sorunu çözdü:
+
+```math
+\begin{aligned}
+\log P(\text{sentence}) &= \log P(\text{word}_1) + \log P(\text{word}_2) + \ldots + \log P(\text{word}_n) \\
+&= -4.6 + -5.8 + -3.9 + \ldots \\
+&\to \text{finite number (no underflow)}
+\end{aligned}
 ```
 
-Kurallar:
-- log(a * b) = log(a) + log(b)
-- log olasılığı her zaman <= 0'dur (Çünkü 0 < P <= 1)
-- Daha negatif = daha az olası
-- Çarpıcı entropik kaybı doğru sınıfın negatif log olasılığıdır
+规则:
+- $\log(a \cdot b) = \log(a) + \log(b)$
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -$\le 0$(Çünkü)$0 < P \le 1$)
+- sayı değer, gerçekleşme olasılığı daha küçük
+- 交叉損失= doğru sınıf olasılığının negatif oranı
 
-### Softmax, olasılık dağılımı olarak
+### 作为概率分布的软max(Saftmax as a Probability Distribution)
 
-Sinir ağları çiğ puanlar (logits) çıkarır. Softmax onları geçerli bir olasılık dağılımına dönüştürür.
+神经网络输出原始分(logits) ――Softmax onları geçerli olasılık dağılımına dönüştürecek──
 
 ```
 softmax(z_i) = exp(z_i) / sum(exp(z_j) for all j)
 
-Properties:
-  - All outputs are in (0, 1)
-  - All outputs sum to 1
-  - Preserves relative ordering of inputs
-  - exp() amplifies differences between logits
+性质：
+  - 所有输出都位于 (0, 1)
+  - 所有输出之和为 1
+  - 保留输入的相对大小顺序
+  - exp() 放大 logits 之间的差异
 ```
 
-Softmax numarası: Aşırı akışın önlenmesi için, eksponansiyalandırmadan önce maksimum logit'i çıkarın.
+softmax 技巧:Sorulamadan önce en büyük logit'i azaltarak, aşırılıktan kaçınmak için
 
 ```
 z = [100, 101, 102]
-exp(102) = overflow
+exp(102) = 溢出
 
 z_shifted = z - max(z) = [-2, -1, 0]
-exp(0) = 1  (safe)
+exp(0) = 1（安全）
 
-Same result, no overflow.
+结果相同，但不会溢出。
 ```
 
-Log-softmax, sayısal istikrar için softmax ve log'u birleştirir. PyTorch bunu içsel olarak çapraz entropi kaybı için kullanır.
+Log-softmax, sayısal sabitlik elde etmek için softmax ile log 合并 eder.
 
-### Örnekleme
+### 采样(Özleme)
 
-Örnekleme, bir dağılımdan rastgele değerlerin çekilmesi anlamına gelir.
-- Neuronu kimler sıfırlamak için rastgele örnekler bırakın
-- Veri artırma örnekleri rastgele dönüşümler
-- Dil modelleri tahmin edilen dağılımdan bir sonraki simgeyi örnekler
-- Diffüzyon modelleri gürültü örneğini ve ilerleyerek denosiyonunu gösterir
+采样指分布中抽取随机值──在机学习中:
+- 随机失活(Dropout)随机选择 随机选择 随机失活 (随机失活) 随机选择 随机选择 随机选择 随机失活 (随机失活) 随机选择 随机选择 随机选择 随机失活)
+- Görevi artırmak) Görevi artırmak)
+- 语言模型从预测分布中采样下一个词元(Token)
+- 扩散模型采样噪音,再逐步去噪音
 
-Kezleyici dağılımlardan örnek almak, ters dönüşüm örneği, reddetme örneği veya reparametreleme hilesi (VAE'lerde kullanılır) gibi teknikleri gerektirir.
+Bu yöntemler, bir tür devirde kullanılır.
 
 ```figure
 gaussian-pdf
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Muhtemelenlik Temellikleri
+### 第 1 步:概率基础(Adım 1: Muhtemelenlik temelleri)
 
 ```python
 import math
@@ -282,7 +300,7 @@ p_king_given_face = conditional_probability(4/52, 12/52)
 print(f"P(King | Face card) = {p_king_given_face:.4f}")
 ```
 
-### Adım 2: PMF ve PDF sıfırdan
+### 第 2 步: sıfırdan PMF 和 PDF uygulamaya geçmek
 
 ```python
 def bernoulli_pmf(k, p):
@@ -305,7 +323,7 @@ def normal_pdf(x, mu, sigma):
     return coeff * math.exp(exponent)
 ```
 
-### Adım 3: Beklenen değer ve değişim
+### 第3 步:期望值与方差 (Adım 3: Beklenen değer ve değişim)
 
 ```python
 def expected_value(values, probabilities):
@@ -322,7 +340,7 @@ var = variance(die_values, die_probs)
 print(f"Die: E[X] = {mu:.4f}, Var(X) = {var:.4f}, SD = {var**0.5:.4f}")
 ```
 
-### 4. Adım: Distribüsiyonlardan örnek alınması
+### 第 4 步:分布中采样 (Düşümlerden örnek alınması)
 
 ```python
 def sample_bernoulli(p, n=1):
@@ -353,7 +371,7 @@ def sample_normal_box_muller(mu, sigma, n=1):
     return samples
 ```
 
-### Adım 5: Softmax ve log olasılığı
+### 第 5 步:Softmax vs对数概率 (Adım 5: Softmax ve log olasılığı)
 
 ```python
 def softmax(logits):
@@ -374,7 +392,7 @@ def cross_entropy_loss(logits, target_index):
     return -log_probs[target_index]
 ```
 
-### Adım 6: Merkez Sınır Teoremi gösterimi
+### 第 6 步:演示中心极限定理(Adım 6: Merkez Sınır Teoremi gösterimi)
 
 ```python
 def demonstrate_clt(dist_fn, n_samples, n_averages):
@@ -385,7 +403,7 @@ def demonstrate_clt(dist_fn, n_samples, n_averages):
     return averages
 ```
 
-### 7. Adım: Görüntüleme
+### 第7 步:可视化(Adım 7: Görüntüleme)
 
 ```python
 import matplotlib.pyplot as plt
@@ -395,11 +413,11 @@ ys = [normal_pdf(x, mu, sigma) for x, mu, sigma in ...]
 plt.plot(xs, ys)
 ```
 
-Tüm görsellemeler ile birlikte tam uygulamalar `code/probability.py`- Evet .
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `code/probability.py`- Evet.
 
-## Kullan
+## 实际应用(Use It)
 
-NumPy ve SciPy ile yukarıda her şey tek satırlı:
+NumPy ve SciPy kullanın, yukarıdaki işlevler bir düzene göre yapılabilir:
 
 ```python
 import numpy as np
@@ -418,41 +436,51 @@ print(f"Softmax: {probs}")
 print(f"Log-softmax: {log_probs}")
 ```
 
-Şimdi kütüphane aramalarının ne yaptığını biliyorsun.
+Bu işlevleri sıfırdan başlatmışsın. Şimdi bu kitapların ne yaptığını biliyorsun.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Eksponansiyel dağılım için ters dönüşüm örneğini uygulayın. 10.000 değer örneği alıp histogramı gerçek PDF ile karşılaştırarak doğrulayın.
+1. 实现指数分布的逆变变采样──采样 10,000 个值,将直方图与真实 PDF比较以验证结果──
 
-2. İki yüklü zar için ortak bir dağıtım masası oluşturun.
+2. İki ödevi var birleşik dağılım yapımını oluşturmak için.
 
-3. Logit çıkaran 5 sınıf sınıflandırıcı için çapraz entropik kaybı hesaplayın `[2.0, 0.5, -1.0, 3.0, 0.1]`Doğru sınıf indeks 3 olduğunda, sonra cevapınızı PyTorch'ın `nn.CrossEntropyLoss`- Evet .
+3. Bir beş sınıf çıkış logı .`[2.0, 0.5, -1.0, 3.0, 0.1]`,正确类别索引为3――计算交叉损失,再使用 PyTorch 的 `nn.CrossEntropyLoss`验证答案──
 
-4. Log olasılıklarının bir listesini alıp en olası sırayı, toplam log olasılığını ve eşdeğer çiğ olasılığı geri veren bir işlev yazın.
+4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `u`Sonra geri dön .$-\ln(1 - u) / \lambda$◊ Kontrol sample average value yakın mı$1/\lambda$, ve her kutuyu doğru yönde karşılıyor mu ?$\lambda e^{-\lambda x}$- Evet.
+
+**练习 2。**6x6 şeklinde bir tablo doldurun. Her birim olasılık ve tüm birim 1 olsun.`joint_to_marginals`。 kullan `check_independence`Sadece her birim iki kenar olasılıklarının toplamına eşit olduğunda, iki parça birbirinden bağımsızdır.
+
+**练习 3。**Logit  uygulaması `softmax`Sonra bir üçlük göstergeyi alın .$-\ln$◊ Sonuç 0.421'e yakın olmalı.`nn.CrossEntropyLoss`Aynı logite ve hedef verilmiş değere göre.
+
+**练习 4。**Sayı olasılığını çarpma, orijinal olasılığı çarpma. 50 olasılığın 0.01 kelimesi için toplamı toplam olarak kullanmak gerekir.$50 \ln(0.01) \approx -230.26$,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $10^{-100}$- Evet.
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Sample space | "All the possibilities" | The set S of every possible outcome of an experiment |
-| PMF | "The probability function" | A function that gives the exact probability of each discrete outcome, summing to 1 |
-| PDF | "The probability curve" | A density function for continuous variables. Integrate it over an interval to get probability |
-| Conditional probability | "Probability given something" | P(A\|B) = P(A and B) / P(B). The foundation of Bayesian thinking and Bayes' theorem |
-| Independence | "They don't affect each other" | P(A and B) = P(A) * P(B). Knowing one event tells you nothing about the other |
-| Expected value | "The average" | The probability-weighted sum of all outcomes. The loss function is an expected value |
-| Variance | "How spread out" | The expected squared deviation from the mean. High variance = noisy, unstable estimates |
-| Normal distribution | "The bell curve" | f(x) = (1/sqrt(2*pi*sigma^2)) * exp(-(x-mu)^2/(2*sigma^2)). Appears everywhere due to the CLT |
-| Central Limit Theorem | "Averages become normal" | The mean of many independent samples converges to a normal distribution regardless of the source |
-| Joint distribution | "Two variables together" | P(X, Y) describes the probability of every combination of X and Y outcomes |
-| Marginal distribution | "Sum out the other variable" | P(X) = sum_y P(X, Y). Recovers one variable's distribution from the joint |
-| Log probability | "Log of the probability" | log P(x). Turns products into sums, preventing numerical underflow in long sequences |
-| Softmax | "Turn scores into probabilities" | softmax(z_i) = exp(z_i) / sum(exp(z_j)). Maps real-valued logits to a valid probability distribution |
-| Cross-entropy | "The loss function" | -sum(p_true * log(p_predicted)). Measures how different two distributions are. Lower is better |
-| Logits | "Raw model outputs" | Unnormalized scores before softmax. Named after the logistic function |
-| Sampling | "Drawing random values" | Generating values according to a probability distribution. How models generate output |
+| 样本空间（Sample Space） | “所有可能性” | 一次试验所有可能结果组成的集合 $S$ |
+| 概率质量函数（PMF） | “概率函数” | 给出每个离散结果确切概率的函数，所有概率之和为 1 |
+| 概率密度函数（PDF） | “概率曲线” | 连续变量的密度函数，对区间积分才得到概率 |
+| 条件概率（Conditional Probability） | “已知某事的概率” | $P(A \mid B) = P(A \text{ and } B) / P(B)$。贝叶斯思维和贝叶斯定理的基础 |
+| 独立性（Independence） | “互不影响” | $P(A \text{ and } B) = P(A) \cdot P(B)$。知道一个事件并不能提供另一个事件的信息 |
+| 期望值（Expected Value） | “平均值” | 所有结果按概率加权的和。损失函数就是一种期望值 |
+| 方差（Variance） | “分散程度” | 与均值偏差的平方的期望。方差大意味着估计噪声大、不稳定 |
+| 正态分布（Normal Distribution） | “钟形曲线” | $f(x) = (1/\sqrt{2\pi\sigma^2}) \cdot \exp(-(x-\mu)^2/(2\sigma^2))$。由于 CLT 而随处可见 |
+| 中心极限定理（Central Limit Theorem） | “平均值趋于正态” | 许多独立样本在中心化并缩放后的均值，对任意具有有限方差的源分布都趋近于正态分布 |
+| 联合分布（Joint Distribution） | “把两个变量放在一起” | $P(X, Y)$ 描述 $X$ 和 $Y$ 各结果组合的概率 |
+| 边缘分布（Marginal Distribution） | “对另一个变量求和消去” | $P(X) = \sum_y P(X, Y)$。从联合分布恢复单个变量的分布 |
+| 对数概率（Log Probability） | “概率的对数” | $\log P(x)$。将乘积转为求和，防止长序列中的数值下溢 |
+| Softmax | “把得分转为概率” | $\text{softmax}(z_i) = \exp(z_i) / \sum_j \exp(z_j)$。把实数 logits 映射为有效概率分布 |
+| 交叉熵（Cross-entropy） | “损失函数” | $-\sum p_{\text{true}} \cdot \log(p_{\text{predicted}})$。衡量两个分布的差异，越小越好 |
+| 逻辑值（Logits） | “模型的原始输出” | softmax 之前未归一化的得分，名称来自逻辑斯谛函数 |
+| 采样（Sampling） | “抽取随机值” | 按概率分布生成数值，是模型生成输出的方式 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [3Blue1Brown: But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo)- ortalamaların neden normal hale geldiğinin görsel bir kanıtı
-- [Stanford CS229 Probability Review](https://cs229.stanford.edu/section/cs229-prob.pdf)- burada ve daha fazlasını kapsayan kısa bir referans
-- [The Log-Sum-Exp Trick](https://gregorygundersen.com/blog/2020/02/09/log-sum-exp/)- Sayısal istikrar neden önemlidir ve nasıl elde edilebilir
+- [3Blue1Brown：中心极限定理究竟是什么？](https://www.youtube.com/watch?v=zeJD6dqJ5lo)- ortalama değer normal görünümlü bir durum göstergesi
+- [Stanford CS229 概率复习](https://cs229.stanford.edu/section/cs229-prob.pdf)- 简明参考资料,覆盖本课及更多内容
+- [对数求和指数技巧（Log-Sum-Exp Trick）](https://gregorygundersen.com/blog/2020/02/09/log-sum-exp/)- Bilgi sabitliği neden ve nasıl gerçekleşir

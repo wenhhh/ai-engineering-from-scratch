@@ -1,223 +1,222 @@
-# Makine Öğrenimi için Graf Teorisi
+# 机器学习图论(Mashin Öğrenimi için Graf Teorisi)
 
-> Grafikler ilişkilerin veri yapısıdır. Eğer verileriniz bağlantılı ise, grafik teorisine ihtiyacınız var.
+> 图是表示关系的数据结构── eğer veriler bağlantılı bir ilişki içermektedirse, 图论 gerekir──
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-03 (linear algebra, matrices)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01–03 课（线性代数、矩阵）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Yakınlık matrisi/list temsilleri ile bir grafik sınıfı oluşturun ve BFS ve DFS geçişleri uygulayın
-- Laplacian grafikini hesaplayın ve bağlantılı bileşenleri ve klüster düğümlerini tespit etmek için kendi değerlerini kullanın
-- Normalleştirilmiş bitişiklik matrisi çarpımı olarak geçen GNN tarzı mesajın bir turunu uygulayın
-- Bir grafiği Fiedler vektörü kullanarak bölmek için spektral gruplama uygulayın
+- 构建支持邻属矩阵/邻属表表示的图类,并实现 BFS与 DFS 遍历
+- 计算图拉普拉斯矩阵, özelliği değerini kullanarak kontrol et 连通分量并对节点聚合
+- Bir döngü GNN mesaj aktarımı, komşu metrekür çarpma biçimini yeniden birleştirmek için gerçekleştirilmelidir.
+- 应用谱聚类, Fiedler 向量划分图
 
-## Sorun
+## 问题背景 (Problem)
 
-Sosyal ağlar, moleküller, bilgi tabanları, sitasyon ağları, yol hariteleri - hepsi grafikler. Geleneksel ML verileri düz tablolar gibi değerlendirir. Her satır bağımsızdır. Her özellik bir sütundur. Ama bağlantıların yapısı önemli olduğunda, tablolar başarısız olur.
+社交网络、分子、知識库、引用网络、路线图,全都是图──传统机器学习 (Machine Learning,ML) DATA'yı bir düz tablo olarak görüyor, her satır birbirinden bağımsız, her özellik bir satır oluşturur.
 
-Bir sosyal ağı düşünün. Bir kullanıcının hangi ürünü alacağını tahmin etmek istiyorsunuz. Alış tarihi önemli. Ama arkadaşlarının satın alma tarihi daha önemli. Bağlantılar sinyal taşıyor.
+Örneğin sosyal ağlarda, kullanıcıların hangi ürünleri satın alacağını tahmin etmek gerekir. Kullanıcıların kendi satın alma tarihini önemli, ancak arkadaşlarının satın alma tarihini daha önemli olabilir.
 
-Ya da bir molekülü düşünün. Bir proteine bağlanıp bağlanmayacağını tahmin etmek istiyorsunuz. Atomlar önemli ama asıl önemli olan atomların birbirine nasıl bağlandığını.
+Yeniden bir kez daha moleküllere bak: Proteinlerle birleştiğini tahmin etmek istersin. Atomlar önemli, ama aslında önemli olan atomların birbirlerine nasıl bağlandığını.
 
-Graf sinir ağları (GNN) derin öğrenme alanında en hızlı büyüyen alanlardır. İlaç keşfi, sosyal tavsiye, dolandırıcılık tespit ve bilgi grafi düşüncesini güçlendiriyorlar. Her GNN aynı temel üzerinde inşa edilir: temel grafi teorisi.
+Grafik Sinir Ağı (GNN) derin öğrenim, ilaç keşfi, sosyal öneriler, aldatmaca test ve bilgi çizelgesi önerileri arasında en hızlı büyüyen alanıdır.
 
-Dört şeye ihtiyacın var:
-1. Grafikleri matris olarak göstermenin bir yolu (onları çoğaltabilirsiniz)
-2. Graf yapısını keşfetmek için geçiş algoritmaları
-3. Laplakya -- spektral grafik teorisi'nde en önemli tek matris
-4. Mesaj geçiş - GNN'leri çalıştırmak için yapılan işlem
+Sana dört şey lazım:
+1. Metodonu kullanarak, metodonu çarpma işlemini yapabilmek için
+2. 探索图结构的遍历算法
+3. Raplas'ın en önemli matçları
+4. 消息传递, GNN 运转的操作 bile
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Grafikler: Kısımlar ve Kenarlar
+### 图:节点与边(Graflar: düğümler ve kenarlar)
 
-Bir grafik G = (V, E) V ve E kenarlarından oluşan zirvelerden (nodlardan) oluşur. Her kenar iki düğmeyi birbirine bağlar.
+图(Graf)$G = (V, E)$由顶点(节点,Vertices/Knodular)$V$和边(Kemerler)$E$组成,每条边连接两个节点──
 
-**Directed vs undirected.**Yönlendirilmemiş bir graftede, kenar (u, v) u v ile bağlantılıdır ve v u ile bağlantılıdır. Yönlendirilmiş bir graftede (digraft) kenar (u, v) u v'ye işaret eder, ancak mutlaka tersine değildir.
+**有向与无向。**Yönsüz Grafik)$(u, v)$Göster$u$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $v$Aynı zamanda$v$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $u$△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ $(u, v)$Göster$u$Yönlendirme$v$Ama ters yönde ilişki kesinlikle oluşmaz.
 
-**Weighted vs unweighted.**Ağırlaştırılmamış bir grafikte kenarlar ya var ya da yok. Ağırlaştırılmış bir grafikte her kenarın sayısal bir ağırlığı vardır - bir mesafe, bir maliyet, bir güç.
+**加权与无权。**无权图 (Bedenli Graf) içindeki kenar sadece iki durum vardır veya yoktur.
 
-| Graph type | Example |
+| 图类型 | 示例 |
 |-----------|---------|
-| Undirected, unweighted | Facebook friendship network |
-| Directed, unweighted | Twitter follow network |
-| Undirected, weighted | Road map (distances) |
-| Directed, weighted | Web page links (PageRank scores) |
+| 无向、无权 | Facebook 好友网络 |
+| 有向、无权 | Twitter 关注网络 |
+| 无向、加权 | 路线图，权重为距离 |
+| 有向、加权 | 网页链接，权重为 PageRank 分数 |
 
-### Yakınlık Matrisi
+### 邻接矩阵(Gelişkenlik Matrisi)
 
-A'nın bitişiklik matrisi çekirdek temsilidir. n düğümlü bir grafik için:
+邻接矩阵(Kelişim Matrisi)$A$Yöntem gösterme:$n$个节点的图:
+
+```math
+A[i][j] = \begin{cases} 1 & \text{if there is an edge from node } i \text{ to node } j \\ 0 & \text{otherwise} \end{cases}
+```
+
+无向图的 $A$"Devamlı"$A[i][j] = A[j][i]$❖加权图中,$A[i][j]$= 边 $(i, j)$- Evet.
+
+**示例：三角形。**
 
 ```
-A[i][j] = 1    if there is an edge from node i to node j
-A[i][j] = 0    otherwise
-```
-
-Yönlendirilmemiş grafikler için, A simetriktir: A[i][j] = A[j][i]. Ağırlaştırılmış grafikler için, A[i][j] = kenar ağırlığı (i, j).
-
-**Example -- a triangle:**
-
-```
-Nodes: 0, 1, 2
-Edges: (0,1), (1,2), (0,2)
+节点： 0, 1, 2
+边： (0,1), (1,2), (0,2)
 
 A = [[0, 1, 1],
      [1, 0, 1],
      [1, 1, 0]]
 ```
 
-A'daki matris işlemleri grafikteki işlemlere karşılık gelir.
+隣接矩阵是每个 GNN 的输入──对 $A$Çizgiyi karşılamak için bir matron çalışması.
 
-### Derece
+### 度(Degre)
 
-Bir düğümün derecesi, ona bağlı olan kenarların sayısını gösterir. Yönlendirilmiş grafikler için, dereceden (girenler giren) ve dış dereceden (girenler çıkıp giden) vardır.
+节点的度(Degree) 与之相连的边数──有向图还区分入度(In-degree,进入的边) 和出度(Out-degree,指出的边) 
 
-D derece matrisi diyagonaldir:
+度矩阵(Degre Matrix)$D$Evet, doğru yönde.
 
-```
-D[i][i] = degree of node i
-D[i][j] = 0    for i != j
-```
-
-Üçgen örneği için: D = diag(2, 2, 2) çünkü her düğüm diğer iki düğüme bağlanır.
-
-Derece, düğüm önemi hakkında size bilgi verir. Yüksek derece = merkez düğümü. Bir ağın derece dağılımı yapısını ortaya çıkarır. Sosyal ağlar güç yasalarını izler (beçik merkezler, birçok yaprak düğümü).
-
-### BFS ve DFS
-
-İki temel grafik geçiş algoritması. İkisine de ihtiyacınız var.
-
-**Breadth-First Search (BFS):**Önce komşuları araştırın, sonra komşu komşularını.
-
-```
-BFS from node 0:
-  Visit 0
-  Queue: [1, 2]        (neighbors of 0)
-  Visit 1
-  Queue: [2, 3]        (add neighbors of 1)
-  Visit 2
-  Queue: [3]           (neighbors of 2 already visited)
-  Visit 3
-  Queue: []            (done)
+```math
+\begin{aligned}
+D[i][i] &= \text{degree of node } i \\
+D[i][j] &= 0 \quad \text{for } i \ne j
+\end{aligned}
 ```
 
-BFS, ağırlıksız grafiklerde en kısa yolları bulur. Başlangıçtan herhangi bir düğümye kadar olan mesafe, bu düğümün ilk keşfedilen BFS seviyesine eşittir. Bu nedenle BFS sosyal ağlarda hop-sayım mesafeleri için kullanılır.
+三角形 örneği için,$D = \mathop{\mathrm{diag}}(2, 2, 2)$Çünkü her nokta diğer iki noktaya bağlanır.
 
-**Depth-First Search (DFS):**Geriye dönmeden önce mümkün olduğunca derinlere git.
+度反映节点重要性──度高意味着枢纽节点(Hub Node)──网络的度分布揭示其结构: 网络遵循律,少数枢纽配上大量叶节点;随机图的度则呈泊松分布──
+
+### BFS ile DFS(BFS ve DFS)
+
+Bu iki temel algoritma, her ikisi de bilgiye ihtiyaç duyar.
+
+**广度优先搜索（Breadth-First Search，BFS）：**Önce tüm komşuları, tekrar komşuların komşularını keşfetmek.
 
 ```
-DFS from node 0:
-  Visit 0
-  Stack: [1, 2]        (neighbors of 0)
-  Visit 2               (pop from stack)
-  Stack: [1, 3]         (add neighbors of 2)
-  Visit 3               (pop from stack)
-  Stack: [1]
-  Visit 1               (pop from stack)
-  Stack: []             (done)
+从节点 0 开始 BFS：
+  访问 0
+  队列： [1, 2]        (0 的邻居)
+  访问 1
+  队列： [2, 3]        (加入 1 的邻居)
+  访问 2
+  队列： [3]           (2 的邻居已经访问)
+  访问 3
+  队列： []            (完成)
 ```
 
-DFS:
-- Bağlı bileşenleri bulmak (gelenmeyen düğümlerden DFS çalıştırmak)
-- DFS ağacında döngü tespit (Arka kenarları)
-- Topolojik sıralama (DFS son sırası tersine)
+BFS, bir nokta arasındaki mesafeyi bulur. Bu nedenle BFS, sosyal ağlarda atlama mesafesinin hesaplanması için kullanılır.
 
-| Algorithm | Data structure | Finds | Use case |
+**深度优先搜索（Depth-First Search，DFS）：**尽可能深入,再回溯──使用后进先出(Last In, First Out,LIFO) 或递归──
+
+```
+从节点 0 开始 DFS：
+  访问 0
+  栈： [1, 2]        (0 的邻居)
+  访问 2               (出栈)
+  栈： [1, 3]         (加入 2 的邻居)
+  访问 3               (出栈)
+  栈： [1]
+  访问 1               (出栈)
+  栈： []             (完成)
+```
+
+DFS kullanılabilir:
+- 寻找连通分量,从未访问节点开始运行 DFS
+- 环检测,检查 DFS 树中的回边
+- 拓排序,反转 DFS 完成顺序
+
+| 算法 | 数据结构 | 可找到 | 使用场景 |
 |-----------|---------------|-------|----------|
-| BFS | Queue | Shortest paths | Social network distance, knowledge graph traversal |
-| DFS | Stack | Components, cycles | Connectivity, topological sort |
+| BFS | 队列 | 最短路径 | 社交网络距离、知识图谱遍历 |
+| DFS | 栈 | 分量、环 | 连通性、拓扑排序 |
 
-### Grafik Laplakyan
+### 图拉普拉斯矩阵 (Graph Laplacian)
 
-L = D - A. Spektral grafik teorisi'nde en önemli matris.
+$L = D - A$Bu, Spektral Graph Teorisi'nin en önemli matçları arasındadır.
 
-Üçgen için:
+Üç bölge için:
 
-```
-D = [[2, 0, 0],    A = [[0, 1, 1],    L = [[2, -1, -1],
-     [0, 2, 0],         [1, 0, 1],         [-1, 2, -1],
-     [0, 0, 2]]         [1, 1, 0]]         [-1, -1,  2]]
+```math
+D = \begin{bmatrix} 2 & 0 & 0 \\ 0 & 2 & 0 \\ 0 & 0 & 2 \end{bmatrix} \qquad A = \begin{bmatrix} 0 & 1 & 1 \\ 1 & 0 & 1 \\ 1 & 1 & 0 \end{bmatrix} \qquad L = \begin{bmatrix} 2 & -1 & -1 \\ -1 & 2 & -1 \\ -1 & -1 & 2 \end{bmatrix}
 ```
 
-Laplakya'nın dikkat çekici özellikleri vardır:
+Raplas'ın önemli bir özelliği:
 
-1. **L is positive semi-definite.**Tüm öz değerleri >= 0'dur.
+1. **$L$ 是半正定的（Positive Semidefinite）。**Tüm özellikler değerlidir.$\ge 0$- Evet.
 
-2. **The number of zero eigenvalues equals the number of connected components.**Bağlı bir grafik tam olarak bir sıfır öz değere sahiptir. 3 bağlantısız bileşenli bir grafik üç sıfır öz değere sahiptir.
+2. **零特征值的数量等于连通分量数。**连通图恰好有一个零特征值;包含3 互连通分量的图有三个零特征值──
 
-3. **The smallest non-zero eigenvalue (Fiedler value) measures connectivity.**Büyük Fiedler değeri, grafikin iyi bağlantılı olduğunu, küçük Fiedler değeri ise grafikin zayıf bir noktası olduğunu, bir şişek boynuzuna sahip olduğunu gösterir.
+3. **最小非零特征值（Fiedler 值）衡量连通性。**Fiedler 值大 图 连接紧密, 值小则 图存在弱处,即瓶── anlamına gelir.
 
-4. **The eigenvector of the Fiedler value (Fiedler vector) reveals the best split.**Pozitif değerli düğümler bir grupta, negatif değerli düğümler diğer grupta gider.
+4. **Fiedler 值对应的特征向量（Fiedler 向量）揭示最佳划分。**分量为正的节点归归为一组,为负的归归为另一组――这是谱聚类 (Spectral Clustering)
 
 ```mermaid
 graph TD
-    subgraph "Graph to Matrices"
-        G["Graph G"] --> A["Adjacency Matrix A"]
-        G --> D["Degree Matrix D"]
-        A --> L["Laplacian L = D - A"]
+    subgraph "从图到矩阵"
+        G["图 G"] --> A["邻接矩阵 A"]
+        G --> D["度矩阵 D"]
+        A --> L["拉普拉斯矩阵 L = D - A"]
         D --> L
     end
-    subgraph "Spectral Analysis"
-        L --> E["Eigenvalues of L"]
-        L --> V["Eigenvectors of L"]
-        E --> C["Connected components (zeros)"]
-        E --> F["Connectivity (Fiedler value)"]
-        V --> S["Spectral clustering"]
+    subgraph "谱分析"
+        L --> E["L 的特征值"]
+        L --> V["L 的特征向量"]
+        E --> C["连通分量（零特征值）"]
+        E --> F["连通性（Fiedler 值）"]
+        V --> S["谱聚类"]
     end
 ```
 
-### Spektral Özellikler
+### 谱性质(Spektral Özellikler)
 
-Yakınlık matrisinin ve Laplakistan'ın öz değerleri herhangi bir geçiş olmadan yapısal özellikleri ortaya çıkarır.
+Komşu matron ve Lapras matronunun özellik değerleri yapısal özellikleri ortaya çıkarmak için geçilmemektedir.
 
-**Spectral clustering**Bu şekilde çalışır:
-1. Laplak L'yi hesaplayın
-2. L'nin k en küçük öz vektörlerini bul (birincisi atlayın, bu bağlantılı grafikler için tüm-birler)
-3. Bu öz vektörleri her düğüm için yeni koordinatlar olarak kullanın
-4. K- ortalamaları bu koordinatlarda çalıştır
+**谱聚类**Bu süreç aşağıdaki gibi:
+1. 计算拉普拉斯矩阵 $L$
+2. Aramak$L$$k$个最小特征值对应的特征向量,跳过第一个,连通图中它是全1向量
+3. Bu özellikleri her noktadan yeni bir simge olarak kullanın.
+4. Bu otellerde yürüyüş yapın.$k$-Bölümler
 
-Bu neden çalışır? L'nin özvektorları grafikteki "en ince" fonksiyonları kodlar. İyi bağlantılı düğümler benzer özvektor değerlerini alır. Botluk boynuzıyla ayrılmış düğümler farklı değerler alır. Özvektorlar doğal olarak kümeleri ayırır.
+Neden işe yarıyor?$L$Özellikleri vektör kodlama grafikindeki en düz işlevi. Bağlı sıkı düğümler birbirine yakın özellikleri vektör değerini elde ederken, kaplı kesilmiş düğümler farklı değerler elde eder. Bu nedenle özellikler vektör doğal olarak birbirinden ayrılır.
 
-**Random walk connection.**Normalleştirilmiş Laplakyan, grafikte rastgele yürüyüşlerle ilgilidir. rastgele yürüyüşün sabit dağılımı düğüm derecesine orantılıdır. Karıştırma zamanı ( yürüyüşün ne kadar hızlı bir şekilde yakınlaşması) spektral boşluğu üzerine bağlıdır.
+**与随机游走的联系。**归一化拉普拉斯矩阵与图上的随机游走 (随机游走) 关于──随机游走的平稳分布与节点度成正比;混合时间──混合时间──混合时间── mixing time,即游走收有多快) 取决于谱间隙── 随机游走 (random walk) 关于──随机游走的平稳分布与节点度成正比;混合时间── mixing time,即游走收有多快) 取决于谱间隙── 随机游走的谱间隙── 随机游走的平稳分布与节点度成正比;混合时间── mixing time,即游走收有多快 (即游走收有多快) 取决于谱间隙── 随机游走的随机游走的随机游走的随机游走的随机游走的随机游走的随机游走的随机游走的随机游走的随机游走的随机游走的随机游走的随机游走的随机游走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随机走的随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随随
 
-### Mesaj Geçiriliyor
+### 消息传递(Message Passing)
 
-Graf Sinir Ağlarının temel işlevi. Her düğüm komşularından mesajlar toplar, onları toplar ve kendi durumunu güncelleyebilir.
+Bu, sinir ağının çekirdeği işlevi: Her noktayı komşulardan haber toplar, toplanır ve kendi durumunu yeniler.
 
-```
-h_v^(k+1) = UPDATE(h_v^(k), AGGREGATE({h_u^(k) : u in neighbors(v)}))
-```
-
-En basit biçimde, AGGREGATE = ortalama ve UPDATE = doğrusal dönüşüm + etkinleştirme:
-
-```
-h_v^(k+1) = sigma(W * mean({h_u^(k) : u in neighbors(v)}))
+```math
+h_v^{(k+1)} = \text{UPDATE}\left(h_v^{(k)}, \text{AGGREGATE}\left(\{h_u^{(k)} : u \in \text{neighbors}(v)\}\right)\right)
 ```
 
-Bu, maskeli matris çarpımıdır. Eğer H tüm düğüm özelliklerinin matrisidir ve A bitişiklik matrisidirse:
+最简单的形式中,AGGREGATE = 平均值,UPDATE = 线性变换 + 激活:
 
+```math
+h_v^{(k+1)} = \sigma\left(W \cdot \text{mean}\left(\{h_u^{(k)} : u \in \text{neighbors}(v)\}\right)\right)
 ```
-H^(k+1) = sigma(A_norm * H^(k) * W)
+
+Bu aslında bir çarpma metni.$H$Tüm nokta özellikleri oluşturan bir matron,$A$Yakın bir bölge:
+
+```math
+H^{(k+1)} = \sigma\left(A_{\text{norm}} H^{(k)} W\right)
 ```
 
-A_norm normalleştirilmiş bitişiklik matrisidir (her satır 1'e kadar tutar).
+İçlerinden $A_{\text{norm}}$Bu, komşu matronun birleştirilmesi, her elementin birliğine göre 1 olarak oluşur.
 
-Bir mesaj geçiş turunda her düğüm yakın komşularını "gör" sağlar. İki turda komşu komşuları görmesine izin verir. K turları her düğümde K-hop komşularından bilgi verir.
+Bir haber haberci, her noktayı doğrudan komşuya, iki haberci komşuya,$K$Her noktaya bir düzen ver.$K$跳邻域内信息──
 
 ```mermaid
 graph LR
-    subgraph "Round 0"
-        A0["Node A: [1,0]"]
-        B0["Node B: [0,1]"]
-        C0["Node C: [1,1]"]
+    subgraph "第 0 轮"
+        A0["节点 A： [1,0]"]
+        B0["节点 B： [0,1]"]
+        C0["节点 C： [1,1]"]
     end
-    subgraph "Round 1 (aggregate neighbors)"
-        A1["Node A: avg(B,C) = [0.5, 1.0]"]
-        B1["Node B: avg(A,C) = [1.0, 0.5]"]
-        C1["Node C: avg(A,B) = [0.5, 0.5]"]
+    subgraph "第 1 轮（聚合邻居）"
+        A1["节点 A： avg(B,C) = [0.5, 1.0]"]
+        B1["节点 B： avg(A,C) = [1.0, 0.5]"]
+        C1["节点 C： avg(A,B) = [0.5, 0.5]"]
     end
     A0 --> A1
     B0 --> A1
@@ -228,26 +227,26 @@ graph LR
     B0 --> C1
 ```
 
-### Anlaşmalar ve ML Uygulamaları
+### 概念与机器学习应用 (İşlemeler ve ML uygulamaları)
 
-| Concept | ML Application |
+| 概念 | 机器学习应用 |
 |---------|---------------|
-| Adjacency matrix | GNN input representation |
-| Graph Laplacian | Spectral clustering, community detection |
-| BFS/DFS | Knowledge graph traversal, path finding |
-| Degree distribution | Node importance, feature engineering |
-| Message passing | GNN layers (GCN, GAT, GraphSAGE) |
-| Eigenvalues of L | Community detection, graph partitioning |
-| Spectral clustering | Unsupervised node grouping |
-| PageRank | Node importance, web search |
+| 邻接矩阵 | GNN 输入表示 |
+| 图拉普拉斯矩阵 | 谱聚类、社区发现 |
+| BFS/DFS | 知识图谱遍历、路径查找 |
+| 度分布 | 节点重要性、特征工程 |
+| 消息传递 | GNN 层，如图卷积网络（GCN）、图注意力网络（GAT）、GraphSAGE |
+| L 的特征值 | 社区发现、图划分 |
+| 谱聚类 | 无监督节点分组 |
+| PageRank | 节点重要性、网页搜索 |
 
 ```figure
 graph-degree-distribution
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Graf sınıfı sıfırdan
+### 第 1 步:从零实现 Graph 类(Adım 1: Grub sınıfı sıfırdan)
 
 ```python
 class Graph:
@@ -267,6 +266,9 @@ class Graph:
     def degree(self, node):
         return len(self.adj[node])
 
+    def weighted_degree(self, node):
+        return sum(self.adj[node].values())
+
     def adjacency_matrix(self):
         import numpy as np
         A = np.zeros((self.n, self.n))
@@ -279,16 +281,16 @@ class Graph:
         import numpy as np
         D = np.zeros((self.n, self.n))
         for i in range(self.n):
-            D[i][i] = self.degree(i)
+            D[i][i] = self.weighted_degree(i)
         return D
 
     def laplacian(self):
         return self.degree_matrix() - self.adjacency_matrix()
 ```
 
-Etraflılık listesine (`self.adj`Bu nedenle, komşuları etkin bir şekilde depolar.
+邻接表(Kelişme Listesi,`self.adj`) Yüksek verimlilik depolama komşu.
 
-### Adım 2: BFS ve DFS
+### 第2 步:BFS ile DFS(Adım 2: BFS ve DFS)
 
 ```python
 from collections import deque
@@ -326,9 +328,9 @@ def dfs(graph, start):
     return order
 ```
 
-BFS, O(1) pop sol için bir deque (iki uçlı kuyruk) kullanır. DFS bir listeyi bir yığın olarak kullanır. Her iki düğümde tam olarak bir kez ziyaret eder - O(V + E) zaman.
+BFS 使用双端队列 (BFS 使用双端队列)$O(1)$完成 popleft;DFS 使用列表作为──两者都恰好访问每节一次,时间复杂度为 $O(V + E)$- Evet.
 
-### Adım 3: Bağlı bileşenler ve Laplak öz değerleri
+### 第 3 步:连通分量与拉普拉斯特征值(Adım 3: Bağlı bileşenler ve Laplak öz değerleri)
 
 ```python
 def connected_components(graph):
@@ -349,9 +351,9 @@ def laplacian_eigenvalues(graph):
     return eigenvalues
 ```
 
-`eigvalsh`Laplakya'nın, yönlendirilmemiş grafikler için her zaman simetrik olduğu için simetrik matrisler için.
+`eigvalsh`Ardından, bir dizi sıfır değeri ile bağlantılı olarak değerleri tekrar tekrar değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerleri ile birlikte değerlendiriyor.
 
-### 4. Adım: Spektral gruplama
+### 第 4 步:谱聚类(Adım 4: Spektral gruplama)
 
 ```python
 def spectral_clustering(graph, k=2):
@@ -369,9 +371,9 @@ def spectral_clustering(graph, k=2):
     return labels
 ```
 
-Fiedler vektörünün işaretinin k=2 için grafiği iki kümeye ayırması gerekir. k>2 için ilk k öz vektörlerinde k- ortalamaları çalıştırırsınız (büyük tüm-bir öz vektör hariç).
+$k=2$Bu da bir çok şey.$k>2$时,应在前 $k$个特征向量上运行 $k$-Böylece, sıradanın tüm özelliklerini ortadan kaldırmak.
 
-### Adım 5: Mesaj aktarılıyor
+### 第 5 步:消息传递(Adım 5: Mesaj geçişi)
 
 ```python
 def message_passing(graph, features, weight_matrix):
@@ -385,11 +387,11 @@ def message_passing(graph, features, weight_matrix):
     return output
 ```
 
-Bu, GNN mesajının bir turundan geçer. Her düğümün yeni özellikleri, ağırlık matrisi ile dönüştürülen komşu özelliklerinin ağırlıklı ortalamasıdır.
+Bu, bir GNN haber aktarımını bir döngüsüdür. Her bir düğümün yeni özelliği komşu özelliğinin artışına, yeniden geçiş ağırlığı düzeninin değişmesine neden olur.
 
-## Kullan
+## 实际应用(Use It)
 
-Networkx ve numpy ile aynı işlemler tek satırlı:
+Şebekeden ve numpy'den faydalanmak için aynı işlemleri yapmalısınız.
 
 ```python
 import networkx as nx
@@ -412,9 +414,9 @@ top_nodes = sorted(pr.items(), key=lambda x: x[1], reverse=True)[:5]
 print(f"Top 5 PageRank nodes: {top_nodes}")
 ```
 
-networkx, optimize edilmiş C arka planları ile herhangi bir boyutdaki grafikleri işliyor.
+Networkx  Optimization  后端  后端  后端  后端  后端  后端  后端  后端  后端  后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后端 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后 后
 
-### Numpy spektral analizi
+### Numpy 谱分析(numpy spektral analiz)
 
 ```python
 import numpy as np
@@ -442,65 +444,77 @@ print(f"Cluster A: {group_a}")
 print(f"Cluster B: {group_b}")
 ```
 
-Fiedler vektörü ağır yüklenmeyi yapar. Bir küme pozitif girişler, diğerinde negatif girişler. İteratif optimizasyon gerekmez. Sadece bir özde kompozisyon.
+Fiedler tarafından yapılan çalışmaların başlıca kısmı ise, ︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-graph-analysis.md`-- grafik yapılı verileri analiz etmek için bir beceri referansı
+本课产 出:
+- `outputs/skill-graph-analysis.md`: yapısal verileri analiz etme becerileri referansı
 
-## Bağlantılar
+## 关联知识(İlişkiler)
 
-| Concept | Where it shows up |
+| 概念 | 出现场景 |
 |---------|------------------|
-| Adjacency matrix | GCN, GAT, GraphSAGE input |
-| Laplacian | Spectral clustering, ChebNet filters |
-| BFS | Knowledge graph traversal, shortest path queries |
-| Message passing | Every GNN layer, neural message passing |
-| Spectral gap | Graph connectivity, mixing time of random walks |
-| Degree distribution | Power-law networks, node feature engineering |
-| Connected components | Preprocessing, handling disconnected graphs |
-| PageRank | Node importance ranking, attention initialization |
+| 邻接矩阵 | GCN、GAT、GraphSAGE 输入 |
+| 拉普拉斯矩阵 | 谱聚类、ChebNet 滤波器 |
+| BFS | 知识图谱遍历、最短路径查询 |
+| 消息传递 | 每个 GNN 层、神经消息传递 |
+| 谱间隙 | 图连通性、随机游走的混合时间 |
+| 度分布 | 幂律网络、节点特征工程 |
+| 连通分量 | 预处理、处理非连通图 |
+| PageRank | 节点重要性排序、注意力初始化 |
 
-GNN'ler özel bir değinime layık. GCN'deki grafik konvulsiyon işlevi (Kipf & Welling, 2017) A_hat = A + I:
+GNN 特別说明価値がある──图卷积网络(Graph Convolutional Network,GCN,Kipf 与 Welling,2017) içindeki 图卷积 添加自环的邻属矩阵 $\hat{A} = A + I$- ...
 
-```text
-H^(l+1) = sigma(D_hat^(-1/2) * A_hat * D_hat^(-1/2) * H^(l) * W^(l))
+```math
+H^{(l+1)} = \sigma\left(\hat{D}^{-1/2} \hat{A} \hat{D}^{-1/2} H^{(l)} W^{(l)}\right)
 ```
 
-A_hat = A + I (ekşilik artı kendi-süküller) ve D_hat A_hat'ın dereceleri matrisidir. Kendi kendini oluşturan döngüler, her düğümün toplanma sırasında kendi özelliklerini içerdiğini sağlar. Bu tam olarak simetrik normallaşımla geçen mesaj. D_hat^(-1/2) * A_hat * D_hat^(-1/2) normalleştirilmiş bitişiklik matrisidir. Laplakyan ortaya çıkıyor çünkü bu normallaşma L_sym = I - D^(-1/2) * A * D^(-1/2) ile ilişkilidir. Laplakya'yı anlamak, GCN'lerin neden çalıştığını anlamak demektir.
+İçlerinden $\hat{A} = A + I$, yani komşu bir dilekçe;$\hat{D}$Evet .$\hat{A}$Bu, birleştirme mesajı ile birlikte gerçekleşmektedir.$\hat{D}^{-1/2} \hat{A} \hat{D}^{-1/2}$Bu da birleştirilme ve birleştirilme nedeniyle, burada bir raplas metronu ortaya çıkar.$L_{\text{sym}} = I - D^{-1/2} A D^{-1/2}$GCN'nin neden işe yarayacağını anlıyorum.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Implement PageRank from scratch.**Her adımda: skor(v) = (1-d) /n + d * toplam(score(u) /out_degree(u)) için v'ye işaret eden tüm u için. d=0.85 kullanın.
+1. **从零实现 PageRank。**Ortalama 分数開始,每一步对所有指向 v 的 u 计算:score(v) = (1-d) /n + d * sum(score(u) /out_degree(u))。使用d=0.85,运行至收,即变化 < 1e-6──在小型网页图上测试──
 
-2. **Find communities using spectral clustering.**İki açıkça ayrılmış kümelerle bir grafik oluşturun (örneğin, tek bir kenar ile bağlantılı iki klik). Spektral kümeler çalıştırın ve doğru bölünmeyi bulduğunu kontrol edin.
+2. **使用谱聚类发现社区。**创建包含两个明显分离的图,例如两个通过一个边连接的团 (例如两个通过一个边连接的团)                                                                                                                                                                                                                                                
 
-3. **Implement Dijkstra's algorithm**Boşluklı grafiklerde en kısa yollar için.
+3. **实现 Dijkstra 算法，**求权图的最短路径──在同一张所有权重相等图上,与BFS 结果相比──
 
-4. **Build a 2-layer message passing network.**Farklı ağırlık matrisleri ile iki kez mesaj geçirme uygulayın. 2 turdan sonra her düğümün 2 hop komşusundan bilgi olduğunu gösterin.
+4. **构建两层消息传递网络。**İki kez mesaj aktarma uygulaması kullanılarak iki kez gösterilen iki dönümden sonra, her bir nokta iki kez komşu alanı bilgisi elde eder.
 
-5. **Analyze a real-world graph.**Karate Kulübü grafikini kullanın (34 düğüm, 78 kenar). Derece dağılımını, Laplakya öz değerlerini ve spektral kümeler oluşturmayı hesaplayın.
+5. **分析真实世界的图。**kullanmak için kullanmak için kullanın.
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**Uses Exercise'de verilen formüller. Dışarı çıkmayan noktaların kendi puanlarını tüm noktalara ortalama olarak ayırmaları gerekir, aksi takdirde toplam puan 1'den daha düşük olacaktır.`pagerank(graph)`- Karşılaştırmak için.
+
+**练习 2。**Kullanım`add_edge`İki grup oluştur, bir kenara bağla ve sonra onları kullan.`spectral_clustering(graph, k=2)`◊ Her grubun aynı etiketlere ayrılıp ayrılmadığını kontrol et.`laplacian()`İki grupın birbirine bağlanmasıyla birlikte, bu değer giderek artır.
+
+**练习 3。**Kullanım`heapq`维护优先队列,每次都扩展目前已知距离最小节点――所有边权重设为1,检查每节点到起点的Djkstra 距离是否等`bfs(graph, start)`Orta noktaların sayısı:
+
+**练习 4。**Birlik olarak.`features`Böylece her bir dizin bir nokta işaret eder ve iki kez uygulanır.`message_passing`Bu zamanın bir parçası.$v$Sıralamada bulunan sıfır olmayan elementler hangi noktalara ulaştığını gösterir.$v$◊ Bu toplamı, genişlik önceliği aramalarında 2'den fazla olmayan nokta toplamı karşılaştırması olacaktır.
+
+**练习 5。** `networkx.karate_club_graph()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `club`İçinde gerçek sınıf etiketleri.`Graph`Bu arada 34 nokta ve 78 nokta var mı diye kontrol edelim.`spectral_clustering` 得到的标签与 `club`值比较, dikkat edin iki etiket adı birbirine değişebilir.
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Graph | "Nodes and edges" | A mathematical structure G=(V,E) encoding pairwise relationships |
-| Adjacency matrix | "The connection table" | An n x n matrix where A[i][j] = 1 if nodes i and j are connected |
-| Degree | "How connected a node is" | The number of edges touching a node |
-| Laplacian | "D minus A" | L = D - A, the matrix whose eigenvalues reveal graph structure |
-| Fiedler value | "The algebraic connectivity" | The smallest non-zero eigenvalue of L, measuring how well-connected the graph is |
-| BFS | "Level-by-level search" | Traversal that visits all neighbors before going deeper, finds shortest paths |
-| DFS | "Go deep first" | Traversal that follows one path to its end before backtracking |
-| Message passing | "Nodes talk to neighbors" | Each node aggregates information from its neighbors, the core of GNNs |
-| Spectral clustering | "Cluster by eigenvectors" | Partition a graph using eigenvectors of its Laplacian |
-| Connected component | "A separate piece" | A maximal subgraph where every node can reach every other node |
+| 图（Graph） | “节点与边” | 编码两两关系的数学结构 $G=(V,E)$ |
+| 邻接矩阵（Adjacency Matrix） | “连接表” | $n \times n$ 矩阵，节点 $i$ 与 $j$ 相连时 $A[i][j] = 1$ |
+| 度（Degree） | “节点连接有多广” | 与节点相接的边数 |
+| 拉普拉斯矩阵（Laplacian） | “D 减 A” | $L = D - A$，其特征值揭示图结构 |
+| Fiedler 值（Fiedler Value） | “代数连通度” | $L$ 的最小非零特征值，衡量图连接的紧密程度 |
+| 广度优先搜索（BFS） | “逐层搜索” | 先访问所有邻居再深入的遍历，能找到最短路径 |
+| 深度优先搜索（DFS） | “先深入” | 沿一条路径走到底再回溯的遍历 |
+| 消息传递（Message Passing） | “节点与邻居交流” | 各节点聚合邻居信息，是 GNN 的核心 |
+| 谱聚类（Spectral Clustering） | “按特征向量聚类” | 使用图拉普拉斯矩阵的特征向量划分图 |
+| 连通分量（Connected Component） | “独立的一块” | 每个节点都可到达其他任意节点的极大子图 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- **Kipf & Welling (2017)**-- "Grafik Konvolyasyon Ağları ile Yarım Denetimli Sınıflandırma". Modern GNN'leri başlatan makale. Spektral grafik konvolyasyonlarının mesaj geçişini basitleştirdiğini gösterir.
-- **Spielman (2012)**-- "Spektral Graf Teorisi" ders notları. Laplaklar, spektral boşluklar ve grafik bölünmesi hakkında kesin bir giriş.
-- **Hamilton (2020)**-- "Grafik Temsil Öğrenimi". GNN'leri temellerden uygulamalara kadar kapsar.
-- **Bronstein et al. (2021)**-- "Jometri Derin Öğrenimi: Gridler, Gruplar, Grafikler, Jeodetik ve Ölçüler".
-- **Veličković et al. (2018)**- "Grafik Dikkat Ağları".
+- **Kipf 与 Welling（2017）**: kullanmak 图卷积网络进行半监督分类(Graph Convolutional Networks ile Yarım Denetimli Sınıflandırma)
+- **Spielman（2012）**Spektral Graph Teorisi) 讲义──拉普拉斯矩阵、谱间隙和图划分的权威入门──
+- **Hamilton（2020）**:图表示学习(Graph Representation Learning)。覆盖 GNN 基础到应用的书籍。
+- **Bronstein 等（2021）**Geometrik Derin Öğrenme: Gridler, Gruplar, Graflar, Jeodetik ve Ölçüler) 
+- **Veličković 等（2018）**Bu nedenle, dikkatli bir şekilde dikkat çekmek için bir araç oluşturmak için, dikkatli bir şekilde dikkat çekmek için bir araç oluşturmak için, dikkatli bir şekilde dikkat çekmek için bir araç oluşturmak için, dikkatli bir şekilde dikkat çekmek için bir araç oluşturmak için, dikkatli bir şekilde dikkat çekmek için bir araç oluşturmak için, dikkatli bir şekilde dikkat çekmek için bir araç oluşturmak için, dikkat çekmek için bir araç kullanmak için, dikkat çekmek için bir araç kullanmak için, dikkat çekmek için bir araç kullanmak için, dikkat çekmek için bir araç kullanmak için, dikkat çekmek için bir araç kullanmak için, dikkat çekmek için bir araç kullanmak için, dikkat çekmek için bir araç kullanmak için.

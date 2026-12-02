@@ -1,78 +1,78 @@
-# Boyutların Azaldılması
+# 降维(Bölümsellik azaltımı)
 
-> Yüksek boyutlu verilerin yapısı vardır. Doğru açıdan bakarak bulabilirsiniz.
+> Yüksek veri  içeren yapı, uygun bakış açısından görebilir.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices & Operations), 03 (Eigenvalues & Eigenvectors), 06 (Probability & Distributions)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）、第 02 课（向量、矩阵与运算）、第 03 课（特征值与特征向量）、第 06 课（概率与分布）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- PCA'yı sıfırdan uygulamak: merkez verileri, kovariansa matrisini hesaplamak, eigendecompose ve proje
-- Ana bileşenlerin sayısını seçmek için açıklanan varyansa oranı ve dirsek yöntemi kullanın.
-- 2 boyutlu MNIST rakamlarını görselleştirmek için PCA, t-SNE ve UMAP'yi karşılaştırın ve onların anlaşmazlıklarını açıklayın
-- Standart PCA'nın işleme yapamadığı çizgisiz veri yapıları ayırmak için RBF çekirdeği ile çekirdek PCA uygulamak
+- Zölü gerçekleştirmek için ana bileşen analizi (PCA): merkezileştirilmiş veriler, hesaplama, farklılık, özellikler ve proje
+- kullanımı açıklanmış varyasyon oranı) vs elbise yöntem) seçme
+- PCA ̊t-SNE ve UMAP ile MNIST sayfaları karşılaştırarak, iki boyutlu görülebilirlik etkisini gösterir ve onların ağırlığını açıklar.
+- 应用带径向基函数核(Radial Base Function,RBF) nın nükleer PCA, standart PCA 无法处理的非线性数据结构
 
-## Sorun
+## 问题(Problem)
 
-Bir örnek için 784 özellik olan bir veri kümesi vardır. Belki el yazılı rakamların piksel değerleri olabilir. Belki de gen ekspresyonu seviyeleri olabilir. Belki de kullanıcı davranış sinyalleri olabilir. 784 boyutları görsel olarak göremezsiniz. Onları çizemezsiniz. Onlar hakkında düşünemezsiniz.
+Verilerinizdeki her örnekte 784 özellik vardır. Bunlar el yazılı bir rakamın resim değeri, genler ifade seviyesi veya kullanıcı davranış sinyalleri olabilir. 784 boyutları göremezsiniz, çizemezsiniz, hatta beyninizde hayal bile edemezsiniz.
 
-Ama bu 784 özelliklerinin çoğu fazladan. Gerçek bilgi çok daha küçük bir yüzeyde yaşar. El yazılı "7" onu tanımlamak için 784 bağımsız sayıya ihtiyacı yoktur. Birkaç şeye ihtiyacı vardır: çarpmanın açısı, çapraz çubuğun uzunluğu, ne kadar eğilimi.
+Ancak bu 784                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
-Boyut azaltma, daha küçük yüzeyi bulur. 784 boyutlu verilerinizi alır ve önemli olan yapıyı korurken 2, 10 veya 50 boyutlara sıkıştırır.
+降维就是寻找这个更小的曲面――它把784维数据压缩到2、10或50维,同时保留重要结构――
 
-## Anlaşım
+## 概念(Konsep)
 
-### Boyutsuzluk laneti
+### 维度灾难 (Dimensionality laneti)
 
-Yüksek boyutlu alanlar içgüdüsel değildir.
+Yüksek boyutlu alanlar, boyut artışıyla birlikte sorunlar ortaya çıkar.
 
-**Distance becomes meaningless.**Yüksek boyutlarda, herhangi iki rastgele nokta arasındaki mesafe aynı değere doğru birleştiğinde, her nokta diğer noktalardan yaklaşık olarak aynı mesafeyi bulursa, en yakın komşu arayışı çalışmayı bırakır.
+**距离失去意义。**Yüksek boşluklarda, herhangi iki boşluk arasındaki mesafe aynıdır. Eğer her nokta diğer noktalardan farklıysa, yakın komşu aramalar başarısız olur.
 
 ```
-Dimension    Avg distance ratio (max/min between random points)
+维度         平均距离比（随机点之间的最大值/最小值）
 2            ~5.0
 10           ~1.8
 100          ~1.2
 1000         ~1.02
 ```
 
-**Volume concentrates in corners.**D boyutlu bir birim hiper küpünün 2'lik köşeleri vardır. 100 boyutda, neredeyse tüm hacmin merkezin uzak köşelerinde olması.
+**体积集中在角落。** $d$维单位超立方体有 $2^d$个角──100 维中, neredeyse tüm 体积都位于远离中心的角落──数据点散布到边缘,模型在内部区域内无法获得足够的数据──
 
-**You need exponentially more data.**Bir uzaydaki örneklerin aynı yoğunluğunu korumak için 2 boyuttan 20 boyut'a geçmek 10^18 kat daha fazla veriye ihtiyaç duyar.
+**数据需求呈指数增长。**Aynı örnek yoğunluğunu korumak için, 2 ̊ genişleme ile 20 ̊ genişleme gereksinimleri anlamına gelir.$10^{18}$倍的数据――数据永远不够―― 减度可使数据密度返回可用水平――
 
-### PCA: önemli yönleri bul
+### PCA:寻找重要方向(PCA: önemli yönleri bul)
 
-Ana Komponent Analiz (PCA) verilerinizin en çok değişen ekselerini bulur. Koordinat sisteminizi döndürür böylece ilk eksesi en çok değişimi, ikinci eksesi en çok değişimi algılar ve benzeri şeyler.
+主成分分析 (PCA) DATA VARATIONS最大的轴――它旋转坐标系,使第一根轴捕获最多方差,第二根轴捕获次多方差,以此类推──
 
-Algoritm:
+算法如下:
 
 ```
-1. Center the data        (subtract the mean from each feature)
-2. Compute covariance     (how features move together)
-3. Eigendecomposition     (find the principal directions)
-4. Sort by eigenvalue     (biggest variance first)
-5. Project               (keep top k eigenvectors, drop the rest)
+1. 中心化数据             （每个特征减去其均值）
+2. 计算协方差             （特征如何共同变化）
+3. 特征分解               （寻找主要方向）
+4. 按特征值排序           （方差最大的在前）
+5. 投影                   （保留前 k 个特征向量，丢弃其余）
 ```
 
-Özelleme neden? Kovariansa matrisi simetrik ve pozitif yarı belirlenmiş. Kendi vektörleri özellik alanında ortogonal yönlerdir. Kendi değerleri size her yönün ne kadar değişimi yakaladığını söyler. En büyük kendi değer noktalarına sahip olan kendi vektör maksimum değişimin yönünde.
+Neden özellikleri parçalayarak kullanılır?                                                                                                                                                                                                                                                           
 
 ```mermaid
 graph LR
-    A["Original data (2D)\nData spread in both\nx and y directions"] -->|"PCA rotation"| B["After PCA\nPC1 captures the elongated spread\nPC2 captures the narrow spread\nDrop PC2 and you lose little info"]
+    A["原始数据（二维）\n数据同时沿\nx 和 y 方向分散"] -->|"PCA 旋转"| B["PCA 之后\nPC1 捕捉伸展方向的分布\nPC2 捕捉狭窄方向的分布\n丢弃 PC2 只损失少量信息"]
 ```
 
-- **Before PCA:**Veri bulutu hem x hem de y ekselerinde diyagonal olarak yayılmıştır
-- **After PCA:**Koordinat sistemi döndürülür, böylece PC1 maksimum varyansa yönüne (uzunlaştırılmış yayılma) ve PC2 minimum varyansa yönüne (kısık yayılma) uyum sağlar.
-- **Dimensionality reduction:**PC2'yi bırakmak, verileri PC1'e gönderir. Çok az bilgi kaybedilir.
+- **PCA 之前：**Görevi noktaların bölünmesi, x ∈ y ∈ y ∈ y
+- **PCA 之后：**坐标系旋转, PC1 齐最大方差方向 (最大方差方向) 伸展方向 (最大方差方向)  PC2 齐最小方差方向 (最小方差方向) 狭方向 (狭方向) 
+- **降维：**PC2 ' i atmak , verileri PC1 ' e atmakla aynıdır . Sadece az miktarda bilgi kaybedilir .
 
-### Açıklanan değişim oranı
+### 解释方差比 (Böylece açıklanan varyansa oranı)
 
-Her ana bileşen toplam değişikliğin bir kısmını yakalar.
+Her ana bileşen (Büyük bileşen) toplam farklılıkların bir kısmını ele alırken, farklılıkların size bu bölümde daha fazla olduğunu anlatır.
 
 ```
-Component    Eigenvalue    Explained ratio    Cumulative
+主成分       特征值        解释方差比         累积值
 PC1          4.73          0.473              0.473
 PC2          2.51          0.251              0.724
 PC3          1.12          0.112              0.836
@@ -80,123 +80,132 @@ PC4          0.89          0.089              0.925
 ...
 ```
 
-Toplam açıklanan varyansa 0,95'e ulaştığında, birçok bileşenin bilgiyi 95%'ini yakaladığını biliyorsun.
+Toplam açıklama farkı 0,95'e ulaştığında, bu ana bileşenlerin 95%'i bilgiyi ele aldığını gösterir.
 
-### Bileşen sayısını seçmek
+### 选择主成分数量 (Bütün bileşenlerin sayısını seçmek)
 
-Üç strateji:
+Üç tür kuralı:
 
-1. **Threshold.**Farklılığın %90-95'ini açıklayacak kadar bileşen tut.
-2. **Elbow method.**Plan, bileşenler arasındaki değişimi açıkladı.
-3. **Downstream performance.**PCA'yı önceden işleme olarak kullanın. k'yi tarayın ve modelinizin doğruluğunu ölçün.
+1. **阈值。**Bu kadar çok önemli bileşen kalsın.
+2. **肘部法。**図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書
+3. **下游性能。**PCA ile önceden işleme, tarama yapın.$k$Ve model doğruluk oranını ölçmek için en iyi yer, platform dönemine doğru giriş oranıdır.$k$- Evet.
 
-### t-SNE: mahalleleri korumak
+### t-SNE:保留邻域(t-SNE: mahalleleri korumak)
 
-t-Distributed Stochastic Neighbor Embedding (t-SNE) görselleştirme için tasarlanmıştır.
+t 分布随机邻域嵌入 (t-Distributed Stochastic Neighbor Embedding,t-SNE) özel olarak görülebilir tasarım için tasarlanmıştır.
 
-İntüyüs: orijinal alanda, uzaklıklarına göre nokta çiftlerine olasılık dağılımını hesaplayın. Yakın noktalarda yüksek olasılık elde edilir. Uzak noktalarda düşük olasılık elde edilir. Sonra aynı olasılık dağılımının geçerli olduğu 2 boyutlu bir düzenleme bulun. 784 boyutlarda komşu olan noktalar 2 boyutlu komşu kalır.
+直觉是: 原始空間中,距離計算点对对上的概率分布──近点概率高,遠点概率低──然后寻找保持相同概率分布的二维布局──原始在784维中相邻的点中,在二维中仍然相邻的点中, 在二维中仍然相邻的点中, 在二维中仍然相邻的位置中, 在二维中仍然相邻的位置中, 在二维中仍然相邻的位置中, 在二维中仍然相邻的位置中, 在二维中仍然相邻的位置中, 在二维中仍然相邻的位置中, 在二维中仍然相邻的位置中, 在二维中仍然相邻的位置中, 在二维中仍然相邻的位置中, 在二维中仍然相邻的位置中, 在二维中仍然相邻的位置中, 在原始空间中, 在原始空间中, 在原始空间中, 在原始空间中, 在原始空间中, 在原始空间中, 在原始的位置上, 在近点上, 在近点上, 在近点上, 在近点上, 在近点上, 在近点上, 在近在近的位置上, 在近在近的位置上, 在近在近在近的位置上, 在近在近在近的位置上, 在近在近在近在近的位置上, 在近在近在近在近的位置上, 在近在近在近在近的位置上下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下下
 
-T-SNE'nin temel özellikleri:
-- - PCA'nın yapamadığı karmaşık manifoldları ortaya çıkarabilir.
-- Farklı koşular farklı düzeni oluşturur.
-- Kafası karışıklık parametri, kaç komşunu dikkate almayı belirler (tipik aralığı: 5-50).
-- Çıktıdaki kümeler arasındaki mesafeler anlamlı değildir. Sadece kümelerin kendileri anlamlıdır.
-- Büyük veri kümeleri üzerinde yavaş.
+t-SNE'nin anahtar özellikleri:
+- Bu, PCA'yı çözemeyeceği karmaşık bir şekilde çözmeye çalışmaktadır.
+- 随机性──不同运行会产生不同布局──
+- 困惑度(Büyük karmaşıklık) parametre kontrolü düşünmek kaç komşuşu( tipik aralığı:550)。
+- 输出中与 arasındaki mesafe anlamsızdır, sadece kendisi anlamlıdır
+- Büyük veri kümesi üzerinde daha yavaş, belirsiz karmaşıklık$O(n^2)$- Evet.
 
-### UMAP: Daha hızlı ve daha iyi küresel yapı
+### UMAP:更快且更好地保留全局结构(UMAP: daha hızlı, daha iyi küresel yapı)
 
-Teker teker yaklaşım ve projeksiyon (UMAP) t-SNE'ye benzer şekilde çalışır ancak iki avantajı vardır:
-- Tüm çiftlik mesafelerini hesaplamak yerine en yakın komşu grafiklerini kullanıyor.
-- Daha iyi küresel yapı.Klysterlerin üretimdeki göreceli konumları t-SNE'ye göre daha anlamlı olma eğilimindedir.
+统一流形近似与投影 (Uniform Manifold Approximation and Projection,UMAP) çalışma tarzı t-SNE'ye benzer, ancak iki avantajı vardır:
+- Daha hızlı, yakın yakınlık çizgisini kullanır, uzaklıktan hesaplamıyor.
+- Genel yapısı daha iyi. Dışarı çıkışlar arasında farklı konumlar genellikle t-SNE'den daha anlamlıdır.
 
-UMAP, yüksek boyutlu alanlarda ağırlıklı bir grafik ( "kafık topolojik temsil") oluşturur ve daha sonra bu grafikleri mümkün olduğunca iyi koruyan düşük boyutlu bir düzen bulur.
+UMAP, yüksek boyutlu bir uzay yapımında güçlendirilmiş bir tablo oluşturur.
 
-Ana parametreler:
-- `n_neighbors`Bu nedenle, daha yüksek değerler daha küresel bir yapıyı korur.
-- `min_dist`Daha düşük değerler daha yoğun kümeler oluşturur.
+关键参数:
+- `n_neighbors`: Use how many neighbors define local structure( similar困惑度)。 değer daha büyük, tüm yerel yapı daha fazla──
+- `min_dist`Çıkış noktaları çok yoğunlaşır.
 
-### Ne zaman kullanılır
+### 如何选择方法(Ne zaman hangi kullanmak için)
 
-| Method | Use case | Preserves | Speed |
+| 方法 | 使用场景 | 保留内容 | 速度 |
 |--------|----------|-----------|-------|
-| PCA | Preprocessing before training | Global variance | Fast (exact), works on millions of samples |
-| PCA | Quick exploratory visualization | Linear structure | Fast |
-| t-SNE | Publication-quality 2D plots | Local neighborhoods | Slow (< 10k samples ideal) |
-| UMAP | 2D visualization at scale | Local + some global structure | Medium (handles millions) |
-| PCA | Feature reduction for models | Variance-ranked features | Fast |
-| t-SNE / UMAP | Understanding cluster structure | Cluster separation | Medium to slow |
+| PCA | 训练前预处理 | 全局方差 | 快（精确），可处理数百万样本 |
+| PCA | 快速探索性可视化 | 线性结构 | 快 |
+| t-SNE | 可用于发表的二维图 | 局部邻域 | 慢（理想情况为 < 10k 样本） |
+| UMAP | 大规模二维可视化 | 局部及部分全局结构 | 中等（可处理数百万样本） |
+| PCA | 模型特征降维 | 按方差排序的特征 | 快 |
+| t-SNE / UMAP | 理解簇结构 | 簇的分离情况 | 中等到慢 |
 
-Basamak kural: önceden işleme ve veri sıkıştırması için PCA kullanın. 2 boyutlu yapıyı görselleştirmeniz gerektiğinde t-SNE veya UMAP kullanın.
+経験法: t-SNE veya UMAP kullanılarak iki boyutlu yapı görülebilirliği gerektiren PCA kullanımı ile pre-processing ve data compression
 
-### Kernel PCA
+### 核主成分分析 (Kernel PCA)
 
-Standart PCA, doğrusal alt alanlar bulur. Koordinat sisteminizi döndürür ve ekseleri düşürür. Ama veriler doğrusal olmayan bir çeşitlikte bulunursa ne olur? 2 boyutlu bir daire hiçbir çizgiyle ayırılamaz. Standart PCA yardımcı olmaz.
+標準 PCA 尋找线性子空間,旋轉坐标系并丟棄坐标轴──但是如果数据位于非线性流形上呢?二维中的圆不能直接分离,標準 PCA 无法提供帮助──
 
-Kernel PCA, bir çekirdek fonksiyonu tarafından tetiklenen yüksek boyutlu bir özellik alanında, bu alanın koordinatlarını açıkça hesaplamadan PCA'yı uyguluyor.
+核PCA, nükleer fonksiyon tarafından yönlendirilmiş yüksek özellikler alanında uygulanır.
 
-Algoritm:
-1. K_ij = k(x_i, x_j) olduğu çekirdek matrisini hesaplayın
-2. Yükleme alanında çekirdek matrisini merkeze edin
-3. Eigendecompose merkezli çekirdek matrisi
-4. Üst öz vektörler (1/sqrt(öz değerleri ile ölçebilir) projeksiyonlardır
+算法如下:
+1. 计算核矩阵 $K$, içinden $K_{ij} = k(x_i, x_j)$
+2. Özellikleri uzayda merkezi çekirdek matron
+3. Merkezleşmeden sonra nükleer matronun ayrıştırılması
+4. Önceki birkaç özellik$1/\sqrt{\text{eigenvalue}}$缩放)就是投影
 
-Genel çekirdek fonksiyonları:
+常见核函数:
 
-| Kernel | Formula | Good for |
+| 核 | 公式 | 适用情况 |
 |--------|---------|----------|
-| RBF (Gaussian) | exp(-gamma * \|\|x - y\|\|^2) | Most nonlinear data, smooth manifolds |
-| Polynomial | (x . y + c)^d | Polynomial relationships |
-| Sigmoid | tanh(alpha * x . y + c) | Neural network-like mappings |
+| 径向基函数（RBF，高斯） | $\exp(-\gamma \lVert x - y \rVert^2)$ | 多数非线性数据、光滑流形 |
+| 多项式（Polynomial） | $(x \cdot y + c)^d$ | 多项式关系 |
+| Sigmoid | $\tanh(\alpha x \cdot y + c)$ | 类似神经网络的映射 |
 
-Kerneli PCA ile standart PCA ne zaman kullanılır:
+核 PCA vs standart PCA'nın seçimi:
 
-| Criterion | Standard PCA | Kernel PCA |
+| 标准 | 标准 PCA | 核 PCA |
 |-----------|-------------|------------|
-| Data structure | Linear subspace | Nonlinear manifold |
-| Speed | O(min(n^2 d, d^2 n)) | O(n^2 d + n^3) |
-| Interpretability | Components are linear combinations of features | Components lack direct feature interpretation |
-| Scalability | Works on millions of samples | Kernel matrix is n x n, memory-limited |
-| Reconstruction | Direct inverse transform | Requires pre-image approximation |
+| 数据结构 | 线性子空间 | 非线性流形 |
+| 速度 | $O(\min(n^2 d, d^2 n))$ | $O(n^2 d + n^3)$ |
+| 可解释性 | 主成分是特征的线性组合 | 主成分无法直接从特征角度解释 |
+| 可扩展性 | 可处理数百万样本 | 核矩阵为 $n \times n$，受内存限制 |
+| 重建 | 直接逆变换 | 需要原像近似（Pre-image Approximation） |
 
-Klasik örnek: 2 boyutlu konsentrik döngüler. Birbiri diğerinin içinde iki nokta halka. Standart PCA her ikisini de aynı çizgiye doğru projekt eder. sınıflandırma için işe yaramaz. RBF çekirdeği ile çekirdeği PCA, iç döngüyü ve dış döngüyü farklı bölgelerde haritası yapar ve onları doğrusal olarak ayırır.
+Klasik örnek iki boyutlu bir yörüngedir: iki yuvarlak nokta, bir yuvarlak diğer yuvarlakın içinde yer alır. Standart PCA, bunları aynı çizgiye doğru yörüngeleştirir, bölüme gereksiz olur. RBF nükleer PCA'yı kullanarak, iç yuvarlak ve dış yuvarlak farklı bölgelere yerleştirir, böylece onları doğrusal olarak ayırt edilir.
 
-### Yeniden Yapım Hatası
+### 重建误差(Yedekleme Hatası)
 
-Boyutların ne kadar azalıyor? 784 boyutları 50'e sıkıştırdın.
+784'i 50'e kadar sıkıştır, ne kaybediyorsun?
 
-Yeniden yapılandırma hatasını ölçmek:
-1. Proje verileri k boyutlara: X_reduced = X @ W_k
-2. Yeniden yapılandır: X_hat = X_reduced @ W_k^T
-3. Hesaplama MSE: ortalama
+衡量重建差:
+1. Verileri görüntüleyeceğim .$k$维:$X_{\text{reduced}} = X W_k$
+2. Şımarık:$\hat{X} = X_{\text{reduced}} W_k^T$
+3. 计算均方误差 (MSE)$\text{mean}((X - \hat{X})^2)$
 
-PCA için, yeniden yapılama hatası açıklanan varyansa ile temiz bir ilişkiye sahiptir:
+PCA için, yeniden inşaat hataları ve açıklama farklılıkları arasında basit bir ilişki vardır:
 
-```
-Reconstruction error = sum of eigenvalues NOT included
-Total variance = sum of ALL eigenvalues
-Fraction lost = (sum of dropped eigenvalues) / (sum of all eigenvalues)
-```
-
-Her bileşen için açıklanan varyansa oranı:
-
-```
-explained_ratio_k = eigenvalue_k / sum(all eigenvalues)
+```math
+\begin{aligned}
+\text{Reconstruction error} &= \text{sum of eigenvalues NOT included} \\
+\text{Total variance} &= \text{sum of ALL eigenvalues} \\
+\text{Fraction lost} &= \frac{\text{sum of dropped eigenvalues}}{\text{sum of all eigenvalues}}
+\end{aligned}
 ```
 
-Toplam açıklanan parça sayısı ile ilgili çizim, size "ikkinci" eğri verir.
-- Kürenin düzlenmesi (karşılıkların azalması)
-- Toplam değişkenlik eşiğini geçti (genellikle 0,90 veya 0,95)
-- Aşağıdaki görev performans platoları
+Her ana bileşenin açıklaması:
 
-Yeniden inşaat hatası k seçmekten daha yararlıdır. Anomalyayı tespit etmek için kullanabilirsiniz: yüksek yeniden inşaat hatası olan örnekler öğrenilen alt alanına uymayan dış değerlerdir. Bu, üretim sistemlerinde PCA tabanlı anomaly tespitinin temelini oluşturur.
+```math
+\text{explained\_ratio}_k = \frac{\text{eigenvalue}_k}{\sum \text{all eigenvalues}}
+```
+
+Bu nedenle, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir metin, bir dizi metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir
+- 曲线趋平处(收益递减)
+- 累积方差越过值处(genellikle 0.90 veya 0.95)
+- Aşağı游 görev performansı platform period içinde
+
+Şekilleme hataları sadece seçmek için kullanılabilir.$k$, ayrıca anormal denetleme için de kullanılabilir: Yeniden inşaat hatalarının yüksek olduğu örnekler, öğrenilmiş küçük alanın ayrım değerine uymayan bir örnektir. Bu üretim sistemlerinde PCA'ya dayalı anormal denetleme temelini oluşturur.
 
 ```figure
 pca-axes
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: PCA sıfırdan
+TypeScript 移植版 bulunmaktadır`code/dim_reduction.ts`❖MNIST 演示 needs little-learn, therefore only in Python 演示
+
+```bash
+python3 code/dim_reduction.py
+npx tsx code/dim_reduction.ts
+```
+
+### 第 1 步: PCA'yı gerçekleştirmek için sıfırdan başlayın
 
 ```python
 import numpy as np
@@ -237,7 +246,7 @@ class PCA:
         return self.transform(X)
 ```
 
-### İkinci adım: Sintez veriler üzerinde test
+### 第 2 步:在合成数据上测试 (Sünetik veriler üzerinde test)
 
 ```python
 np.random.seed(42)
@@ -259,7 +268,7 @@ print(f"Explained variance ratios: {pca.explained_variance_ratio_}")
 print(f"Total variance captured: {sum(pca.explained_variance_ratio_):.4f}")
 ```
 
-### Adım 3: MNIST rakamları 2 boyutlu
+### 第 3 步:二维 MNIST 数字(Adım 3: MNIST rakamları 2D)
 
 ```python
 from sklearn.datasets import fetch_openml
@@ -277,7 +286,7 @@ X_pca2d = pca_2d.fit_transform(X_mnist)
 print(f"2 components capture {sum(pca_2d.explained_variance_ratio_):.2%} of variance")
 ```
 
-### 4. adım: sklearn ile karşılaştır
+### 第 4 步:与 sklearn比较(Adım 4: sklearn ile karşılaştırın)
 
 ```python
 from sklearn.decomposition import PCA as SklearnPCA
@@ -297,7 +306,7 @@ X_tsne = tsne.fit_transform(X_mnist)
 print(f"\nt-SNE output shape: {X_tsne.shape}")
 ```
 
-### Adım 5: UMAP karşılaştırması
+### 第 5 步:UMAP比较(Adım 5: UMAP karşılaştırması)
 
 ```python
 try:
@@ -310,9 +319,9 @@ except ImportError:
     print("Install umap-learn: pip install umap-learn")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Bir sınıflandırıcıdan önce önceden işleme olarak PCA:
+PCA'yı bir önceki işlem olarak kullan:
 
 ```python
 from sklearn.decomposition import PCA as SklearnPCA
@@ -338,37 +347,45 @@ for k in [10, 30, 50, 100, 200]:
     print(f"k={k:>3d}  accuracy={acc:.4f}  variance={var_captured:.4f}")
 ```
 
-784 boyuttan çok önce performans platoları.
+远未达到784维时,性能就进入平台期――该平台期就是适合使用配置点――
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-dimensionality-reduction.md`- belirli bir görev için doğru boyut azaltma tekniğini seçme becerisi
+本课交付:
+- `outputs/skill-dimensionality-reduction.md`- Görevler için uygun ve teknik becerileri seçmek
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. PCA sınıfını desteklemek için değiştir `inverse_transform`. 10, 50 ve 200 bileşenden MNIST rakamlarını yeniden oluşturun. Her bir bileşen için yeniden oluşturma hatasını (orjinalden ortalama kare farkı) yazdırın.
+1. 修改 PCA 类,使其支持 `inverse_transform`△ 10、50 和 200 个主要成分的分别重建MNIST 数字,印印各自重建差的平均方)
 
-2. t-SNE'yi aynı MNIST alt kümesi üzerinde 5, 30 ve 100'lik karmaşıklık değerleriyle çalıştırın. Çıktılık değişimi nasıl açıklayın.
+2. Aynı MNIST bölümünde, t-SNE'yi 5、30 ve 100 运行 困惑度 ile ayırarak, nasıl değişeceğini anlatın.
 
-3. Sadece 5'i bilgilendirici olan 50 özellikten oluşan bir veri kümesi alın (bir tane `sklearn.datasets.make_classification`). PCA uygulayın ve açıklanan varyansa eğri verilerin aslında beş boyutlu olduğunu doğru bir şekilde belirlediğini kontrol edin.
+3. 50 özellik içeren bir tane alın, bunlardan sadece 5 tanesi bilgi vererek kullanılır.`sklearn.datasets.make_classification`Çekşek açıklama eğilimi doğru olarak tanımlanıp tanımlanmadığını kontrol etmek için PCA uygulaması 5 维的.
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**Okuyucu`PCA`类中 `inverse_transform`, ve her ana bileşen sayısının bir model için ayrı olarak uygun olması.`reconstruction_error`; Ana bileşen sayısı arttıkça hata oranı azalmalıdır.
+
+**练习 2。**Aynı bölümde sadece değişim.`perplexity`- Evet .`sklearn.manifold.TSNE`拟合三次,并使用相同 `random_state`                                                                                                                                                                                                                                                              
+
+**练习 3。**调用 `make_classification(n_features=50, n_informative=5, n_redundant=45)`,拟合 `PCA`Ve yazdırılmış bir toplam açıklama yönü farkı. Reduktif özellikler, bilgi özelliklerinin birincil bir kombinasyonudur. Bu nedenle, 5 ana bileşende eğrilik neredeyse 1.0'a ulaşmaktadır.`n_redundant=0`: Geri kalan 45 özellik bağımsız bir gürültü olarak değişir, eğri daha düz olmayacaktır.
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Curse of dimensionality | "Too many features" | Distances, volumes, and data density all behave counterintuitively as dimensions grow. Models need exponentially more data to compensate. |
-| PCA | "Reduce dimensions" | Rotate your coordinate system so the axes align with the directions of maximum variance, then drop the low-variance axes. |
-| Principal component | "An important direction" | An eigenvector of the covariance matrix. The direction in feature space along which the data varies most. |
-| Explained variance ratio | "How much info this component has" | The fraction of total variance captured by one principal component. Sum the top k ratios to see how much k components preserve. |
-| Covariance matrix | "How features correlate" | A symmetric matrix where entry (i,j) measures how feature i and feature j move together. Diagonal entries are individual variances. |
-| t-SNE | "That cluster plot" | A nonlinear method that maps high-dimensional data to 2D by preserving pairwise neighborhood probabilities. Good for visualization, not for preprocessing. |
-| UMAP | "Faster t-SNE" | A nonlinear method based on topological data analysis. Preserves both local and some global structure. Scales better than t-SNE. |
-| Perplexity | "A t-SNE knob" | Controls the effective number of neighbors each point considers. Low perplexity focuses on very local structure. High perplexity captures broader patterns. |
-| Manifold | "The surface the data lives on" | A lower-dimensional surface embedded in a higher-dimensional space. A sheet of paper crumpled in 3D is a 2D manifold. |
+| 维度灾难（Curse of Dimensionality） | “特征太多” | 随维度增加，距离、体积和数据密度都表现得违背直觉，模型需要指数增长的数据来弥补。 |
+| 主成分分析（PCA） | “减少维度” | 旋转坐标系，使轴对齐最大方差方向，然后丢弃低方差轴。 |
+| 主成分（Principal Component） | “重要方向” | 协方差矩阵的特征向量，即特征空间中数据变化最多的方向。 |
+| 解释方差比（Explained Variance Ratio） | “这个成分有多少信息” | 一个主成分捕捉的总方差比例。将前 $k$ 个比例求和，可知 $k$ 个成分保留了多少信息。 |
+| 协方差矩阵（Covariance Matrix） | “特征如何相关” | 对称矩阵，其中 $(i,j)$ 项衡量特征 $i$ 和 $j$ 如何共同变化，对角项为各特征的方差。 |
+| t 分布随机邻域嵌入（t-SNE） | “那个聚类图” | 通过保留点对邻域概率将高维数据映射到二维的非线性方法，适合可视化，不适合预处理。 |
+| 统一流形近似与投影（UMAP） | “更快的 t-SNE” | 基于拓扑数据分析的非线性方法，保留局部和部分全局结构，比 t-SNE 更易扩展。 |
+| 困惑度（Perplexity） | “t-SNE 的调节旋钮” | 控制每个点考虑的有效邻居数量。低困惑度关注很局部的结构，高困惑度捕捉更广泛的模式。 |
+| 流形（Manifold） | “数据所在的曲面” | 嵌入高维空间的低维曲面。一张在三维空间中揉皱的纸就是二维流形。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [A Tutorial on Principal Component Analysis](https://arxiv.org/abs/1404.1100)(Shlens) - PCA'nın net bir şekilde yerden çıkartılması
-- [How to Use t-SNE Effectively](https://distill.pub/2016/misread-tsne/)(Wattenberg et al.) - t-SNE tuzağı ve parametreler seçimi için interaktif rehber
-- [UMAP documentation](https://umap-learn.readthedocs.io/)- UMAP yazarlarının teorisi ve pratik rehberliği
+- [主成分分析教程](https://arxiv.org/abs/1404.1100)(Shlens) - Temelden başlayın açıklanarak PCA
+- [如何有效使用 t-SNE](https://distill.pub/2016/misread-tsne/)(Wattenberg ve diğerleri) - T-SNE 陷 与参数选择的交互指南
+- [UMAP 文档](https://umap-learn.readthedocs.io/)- UMAP yazarlarının verdiği teorik ve pratik rehberlik

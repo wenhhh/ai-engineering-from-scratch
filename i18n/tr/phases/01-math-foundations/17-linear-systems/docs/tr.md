@@ -1,102 +1,102 @@
-# Düzsel Sistemler
+# 线性方程组 (Linear Systems)
 
-> Ax = b çözmek, matematikte hala sinir ağınızı çalıştıran en eski sorundur.
+> Çözüm arayın .$Ax = b$Matematikte en eski sorunlardan biridir ve şu ana kadar da sinir ağının işleyişinde bulunmaktadır.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors & Matrices), 03 (Matrix Transformations)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01 课（线性代数直觉，Linear Algebra Intuition）、第 02 课（向量与矩阵，Vectors & Matrices）、第 03 课（矩阵变换，Matrix Transformations）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Ax = b'yi kısmi dönüş ve geri dönüş ile ortadan kaldırarak çöz
-- LU, QR ve Cholesky parçalanmaları ile faktör matrisleri ve her biri ne zaman uygun olduğunu açıklayın
-- En az kare için normal denklemleri çıkarın ve onları doğrusal ve kıyıs geri dönüşüne bağlayın
-- Durum numarasını kullanarak kötü koşullu sistemleri teşhis edin ve onları istikrarlandırmak için düzenleme uygulayın
+- kullanım带部分选主元的高斯消元法Gaussian Eliminasyon)$Ax = b$
+- LU、QR 和 Cholesky kullanarak, matçları ayrıştırmak için bir biçim ayrıştırmak ve kendi uygulama durumlarını açıklamak
+- 推导最小二乘法 (最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法 (最小二乘法) 最小二乘法) 
+- kullanma şartı sayı) Durum sayısı) teşhis hastalığı yöntemi,并应用正则化 (regularisation) 提高稳定性
 
-## Sorun
+## 问题背景 (Problem)
 
-Her zaman bir çizgi gerilemeyi eğitirseniz, bir çizgi sistemi çözersiniz. En az kare uygunluğu hesapladığınızda, bir çizgi sistemi çözersiniz.`y = Wx + b`Bu, bir çizgi sistemin bir tarafını değerlendirmek. düzenleme eklediğinizde, sistemini değiştirirsiniz. Gaussian süreçlerini kullandığınızda, bir matrisi katkı yaparsınız.
+Her antrenman, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme ve bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme, her bir inceleme ve bir inceleme, bir inceleme, bir inceleme, bir inceleme, bir inceleme, bir inceleme, bir inceleme, bir inceleme, bir inceleme, bir inceleme, bir inceleme, bir inceleme, bir inceleme, bir bir bir inceleme, bir bir bir bir bir bir bir birleme, bir bir bir birleme, bir bir bir bir birleme, bir bir bir bir bir bir bir bir bir birleme, bir bir bir bir bir bir, bir, bir bir bir bir, bir, bir bir, bir, bir bir bir, bir, bir bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir,`y = Wx + b`, tüm hesaplama liniyel denklem grubunun bir tarafında bulunmaktadır. ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒                                                                                                                                                            
 
-A, bilinen katılımcıların bir matrisidir. b, bilinen çıkışların bir vektörüdür. x, bulmak istediğiniz bilinmeyenlerin vektörüdür. Düzsel gerileme esnasında, A, veriler matrisiniz, b hedef vektörünüz, ve x ağırlık vektörünüzdür. Tüm model: Ax'ın mümkün olduğunca b'ye yakın olması için x bul.
+方程                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           $Ax = b$- Hayır, hayır.$A$Bilinen bir dizi oluşturan bir matron,$b$Bilinen bir çıkış yapılandırma gücü,$x$Bu, beklenen belirsiz devre miktarı.$A$- Evet, evet.$b$- Hedefimiz,$x$Bu modelin tümü, aramak olarak sonuçlanabilir.$x$,使 $Ax$- En yakın olabildiğince .$b$- Evet.
 
-Bu ders, bu denklemin sıfırdan çözülmesinin tüm önemli yöntemlerini oluşturur. Bazı yöntemlerin neden hızlı, diğerlerinin neden istikrarlı olduğunu, neden bazılarının sadece kare sistemler için çalışmasının ve diğerlerinin aşırı belirlenmiş sistemleri yönetmesinin neden olduğunu ve neden cevaplarınızın herhangi bir anlamı olup olmadığını matrisinizin koşul sayısı belirler.
+Bu ders, bu denklemin çözümü için sıfırdan başlayan her türlü ana yöntemleri anlayacaktır. Bazı yöntemlerin neden hızlı olduğunu, diğerleri neden sabit olduğunu, bazı yöntemlerin neden sadece denklem denklemini işleyebileceğini, diğerlerinin neden aşırı denklem denklemini işleyebileceğini ve neden matronların koşullarının sayısı çözümün sonuçlarını anlamlı olup olmadığını belirleyeceğini anlayacaksınız.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Ax = b'nin geometrik anlamı
+### Ax = b'nin几何意义(Ax = b'nin geometrik anlamı nedir)
 
-Bir doğrusal denklem sistemi bir jeometrik yorumuna sahiptir. Her denklem bir hiper düzlem tanımlar. Çözüm tüm hiper düzlemlerin kesiştiği nokta (veya nokta kümesi) dır.
+线性方程组对应的几何解释──每个方程定义一个超平面 (超平面)  (Hyperplane),解就是所有超平面相交的点或点集──)
 
 ```
-2x + y = 5          Two lines in 2D.
-x - y  = 1          They intersect at x=2, y=1.
+2x + y = 5          二维空间中的两条直线。
+x - y  = 1          它们相交于 x=2, y=1。
 ```
 
 ```mermaid
 graph LR
-    A["2x + y = 5"] --- S["Solution: (2, 1)"]
+    A["2x + y = 5"] --- S["解：(2, 1)"]
     B["x - y = 1"] --- S
 ```
 
-Üç şey olabilir:
+Üç tür durum ortaya çıkabilir:
 
 ```mermaid
 graph TD
-    subgraph "One Solution"
-        A1["Lines intersect at a single point"]
+    subgraph "唯一解"
+        A1["直线相交于一点"]
     end
-    subgraph "No Solution"
-        A2["Lines are parallel — no intersection"]
+    subgraph "无解"
+        A2["直线平行，没有交点"]
     end
-    subgraph "Infinite Solutions"
-        A3["Lines are identical — every point is a solution"]
+    subgraph "无穷多解"
+        A3["直线重合，线上每个点都是解"]
     end
 ```
 
-Matrix biçiminde "bir çözüm" A'nın dönüştürülebilir olduğunu gösterir. "Hiçbir çözüm" sistemin tutarlı olmadığı anlamına gelir. "Sınırsız çözümler" A'nın sıfır boşluğuna sahip olduğunu gösterir. ML sorunlarının çoğu "haklı çözüm" kategorisine girer çünkü bilinmeyenlerden (parametrlerden) daha fazla denklem ( veri noktası) vardır. En az kare bu noktada gelir.
+Bu da tek anlamı.$A$Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç$A$存在零空间 (零空间) ◊Machine Learning,ML) sorunu  has no exact solution 'a aittir, çünkü 方程数 (r) DATA point (r) ∈ {\\displaystyle \mathbb {\\mathbb {\\mathbb {\\mathbb {\\mathbb {\\mathbb {\\mathbb {\\mathbb {mathbb {mathbb {mathbb {mathbb {mathbb {mathbb {mathbb {mathbb {mathbb {mathbb {mathbb}}}} }) }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }} }}
 
-### Sütun resmi vs. satır resmi
+### 列视角与行视角(Sütun resmi vs satır resmi)
 
-Ax = b'yi okumak için iki yol vardır.
+İki açıdan anlayabiliriz.$Ax = b$- Evet.
 
-**Row picture.**A'nın her satırı bir denklem tanımlar. Her denklem bir hiper düzlemdir.
+**行视角（Row Picture）。** $A$Her satır bir denklem tanımlar, her denklem bir süper düzlemle karşı karşıya, çözümü ortak bir arada konumlarıdır.
 
-**Column picture.**A'nın her sütunu bir vektördür. soru şu olur: A'nın sütunlarının hangi doğrusal kombinasyonu b'yi üretir?
+**列视角（Column Picture）。** $A$Bu sayede, her bir dizi bir yöntemi oluşturur.$A$Nasıl bir yapı elde edebilirsiniz?$b$- Ne ?
 
 ```
 A = | 2  1 |    b = | 5 |
     | 1 -1 |        | 1 |
 
-Row picture: solve 2x + y = 5 and x - y = 1 simultaneously.
+行视角：联立求解 2x + y = 5 和 x - y = 1。
 
-Column picture: find x1, x2 such that:
+列视角：寻找 x1, x2，使得：
   x1 * [2, 1] + x2 * [1, -1] = [5, 1]
-  2 * [2, 1] + 1 * [1, -1] = [4+1, 2-1] = [5, 1]   check.
+  2 * [2, 1] + 1 * [1, -1] = [4+1, 2-1] = [5, 1]   验证成立。
 ```
 
-Sütun resmi daha temeldir. Eğer b A'nın sütun alanında yer alırsa, sistemde bir çözüm vardır. Eğer b'nin olmadığı durumlarda, sütun alanında en yakın noktayı bulursunuz.
+列视角更为根本──如果 $b$位于 $A$Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çilme: Çilme: Çilme: Çilme: Çilme: Çilme: Çilme: Çilme: Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çil: Çilme Çilme Çilme Çilme Çil: Çilme Çilme Çilme Çil: Çilme Çilme Çilme Çil: Çilme Çil: Çilme Çilme Çil: Çilme Çilme Çil Çil Çilme Çil Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç$b$Son nokta... son nokta... en az iki katlı çözüme...
 
-### Gaussian ortadan kaldırılması
+### 高斯消元法 (Gaussian ortadan kaldırılması)
 
-Gaussian eliminasyonu, Ax = b'yi üst üçgenli bir sisteme dönüştürür.
+Yüksek bir nüfusluk.$Ax = b$转换为上三角方程组 $Ux = c$Bu en doğrudan yöntemdir.
 
-Algoritm:
+算法如下:
 
 ```
-1. For each column k (the pivot column):
-   a. Find the largest entry in column k at or below row k (partial pivoting).
-   b. Swap that row with row k.
-   c. For each row i below k:
-      - Compute multiplier m = A[i][k] / A[k][k]
-      - Subtract m times row k from row i.
-2. Back substitute: solve from the last equation upward.
+1. 对每一列 k（主元列）：
+   a. 在第 k 列中，从第 k 行起向下寻找最大的元素（部分选主元）。
+   b. 将该行与第 k 行交换。
+   c. 对第 k 行下方的每一行 i：
+      - 计算乘数 m = A[i][k] / A[k][k]
+      - 从第 i 行减去第 k 行的 m 倍。
+2. 回代：从最后一个方程开始向上求解。
 ```
 
 Örnek:
 
 ```
-Original:
+原始方程组：
 | 2  1  1 | 8 |       R2 = R2 - (2)R1     | 2  1   1 |  8 |
 | 4  3  3 |20 |  -->  R3 = R3 - (1)R1 --> | 0  1   1 |  4 |
 | 2  3  1 |12 |                            | 0  2   0 |  4 |
@@ -105,21 +105,21 @@ Original:
                                        --> | 0  1   1 |  4 |
                                            | 0  0  -2 | -4 |
 
-Back substitute:
+回代：
   -2 * x3 = -4    -->  x3 = 2
   x2 + 2  = 4     -->  x2 = 2
   2*x1 + 2 + 2 = 8 --> x1 = 2
 ```
 
-Gaussian eliminasyonu işlemlerin O ((n^3) maliyetini artırır. 1000x1000 sistem için bu yaklaşık bir milyar yüzen nokta işlemidir.
+Yüksek giderler$O(n^3)$Sonraki işlemler için.$1000 \times 1000$Bu bir uçak için çok hızlı bir hızdır.$A$                                                                                                                                                                                                                                                              
 
-### Bölümsel dönüşüm: neden önemli
+### 部分选主元的重要性(Bölümlü dönüşüm: neden önemli)
 
-Eğer bir pivot elementi sıfırsa, sıfırla bölünürsünüz. Küçükse, yuvarlama hatalarını artırırsınız.
+Seçimsiz bir başvuruda, yüksek tüketim başarısız olabilir veya anlamsız sonuçlar doğurabilir.
 
 ```
-Bad pivot:                       With partial pivoting:
-| 0.001  1 | 1.001 |            Swap rows first:
+不合适的主元：                   使用部分选主元：
+| 0.001  1 | 1.001 |            先交换行：
 | 1      1 | 2     |            | 1      1 | 2     |
                                  | 0.001  1 | 1.001 |
 m = 1/0.001 = 1000              m = 0.001/1 = 0.001
@@ -127,16 +127,16 @@ R2 = R2 - 1000*R1               R2 = R2 - 0.001*R1
 | 0.001  1     | 1.001   |      | 1      1     | 2     |
 | 0     -999   | -999.0  |      | 0      0.999 | 0.999 |
 
-x2 = 1.000 (correct)            x2 = 1.000 (correct)
-x1 = (1.001 - 1)/0.001          x1 = (2 - 1)/1 = 1.000 (correct)
-   = 0.001/0.001 = 1.000        Stable because the multiplier is small.
+x2 = 1.000（正确）              x2 = 1.000（正确）
+x1 = (1.001 - 1)/0.001          x1 = (2 - 1)/1 = 1.000（正确）
+   = 0.001/0.001 = 1.000        乘数较小，因此稳定。
 ```
 
-Sınırlı hassasiyetle yüzen nokta aritmetikinde, çekilmemiş versiyon önemli rakamları kaybedebilir.
+Sınırlı bir floating point çalışmasında, seçilmeyen mainun versiyonu geçerli bir rakam kaybedebilir. Seçim yapanın bir kısmı her zaman kullanılabilir en büyük mainunu seçer. Bu nedenle hatalar mümkün olduğunca küçüktür.
 
-### LU parçalanması
+### LU 分解(LU parçalanması)
 
-LU parçalanma faktörleri A'yı aşağı üçgenli matris L'ye ve üst üçgenli matris U'ya ayırır: A = LU. L matrisinde Gaussian ortadan kaldırma çarpıları saklanır. U matrisinde ortadan kaldırma sonucu bulunur.
+- Hayır .$A$Çözüm için aşağı üç köşesi$L$和上三角矩阵 $U$- ...$A = LU$- Evet.$L$存储高斯消元 sürecinde çarpma sayısı,$U$则是消元后的结果──
 
 ```
 A = L @ U
@@ -146,47 +146,49 @@ A = L @ U
 | 2  3  1 |   | 1  2  1 |   | 0  0  -2 |
 ```
 
-Neden sadece ortadan kaldırmak yerine faktör? Çünkü bir L ve U'nun bulunduğu zaman, yeni bir b için Ax = b çözmek sadece O ((n ^ 2):
+Neden dağılıp yok edilmek için?$L$和 $U$后, yeni bir şekilde $b$Çözüm arayın .$Ax = b$Sadece ihtiyacım var.$O(n^2)$- ...
 
+```math
+\begin{aligned}
+Ax &= b \\
+LUx &= b \\
+&\text{Let } y = Ux\text{:} \\
+Ly &= b \quad \text{(forward substitution, } O(n^2)\text{)} \\
+Ux &= y \quad \text{(back substitution, } O(n^2)\text{)}
+\end{aligned}
 ```
-Ax = b
-LUx = b
-Let y = Ux:
-  Ly = b    (forward substitution, O(n^2))
-  Ux = y    (back substitution, O(n^2))
-```
 
-O  n^3) maliyeti faktörleşme sırasında bir kez ödenir. Her sonraki çözüm O  n^2). Aynı A'yla ama farklı b vektörleri ile 1000 sistemi çözmek zorunda kalırsanız, LU toplam çalışmanın 1000/3'ünü korur.
+$O(n^3)$Bu yüzden, bu da bir kez yapılması gereken bir şey.$O(n^2)$ Eğer bir kişiye ihtiyaç varsa $A$Farklı.$b$求解 1000 个方程组,LU 将总工作量降低1000/3倍
 
-Bölümsel dönüşümle, PA = LU elde edersiniz. Burada P, satır değişimlerini kaydeden bir değişim matrisi.
+Seçimlerin bir kısmını kullanırken, elde edersin.$PA = LU$, içinden $P$Evet, bu bir değişim.
 
-### QR parçalanması
+### QR 分解(QR parçalanması)
 
-QR parçalanma faktörleri A'yı ortogonal bir matris Q ve üst üçgenli bir matris R: A = QR'ye dönüştürür.
+QR 分解将 $A$分解为正交矩阵 (Düzgün Matrix)$Q$和上三角矩阵 $R$- ...$A = QR$- Evet.
 
-Ortogonal bir matrisin Q^T Q = I özelliği vardır. Sütunları ortonomal vektörlerdir.
+Doğru bir şekilde karşılayacağım.$Q^T Q = I$, her sırada standart doğru çarpma miktarı vardır.$Q$Uzunluğu ve açısını tutmak için.
 
 ```
 A = Q @ R
 
-Q has orthonormal columns: Q^T Q = I
-R is upper triangular
+Q 的各列标准正交：Q^T Q = I
+R 为上三角矩阵
 
-To solve Ax = b:
+求解 Ax = b：
   QRx = b
-  Rx = Q^T b    (just multiply by Q^T, no inversion needed)
-  Back substitute to get x.
+  Rx = Q^T b    （只需乘以 Q^T，无需求逆）
+  回代求得 x。
 ```
 
-QR, en az kare problemlerini çözmek için LU'dan sayıca daha istikrarlıdır.
+                                                                                                                                                                                                                                                              $Q$- ...
 
 ```
-Given columns a1, a2, ... of A:
+给定 A 的各列 a1, a2, ...：
 
 q1 = a1 / ||a1||
 
-q2 = a2 - (a2 . q1) * q1        (subtract projection onto q1)
-q2 = q2 / ||q2||                (normalize)
+q2 = a2 - (a2 . q1) * q1        （减去在 q1 上的投影）
+q2 = q2 / ||q2||                （归一化）
 
 q3 = a3 - (a3 . q1) * q1 - (a3 . q2) * q2
 q3 = q3 / ||q3||
@@ -194,11 +196,11 @@ q3 = q3 / ||q3||
 R[i][j] = qi . aj    for i <= j
 ```
 
-Her adım, tüm önceki q vektörleri boyunca bileşenini çıkarır ve sadece yeni ortogonal yönü bırakır.
+Her adımdan önce her şey kayboldu.$q$Yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönü.
 
-### Cholesky parçalanması
+### Cholesky 分解(Cholesky parçalanması)
 
-A simetrik (A = A^T) ve pozitif kesin (tüm öz değerleri pozitif) olduğunda, L'nin aşağı üçgenli olduğu A = L^T olarak faktor edebilirsiniz.
+- Evet .$A$"Büyük"$A = A^T$) ve doğruluğu belirlenir (,) tüm özelliklerin değerleri normal olarak doğruluğa ulaşırken, bunları  olarak ayırılabilir.$A = L L^T$, içinden $L$Bu Cholesky'nin çözümü.
 
 ```
 A = L @ L^T
@@ -210,81 +212,86 @@ L[i][i] = sqrt(A[i][i] - sum(L[i][k]^2 for k < i))
 L[i][j] = (A[i][j] - sum(L[i][k]*L[j][k] for k < j)) / L[j][j]    for i > j
 ```
 
-Cholesky, LU'dan iki kat daha hızlı ve depolama alanının yarısını gerektirir.
+Cholesky'nin hızı LU'nun iki katıdır, sadece depolama alanının yarısını gerektirir. Sadece düz düz düz matronlar için uygundur, ancak bu tür matronlar sıkça ortaya çıkar:
 
-- Kovariansa matrisleri simetrik pozitif yarı belirlenmiş (regularizasyonla pozitif belirlenmiş)lerdir.
-- Gaussian süreçlerinde çekirdek matrisi simetrik pozitif kesin.
-- En az bir konveks fonksiyonun Hessian'ı simetrik pozitif kesin.
-- A^T A her zaman simetrik pozitif yarı belirlenmişdir.
+- 协方差矩阵对称半正定矩阵,正则化后为正定矩阵.
+- Yüksek süreçte nükleer matron doğru sabit matron olarak adlandırılır.
+- 凸関数在最小值处的海森矩阵 (Hessian) =对称正定矩阵 (正定矩阵)
+- $A^T A$始终对称半正定──
 
-Gaussian süreçlerinde çekirdek matrisini K ile Cholesky'yi faktorlaştırır, sonra da K alfa = y'yi çözüp öngörücü ortalamayı elde edersiniz. Cholesky faktörü ayrıca sınırlı olasılık için log-determinant verir: log det(K) = 2 * toplam(log(diag(L))).
+Yüksek bir süreçte, önce Cholesky'yi kullanarak nükleer matronları çözdüm.$K$, yeniden çözülmek için$K \alpha = y$Cholesky ∈ Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç$\log \det(K) = 2 \sum \log(\mathop{\mathrm{diag}}(L))$- Evet.
 
-### En az kare: Ax = b'nin tam çözümü olmadığı zaman
+### 最小二乘:Ax = b 没有精确解时(En az kare: Ax = b'nin tam çözümü olmadığı zaman)
 
-A m x n ise m > n (bilinmeyenlerden daha fazla denklem) ise sistem aşırı belirlenmiş olur. Tam bir çözüm yoktur. Bunun yerine, karelerindeki hatayı en aza indirersiniz:
+Eğer $A$Çı$m \times n$Ve$m > n$(eğlence sayısı bilinmeyen sayıdan fazla), bu eğlence grubu çok kesin bir şekilde belirlenmiştir, kesin bir çözüm yok.
 
 ```
-minimize ||Ax - b||^2
+最小化 ||Ax - b||^2
 
-This is the sum of squared residuals:
+这是残差的平方和：
   sum((A[i,:] @ x - b[i])^2 for i in range(m))
 ```
 
-Minimizeci normal denklemleri tatmin eder:
+En küçük değer, normal yöntemi yerine getirmek için:
 
-```
+```math
 A^T A x = A^T b
 ```
 
-Delivran: genişle Ax - b b b b b b b b b ^ 2 = (Ax - b) ^ T (Ax - b) = x^T A^T A x - 2 x^T A^T b + b^T b.
+推导:展开 $\lVert Ax - b \rVert^2 = (Ax - b)^T (Ax - b) = x^T A^T A x - 2 x^T A^T b + b^T b$- Evet.$x$求梯度并令其为零:$2 A^T A x - 2 A^T b = 0$- Evet.
 
 ```
-Original system (overdetermined, 4 equations, 2 unknowns):
+原始方程组（超定，4 个方程、2 个未知量）：
 | 1  1 |         | 3 |
-| 1  2 | x     = | 5 |       No exact x satisfies all 4 equations.
+| 1  2 | x     = | 5 |       不存在同时满足全部 4 个方程的精确 x。
 | 1  3 |         | 6 |
 | 1  4 |         | 8 |
 
-Normal equations:
+正规方程：
 A^T A = | 4  10 |    A^T b = | 22 |
         | 10 30 |            | 63 |
 
-Solve: x = [1.5, 1.7]
+求解：x = [1.5, 1.7]
 
-This is linear regression. x[0] is the intercept, x[1] is the slope.
+这就是线性回归。x[0] 是截距，x[1] 是斜率。
 ```
 
-### Normal denklemler = doğrusal gerileme
+### 正规方程就是线性回归 (normal denklemler = doğrusal geri dönüş)
 
-Bağlantı tamdır. Düzsel gerileme sırasında, veriler matrisiniz X'de örnek başına bir satır ve bir sütun bulunur. Hedef vektörünüz y'de örnek başına bir giriş bulunur.
+ İkisinin karşılığı kesin                                                                                                                                                                                                                                                             $X$Bu, bir örnekle karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı$y$Her elementin bir örneğe göre yüklemesi ve ağırlığı var.$w$满足:
 
-```
-X^T X w = X^T y
-w = (X^T X)^(-1) X^T y
-```
-
-Bu, doğrusal gerileme için kapalı biçimle yapılan çözüm.`sklearn.linear_model.LinearRegression.fit()`Bu işlemleri (veya QR veya SVD üzerinden eşdeğer bir işlem) hesaplar.
-
-Matris'e düzenleme terimi lambda * I ekleyin ve bir kıyıs geri dönüşü elde edin:
-
-```
-(X^T X + lambda * I) w = X^T y
-w = (X^T X + lambda * I)^(-1) X^T y
+```math
+\begin{aligned}
+X^T X w &= X^T y \\
+w &= (X^T X)^{-1} X^T y
+\end{aligned}
 ```
 
-Regulize, matrisi daha iyi koşullandırır (tam tersine doğru dönüştürülmesini kolaylaştırır) ve ağırlıkları sıfıra doğru küçültmekle aşırı uyumlu olmaktan kaçınır.
+İşte bu, bir bağlantı yoluyla dönüşümün kapalı çözümü.`sklearn.linear_model.LinearRegression.fit()`Singular Value Decomposition,SVD) hesaplama fiyatı sonuçları
 
-### Pseudoinverse (Moore-Penrose)
+给矩阵加上正则项 $\lambda I$,就得到回归 (Ridge Geri dönüşü):
 
-Pseudoinverse A+, metrik inversiyonunu kareler olmayan ve tekerlekli metriklere genelleştirir.
-
+```math
+\begin{aligned}
+(X^T X + \lambda I) w &= X^T y \\
+w &= (X^T X + \lambda I)^{-1} X^T y
+\end{aligned}
 ```
-x = A+ b
 
-where A+ = V Sigma+ U^T    (computed via SVD)
+Normalleşme, matronun koşullarını iyileştirdi, tersine daha kolay bir şekilde daha yüksek bir hassaslığa ulaştı ve ağırlığı sıfıra küçültmek için aşırı uyumlu olmaktan kaçındı.$\lambda > 0$时,矩阵 $X^T X + \lambda I$始终对称正定, bu yüzden Cholesky'yi kullanmak için çözüm bulabiliriz.
+
+### - Yalancı tersine.
+
+伪逆                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           $A^+$Bu, bir diğer yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönü yönlü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü yönü$A$- ...
+
+```math
+\begin{aligned}
+x &= A^+ b \\[4pt]
+\text{where } A^+ &= V \Sigma^+ U^T \quad \text{(computed via SVD)}
+\end{aligned}
 ```
 
-Sigma +, her sıfır dışı tek değerin karşılıklılığını alıp sonucu aktararak oluşur.
+Her bitkin değerini bir daha değiştirmek, sonuçları yeniden değiştirmek, elde etmek.$\Sigma^+$若 $A = U \Sigma V^T$,则 $A^+ = V \Sigma^+ U^T$- Evet.
 
 ```
 A = U Sigma V^T        (SVD)
@@ -296,103 +303,103 @@ Sigma = | 5  0 |       Sigma+ = | 1/5  0  0 |
 A+ = V Sigma+ U^T
 ```
 
-Pseudoinverse, minimum norm en az kare çözümü verir.
-- Bir çözüm: A + b verir.
-- Çözüm yok: A + b en az kare çözümü verir.
-- Sonsuz çözümler: A + b en küçük bir değerli değerli değer verir.
+伪逆给出最小范数的最小二乘解──:
+- 唯一解:$A^+ b$- Çözümünü söyle.
+- Çözüm:$A^+ b$En az iki katı çözün.
+- 无穷多解:$A^+ b$- Ver .$\lVert x \rVert$En küçük çözüm.
 
-NumPy'nin `np.linalg.lstsq`ve `np.linalg.pinv`İkisi de SVD'yi içten kullanıyor.
+NumPy'nin `np.linalg.lstsq`和 `np.linalg.pinv`İçeride hep SVD kullanıyoruz.
 
-### Şart numarası
+### 条件数(Şartlık numarası)
 
-Şart numarası, çözümün girişdeki küçük değişikliklere ne kadar duyarlı olduğunu ölçer.
+条件数 输入微小变化 karşı hassasiyetini ölçmek 矩阵$A$Şartları:
+
+```math
+\kappa(A) = \lVert A \rVert \cdot \lVert A^{-1} \rVert = \frac{\sigma_{\max}}{\sigma_{\min}}
+```
+
+İçlerinden $\sigma_{\max}$和 $\sigma_{\min}$                                                                                                                                                                                                                                                              
 
 ```
-kappa(A) = ||A|| * ||A^(-1)|| = sigma_max / sigma_min
-```
-
-sigma_max ve sigma_min en büyük ve en küçük tek değerler olduğu yerlerde.
-
-```
-Well-conditioned (kappa ~ 1):        Ill-conditioned (kappa ~ 10^15):
-Small change in b -->                Small change in b -->
-small change in x                    huge change in x
+良态（kappa ~ 1）：                  病态（kappa ~ 10^15）：
+b 的微小变化 -->                     b 的微小变化 -->
+x 的微小变化                         x 的巨大变化
 
 | 2  0 |   kappa = 2/1 = 2          | 1   1          |   kappa ~ 10^15
-| 0  1 |   safe to solve            | 1   1+10^(-15) |   solution is garbage
+| 0  1 |   可以可靠求解             | 1   1+10^(-15) |   解毫无意义
 ```
 
-Basamak kuralları:
-- kappa < 100: güvenli, çözünürlük doğru.
-- Kappa ~ 10^k: kaybedersiniz yaklaşık k kesim kesimsel noktayı aritmetik.
-- kappa ~ 10^16 (float64): çözünürlük anlamsızdır.
+经验法则:
+- $\kappa < 100$Bu konuda güvenilir bir çözüm bulunur.
+- $\kappa \approx 10^k$Bu da bir büyük kayıp .$k$位精度──
+- $\kappa \approx 10^{16}$(Float64):解無意,矩阵实际上已近似奇异──
 
-ML'de kötü koşullama özellikler neredeyse üst çizgilerde olduğunda gerçekleşir. Düzenlendirme (lambda * I eklemek) durum sayısını sigma_max / sigma_min'den (sigma_max + lambda) / (sigma_min + lambda) 'ye iyileştirir.
+Makineler öğrenirken, özellikler neredeyse ortak bir şekilde ortaya çıkıyor.$\lambda I$)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\sigma_{\max} / \sigma_{\min}$                                                                      $(\sigma_{\max} + \lambda) / (\sigma_{\min} + \lambda)$- Evet.
 
-### İteratif yöntemler: konjugat gradiyenti
+### 代方法:共梯度法 (Iteratif yöntemler: konjugat gradient)
 
-Çok büyük nadir sistemler (bilinmeyen milyonlarca) için, LU veya Cholesky gibi doğrudan yöntemler çok pahalıdır.
+代法 çok büyük bir nadirluk biriminin (数百万未知量),LU veya Cholesky gibi doğrudan yasal maliyetleri çok yüksek.
 
-Konjugate gradient (CG), A simetrik pozitif kesin olduğunda Ax = b'yi çözür. En fazla n iterasyonda (tam aritmetikte) kesin çözümü bulur, ancak A'nın öz değerleri gruplandırıldığında tipik olarak çok daha hızlı bir şekilde birleşti.
+共梯度法(Conjugate Gradient,CG) için kullanılır$A$Doğru zamanlama için.$Ax = b$                                                                                                                                                                                                                                                              $n$Sonra da bir çözüm buluruz.$A$Özellikleri toplanır, genellikle daha hızlı kazanılır.
 
 ```
-Algorithm sketch:
-  x0 = initial guess (often zero)
-  r0 = b - A x0           (residual)
-  p0 = r0                 (search direction)
+算法概要：
+  x0 = 初始猜测（通常为零）
+  r0 = b - A x0           （残差）
+  p0 = r0                 （搜索方向）
 
-  For k = 0, 1, 2, ...:
+  对 k = 0, 1, 2, ...：
     alpha = (rk . rk) / (pk . A pk)
     x_{k+1} = xk + alpha * pk
     r_{k+1} = rk - alpha * A pk
     beta = (r_{k+1} . r_{k+1}) / (rk . rk)
     p_{k+1} = r_{k+1} + beta * pk
-    if ||r_{k+1}|| < tolerance: stop
+    若 ||r_{k+1}|| < tolerance：停止
 ```
 
-CG:
-- Büyük ölçekli optimizasyon (Newton-CG yöntemi)
-- PDE diskretleştirmelerini çözmek
-- Kernel matrisi faktör için çok büyük olduğu çekirdek yöntemleri
-- Diğer iteratif çözücüler için ön koşullama
+CG'nin uygulamaları şunları içerir:
+- Büyük ölçekli optimization (Newton-CG  metodu)
+- 求解偏微分方程 (PDE) 离散得到的方程组
+- 核矩阵太大、无法分解的核方法
+- 其他代求解器的预条件处理(Ön koşullandırma)
 
-Daha iyi koşullanmış sistemler daha hızlı bir şekilde bir araya gelir, bu da düzenlenmenin yardımcı olmasının bir başka nedeni.
+                                                                                                                                                                                                                                                              
 
-### Tam tablo: hangi yöntem
+### 总览:何时选择哪种方法 (Bütün resim: hangi yöntem ne zaman)
 
-| Method | Requirements | Cost | Use case |
+| 方法 | 要求 | 成本 | 使用场景 |
 |--------|-------------|------|----------|
-| Gaussian elimination | Square, nonsingular A | O(n^3) | One-off solve of a square system |
-| LU decomposition | Square, nonsingular A | O(n^3) factor + O(n^2) solve | Multiple solves with the same A |
-| QR decomposition | Any A (m >= n) | O(mn^2) | Least squares, numerically stable |
-| Cholesky | Symmetric positive definite A | O(n^3/3) | Covariance matrices, Gaussian processes, ridge regression |
-| Normal equations | Overdetermined (m > n) | O(mn^2 + n^3) | Linear regression (small n) |
-| SVD / pseudoinverse | Any A | O(mn^2) | Rank-deficient systems, minimum-norm solutions |
-| Conjugate gradient | Symmetric positive definite, sparse A | O(n * k * nnz) | Large sparse systems, k = iterations |
+| 高斯消元法 | 非奇异方阵 $A$ | $O(n^3)$ | 一次性求解方阵方程组 |
+| LU 分解 | 非奇异方阵 $A$ | $O(n^3)$ 分解 + $O(n^2)$ 求解 | 对同一个 $A$ 多次求解 |
+| QR 分解 | 任意 $A$（$m \ge n$） | $O(mn^2)$ | 最小二乘，数值稳定 |
+| Cholesky | 对称正定 $A$ | $O(n^3/3)$ | 协方差矩阵、高斯过程、岭回归 |
+| 正规方程 | 超定（$m > n$） | $O(mn^2 + n^3)$ | 线性回归（$n$ 较小） |
+| SVD / 伪逆 | 任意 $A$ | $O(mn^2)$ | 秩亏方程组、最小范数解 |
+| 共轭梯度法 | 对称正定且稀疏 $A$ | $O(n \cdot k \cdot \text{nnz})$ | 大型稀疏方程组，$k$ = 迭代次数 |
 
-### ML ile bağlantı
+### Çevre ile bağlantı
 
-Bu dersdeki her yöntem üretim ML'de yer almaktadır:
+Bu dersin her yöntemi üretim ortamının makinelerle öğrenilmesinde ortaya çıkar:
 
-**Linear regression.**Kapalı biçimli çözüm normal denklemleri X^T X w = X^T y çözür. Bu, Cholesky (n küçükse) veya QR (sayısal istikrar önemlise) veya SVD (matris sıra eksik olabilirse) yoluyla yapılır.
+**线性回归（Linear Regression）。**闭式解通过求解正规方程 $X^T X w = X^T y$Cholesky'yi kullanabilirim.$n$较小时)、QR(关注数值稳定性时) 或 SVD(矩阵可能秩亏时)
 
-**Ridge regression.**Lambda * I'yi X^T X'ye ekler. Düzenlenmiş sistem (X^T X + lambda * I) w = X^T y her zaman Cholesky aracılığıyla çözülebilir çünkü X^T X + lambda * I lambda için simetrik pozitif kesin.
+**岭回归。**- Evet .$X^T X$Üstüne$\lambda I$◊                                                                                                                                                                                                                                                              $(X^T X + \lambda I) w = X^T y$Cholesky'den geçebilirim.$\lambda > 0$时,$X^T X + \lambda I$"Düzgün"
 
-**Gaussian processes.**Önceden belirlenen ortalama, K'nin çekirdek matrisi olduğu K alfa = y çözülmesini gerektirir. K'nin Cholesky faktörleşmesi standart yaklaşımdır.
+**高斯过程。**计算预测  ortalama değer$K \alpha = y$, içinden $K$Çevreyi açmak için standart bir yöntem.$K$Çolesky'yi çözmek için.$\log \det(K) = 2 \sum \log(\mathop{\mathrm{diag}}(L))$- Evet.
 
-**Neural network initialization.**Ortogonal başlangıç, derin ağlarda sinyal çökmesini önlerken sütunları ortonomik olan ağırlık matrislerini oluşturmak için QR parçalanmasını kullanır.
+**神经网络初始化。**Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Ç Ç Ç Ç Ç Çeviri: Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç
 
-**Preconditioning.**Büyük ölçekli optimizörler, eşleşik gradient çözücüler için önceden koşullar olarak eksik Cholesky veya eksik LU kullanır.
+**预条件处理。**Büyük ölçekli optimizer kullanımı tamamıyla Cholesky veya tamamıyla LU  olarak ortak derecede arama çözücü ön koşullayıcı olarak değil.
 
-**Feature engineering.**X^T X'in koşul numarası, özelliklerin üst çizgisi olup olmadığını söyler.
+**特征工程（Feature Engineering）。** $X^T X$Bu özelliklerin birbiriyle bağlantılı olup olmadığını ifade edebilir.$\kappa$Çok büyük, sadece bir özellik kaldırmak veya düzeltmek için.
 
 ```figure
 linear-system-conditioning
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: kısmi dönümle Gaussian ortadan kaldırılması
+### 第 1 步:带部分选主元的高斯消元法(Adım 1: Gaussian elimination with partial pivoting)
 
 ```python
 import numpy as np
@@ -419,7 +426,7 @@ def gaussian_elimination(A, b):
     return x
 ```
 
-### Adım 2: LU parçalanması
+### 第 2 步:LU 分解(Adım 2: LU parçalanması)
 
 ```python
 def lu_decompose(A):
@@ -457,7 +464,7 @@ def lu_solve(P, L, U, b):
     return x
 ```
 
-### Adım 3: Cholesky parçalanması
+### 第 3 步:Cholesky 分解(Hatım 3: Cholesky parçalanması)
 
 ```python
 def cholesky(A):
@@ -477,7 +484,7 @@ def cholesky(A):
     return L
 ```
 
-### Adım 4: Normal denklemler üzerinden en az kare
+### 第 4 步: 通過正规方程求最小二乘解 (Adım 4: Normal denklemler üzerinden en az kare)
 
 ```python
 def least_squares_normal(A, b):
@@ -499,7 +506,7 @@ def ridge_regression(A, b, lam):
     return x
 ```
 
-### Adım 5: Şart numarası
+### 第 5 步:条件数(Adım 5: Şart numarası)
 
 ```python
 def condition_number(A):
@@ -507,9 +514,9 @@ def condition_number(A):
     return S[0] / S[-1]
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Gerçek veriler üzerinde çizgisi geri dönüş ve kıyıs geri dönüş için parçaları bir araya getirmek:
+Bu bileşenleri bir araya getirmek ve gerçek veriler üzerinde linear geri dönüş ve geri dönüş yapmak için:
 
 ```python
 np.random.seed(42)
@@ -535,47 +542,60 @@ ridge_sk.fit(X, y)
 print(f"Ridge weights (sklearn): {ridge_sk.coef_}")
 ```
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `code/linear_systems.py`Gaussian ortadan kaldırma, LU parçalanma, Cholesky parçalanma, en az kare ve kıyıs geri dönüşü baştan başlayan uygulamalar içerir.
-- Normal denklemlerin ve sklearn'ın Hattı Gerileme'nin aynı ağırlıkları ürettiğini gösteren bir çalışma göstergesi
+本课产 出:
+- `code/linear_systems.py`, sıfırdan gerçekleşen yüksek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek giderek artan giderek giderek giderek artan giderek giderek giderek giderek giderek giderek giderek giderek giderek artan giderek giderek giderek giderek giderek giderek giderek artırak giderek giderek giderek giderek giderek giderek giderek artırek giderek giderek giderek giderek artırek giderek giderek giderek artırek giderek giderek artırek giderek giderek artırek giderek artırek giderek giderek artı giderek artı giderek artı giderek artı giderek artı giderek artı artı.
+- `code/linear_systems.ts`, aynı dosyanın TypeScript 移植 versiyonu.
+- Çekilme ve Çekilme  Aynı ağırlık elde etmek
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Sistem çözülüyor.`[[1,2,3],[4,5,6],[7,8,10]] x = [6, 15, 27]`Gaussian eliminasyonunuzu, LU çözücüünüzü kullanarak ve`np.linalg.solve`Üçü de aynı cevabı kayarak tolerans içinde verilecek.
+1. Kullanın, gerçekleştirdiğiniz yüksek giderler, LU  çözücü ve `np.linalg.solve`, Çözüm için bir eşleme`[[1,2,3],[4,5,6],[7,8,10]] x = [6, 15, 27]`❖ Testing ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊   ◊ ◊    ◊       ◊                                                                                                                                                                                                                                   
 
-2. 50x5 rastgele bir matris X oluşturun ve hedef y = X @ w_true + gürültü.`np.linalg.qr`), SVD (önteminde `np.linalg.svd`), ve `np.linalg.lstsq`Dört çözümü de karşılaştırın. X^T X'in koşul sayısını ölçün ve hangi yönteme güvendiğinizi nasıl etkilediğini açıklayın.
+2. 生成一个50x5 的随机矩阵 X 和目标 y = X @ w_true + noise──分别使用正规方程、QR(通过 `np.linalg.qr`)、SVD( geçişi`np.linalg.svd`) ve `np.linalg.lstsq`求解 w──比较四种解,测量 $X^T X$Bu, farklı yöntemlere olan güveninizi nasıl etkilediğini açıklıyor.
 
-3. İki sütun neredeyse aynı hale getirerek neredeyse tek bir matris oluşturun (örneğin, sütun 2 = sütun 1 + 1e-10 * gürültü). Şart numarası hesaplayın. Ax = b'yi düzenleştirici ve düzensiz çözün (0,01 * I ekleyin). Çözümleri ve kalanları karşılaştırın. düzenlenmenin neden yardımcı olduğunu açıklayın.
+3. 让两列几乎相同,构建近似奇异矩阵,例如第2列 =第1列 + 1e-10 * noise──计算条件数,分别在不使用正则化和使用正则化(加上$0.01 I$) Zaman aramak$Ax = b$                                                                                                                                                                                                                                                              
 
-4. 100x100 rastgele simetrik pozitif belirlenmiş matris için konjugat gradient algoritmasını uygulayın. 1e-8 toleransına doğru kaç iterasyon gerekiyor. n iterasyonların teorik maksimum ile karşılaştırın.
+4.  100 x 100 ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′ ′   ′ ′ ′ ′  ′ ′                                                                       $n$Bir sonraki karşılaştırma.
 
-5. Cholesky çözücü ile LU çözücü ile zaman ayır .`np.linalg.solve`10'ın, 50'nin, 200'nin, 500'ün ölçüsündeki simetrik pozitif belirlenmiş matrisler üzerinde.
+5. 10 ̊50 ̊200 ̊500'lik bir ölçekte, gerçekleştirdiğiniz Cholesky  solucents  LU  solucents  ile ölçün.`np.linalg.solve`Çolesky'nin hızının LU'nun 2 katı olduğunu kanıtladı.
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**调用 `gaussian_elimination(A, b)`Sonra da kullan .`lu_decompose(A)`和 `lu_solve(P, L, U, b)`, yeniden kullanmak`np.linalg.solve(A, b)`。 kullan `np.allclose(A @ x, b)`Her sonuç kontrol edilsin.`np.allclose`Üç yanıtla karşılaştırın.
+
+**练习 2。**Kullanım`least_squares_normal`求解正规方程,并使用三个 NumPy 函数完成其余方法──四个结果都应接近 `w_true` `condition_number(X.T @ X)`ile`condition_number(X)`: Önceki kişi sonuncunun kare, bu nedenle normal denklemin kaybı en fazla hassaslık sağlar.
+
+**练习 3。**预期条件数会超过 $10^{9}$△分別使用`np.linalg.solve`和 `ridge_regression(A, b, 0.01)` çözün, sonra kendi çözünürlüklerini karşılaştır `np.linalg.norm(x)`İki kişinin de farkı çok küçük olabilir, ancak normal olmayan çözümler genellikle çok büyük bir bölüme sahip olur.
+
+**练习 4。**Kullanım`B @ B.T + n * np.eye(n)`构建对称正定矩阵,使每个特征值都为正――在你的`conjugate_gradient`副本回転中加入计計器, sonra son残差范数 1e-8'den düşük olup olmadığını ve 100'e kadar olduğunu kontrol eder.
+
+**练习 5。**Üç farklı arama makinesi için aynı.`B @ B.T + n * np.eye(n)`矩阵,并用 `time.perf_counter`计时每次求解,取多次运行的最佳结果――Cholesky'nin gerektirdiği hesaplama çalışmalarının toplamı LU'nun yarısını oluşturuyor, bu nedenle boyut oranı giderek daha belirgin hale geliyor――
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Linear system | "Solve for x" | A set of linear equations Ax = b. Finding x means finding the input that produces output b under transformation A. |
-| Gaussian elimination | "Row reduce" | Systematically zero out entries below the diagonal using row operations, producing an upper triangular system solvable by back substitution. O(n^3). |
-| Partial pivoting | "Swap rows for stability" | Before eliminating in column k, swap the row with the largest absolute value in that column to the pivot position. Prevents division by small numbers. |
-| LU decomposition | "Factor into triangles" | Write A = LU where L is lower triangular (stores multipliers) and U is upper triangular (the eliminated matrix). Amortizes the O(n^3) cost over multiple solves. |
-| QR decomposition | "Orthogonal factorization" | Write A = QR where Q has orthonormal columns and R is upper triangular. More stable than LU for least squares. |
-| Cholesky decomposition | "Square root of a matrix" | For symmetric positive definite A, write A = LL^T. Half the cost of LU. Used for covariance matrices, kernel matrices, and ridge regression. |
-| Least squares | "Best fit when exact is impossible" | Minimize the sum of squared residuals ||Ax - b||^2 when the system is overdetermined (more equations than unknowns). |
-| Normal equations | "The calculus shortcut" | A^T A x = A^T b. Setting the gradient of ||Ax - b||^2 to zero. This IS the closed-form solution to linear regression. |
-| Pseudoinverse | "Inversion for non-square matrices" | A+ = V Sigma+ U^T via SVD. Gives the minimum-norm least-squares solution for any matrix, square or rectangular, singular or not. |
-| Condition number | "How trustworthy is this answer" | kappa = sigma_max / sigma_min. Measures sensitivity to input perturbations. Lose about log10(kappa) digits of precision. |
-| Ridge regression | "Regularized least squares" | Solve (X^T X + lambda I) w = X^T y. Adding lambda I improves conditioning and shrinks weights toward zero. Prevents overfitting. |
-| Conjugate gradient | "Iterative Ax=b for big matrices" | An iterative solver for symmetric positive definite systems. Converges in at most n steps. Practical for large sparse systems where factorization is too expensive. |
-| Overdetermined system | "More data than parameters" | m > n in an m-by-n system. No exact solution exists. Least squares finds the best approximation. This is every regression problem. |
-| Back substitution | "Solve from the bottom up" | Given an upper triangular system, solve the last equation first, then substitute backward. O(n^2). |
-| Forward substitution | "Solve from the top down" | Given a lower triangular system, solve the first equation first, then substitute forward. O(n^2). Used in the L step of LU solves. |
+| 线性方程组（Linear System） | “求 x” | 一组线性方程 $Ax = b$。求 $x$ 就是寻找经过变换 $A$ 后产生输出 $b$ 的输入。 |
+| 高斯消元法（Gaussian Elimination） | “行化简” | 使用行运算系统地消去对角线下方的元素，得到可通过回代求解的上三角方程组。$O(n^3)$。 |
+| 部分选主元（Partial Pivoting） | “交换行以保持稳定” | 对第 $k$ 列消元前，将该列绝对值最大的元素所在行交换到主元位置，避免除以很小的数。 |
+| LU 分解（LU Decomposition） | “分解为三角矩阵” | 写成 $A = LU$，其中 $L$ 为下三角矩阵（存储乘数），$U$ 为上三角矩阵（消元后的矩阵）。将 $O(n^3)$ 的成本分摊到多次求解。 |
+| QR 分解（QR Decomposition） | “正交分解” | 写成 $A = QR$，其中 $Q$ 的列标准正交，$R$ 为上三角矩阵。求解最小二乘时比 LU 更稳定。 |
+| Cholesky 分解（Cholesky Decomposition） | “矩阵的平方根” | 对于对称正定的 $A$，写成 $A = LL^T$。成本为 LU 的一半，用于协方差矩阵、核矩阵和岭回归。 |
+| 最小二乘法（Least Squares） | “无法精确求解时的最佳拟合” | 方程组超定（方程数多于未知量数）时，最小化残差平方和 $\lVert Ax - b \rVert^2$。 |
+| 正规方程（Normal Equations） | “微积分捷径” | $A^T A x = A^T b$。令 $\lVert Ax - b \rVert^2$ 的梯度为零，这正是线性回归的闭式解。 |
+| 伪逆（Pseudoinverse） | “非方阵的求逆” | 通过 SVD 得到 $A^+ = V \Sigma^+ U^T$。为任意矩阵提供最小范数的最小二乘解，无论方阵或矩形矩阵、奇异与否。 |
+| 条件数（Condition Number） | “答案有多可信” | $\kappa = \sigma_{\max} / \sigma_{\min}$。衡量对输入扰动的敏感度，大约损失 $\log_{10}(\kappa)$ 位精度。 |
+| 岭回归（Ridge Regression） | “正则化最小二乘” | 求解 $(X^T X + \lambda I) w = X^T y$。加上 $\lambda I$ 改善条件性并使权重向零收缩，防止过拟合。 |
+| 共轭梯度法（Conjugate Gradient） | “大矩阵的迭代 Ax=b” | 对称正定方程组的迭代求解器，至多 $n$ 步收敛。适用于因式分解成本过高的大型稀疏方程组。 |
+| 超定方程组（Overdetermined System） | “数据比参数多” | $m\text{-by-}n$ 方程组中 $m > n$，不存在精确解。最小二乘法寻找最佳近似，每个回归问题都是这种情况。 |
+| 回代法（Back Substitution） | “从下往上求解” | 对上三角方程组，先求解最后一个方程，再向前代入。$O(n^2)$。 |
+| 前代法（Forward Substitution） | “从上往下求解” | 对下三角方程组，先求解第一个方程，再向后代入。$O(n^2)$。用于 LU 求解的 L 步骤。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [MIT 18.06: Linear Algebra](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)(Gilbert Strang) - Düzsel sistemler ve matris faktörleşmeleri konusunda kesin ders.
-- [Numerical Linear Algebra](https://people.maths.ox.ac.uk/trefethen/text.html)(Trefethen & Bau) - Sayısal istikrarı, koşullamaları ve algoritmaların neden başarısız olduğunu anlamak için standart referans
-- [Matrix Computations](https://www.cs.cornell.edu/cv/GolubVanLoan4/golubandvanloan.htm)(Golub & Van Loan) - her matris algoritması için ansiklopedik referans
-- [3Blue1Brown: Inverse Matrices](https://www.3blue1brown.com/lessons/inverse-matrices)-- Ax = b çözmenin geometrik anlamı için görsel algılama
+- [MIT 18.06：线性代数（Linear Algebra）](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)(Gilbert Strang): anlatım linear denklem ve rektör parçalanma otoritesinin dersleri
+- [数值线性代数（Numerical Linear Algebra）](https://people.maths.ox.ac.uk/trefethen/text.html)(Trefethen & Bau): Anlamak Numeral Değerleri Kararlılık  Şartlılık  Algoritme Başarısızlığı Nedenleri
+- [矩阵计算（Matrix Computations）](https://www.press.jhu.edu/books/title/10678/matrix-computations)(Golub & Van Loan): kapsamlı her tür矩阵算法百科全书式参考书
+- [3Blue1Brown：逆矩阵（Inverse Matrices）](https://www.3blue1brown.com/lessons/inverse-matrices):直观展示求解 $Ax = b$Bu anlamı

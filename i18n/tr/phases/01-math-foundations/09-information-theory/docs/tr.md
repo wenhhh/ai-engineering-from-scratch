@@ -1,155 +1,161 @@
-# Bilgi Teorisi
+# 信息论(İşlem Teorisi)
 
-> Bilgi teorisi sürpriz ölçümleri. Kayıp fonksiyonları buna dayanıyor.
+> 信息论 ölçüm, kayıp fonksiyonu bu temel üzerinde.
 
 **Type:** Learn
-**Language:**Python
-**Prerequisites:** Phase 1, Lesson 06 (Probability)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 06 课（概率）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Entrofi, çapraz entropi ve KL farklılığını sıfırdan hesaplayın ve ilişkilerini açıklayın
-- Çarpışık entropi kaybını neden en aza indirmek log olasılığını en üst düzeye çıkarmakla eşdeğer olduğunu öğrenin .
-- Özellikler ve hedef arasındaki karşılıklı bilgileri, özellik önemini sıralamak için hesaplayın
-- Bir dil modeli etkili kelime kümesi boyutundan seçtiği gibi karmaşıklığı açıklayın
+- KL'nin (Kullback'in) Leibler Değişimi, KL) arasındaki ilişkiyi açıklayın.
+- 推导为什么最小化交叉 损失等价最大化对数似然
+- 计算特征与目标之间的互信息( karşılıklı bilgi), bu nedenle özelliklerin öneminin sıralanması
+- 将困惑度(perplexity) için yorumlama
 
-## Sorun
+## 问题(Problem)
 
-Sen ararsın .`CrossEntropyLoss()`Bu, bir grup sınıflandırma modeli olarak kullanılır. her dil modelinde "kafas karışıklığı" görürsünüz.
+Her sınıfın eğitimi zaman zaman olacak.`CrossEntropyLoss()`, in linguistic model paperse will see 困惑度, in变分自编码器Variational Autoencoder,VAE) 蒸和基于人类反的强化学习RHF) 中会读到 KL 散度. Bu kavramlar birbirinden ayrı değil, aynı düşüncenin farklı gösterim biçiminde bulunmaktadır.
 
-Bilgi teorisi, belirsizlik, sıkıştırma ve tahmin hakkında mantık yürütmek için bir dil verir. Claude Shannon 1948'de iletişim sorunlarını çözmek için icat etti.
+Bilgi teorisi, belirsizlik, basınç ve öngörülme dilinin tartışmasını sağladı. 1948 yılında Claude Shannon, iletişim sorunlarını çözmek amacıyla bilgi teorisini kurdu.
 
-Bu ders, her formülü sıfırdan inşa eder böylece nereden geldiğini ve neden çalıştığını görürsün.
+Bu ders, her formülü sıfırdan oluşturarak, onların kaynağını ve neden etkili olduğunu anlamana yardımcı olur.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Bilgi içeriği (Sorprize)
+### 信息量:意外程度(İnformasyon içeriği (Sorprize))
 
-Bir şey gerçekleşmesi beklenmedik olduğunda, daha fazla bilgi taşıyor.
+Çok olası bir şey olduğunda, taşıyacak daha fazla bilgi.
 
-P olasılığı olan bir olayın bilgi içeriği:
+概率为$p$Çeviri, onun bilgi sayısı (İşaret İçeriği)
 
-```
-I(x) = -log(p(x))
-```
-
-Log base 2'yi kullanarak bitler elde ediyoruz.
-
-```
-Event              Probability    Surprise (bits)
-Fair coin heads    0.5            1.0
-Rolling a 6        0.167          2.58
-1-in-1000 event    0.001          9.97
-Certain event      1.0            0.0
+```math
+I(x) = -\log(p(x))
 ```
 
-Bazı olaylar sıfır bilgi taşır.
-
-### Entropi (Ortalama sürpriz)
-
-Entropi, bir dağıtımın tüm olası sonuçları üzerinde beklenen sürprizdir.
+Bu, birbiriyle aynı kavramın, birinin farklı olduğu bir kavramdır.
 
 ```
-H(P) = -sum( p(x) * log(p(x)) )  for all x
+事件               概率           意外程度（比特）
+公平硬币正面       0.5            1.0
+掷出 6 点          0.167          2.58
+千分之一的事件     0.001          9.97
+必然事件           1.0            0.0
 ```
 
-Bir adil maden, ikili değişken için en fazla entropiye sahiptir: 1 bit. Tarafsız bir maden (% 99 başları) düşük entropiye sahiptir: 0.08 bit. Ne olacağını zaten biliyorsunuz, bu yüzden her atış size neredeyse hiçbir şey söylemez.
+Muhtemelen olayların bilgisi sıfırdır çünkü bunların olacağını zaten biliyorsun.
 
-```
-Fair coin:    H = -(0.5 * log2(0.5) + 0.5 * log2(0.5)) = 1.0 bit
-Biased coin:  H = -(0.99 * log2(0.99) + 0.01 * log2(0.01)) = 0.08 bits
-```
+### : ortalama şaşırtıcı derecede
 
-Entropi bir dağılımdaki eksiksiz belirsizlikleri ölçer.
+ bir dağıtım tüm olası sonuçların beklenmedik derecesinde bir beklentidir.
 
-### Çarpıcı Entropi (Her Gün Kullanılan Kayıp Fonksiyonu)
-
-Çelişki entropisi, P dağılımından gelen olayları kodlamak için dağılım Q'yi kullandığınızda ortalama sürpriz ölçümünü ölçer.
-
-```
-H(P, Q) = -sum( p(x) * log(q(x)) )  for all x
+```math
+H(P) = -\sum_{x} p(x) \log(p(x))
 ```
 
-P, gerçek dağılımdır. Q, modelinizin tahminidir. Q, P ile mükemmel bir şekilde eşleşirse, çapraz entropi entropiye eşittir. Herhangi bir eşleşme eksikliği onu daha büyük yapar.
+公平硬币的达到二元变量的最大值:1 比特──有偏硬币(99% 为正面) 的非常低:0.08 比特──你基本知道结果,因此每次抛几乎不提供信息──
 
-Sınıflandırmada, P bir tek sıcak vektördür (gerçek sınıfın olasılığı 1'dir, diğer her şey 0). Bu, çapraz entropiyi basitleştirir:
-
-```
-H(P, Q) = -log(q(true_class))
-```
-
-Bu sınıflandırma için bütün çapraz entropi kaybı formülü. Doğru sınıfın öngörülen olasılıklarını en üst düzeye çıkarın.
-
-### KL Değişimi (Yekimler Arasındaki Uzaklık)
-
-KL farklılığı, P yerine Q kullanmanın ne kadar fazladan sürpriz aldığını ölçer.
-
-```
-D_KL(P || Q) = sum( p(x) * log(p(x) / q(x)) )  for all x
-             = H(P, Q) - H(P)
+```math
+\begin{aligned}
+\text{Fair coin:} \quad & H = -(0.5 \log_2(0.5) + 0.5 \log_2(0.5)) = 1.0 \text{ bit} \\
+\text{Biased coin:} \quad & H = -(0.99 \log_2(0.99) + 0.01 \log_2(0.01)) = 0.08 \text{ bits}
+\end{aligned}
 ```
 
-Çelişki entropisi, entropi artı KL farklılığıdır. Gerçek dağılımın entropi eğitimin sırasında sabit olduğundan, çapraz entropiyi en aza indirmek KL farklılığı en aza indirmekle aynıdır.
+ Ölçüm dağılımında ortadan kaldırılamaz belirsizlik.
 
-KL farklılığı simetrik değildir: D_KL(P  Q) != D_KL(Q  P). Gerçek bir mesafe metrik değildir.
+### 交叉: 你每日使用的损失函数(Kross-Entropy (Her gün kullandığınız Kayıp Fonksiyonu))
 
-### Karşılıklı Bilgi
+交叉 Ölçü ile dağılım $Q$编码实际来自己布 $P$Bu olayda ortalama bir beklenmedik olay var.
 
-Karşılıklı bilgi, bir değişkenin bir değişken hakkında ne kadar bilgi vermesini ölçer.
-
-```
-I(X; Y) = H(X) - H(X|Y)
-        = H(X) + H(Y) - H(X, Y)
+```math
+H(P, Q) = -\sum_{x} p(x) \log(q(x))
 ```
 
-Eğer X ve Y bağımsız ise karşılıklı bilgi sıfırdır. Birini bilmek size diğerini hakkında hiçbir şey söylemez. Eğer mükemmel bir şekilde ilişkili ise karşılıklı bilgi her iki değişkenin entropiye eşit olur.
+$P$Evet, gerçekten dağıtıldı.$Q$Evet, bu bir tahmin.$Q$ile$P$完全一致,交叉就等于──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-Özellik seçimi sırasında, bir özellik ve hedef arasındaki yüksek karşılıklı bilgi, özellikin yararlı olduğu anlamına gelir.
+Klasörler arasında,$P$Bu nedenle交叉简化为:
 
-### Şartlı Entropi
-
-H(Y de X) Y hakkında ne kadar belirsizlik kaldığını ölçer.
-
-```
-H(Y|X) = H(X,Y) - H(X)
+```math
+H(P, Q) = -\log(q(\text{true\_class}))
 ```
 
-İki aşırılık:
-- Eğer X tamamen Y'yi belirlerse, H(Y de X) = 0. X'i bilmek Y hakkında tüm belirsizlikleri ortadan kaldırır. Örnek: X = sıcaklık Celsius, Y = sıcaklık Fahrenheit.
-- Eğer X size Y hakkında hiçbir şey söylemezse, H(YX ) = H(Y). X'i bilmek hiç de belirsizlikinizi azaltmaz.
+Bu,                                                                                                                                                                                                                                                              
 
-Şartlı entropi her zaman negatif değildir ve asla H(Y'yi aşmaz:
+### KL 散度: dağılım arasındaki mesafe
 
-```
-0 <= H(Y|X) <= H(Y)
-```
+KL 散度衡量用 $Q$代替 $P$时增加了多少意外程度──
 
-Makine öğreniminde koşullu entropi karar ağaçlarında ortaya çıkar. Her bölünmede, algoritma H(Y) ile ilgili en fazla belirsizlikten kurtulduğu özelliği olan H ((Y)) değerini en aza indirgenir.
-
-### Ortak Entropi
-
-H(X,Y) X ve Y'nin ortak dağılımının entropi.
-
-```
-H(X,Y) = -sum sum p(x,y) * log(p(x,y))   for all x, y
+```math
+\begin{aligned}
+D_{KL}(P \,\|\, Q) &= \sum_{x} p(x) \log(p(x) / q(x)) \\
+&= H(P, Q) - H(P)
+\end{aligned}
 ```
 
-Ana özellik:
+交叉等于加 KL 散度──训练期间真实分布的恒定,因此最小化交叉等于最小化 KL 散度──你在推动模型分布接近真实分布──
 
-```
-H(X,Y) <= H(X) + H(Y)
+KL 散度不对称:$D_{KL}(P \Vert Q) \ne D_{KL}(Q \Vert P)$- Gerçek bir mesafe ölçüsü değil.
+
+### 互信息(Başka Birle İlgi)
+
+互信息衡量知道一个变量之后,能获得更多关于另一个变量的信息──
+
+```math
+\begin{aligned}
+I(X; Y) &= H(X) - H(X \mid Y) \\
+&= H(X) + H(Y) - H(X, Y)
+\end{aligned}
 ```
 
-X ve Y bağımsız olduğunda eşitlik geçerlidir. Bilgiler paylaşırsa, ortak entropi bireysel entropi toplamından daha azdır. "Kayıp" entropi tam olarak karşılıklı bilgi.
+Eğer $X$ile$Y$独立,互信息为零,知道一个变量不能提供另一个变量的信息―― eğer ikisi tamamen ilişkili ise, karşılıklı bilgi herhangi bir değişkenin ──等等.
+
+Özellik seçimi, özellik ve hedef arasındaki etkileşim yüksek, özelliklerin kullanışlı olduğunu gösterir; etkileşim düşük, gürültü olduğunu gösterir.
+
+### 条件(Şartlı Entropy)
+
+$H(Y \mid X)$衡量观察  Ölçmek$X$后,$Y$Daha çok belirsizlik kalıyor.
+
+```math
+H(Y \mid X) = H(X,Y) - H(X)
+```
+
+两种极端情况:
+- Eğer $X$完全决定  tamamen karar$Y$,则 $H(Y \mid X) = 0$Biliyorum.$X$- Bu da bitti.$Y$Bu durumun tüm belirsizlikleri vardır.$X$= 摄氏 sıcaklık,$Y$= 华氏温度──
+- Eğer $X$Hakkında hiçbir şey söylemiyorum.$Y$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $H(Y \mid X) = H(Y)$Biliyorum.$X$完全不会减少不确定性── Örneğin:$X$= 抛硬币'ın sonucu,$Y$= Yarınki hava.
+
+条件始终非负,且不超过 $H(Y)$- ...
+
+```math
+0 \le H(Y \mid X) \le H(Y)
+```
+
+Makineler öğrenirken, kararlar biçimi şartları kullanır.$H(Y \mid X)$En küçük özellikler$X$Etiketleri ortadan kaldırmak$Y$En çok belirsiz özellikleri.
+
+### 联合(Kötü Entropy)
+
+$H(X,Y)$Evet .$X$ile$Y$联合分布的──
+
+```math
+H(X,Y) = -\sum_{x} \sum_{y} p(x,y) \log(p(x,y))
+```
+
+关键性质:
+
+```math
+H(X,Y) \le H(X) + H(Y)
+```
+
+- Evet .$X$ile$Y$独立时等号成立──如果它们分享信息,联合就小于各自之和──少掉的恰好就是互信息──
 
 ```mermaid
 graph TD
-    subgraph "Information Venn Diagram"
+    subgraph "信息维恩图（Information Venn Diagram）"
         direction LR
         HX["H(X)"]
         HY["H(Y)"]
-        MI["I(X;Y)<br/>Mutual<br/>Information"]
+        MI["I(X;Y)<br/>互信息"]
         HXgY["H(X|Y)<br/>= H(X) - I(X;Y)"]
         HYgX["H(Y|X)<br/>= H(Y) - I(X;Y)"]
         HXY["H(X,Y) = H(X) + H(Y) - I(X;Y)"]
@@ -166,120 +172,126 @@ graph TD
     HXY -.- HYgX
 ```
 
-İlişkiler:
-- H(X,Y) = H(X) + H(Y
-- H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H (H) - H) - H (H) - H (H) - H) - H (H) - H) - H (H) - H) - H (H) - H) - H) - H (H) - H) - H) - H (H) - H) - H) - H) - H) - H (H) - H) - H) - H) - H) - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H - H -
-- H(X,Y) = H(X) + H(Y) - I(X;Y)
+关系如下:
+- $H(X,Y) = H(X) + H(Y \mid X) = H(Y) + H(X \mid Y)$
+- $I(X;Y) = H(X) - H(X \mid Y) = H(Y) - H(Y \mid X)$
+- $H(X,Y) = H(X) + H(Y) - I(X;Y)$
 
-### Karşılıklı Bilgi (Deep Dive)
+### 深入理解互信息(Örtüşme Bilgisi (Dep Dive))
 
-Karşılıklı bilgi I(X;Y) bir değişkenin ne kadar bilinmesi diğerine ilişkin belirsizlikleri azaltır.
+互信息 $I(X;Y)$量化知道 bir değişkenin ardından, diğer değişkenin belirsizlikleri çok azaldı.
 
+```math
+\begin{aligned}
+I(X;Y) &= H(X) - H(X \mid Y) \\
+&= H(Y) - H(Y \mid X) \\
+&= H(X) + H(Y) - H(X,Y) \\
+&= \sum_{x} \sum_{y} p(x,y) \log\left(\frac{p(x,y)}{p(x) \, p(y)}\right)
+\end{aligned}
 ```
-I(X;Y) = H(X) - H(X|Y)
-       = H(Y) - H(Y|X)
-       = H(X) + H(Y) - H(X,Y)
-       = sum sum p(x,y) * log(p(x,y) / (p(x) * p(y)))
-```
 
-Özellikleri:
-- I ((X;Y) >= 0 her zaman. Bir şeyi gözlemleyerek asla bilgiyi kaybetmezsiniz.
-- I(X;Y) = 0 eğer ve sadece X ve Y bağımsızsa.
-- I(X;Y) = I(Y;X) KL farklılığından farklı olarak simetriktir.
-- I(X;X) = H(X). Bir değişken tüm bilgilerini kendisiyle paylaşır.
+Seks:
+- Hep var .$I(X;Y) \ge 0$Gözlem seni bilgileri kaybetmeyecektir.
+- Sadece ve sadece$X$ile$Y$独立时,$I(X;Y) = 0$- Evet.
+- $I(X;Y) = I(Y;X)$                                                                                                                                                                                                                                                              
+- $I(X;X) = H(X)$变量与自己共享全部信息──
 
-**Mutual information for feature selection.**ML'de hedef hakkında bilgilendirici özellikler istiyorsunuz. karşılıklı bilgi size özellikleri sıralamanın prensipsel bir yolunu sağlar:
+**用互信息做特征选择。**Makine öğreniminde, hedef bilgi özelliklerini sağlayabilmeniz gerekir.
 
-1. Her bir özellik için X_i, Y hedef değişken olduğu I(X_i; Y) hesaplayın.
-2. MI puanı ile sıralama özellikleri.
-3. Üst k özelliklerini tut.
+1. Her bir özellik için .$X_i$,计算 $I(X_i; Y)$, içinden $Y$- Hedef değişimi.
+2. 按互信息(MI) 得分对特征排序──
+3. Önceki yazı$k$个特征――
 
-Bu özellik ve hedef arasındaki herhangi bir ilişki için çalışır - doğrusal, doğrusal olmayan, tek sesli veya değil. Korrelasyon sadece doğrusal ilişkileri yakalar. MI her şeyi yakalar.
+Bu özellik ve hedef arasındaki istisnasız ilişki için geçerlidir: doğal, doğal, tek düzen veya tek düzen değil.
 
-| Method | Detects | Computational cost | Handles categorical? |
+| 方法 | 可检测关系 | 计算成本 | 能处理类别变量？ |
 |--------|---------|-------------------|---------------------|
-| Pearson correlation | Linear relationships | O(n) | No |
-| Spearman correlation | Monotonic relationships | O(n log n) | No |
-| Mutual information | Any statistical dependency | O(n log n) with binning | Yes |
+| 皮尔逊相关（Pearson Correlation） | 线性关系 | $O(n)$ | 否 |
+| 斯皮尔曼相关（Spearman Correlation） | 单调关系 | $O(n \log n)$ | 否 |
+| 互信息（Mutual Information） | 任意统计依赖 | 使用分箱时 $O(n \log n)$ | 是 |
 
-### Etiket Düzeltme ve Çaplak Entropi
+### 标签平滑与交叉(Label Smoothing ve Cross-Entropy)
 
-Standart sınıflandırma sert hedefler kullanır: [0, 0, 1, 0]. Gerçek sınıf olasılık 1 alır, diğer her şey 0. Etiket düzeltme bunları yumuşak hedeflerle değiştirir:
+标准分类使用硬目标:[0, 0, 1, 0]──真实类别概率为 1,其余为 0──标签平滑(Label Smoothing) 用软目标替代它们:
 
-```
-soft_target = (1 - epsilon) * hard_target + epsilon / num_classes
-```
-
-Epsilon = 0,1 ve 4 sınıf:
-- Zor hedef: [0, 0, 1, 0]
-- Yumuşak hedef: [0.025, 0.025, 0.925, 0.025]
-
-Bilgi teorisi açısından etiket düzeltmesi hedef dağılımının entropiyi arttırır. sert bir sıcak hedeflerin entropi 0 vardır - belirsizlik yoktur. yumuşak hedeflerin pozitif entropi vardır.
-
-Bu neden yardımcı oluyor:
-- Modelin logitleri aşırı değerlere götürmesini engeller (çelişkin entropi altında tek sıcak bir hedefe mükemmel şekilde eşleşmek için sonsuz logitler gerekmektedir)
-- Düzenlendirme olarak hareket eder: model % 100 güvenli olamaz
-- Kalibrasyonu iyileştirir: öngörülen olasılıklar gerçek belirsizlikleri daha iyi yansıtır
-- Eğitim ve sonuçlandırma davranışları arasındaki farkı azaltır
-
-Etiket düzeltmesi ile çapraz entropi kaybı:
-
-```
-L = (1 - epsilon) * CE(hard_target, prediction) + epsilon * H_uniform(prediction)
+```math
+\text{soft\_target} = (1 - \epsilon) \cdot \text{hard\_target} + \epsilon / \text{num\_classes}
 ```
 
-İkinci terim, bir yandan da aynı olmayan tahminleri cezalandırır. Güven konusunda doğrudan düzenlenme.
+- Evet .$\epsilon = 0.1$4 sınıf vardır:
+- 硬目标:[0, 0, 1, 0]
+- 软目标:[0.025, 0.025, 0.925, 0.025]
 
-### Çarpışıklık Neden Klassifikasyon Kaybısı
+Bilgi teorisi açısından, etiket düzleminin hedef dağılımının ── sert tek ──  sıfırına ulaştığı, belirsizlik olmadığı, ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ──                                                                                                                  
 
-Üç bakış açısı, aynı sonucu.
+Bunu yapmanın yararları:
+- 防止模型将 logits 推到极端值 (öte değerlere doğru)
+- 起正则化作用: Model %100'e ulaşamıyor
+- 改善校准:预测概率更能反映真实不确定性
+- Treyin ve önerme davranışları arasındaki farkı azaltmak
 
-**Information theory view.**Çarpışık entropi, modelinizin gerçek dağılım yerine dağıtımını kullanarak kaç bit harcadığınızı ölçer.
+Etiket kullanın:
 
-**Maximum likelihood view.**Gerçek sınıf y_i olan N eğitim örnekleri için:
-
-```
-Likelihood     = product( q(y_i) )
-Log-likelihood = sum( log(q(y_i)) )
-Negative log-likelihood = -sum( log(q(y_i)) )
-```
-
-Son satır, çapraz entropi kaybı. çapraz entropiyi en aza indirmek = modeliniz altında eğitim verilerinin olasılığını artırmak.
-
-**Gradient view.**Logitler ile ilgili çapraz entropi gradiyenti basit ( öngörülmüş - doğru) temiz, istikrarlı ve hesaplama hızıdır.
-
-### Bitler vs Nats
-
-Tek fark, kütük tabanı.
-
-```
-log base 2   -> bits      (information theory tradition)
-log base e   -> nats      (machine learning convention)
-log base 10  -> hartleys  (rarely used)
+```math
+L = (1 - \epsilon) \cdot \text{CE}(\text{hard\_target}, \text{prediction}) + \epsilon \cdot H_{\text{uniform}}(\text{prediction})
 ```
 
-1 nat = 1/ln(2) bit = 1.4427 bit. PyTorch ve TensorFlow varsayılan olarak doğal log (nats) kullanırlar.
+İkinci olarak, inançların doğrudan düzeltilmesi için,
 
-### Kafası karışık
+### 交叉为何是标准分类损失(Cross-Entropy neden sınıflandırma kaybıdır)
 
-Kafası karışıklık, çapraz entropiyi gösterir. modelin arasında belirsiz olduğu eşit olası seçeneklerin etkin sayısını gösterir.
+Üç açı, aynı sonucu.
+
+**信息论视角。**交叉 gerçek dağılım yerine model dağılımını ölçmek için çok fazla bit harcadı.
+
+**最大似然视角。**对于真实类别为 $y_i$$N$个训练样本:
+
+```math
+\begin{aligned}
+\text{Likelihood} &= \prod_i q(y_i) \\
+\text{Log-likelihood} &= \sum_i \log(q(y_i)) \\
+\text{Negative log-likelihood} &= -\sum_i \log(q(y_i))
+\end{aligned}
+```
+
+Son bir satır ise, birleştirme  kaybı                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+
+**梯度视角。**交叉对logits的梯度就是 ( öngörülmüş - doğru),简洁、稳定、计算快──因此它与软max 非常契合──
+
+### Bit vs Nats)
+
+Tek fark sayıların altındadır.
 
 ```
-Perplexity = 2^H(P,Q)   (if using bits)
-Perplexity = e^H(P,Q)   (if using nats)
+以 2 为底的对数  -> 比特（bits，信息论传统）
+以 e 为底的对数  -> 奈特（nats，机器学习惯例）
+以 10 为底的对数 -> 哈特莱（hartleys，很少使用）
 ```
 
-50 karmaşıklığı olan bir dil modeli ortalama olarak, 50 olası sonraki jetonlardan eşit bir şekilde seçmek zorunda olduğu gibi karışık.
+1 nat = $1/\ln(2)$Bit = 1.4427 bit。PyTorch 和 TensorFlow 默认使用自然对数(奈特)。
 
-GPT-2 ortak referans değerlerinde ~30 karmaşıklığa ulaştı. Modern modeller iyi temsil edilen alanlar için tek rakamlıdır.
+### 困惑度(Konuşma)
+
+困惑度, bir değişkenlik göstergesidir, modelin seçimi belirlenmezken, kaç tane ve diğer olası seçeneğe karşı karşı karşıya olduğunu gösterir.
+
+```math
+\begin{aligned}
+\text{Perplexity} &= 2^{H(P,Q)} \quad \text{(if using bits)} \\
+\text{Perplexity} &= e^{H(P,Q)} \quad \text{(if using nats)}
+\end{aligned}
+```
+
+困惑度为 50 的语言模型,平均而言,相当于必须从 50 个可能的下一个词元中均选择──越低越好──
+
+GPT-2'de sıkıntının temelinde başlayan sorunlar yaklaşık 30'dur.
 
 ```figure
 entropy-kl
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Bilgi içeriği ve entropi
+### 第 1 步:信息量与(Adım 1: Bilgi içeriği ve entropi)
 
 ```python
 import math
@@ -304,7 +316,7 @@ print(f"Biased coin entropy: {entropy(biased_coin):.4f} bits")
 print(f"Fair die entropy:    {entropy(fair_die):.4f} bits")
 ```
 
-### Adım 2: Çelişkili entropi ve KL farklılığı
+### 第 2 步:交叉与 KL 散度(Adım 2: Çelişkin entropi ve KL farklılık)
 
 ```python
 def cross_entropy(p, q, base=2):
@@ -330,7 +342,7 @@ print(f"KL divergence (good):     {kl_divergence(true_dist, good_model):.4f} bit
 print(f"KL divergence (bad):      {kl_divergence(true_dist, bad_model):.4f} bits")
 ```
 
-### Adım 3: Kısası entropiyayı sınıflandırma kaybı olarak
+### 第 3 步:将交叉用作分类损失(Adım 3: Kısmısal entropi sınıflandırma kaybı olarak)
 
 ```python
 def softmax(logits):
@@ -356,7 +368,7 @@ print(f"Loss:        {loss:.4f} nats")
 print(f"Perplexity:  {math.exp(loss):.2f}")
 ```
 
-### Adım 4: Çelişki entropisi negatif log olasılığına eşittir
+### 第 4 步:交叉等于负对数似然(Adım 4: Çelişki entropi negatif log- olasılıklara eşittir)
 
 ```python
 import random
@@ -383,7 +395,7 @@ print(f"Negative log-likelihood: {nll:.6f}")
 print(f"Difference:              {abs(ce_loss - nll):.2e}")
 ```
 
-### Adım 5: Karşılıklı bilgi
+### 第 5 步:互信息(Adım 5: karşılıklı bilgi)
 
 ```python
 def mutual_information(joint_probs, base=2):
@@ -408,9 +420,9 @@ print(f"MI (independent): {mutual_information(independent):.4f} bits")
 print(f"MI (dependent):   {mutual_information(dependent):.4f} bits")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-NumPy'yi kullanan aynı kavramlar, pratikte nasıl kullanacağınız:
+NumPy 实现相同概念, this is also usage in practice:
 
 ```python
 import numpy as np
@@ -437,35 +449,45 @@ print(f"Cross-ent:  {np_cross_entropy(true, pred):.4f} nats")
 print(f"KL div:     {np_kl_divergence(true, pred):.4f} nats")
 ```
 
-Neyi sıfırdan inşa ettin ?`torch.nn.CrossEntropyLoss()`Şimdi eğitim sırasında kayıpların neden azaldığını biliyorsunuz: modelinizin tahmin edilen dağılım, değersiz bilgi nats'lerinde ölçülen gerçek dağılımına yaklaşmaktadır.
+Sen de bunu başarmışsın.`torch.nn.CrossEntropyLoss()`内部计算── şimdi biliyorsun neden eğitim kaybı düştü:
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. İngilizce alfabesinin entropiyi, aynı dağılım (26 harf) ile hesaplayın.
+1. 假设英语字母均分布(26 个字母),计算其,再用实际字母频率估计──哪个更高?为什么?
 
-2. Bir model gerçek sınıf 1 olan bir örnek için logitler çıkarır.`cross_entropy_loss`Hangi logitler sıfır kaybı verir?
+2. 模型对真实类别为 1 的样本输出 logits [5.0, 2.0, 0.5]──手算交叉损失,再用你的 `cross_entropy_loss`函数验证── Hangi logitler sıfır kaybı elde eder?
 
-3. KL farklılığının simetrik olmadığını gösterin. iki dağılım seçin P ve Q ve hesaplayın D_KL_P_K  Q) ve DL Q  P. Neden farklı olduklarını açıklayın.
+3. 展示 KL 散度不对称──选择两个分布 $P$和 $Q$,计算 $D_{KL}(P \Vert Q)$ile$D_{KL}(Q \Vert P)$Neden farklı olduğunu açıkla.
 
-4. Bir dizi belirti tahmininin karmaşıklığını hesaplayan bir işlev oluşturun. (true_token_index, predicted_logits) çiftlerinin bir listesini vererek, sıradanın karmaşıklığını geri gönderin.
+4. 构建函数,计算词元预测序列的困惑度──给定 (true_token_index, predicted_logits) 对的列表,返回序列的困惑度──
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**26 个相等的概率调用 `entropy`Sonuçlar için .$\log_2 26 \approx 4.70$Bitt. Gerçek harflerin frekansı eşit değildir, bu nedenle bunları kullanmak için hesaplanan  daha düşük olmalıdır.
+
+**练习 2。**Logiye hesaplama`softmax`Sonra bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir$-\ln$,并与 `cross_entropy_loss(1, logits)`Bu iki sınıfın da 3.06'a yakın olması gerekir. Ancak 1 sınıfının logisi diğer iki sınıfın logisinden çok daha büyükse, kayıplar 0'a yakın olacaktır.
+
+**练习 3。**İki farklı biçimden küçük dağılım kullanın, örneğin$P = [0.9, 0.1]$和 $Q = [0.5, 0.5]$, iki sırada farklı olarak kullanılır .`kl_divergence`Bu iki değer mutlaka farklıdır, çünkü her yön farklı bir dağılımla karşı karşı değer artışı yapar.
+
+**练习 4。**Her bir hesap için`cross_entropy_loss(true_token_index, predicted_logits)`, ortalama değer aramak, yeniden aktarmak `perplexity`- Kullanıyorum.$V$个词元上的平均 logits 检查:困惑度必须等于 $V$- Evet.
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Information content | "Surprise" | The number of bits (or nats) needed to encode an event: -log(p) |
-| Entropy | "Randomness" | The average surprise across all outcomes of a distribution. Measures irreducible uncertainty. |
-| Cross-entropy | "The loss function" | Average surprise when using model distribution Q to encode events from true distribution P. |
-| KL divergence | "Distance between distributions" | Extra bits wasted by using Q instead of P. Equals cross-entropy minus entropy. Not symmetric. |
-| Mutual information | "How related are X and Y" | Reduction in uncertainty about X from knowing Y. Zero means independent. |
-| Softmax | "Turn logits into probabilities" | Exponentiate and normalize. Maps any real-valued vector to a valid probability distribution. |
-| Perplexity | "How confused the model is" | Exponential of cross-entropy. The effective vocabulary size the model is choosing from at each step. |
-| Bits | "Shannon's unit" | Information measured with log base 2. One bit resolves one fair coin flip. |
-| Nats | "ML's unit" | Information measured with natural log. Used by PyTorch and TensorFlow by default. |
-| Negative log-likelihood | "NLL loss" | Identical to cross-entropy loss for one-hot labels. Minimizing it maximizes the probability of correct predictions. |
+| 信息量（Information Content） | “意外程度” | 编码事件所需的比特数（或奈特数）：$-\log(p)$ |
+| 熵（Entropy） | “随机性” | 分布所有结果的平均意外程度，衡量不可消除的不确定性。 |
+| 交叉熵（Cross-entropy） | “损失函数” | 用模型分布 $Q$ 编码来自真实分布 $P$ 的事件时，平均的意外程度。 |
+| KL 散度（KL Divergence） | “分布间的距离” | 用 $Q$ 代替 $P$ 浪费的额外比特，等于交叉熵减熵，不对称。 |
+| 互信息（Mutual Information） | “X 和 Y 有多相关” | 知道 $Y$ 后，$X$ 的不确定性减少的量。零表示独立。 |
+| Softmax | “把 logits 转为概率” | 求指数并归一化，将任意实数向量映射为有效概率分布。 |
+| 困惑度（Perplexity） | “模型有多困惑” | 交叉熵的指数，模型每一步选择时面对的有效词表大小。 |
+| 比特（Bits） | “Shannon 的单位” | 用以 2 为底的对数衡量的信息。1 比特消除一次公平抛硬币的不确定性。 |
+| 奈特（Nats） | “机器学习的单位” | 用自然对数衡量的信息，是 PyTorch 和 TensorFlow 的默认单位。 |
+| 负对数似然（Negative Log-likelihood，NLL） | “NLL 损失” | 对独热标签而言等同于交叉熵损失。最小化它就是最大化正确预测的概率。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Shannon 1948: A Mathematical Theory of Communication](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf)- orijinal kağıt, hala okunur
-- [Visual Information Theory (Chris Olah)](https://colah.github.io/posts/2015-09-Visual-Information/)- entropinin ve KL farklılığının en iyi görsel açıklaması
-- [PyTorch CrossEntropyLoss docs](https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)- yeni inşa ettiğiniz şeyi nasıl uygulayacağınız
+- [Shannon 1948：通信的数学理论](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf)- Önemli olan, bugün okumaya değer.
+- [可视化信息论（Chris Olah）](https://colah.github.io/posts/2015-09-Visual-Information/)-  KL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+- [PyTorch CrossEntropyLoss 文档](https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)- framework nasıl yapıldığını gerçekleştirmek için

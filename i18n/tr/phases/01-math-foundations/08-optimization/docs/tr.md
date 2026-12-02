@@ -1,212 +1,214 @@
-# Optimize
+# 优化(Optimizasyon)
 
-> Bir sinir ağını eğitmek, bir vadinin dibini bulmaktan başka bir şey değildir.
+> 訓練神經网络, 无非在山谷的最低点的搜索中.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 1, Lessons 04-05 (Derivatives, Gradients)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 04–05 课（导数、梯度）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Vanilya derecesinin düşüşünü, SGD'yi hızla ve Adam'ı sıfırdan uygula
-- Rosenbrock fonksiyonunda optimizer konverjensiyasını karşılaştırın ve Adam'ın ağırlık başına öğrenme oranlarını neden uyarladığını açıklayın
-- Konveks kayıpları olmayan landşaftları ayırt edin ve yüksek boyutlarda otlak noktalarının rolünü açıklayın
-- Eğitim istikrarı için öğrenme hızının programlarını (adım çöküşü, kozinik gerileme, ısınma) yapılandırmak
+- 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0                                                                                                                                                                                                                 
+- Rosenbrock fonksiyonundaki kazanç durumu ile karşılaştırın. Adam neden her bir ağırlık kendi kendine uyum sağlaması için öğrenme oranını düzenlemesini açıkladı.
+- 凸与非凸损失曲面的区别, açıklama 点在高维空间中的作用
+- 配置学习率调度(阶梯衰减、余弦退火、预热), eğitim sabitliğini artırmak
 
-## Sorun
+## 问题(Problem)
 
-Kayıp fonksiyonu var. modelinizin ne kadar yanlış olduğunu söyler. Değişiklikler var. Kayıpın hangi yönde daha kötü olduğunu söylerler. Şimdi tepeden aşağı yürüyecek bir stratejiye ihtiyacınız var.
+Kayıp fonksiyonunuz size modelin ne kadar yanlış olduğunu söyler. Düzeni olduğunuzu, kayıpların hangi yönde artmasını söyler.
 
-Saf yaklaşım basit: gradiyentin karşısına hareket et. Adımı öğrenme oranı olarak adlandırılan bir sayıya göre ölçeyin. Tekrar ediyorum. Bu bir gradient düşüşü ve işe yarıyor. Ama "iş"in bazı uyarıları var. Çok yüksek bir öğrenme hızı var ve vadide tamamen geçiyor ve duvarlar arasında sıçrayıyorsun. Çok küçük ve binlerce gereksiz adım üzerinde cevap için kaydırırsın. Bir sedil noktasına vurur ve bir minimum bulmadığınız halde hareket etmeyi bırakırsınız.
+En doğrudan yöntem çok basit: Derdin karşı yönünde hareket et, öğrenme oranının bir adım adım olarak kısaltılmasını, sonra tekrar et. Bu da derecenin düşmesini ve işe yarayabilmesini sağlar. Ama çok büyük, doğrudan vadinin dibinden geçebilir, iki tarafta da geri yüklenebilir.
 
-Derin öğrenme alanındaki her optimizer aynı soruya cevap verir: Vadinin dibine daha hızlı ve daha güvenilir bir şekilde nasıl ulaşabilirsiniz?
+Derin öğrenimdeki her optimizasyon aynı soruya cevap veriyor: Nasıl daha hızlı, daha güvenilir bir yere çöplük altına ulaşır?
 
-## Anlaşım
+## 概念(Konsep)
 
-### Optimize edilmenin anlamı
+### 优化的含义(Öptimize ne anlama gelir)
 
-Optimize, bir fonksiyonu en aza indirgen (veya en üst düzeye çıkaran) giriş değerlerini bulmaktır. Makine öğreniminde, işlev kaybıdır. Girişler modelin ağırlıklarıdır. Eğitim optimizasyondur.
-
-```
-minimize L(w) where:
-  L = loss function
-  w = model weights (could be millions of parameters)
-```
-
-### Değerlendirme (vanil)
-
-En basit optimizör. Her ağırlığa göre kaybın gradiyenti hesaplayın. Her ağırlığı gradiyentin karşı yönüne taşıyin.
+优化 () işlevi en azlaştırmak için bir giriş değeri aramak.
 
 ```
-w = w - lr * gradient
+最小化 L(w)，其中：
+  L = 损失函数
+  w = 模型权重（可能包含数百万个参数）
 ```
 
-Tüm algoritma bu.
+### Normal gradiente aşağı düşüş (vanil)
+
+Bu en basit optimizer. Her bir ağırlığın derecesine göre kayıp hesaplama, kendi derecesinin karşı yönünde hareket eden ağırlık, öğrenme oranı ile hızlandırma.
+
+```math
+w = w - \text{lr} \cdot \text{gradient}
+```
+
+Bu bütün algoritma, sadece bir satır.
 
 ```mermaid
 graph TD
-    A["* Starting point (high loss)"] --> B["Moving downhill along gradient"]
-    B --> C["Approaching minimum"]
-    C --> D["o Minimum (low loss)"]
+    A["* 起点（高损失）"] --> B["沿着与梯度相反的方向下坡移动"]
+    B --> C["接近最小值"]
+    C --> D["o 最小值（低损失）"]
 ```
 
-### Öğrenme hızı: en önemli hiperparametre
+### 学习率:最重要超参数(Öğrenme oranı: en önemli hiperparametre)
 
-Öğrenme hızı adım boyutunu kontrol eder.
+Öğrenme oranı (Learning Rate) kontrol, karar verme sürecinin yön yönünü
 
 ```mermaid
 graph LR
-    subgraph TooLarge["Too Large (lr = 1.0)"]
-        A1["Step 1"] -->|overshoot| A2["Step 2"]
-        A2 -->|overshoot| A3["Step 3"]
-        A3 -->|diverging| A4["..."]
+    subgraph TooLarge["过大（lr = 1.0）"]
+        A1["第 1 步"] -->|越过目标| A2["第 2 步"]
+        A2 -->|越过目标| A3["第 3 步"]
+        A3 -->|发散| A4["..."]
     end
-    subgraph TooSmall["Too Small (lr = 0.0001)"]
-        B1["Step 1"] -->|tiny step| B2["Step 2"]
-        B2 -->|tiny step| B3["Step 3"]
-        B3 -->|10,000 steps later| B4["Minimum"]
+    subgraph TooSmall["过小（lr = 0.0001）"]
+        B1["第 1 步"] -->|微小步长| B2["第 2 步"]
+        B2 -->|微小步长| B3["第 3 步"]
+        B3 -->|10,000 步之后| B4["最小值"]
     end
-    subgraph JustRight["Just Right (lr = 0.01)"]
-        C1["Start"] --> C2["..."] --> C3["Converged in ~100 steps"]
+    subgraph JustRight["恰当（lr = 0.01）"]
+        C1["起点"] --> C2["..."] --> C3["约 100 步后收敛"]
     end
 ```
 
-Doğru öğrenme oranı için bir formül yoktur. Bunu deney yoluyla bulursunuz. Ortak başlangıç noktaları: Adam için 0.001 , SGD için 0.01 hızla.
+没有公式能直接给出合适的学习率,需要通过实验寻找──常用起点是:Adam = 0.001,带动量的 SGD = 0.01──
 
-### SGD vs. parti vs. mini parti
+### SGD、batch­smallot­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supplement­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­supply­
 
-Vanilla gradient düşüşü, bir adım atmadan önce tüm veri kümesi üzerindeki gradient hesaplar. Bu, parti gradient düşüşü olarak adlandırılır.
+Normal gradient aşağı düşüş, her güncelleştirme öncesi hesaplanan tüm veri kümesindeki gradient, toplu gradient aşağı düşüş olarak adlandırılır.
 
-Stochastic gradient descent (SGD), tek bir rastgele örnekte gradient hesaplar ve hemen adımlar atar.
+随机梯度下降 (SGD) 随机梯度 (SGD) 随机梯度) 随机梯度 (SGD) 随机梯度下降 (SGD) 随机梯度) 随机梯度 (SGD) 随机梯度 (SGD) 随机梯度下降 (SGD) 随机梯度) 随机梯度 (SGD) 随机梯度 (SGD) 随机梯度下降 (SGD) 随机梯度) 随机梯度 (SGD) 随机梯度 (SGD) 随机梯度) 随机梯度 (SGD) 随机梯度 (SGD) 随机梯度) 随机梯度 (SGD) 随机梯度) 随机梯度 (SGD) 随机梯度) 随机梯度 (SGD) 随机速度快速,但速度快,但速度快
 
-Mini-batch gradient düşüş farkı bölüyor. gradientini küçük bir parti üzerinde hesaplayın (32, 64, 128, 256 örnek), sonra adım atın.
+Küçük bir gruptan aşağıdaki seviyede hesaplanır. Bu yöntem uygulamada yaygın olarak kullanılmaktadır.
 
-| Variant | Batch size | Gradient quality | Speed per step | Noise |
+| 变体 | 批大小 | 梯度质量 | 单步速度 | 噪声 |
 |---------|-----------|-----------------|---------------|-------|
-| Batch GD | Entire dataset | Exact | Slow | None |
-| SGD | 1 sample | Very noisy | Fast | High |
-| Mini-batch | 32-256 | Good estimate | Balanced | Moderate |
+| 批量 GD | 整个数据集 | 精确 | 慢 | 无 |
+| SGD | 1 个样本 | 噪声很大 | 快 | 高 |
+| 小批量 | 32-256 | 较好的估计 | 均衡 | 中等 |
 
-SGD ve mini-batch'taki gürültü bir hata değil.
+SGD ve küçük miktarda eğitimdeki gürültü eksik değildir.
 
-### Momentum: top aşağı doğru yuvarlanıyor
+### 动量:滚下山坡的球(Momentum: top aşağı doğru yuvarlanıyor)
 
-Vanilla gradient düşüşü sadece akım gradientini izler. Eğer gradient zigzagları (sık sık dar vadilerde) varsa, ilerleme yavaş olur. Momentum, geçmiş gradientleri bir hız terimi olarak biriktirerek bunu düzeltir.
+Normal derecede düşüş sadece mevcut derecede görülür. Eğer derecede yönler geri dönerse, bu sorun çözülür.
 
+```math
+\begin{aligned}
+v &= \beta \cdot v + \text{gradient} \\
+w &= w - \text{lr} \cdot v
+\end{aligned}
 ```
-v = beta * v + gradient
-w = w - lr * v
-```
 
-Benzer bir örnek: bir top tepeden aşağı doğru yuvarlanır. Her çarpışmada durmaz ve yeniden başlatmaz.
+Onu bir dağ yamacının aşağıya doğru yuvasına benzetmek gerekir: her bir yükselişle karşılaşmaz ve yeniden başlamaktan vazgeçmez, tersine aynı yönde toplanma hızını azaltırken, dalgalanmayı azaltır.
 
 ```mermaid
 graph TD
-    subgraph Without["Without Momentum (zigzag, slow)"]
-        W1["Start"] -->|left| W2[" "]
-        W2 -->|right| W3[" "]
-        W3 -->|left| W4[" "]
-        W4 -->|right| W5[" "]
-        W5 -->|left| W6[" "]
-        W6 --> W7["Minimum"]
+    subgraph Without["无动量（曲折、缓慢）"]
+        W1["起点"] -->|左| W2[" "]
+        W2 -->|右| W3[" "]
+        W3 -->|左| W4[" "]
+        W4 -->|右| W5[" "]
+        W5 -->|左| W6[" "]
+        W6 --> W7["最小值"]
     end
-    subgraph With["With Momentum (smooth, fast)"]
-        M1["Start"] --> M2[" "] --> M3[" "] --> M4["Minimum"]
+    subgraph With["有动量（平滑、快速）"]
+        M1["起点"] --> M2[" "] --> M3[" "] --> M4["最小值"]
     end
 ```
 
-`beta`Daha yüksek beta, daha fazla momentum, daha düzgün yollar, ama yön değişimlerine daha yavaş tepki gösterir.
+`beta`(genellikle 0.9) kontrol kalmak çok tarih; beta 越大,动量 越强, yol 越平滑, ama yön değişimlerine tepki daha yavaş.
 
-### Adam: Adaptif öğrenme oranları
+### Adam:自适应学习率 (Adam: Adaptif öğrenme oranları)
 
-Farklı ağırlıkların farklı öğrenme oranlarına ihtiyacı vardır. Nadiren büyük dereceler elde eden bir ağırlık sonunda daha büyük adımlar atmalıdır. Sürekli büyük dereceler elde eden bir ağırlık daha küçük adımlar atmalıdır.
+Farklı ağırlıklar farklı öğrenme oranına ihtiyaç duyar. Çok az kişi yüksek derecede ağırlık kazanır, sonunda yüksek derecede karşılaştığında daha büyük adımlar atmalıdır.
 
-Adam (Adaptif Moment Tahmini) ağırlık başına iki şeyi takip ediyor:
+Adam ((自适应矩估计,Adaptive Moment Estimation) için her bir güç takip iki boyut:
 
-1. İlk an (m): gradientlerin (momantum gibi) akış ortalaması
-2. İkinci an (v): seksenlik derecelerin (gradyen büyüklüğü) devam eden ortalaması
+1. Birinci An,$m$): gradi gradience of滑动平均 (tıpkı hareketli miktar)
+2. İkinci An,$v$): 梯度平方的滑动平均
 
+```math
+\begin{aligned}
+m &= \beta_1 \cdot m + (1 - \beta_1) \cdot \text{gradient} \\
+v &= \beta_2 \cdot v + (1 - \beta_2) \cdot \text{gradient}^2 \\[4pt]
+\hat{m} &= m / (1 - \beta_1^t) \quad \text{bias correction} \\
+\hat{v} &= v / (1 - \beta_2^t) \quad \text{bias correction} \\[4pt]
+w &= w - \text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)
+\end{aligned}
 ```
-m = beta1 * m + (1 - beta1) * gradient
-v = beta2 * v + (1 - beta2) * gradient^2
 
-m_hat = m / (1 - beta1^t)    bias correction
-v_hat = v / (1 - beta2^t)    bias correction
+关键在除以 `sqrt(v_hat)`△ Büyük ölçüde büyük ölçüde büyük ölçüde küçük ölçüde büyük ölçüde küçük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde küçük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde küçük ölçüde büyük ölçüde küçük ölçüde büyük ölçüde küçük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde küçük ölçüde küçük ölçüde küçük ölçüde küçük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde kendi kendi kendi kendi kendi kendi kendine uyum oranı kazanmak için öğrenme oranı kazanmak için büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük ölçüde büyük or oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük oranda büyük
 
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon)
-```
+默认超参数:`lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8` Bu standartlar çoğunlukla iyi sonuçlar doğurur.
 
-Bölüm `sqrt(v_hat)`Bu, temel anlayışdır. Büyük gradientli ağırlıklar büyük bir sayıyla bölünür (küçük etkili adım). Küçük gradientli ağırlıklar küçük bir sayıyla bölünür (büyük etkili adım). Her ağırlık kendi uyarlayıcı öğrenme oranına sahiptir.
+### 学习率调度 (Öğrenme oranı)
 
-Öntanımlı hiperparametre: `lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8`Bu öntanımlılar çoğu sorun için iyi çalışır.
+固定学习率 bir kırılma biçimidir. İlk eğitim döneminde büyük adımlarla hızlı ilerlemeyi, sonraki eğitim döneminde küçük adımlarla en az değer yakınında küçük düzeltmeler yapmayı amaçlar.
 
-### Öğrenme oranı programları
+常见调度策略:
 
-Sıkı bir öğrenme oranı bir uzlaşma. Eğitimde erken saatlerde hızlı ilerleme sağlamak için büyük adımlar atmak istersin. Eğitimde geç saatlerde, en azına yakın ince ayarlama yapmak için küçük adımlar atmak istersin.
-
-Ortak programlar:
-
-| Schedule | Formula | Use case |
+| 调度 | 公式 | 使用场景 |
 |----------|---------|----------|
-| Step decay | lr = lr * factor every N epochs | Simple, manual control |
-| Exponential decay | lr = lr_0 * decay^t | Smooth reduction |
-| Cosine annealing | lr = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T)) | Transformers, modern training |
-| Warmup + decay | Linear ramp up, then decay | Large models, prevents early instability |
+| 阶梯衰减（Step Decay） | 每 $N$ 个训练轮次执行 $\text{lr} = \text{lr} \cdot \text{factor}$ | 简单，便于手动控制 |
+| 指数衰减（Exponential Decay） | $\text{lr} = \text{lr}_0 \cdot \text{decay}^t$ | 平滑下降 |
+| 余弦退火（Cosine Annealing） | $\text{lr} = \text{lr} _{\min} + 0.5 \cdot (\text{lr} _{\max} - \text{lr} _{\min}) \cdot (1 + \cos(\pi t / T))$ | Transformer、现代训练流程 |
+| 预热（Warmup）+ 衰减 | 先线性增加，再衰减 | 大模型，防止早期不稳定 |
 
-### Konves vs. konves olmayan
+### 凸与非凸(Konkvenks vs. Konveksi olmayan)
 
-Bir eğri fonksiyonun en az bir tane olması gerekmektedir.`f(x) = x^2`-Konküks.
+凸函数(Konkvenks Fonksiyon) 没有局部极小值陷:每个局部极小值都是全局最小值── 对于存在最小值的光滑凸函数,只要学习率足够小,梯度下降就会收到该最小值──像$f(x) = x^2$Bu tür ikinci işlevi, en az değeri olan bir işlevi olan bir karmaşık işlevi olarak görülür.
 
-Nöral ağ kaybı fonksiyonları konveks değildir. Birçok yerel minimum, otlak noktaları ve düz bölgelere sahiptir.
+Nöral ağ kaybı işlevi, çok sayıda bölge için çok küçük değer içerir.
 
 ```mermaid
 graph LR
-    subgraph Convex["Convex: One valley, one answer"]
+    subgraph Convex["凸：一个山谷，一个答案"]
         direction TB
-        CV1["High loss"] --> CV2["Global minimum"]
+        CV1["高损失"] --> CV2["全局最小值"]
     end
-    subgraph NonConvex["Non-convex: Multiple valleys, saddle points"]
+    subgraph NonConvex["非凸：多个山谷和鞍点"]
         direction TB
-        NC1["Start"] --> NC2["Local minimum"]
-        NC1 --> NC3["Saddle point"]
-        NC1 --> NC4["Global minimum"]
+        NC1["起点"] --> NC2["局部极小值"]
+        NC1 --> NC3["鞍点"]
+        NC1 --> NC4["全局最小值"]
     end
 ```
 
-Bu nedenle, bu durumun bir parçası olarak, yerel minimumlar, yüksek boyutlu sinir ağlarında nadiren bir sorun oluşturur. Çoğu yerel minimum, küresel minimumlara yakın bir kayıp değeri vardır.
+ Praktiki olarak, yüksek düzeyde sinir ağının yerel极小值 çok az oluşan bir sorunudur. Punktlar, bazı yönler düz, diğer yönler 曲) sadece gerçek engellerdir.
 
-### Kayıp manzarayı görselleştirme
+### 损失曲面可视化 (Parametraj görselleştirme kaybı)
 
-Kayıp tüm ağırlıkların işlevi. 1 milyon ağırlıklı bir model için kayıp manzarası 1.000.001 boyutlu bir alanda yaşar.
+損失は所有权の関数です. 損失の面 (Loss Landscape) 1.000.000 维空間中にある. 損失は所有权の面 (bozluk) 損失の面 (bozluk) 損失の面 (bozluk) 損失の面 (bozluk) 損失) 損失 (bozluk) 損失 (bozluk) 損失) 損失 (bozluk) 損失 (bozluk) 損失) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失) 損失 (bozluk) 損失 (bozluk) 損失 (bozluk) 損失 (zluk) 損失 (z) 損失 (z) 損失 (z) 損失 (z) 損失 (z) 損失 (z) 損失 (z) 損失 (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (z) (
 
 ```mermaid
 graph TD
-    HL["High loss region"] --> SP["Saddle point"]
-    HL --> LM["Local minimum"]
+    HL["高损失区域"] --> SP["鞍点"]
+    HL --> LM["局部极小值"]
     SP --> LM
-    SP --> GM["Global minimum"]
-    LM -.->|"shallow barrier"| GM
+    SP --> GM["全局最小值"]
+    LM -.->|"浅势垒"| GM
     style HL fill:#ff6666,color:#000
     style SP fill:#ffcc66,color:#000
     style LM fill:#66ccff,color:#000
     style GM fill:#66ff66,color:#000
 ```
 
-Keskin minimumlar kötü bir şekilde genelleşir. Düz minimeler iyi bir şekilde genelleşir. Bu, SPD'nin hızla Adam'dan son test doğruluğunda genellikle daha iyi performans göstermesinin bir nedeni: gürültüsü keskin minimumlara yerleşmesini engeller.
+极小值'nun genelleme yeteneği daha düşük, 平坦极小值'nun genelleme yeteneği daha iyidir. Bu da, final test doğruluğu oranında SGD'nin Adem'den daha iyi olmasının nedenlerinden biridir: Sesli optimizasyon cihazının 极小值'nun ortasında kalmasını önler.
 
 ```figure
 gradient-descent
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Test fonksiyonunu tanımlayın
+### 第 1 步: define测试函数(Adım 1: Test fonksiyonunu tanımlayın)
 
-Rosenbrock fonksiyonu klasik bir optimizasyon referansıdır. En azı (1, 1) bulmak kolay ama takip etmek zor olan dar bir eğri vadide bulunur.
+Rosenbrock işlevi klasik optimizasyon tabanıdır. En az değeri (1, 1), bir dar 曲の山谷内にある.
 
-```
-f(x, y) = (1 - x)^2 + 100 * (y - x^2)^2
+```math
+f(x, y) = (1 - x)^2 + 100 \cdot (y - x^2)^2
 ```
 
 ```python
@@ -221,7 +223,7 @@ def rosenbrock_gradient(params):
     return [df_dx, df_dy]
 ```
 
-### Adım 2: Vanil gradiyenti düşüşü
+### 第 2 步:普通梯度下降(Adım 2: Vanil gradienti düşüşü)
 
 ```python
 class GradientDescent:
@@ -232,7 +234,7 @@ class GradientDescent:
         return [p - self.lr * g for p, g in zip(params, grads)]
 ```
 
-### Adım 3: İhtimalle SGD
+### 第 3 步:带动量的 SGD(Adım 3: GDD'nin hızla)
 
 ```python
 class SGDMomentum:
@@ -251,7 +253,7 @@ class SGDMomentum:
         return [p - self.lr * v for p, v in zip(params, self.velocity)]
 ```
 
-### Dördüncü adım: Adam
+### 第 4 步:Adam(Adım 4: Adam)
 
 ```python
 class Adam:
@@ -289,7 +291,7 @@ class Adam:
         ]
 ```
 
-### Adım 5: Çalıştır ve karşılaştır
+### 第 5 步:运行并比较(Adım 5: Çalıştır ve karşılaştır)
 
 ```python
 def optimize(optimizer, func, grad_func, start, steps=5000):
@@ -313,11 +315,11 @@ for name, history in [("GD", gd_history), ("SGD+M", sgd_history), ("Adam", adam_
     print(f"{name:6s} -> x={final[0]:.6f}, y={final[1]:.6f}, loss={loss:.8f}")
 ```
 
-Beklenen çıkış: Adam en hızlı bir şekilde yaklaşır. SGD'nin hızı daha dengeli bir yol izler. Vanilla GD'nin dar vadide yavaş ilerlemesi.
+预期输出:Adam 收最快──带动量 SGD 路径更平滑──普通 GD 沿狭窄山谷缓慢前进──
 
-## Kullan
+## 实际应用(Use It)
 
-Pratikte PyTorch veya JAX optimizörlerini kullanın. Parametre gruplarını, ağırlık kaybını, gradient kesimini ve GPU hızlandırmasını işleyebilirler.
+实践中使用 PyTorch或 JAX 优化器──它们负责参数组、权重衰减(重量衰减) 梯度裁剪 (梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度剪裁 (梯度剪裁) 梯度加速度) 梯度加速度 (梯度加速度) 梯度加速度 (GPU) 梯度加速度) 减速 (GRAPRO) 减速量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量量 (g)
 
 ```python
 import torch
@@ -331,50 +333,60 @@ adamw = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.01)
 scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(adam, T_max=100)
 ```
 
-Basamak kuralları:
+经验法则:
 
-- Adam'dan başlayın (lr=0.001).
-- En iyi son doğruluğa ihtiyacınız olduğunda ve daha fazla ayarlama yapabileceğiniz zaman (lr=0.01, momentum=0.9) SGD'ye geçin.
-- Transformatörler için AdamW (Kahırılmış ağırlık kaybı olan Adam) kullanın.
-- Her zaman birkaç dönemden uzun süreli eğitim için öğrenme oranı programını kullanın.
-- Eğitim dengesizse öğrenme hızını azaltın. Eğitim çok yavaşsa, onu artırın.
+- Adam'dan başlayarak, çoğu sorun iş için düzenlenmeye gerek yok.
+- En iyi kesinleme oranı ve daha fazla düzenleme maliyetine yatırım yapabilmek için, SGD'ye geçiş yaparak,
+- Transformer kullanıyor AdamW(带解权重衰减的Adam)
+- 訓練 birkaç turdan fazla zaman, daima öğrenme oranı düzenini kullanmak
+-  eğitim sabit değilken öğrenme oranı azalır, eğitim yavaş giderken öğrenme oranını artırır―
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders doğru optimizasyon cihazını seçmek için bir ipucu oluşturur.`outputs/prompt-optimizer-guide.md`- Evet .
+Bu ders bir yardımcı seçmek için uygun optimizer'ın ipucu kelimesi, gör `outputs/prompt-optimizer-guide.md`- Evet.
 
-Burada inşa edilen optimizer sınıfları, nöral ağı sıfırdan eğittikten sonra 3. aşamada yeniden ortaya çıkar.
+Bu yapılandırılan optimizer sınıfı, sıfır eğitim sinir ağlarında 3. aşamada tekrar kullanılacak.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Learning rate sweep.**Rosenbrock işlevi üzerinde öğrenme oranları ile vanilya gradient düşüşü çalıştırın [0.0001, 0.0005, 0.001, 0.005, 0.01]. Her biri için 5000 adımdan sonra son kaybı çizin veya yazdırın.
+1. **学习率扫描。**Ayrılık öğrenme oranı ile [0.0001, 0.0005, 0.001, 0.005, 0.01] Rosenbrock fonksiyonunda normal derecede aşağı gider.
 
-2. **Momentum comparison.**Rosenbrock fonksiyonunda momentum değerleri ile SGD çalıştırın. Her adımda kayıpları takip edin. Hangi momentum değerinin en hızlı yakınlaşması? Hangi atışlar?
+2. **动量比较。**Ayrılık için değer değerleri kullanın [0.0, 0.5, 0.9, 0.99] Rosenbrock fonksiyonunda SGD'yi çalıştırın.
 
-3. **Saddle point escape.**Fonksiyonu tanımlayın `f(x, y) = x^2 - y^2`Vanilya GD, SGD ve Adam'ın hareketlerini karşılaştırın.
+3. **逃离鞍点。**定义函数 $f(x, y) = x^2 - y^2$(Original point for  point) 〜 (0.01, 0.01) 开始,comparer普通 GD、带动量的 SGD 和 Adam'ın davranışları──哪个能逃离点?
 
-4. **Implement learning rate decay.**GradientDescent sınıfına bir eksponensel çöküş programı ekleyin: `lr = lr_0 * 0.999^step`Rosenbrock fonksiyonunda çürümeden ve çürümeden bir yakınlık karşılaştırın.
+4. **实现学习率衰减。**GradientDescent 类添加指数衰减调度:`lr = lr_0 * 0.999^step`❖ Rosenbrock fonksiyonunda kullanım ve kullanımsızlık zamanındaki durum karşılaştırılması
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**遍历各学习率,为每个学习率创建 `GradientDescent(lr=...)`, ve ona aktarır .`optimize`(配合)`rosenbrock`和 `rosenbrock_gradient`)― Yayınlama kaybı artış gösterir veya dönüştürür.`nan`; en az değer $(1, 1)$, kaybı 0
+
+**练习 2。**Her bir değer oluşturmak için`SGDMomentum(momentum=m)`,并记录每一步的损失──使用 `find_convergence_step`Kayıpların ortaya çıktığını ve düşüşlerin nasıl gerçekleştiğini görmek için, kayıpların nasıl gerçekleştiğini gözlemlemek için, kayıpların nasıl gerçekleştiğini ve nasıl gerçekleştiğini ölçmek için, kayıpların nasıl gerçekleştiğini gözlemlemek için, kayıpların nasıl gerçekleştiğini ve nasıl gerçekleştiğini görmek için, kayıpların nasıl gerçekleştiğini görmek için, kayıpların nasıl gerçekleştiğini görmek için, kayıpların nasıl gerçekleştiğini görmek için, kayıpların nasıl gerçekleştiğini görmek için, kayıpların nasıl gerçekleştiğini görmek için, kayıpların nasıl gerçekleştiğini görmek için.
+
+**练习 3。**写出梯度 $(2x, -2y)$, (0.01, 0.01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       $y$Bu yüzden de bu kadar çok şey yapmam gerekiyor.$\lvert y \rvert$Çok büyük oldu.
+
+**练习 4。**- Evet .`GradientDescent`İçinde saklan`lr_0`Hızlı bir hesaplama makinesi ve`step`İç hesap`lr = lr_0 * 0.999 ** step`◊ 0 ve 1000 adımların öğrenme oranı;`lr_0`Aşağıya düşmek .$0.37 \times \text{lr}_0$- Evet.
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Gradient descent | "Go downhill" | Update weights by subtracting the gradient scaled by the learning rate. The most basic optimizer. |
-| Learning rate | "Step size" | A scalar that controls how far each update moves the weights. Too large causes divergence. Too small wastes compute. |
-| Momentum | "Keep rolling" | Accumulate past gradients into a velocity vector. Dampens oscillations and accelerates movement through consistent directions. |
-| SGD | "Random sampling" | Stochastic gradient descent. Compute gradient on a random subset instead of the full dataset. Almost always means mini-batch SGD in practice. |
-| Mini-batch | "A chunk of data" | A small subset of training data (32-256 samples) used to estimate the gradient. Balances speed and gradient accuracy. |
-| Adam | "The default optimizer" | Adaptive Moment Estimation. Tracks per-weight running averages of gradients and squared gradients to give each weight its own learning rate. |
-| Bias correction | "Fix the cold start" | Adam's first and second moments are initialized to zero. Bias correction divides by (1 - beta^t) to compensate during early steps. |
-| Learning rate schedule | "Change lr over time" | A function that adjusts the learning rate during training. Large steps early, small steps late. |
-| Convex function | "One valley" | A function where any local minimum is the global minimum. Gradient descent always finds it. Neural network losses are not convex. |
-| Saddle point | "Flat but not a minimum" | A point where the gradient is zero but it is a minimum in some directions and a maximum in others. Common in high dimensions. |
-| Loss landscape | "The terrain" | The loss function plotted over weight space. Visualized by slicing along two random directions. |
-| Convergence | "Getting there" | The optimizer has reached a point where further steps do not meaningfully reduce the loss. |
+| 梯度下降（Gradient Descent） | “往下坡走” | 减去学习率缩放后的梯度来更新权重，是最基本的优化器。 |
+| 学习率（Learning Rate） | “步长” | 控制每次更新中权重移动距离的标量。过大导致发散，过小浪费计算。 |
+| 动量（Momentum） | “继续滚动” | 将历史梯度累积为速度向量，减弱振荡，并加速沿一致方向的移动。 |
+| 随机梯度下降（SGD） | “随机采样” | 在随机子集而非全数据集上计算梯度，实践中几乎总指小批量 SGD。 |
+| 小批量（Mini-batch） | “一块数据” | 用于估计梯度的训练数据小子集（32-256 个样本），兼顾速度与梯度精度。 |
+| Adam | “默认优化器” | 自适应矩估计。追踪各权重的梯度及梯度平方的滑动平均，为各权重分配自己的学习率。 |
+| 偏差修正（Bias Correction） | “修复冷启动” | Adam 的一阶和二阶矩初始化为零。偏差修正通过除以 $(1 - \beta^t)$，补偿初始步骤中的偏差。 |
+| 学习率调度（Learning Rate Schedule） | “随时间改变 lr” | 在训练过程中调整学习率的函数，前期大步走，后期小步走。 |
+| 凸函数（Convex Function） | “一个山谷” | 任意局部极小值均为全局最小值的函数。梯度下降总能找到它。神经网络损失不是凸函数。 |
+| 鞍点（Saddle Point） | “平坦但不是最小值” | 梯度为零，但在某些方向为极小值、另一些方向为极大值的点，在高维空间中常见。 |
+| 损失曲面（Loss Landscape） | “地形” | 在权重空间上绘制的损失函数，可沿两个随机方向切片来可视化。 |
+| 收敛（Convergence） | “到达目标” | 优化器到达进一步更新也不能明显降低损失的位置。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Sebastian Ruder: An overview of gradient descent optimization algorithms](https://ruder.io/optimizing-gradient-descent/)- Tüm büyük optimizörlerin kapsamlı araştırması
-- [Why Momentum Really Works (Distill)](https://distill.pub/2017/momentum/)- momentum dinamiklerinin etkileşimli görselleştirilmesi
-- [Adam: A Method for Stochastic Optimization (Kingma & Ba, 2014)](https://arxiv.org/abs/1412.6980)- orijinal Adam kağıdı, okunur ve kısa
-- [Visualizing the Loss Landscape of Neural Nets (Li et al., 2018)](https://arxiv.org/abs/1712.09913)- keskin ve düz minimumları gösteren kağıt
+- [Sebastian Ruder：梯度下降优化算法综述](https://ruder.io/optimizing-gradient-descent/)- Önemli otomatiki cihazlar
+- [动量为何真正有效（Distill）](https://distill.pub/2017/momentum/)- 动量动力学的交互式可视化
+- [Adam：一种随机优化方法（Kingma 与 Ba，2014）](https://arxiv.org/abs/1412.6980)- Adam 原始论文,简短易读
+- [神经网络损失曲面可视化（Li 等，2018）](https://arxiv.org/abs/1712.09913)- 展示尖与平坦极小值论文

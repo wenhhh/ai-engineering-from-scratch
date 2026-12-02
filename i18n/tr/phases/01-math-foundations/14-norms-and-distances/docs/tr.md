@@ -1,271 +1,276 @@
-# Normalar ve Uzaklıklar
+# 范数与距离 (Normalar ve mesafeler)
 
-> Mesafe fonksiyonunuz "aynı" ne anlama geldiğini belirler.
+> 距离函数 define 相似的含义──选错它,下游一切都会出问题──
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices & Operations)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉，Linear Algebra Intuition）、第 02 课（向量、矩阵与运算，Vectors, Matrices & Operations）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- L1, L2, cosine, Mahalanobis, Jaccard uygulaması ve mesafe fonksiyonlarını sıfırdan düzenle
-- Verilmiş bir ML görevi için uygun mesafe ölçüsünü seçin ve alternatiflerin neden başarısız olduğunu açıklayın
-- L1 ve L2 normlarını LASSO ve Ridge düzenlenmesi ve geometrik kısıtlama bölgelerine bağlayın
-- Aynı veri kümesinin farklı metrikler altında farklı en yakın komşuları nasıl ürettiğini göster
+- L1、L2、余弦、马氏、杰卡德 ve edit mesafe işlevi, sıfırdan gerçekleştirilmektedir.
+- Makine Öğrenimi, ML) görevi uygun mesafe ölçüsünü seçmek, ve diğer programların neden uygun olmadığını açıklamak
+- L1 、 L2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+-  gösterir aynı veri kümesi farklı ölçülerde farklı yakın komşuların nasıl oluştuğunu
 
-## Sorun
+## 问题(Problem)
 
-İki vektörünüz var. Belki de kelimeler yerleştirilmiştir. Belki de kullanıcı profilleri. Belki de piksel dizileri. Bilmeniz gereken şey: ne kadar yakınlar?
+İki ımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımımım
 
-Cevap tamamen hangi mesafe fonksiyonuna bağlı. İki veri noktası bir metrik altında en yakın komşu olabilir ve diğerinde uzak olabilir. KNN sınıflandırıcınız, önerme motorunuz, vektör veritabanınız, gruplama algoritmanız, kayıp fonksiyonunuz - hepsi bu seçeneğe bağlı. Yanlış bir şey edin ve modeliniz yanlış bir şey için optimize olur.
+Cevap tamamen seçtiğiniz mesafe işlevi üzerine bağlıdır. Bir ölçümde iki veri noktası birbirine yakın komşu olabilir, diğer ölçümde ise çok uzak bir mesafe vardır. K-Nearest Neighbor, KNN) sınıflandırma makinesi, önerme motoru, torun veri tabanı, toplama algoritması, kayıp işlevi, hepsi bu seçeneğe bağlıdır.
 
-En iyi evrensel mesafe yoktur. L2 uzay verileri için çalışır. Kosin benzerliği NLP'ye hakimdir. Jaccard setleri ele alıyor. Edit distance strings'i ele alıyor. Mahalanobis ilişkileri hesaplıyor. Wasserstein olasılık kütlesini hareket ettirir. Her biri " benzer " ne anlama geldiği hakkında farklı bir varsayımı kodlar.
+ L2   space data için uygundur; 余弦相似度 (Kosine benzerliği)  Natural Language Processing (NLP)   NATURAL LANGUAGE PROCESSING (Natural Language Processing)  JACCARD)  处理集合 (JACCARD)  edit distance (editar)  edit distance (editar)  处理字符串 (editar) 马氏 distance (Mahalanobis Distance)  考虑相关性 (değerlenmek için uygundur); 瓦瑟斯坦 distance (Wasserstein Distance) 搬运概率质量 (değerlenmek için uygundurmak için uygundur)    含义的不同假设──
 
-Bu ders, her büyük mesafe fonksiyonunu sıfırdan inşa eder, her biri doğru araç olduğunda gösterir ve hangi metrik kullanıldığına bağlı olarak aynı verilerin en yakın komşuları tamamen farklı nasıl ürettiğini gösterir.
+Bu ders, sıfırdan farklı ana mesafe fonksiyonlarını oluşturur, onların kendi uygulanabilirlik durumlarını gösterir ve aynı verilerin ölçüm farklılıkları nedeniyle tamamen farklı yakın komşuları nasıl oluşturduğunu gösterir.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Normalar: vektör büyüklüğünü ölçmek
+### 范数:衡量向量大小(Normalar: vektör büyüklüğünü ölçmek)
 
-norm bir vektörün "çeşitliğini" ölçer. İki vektör arasındaki her mesafe fonksiyonu farklarının normı olarak yazılabilir: d(a, b) = a - b)
+范数(Normal) ölçüm yöntemi 大小── iki yöntemi arasındaki her mesafe işlevi farklılık yöntemi olarak yazılabilir:$d(a, b) = \lVert a - b \rVert$ Bu nedenle, anlamı anlamı anlamı anlamıdır.
 
-### L1 Norm (Manhattan mesafesi)
+### L1 范数与曼哈顿距离(L1 Norm (Manhattan uzaklığı))
 
-L1 normı tüm bileşenlerin mutlak değerlerini toplamaktadır.
+L1 范数 tüm bölüklerin mutlak değerine katılır.
 
-```
-||x||_1 = |x_1| + |x_2| + ... + |x_n|
-```
-
-Manhattan mesafe adı veriliyor çünkü şehir şebekesinde ne kadar uzak yürüydüğünüzü ölçüyor.
-
-```
-Point A = (1, 1)
-Point B = (4, 5)
-
-L1 distance = |4-1| + |5-1| = 3 + 4 = 7
-
-On a grid, you walk 3 blocks east and 4 blocks north.
+```math
+\lVert x \rVert_1 = |x_1| + |x_2| + \cdots + |x_n|
 ```
 
-L1 ne zaman kullanılır:
-- Yüksek boyutlu nadir veriler (metin özellikleri, tek sıcak kodlamalar)
-- Eğer katılık isteseydiniz (tek büyük bir fark baskın değildir)
-- Özellik seçimi sorunları (L1 düzenlenmesi kısıtlılığı teşvik eder)
+Manhattan Uzaklığı olarak adlandırılır, çünkü ölçülürken sadece şehir ağında, bir çizgi üzerinde yürürken, bir köşede yürüyemez.
 
-L1 düzenlenmesine bağlamak: kaybı işlevi (Lasso) 'ye eklemek mutlak ağırlık değerlerinin toplamını cezalandırır. Bu, küçük ağırlıkları tam olarak sıfıra doğru itiyor, otomatik özellik seçimi yapar. L1 cezası ağırlık alanında elmas şeklinde kısıtlama bölgelerini oluşturur ve elmasların köşeleri bazı ağırlıkların sıfır olduğu ekseler üzerinde yer alır.
+```text
+点 A = (1, 1)
+点 B = (4, 5)
 
-Kayıp fonksiyonlarına bağlantı: Ortalama mutlak hata (MAE) tahminler ve hedefler arasındaki ortalama L1 mesafedir. Tüm hataları doğrusal olarak cezalandırır ve MSE ile karşılaştırıldığında dış değerlere dayanıklı hale getirir.
+L1 距离 = |4-1| + |5-1| = 3 + 4 = 7
 
-### L2 Norm (Euklid mesafesi)
-
-L2 normı düz çizgi mesafesi.
-
-```
-||x||_2 = sqrt(x_1^2 + x_2^2 + ... + x_n^2)
+在网格上，你向东走 3 个街区，再向北走 4 个街区。
 ```
 
-Bu geometri sınıfında öğrendiğiniz mesafedir.
+何時使用 L1:
+- 高维稀疏数据(文本特征、独热编码,One-Hot Encoding)
+- 需要对异常值具有鲁棒性时 (单个巨大的差不主导结果)
+- Özellikle seçme sorunu (L1 正则化促进稀疏性)
 
-```
-Point A = (1, 1)
-Point B = (4, 5)
+L1 正则化 (Lasso) 联系: 在损失函数中加入 $\lVert w \rVert_1$, ceza ağırlığı mutlak değerinin ve ıııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııı
 
-L2 distance = sqrt((4-1)^2 + (5-1)^2) = sqrt(9 + 16) = sqrt(25) = 5.0
+Kayıp işlevi ile bağlantı: ortalama mutlak hata (MAE) = tahmin değeri ile hedef değeri arasındaki L1  mesafesi arasındaki ortalama değer.
 
-The straight line, cutting diagonally through the grid.
-```
+### L2 范数与欧氏距離(L2 Norm (Euklid uzaklığı))
 
-L2 ne zaman kullanılır:
-- Düşük ve orta boyutlu sürekli veriler
-- Özellik ölçekleri karşılaştırılabilir olduğunda
-- Fiziksel mesafeler (yerel veriler, sensör okumaları)
-- Piksel düzeyinde görüntü benzerliği
+L2 范数对应直线距离,即分量平方和的平方根──
 
-L2 düzenlenmesi (Ridge): Kayıp fonksiyonuna Unww Drawing_2 eklemek büyük ağırlıkları cezalandırır.L1 gibi, ağırlıkları sıfıra itmez. Tüm ağırlıkları sıfıra göre küçültür.L2 cezası döngü kısıtlama bölgelerini oluşturur, bu nedenle ekselerde köşeler yoktur.
-
-Kayıp fonksiyonlarına bağlantı: Ortalama kare hata (MSE) L2 mesafelerinin ortalamasıdır.
-
-```
-MAE (L1 loss):  |y - y_hat|         Linear penalty. Robust to outliers.
-MSE (L2 loss):  (y - y_hat)^2       Quadratic penalty. Sensitive to outliers.
+```math
+\lVert x \rVert_2 = \sqrt{x_1^2 + x_2^2 + \cdots + x_n^2}
 ```
 
-### Lp Normalar: Genel aile
+Bu, bir matematik dersinden uzaklık.$n$维空间中的推广──
 
-L1 ve L2 Lp normunun özel durumlarıdır:
+```text
+点 A = (1, 1)
+点 B = (4, 5)
 
-```
-||x||_p = (|x_1|^p + |x_2|^p + ... + |x_n|^p)^(1/p)
-```
+L2 距离 = sqrt((4-1)^2 + (5-1)^2) = sqrt(9 + 16) = sqrt(25) = 5.0
 
-Farklı p değerleri farklı şekildeki "birlik topları" oluşturur (başlangıçtan 1 mesafede bulunan tüm noktaların kümesi):
-
-```
-p=1:    Diamond shape      (corners on axes)
-p=2:    Circle/sphere      (the usual round ball)
-p=3:    Superellipse       (rounded square)
-p=inf:  Square/hypercube   (flat sides along axes)
+沿直线斜穿网格。
 ```
 
-### L- sonsuzluk Norm (Chebyshev mesafe)
+何時使用 L2:
+- 低维到中维的连续数据
+- Özellik ölçüsü karşılaştırılabilir
+- 物理距離(空间数据、传感器读数)
+- 像素级图像相似性
 
-P sonsuzluğa yaklaştıkça, Lp normı maksimum mutlak bileşenine yaklaşıyor.
+L2 = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =$\lVert w \rVert_2^2$L1 ile farklı olarak, ağırlığı sıfıra atmaz, aksine oranla mülkiyetini sıfıra geri çevirecektir. L2  ceza, yuvarlak bir kısım bölgesi oluşturuyor, konsey asında hiçbir üst nokta yoktur.
 
-```
-||x||_inf = max(|x_1|, |x_2|, ..., |x_n|)
-```
+Kayıp işlevi ile bağlantı: ortalama hatalar (MSE) L2 平方 mesafeden ortalama değerlerdir.
 
-İki nokta arasındaki mesafe en çok farklı oldukları tek boyutla belirlenir.
-
-```
-Point A = (1, 1)
-Point B = (4, 5)
-
-L-inf distance = max(|4-1|, |5-1|) = max(3, 4) = 4
-```
-
-L- Infinity ne zaman kullanılır:
-- En kötü durumdaki herhangi bir boyutta sapma önemli olduğunda
-- Oyun tahtası (şekerdeki bir kral L- sonsuzlukta hareket eder: herhangi bir yöne bir adım maliyet 1)
-- Üretim toleransları (her boyut spesifikasyon içerisinde olmalıdır)
-
-### Kosin benzerliği ve Kosin mesafesi
-
-Kosinus benzerliği, iki vektör arasındaki açıyı ölçer ve büyüklüklerini görmezden gelir.
-
-```
-cos_sim(a, b) = (a . b) / (||a||_2 * ||b||_2)
+```math
+\begin{aligned}
+\text{MAE (L1 loss):} \quad & |y - \hat{y}| && \text{Linear penalty. Robust to outliers.} \\
+\text{MSE (L2 loss):} \quad & (y - \hat{y})^2 && \text{Quadratic penalty. Sensitive to outliers.}
+\end{aligned}
 ```
 
--1 (karşı yönler) ile +1 (aynı yön) arasında değişir. Döksel vektörler 0'da cosine benzerliği vardır.
+### Lp 范数:通用范数族(Lp Normaları: genel aile)
 
-Kosinus mesafe onu bir mesafeye dönüştürür: cosine_distance = 1 - cosine_semblarity. Bu 0 (tıpkı aynı yönde) ile 2 (karşı yönde) arasında değişir.
+L1 ve L2 Lp 范数'in özellikleri:
 
-```
-a = (1, 0)    b = (1, 1)
-
-cos_sim = (1*1 + 0*1) / (1 * sqrt(2)) = 1/sqrt(2) = 0.707
-cos_dist = 1 - 0.707 = 0.293
+```math
+\lVert x \rVert_p = (|x_1|^p + |x_2|^p + \cdots + |x_n|^p)^{1/p}
 ```
 
-Neden cosine NLP ve yerleşimlerde egemenlik gösterir: metinde, belge uzunluğu benzerliği etkilememeli. Kediler hakkında iki kat daha uzun bir belge hala "böyle" olmalıdır. Kosin benzerliği büyüklüğü (uzunluğu) görmezden gelir ve sadece yönü önemsiyor. Aynı kelime dağılımına sahip ama farklı uzunluklara sahip iki belge aynı yönde işaret eder ve cosine benzerliği 1.0 elde eder.
+Farklı .$p$值产生不同形的单位球 (Bölün birimi) (Bölün birimi;
 
-Kosinus benzerliği ne zaman kullanılır:
-- Metin benzerliği (TF-IDF vektörleri, kelime yerleştirmeleri, cümle yerleştirmeleri)
-- Büyüklüğü gürültü ve yönü sinyal olduğu herhangi bir alan
-- Önerme sistemleri (kullanıcı tercih vektörleri)
-- Embedding search (vektor veritabanları neredeyse her zaman cosine veya nokta ürünü kullanır)
-
-### Dot Ürün Benliği vs. Kosin Benliği
-
-İki vektörün nokta ürünü:
-
-```
-a . b = a_1*b_1 + a_2*b_2 + ... + a_n*b_n
-      = ||a|| * ||b|| * cos(angle)
+```text
+p=1:    菱形              （顶点位于坐标轴上）
+p=2:    圆/球             （通常的圆球）
+p=3:    超椭圆            （圆角正方形）
+p=inf:  正方形/超立方体   （平直边沿着坐标轴）
 ```
 
-Kosin benzerliği, her iki büyüklükten normalleştirilen nokta ürünüdür. Her iki vektör zaten birim normalleştirildiğinde (büyüklük = 1), nokta ürünü ve kozine benzerliği aynıdır.
+### L 无穷范数与切比雪夫距离(L-infinity Norm (Chebyshev mesafe))
 
-```
-If ||a|| = 1 and ||b|| = 1:
-    a . b = cos(angle between a and b)
+- Evet .$p$趋向无限时,Lp 范数收到最大分量绝对值──
+
+```math
+\lVert x \rVert_\infty = \max(|x_1|, |x_2|, \ldots, |x_n|)
 ```
 
-Farklı olduğunda: nokta ürünü büyüklük bilgisini içerir. Daha büyük büyüklükteki bir vektör daha yüksek nokta ürünü puanını alır. Bu, "popüler" öğelerin daha yüksek sıraya yer almasını istediğiniz bazı çekim sistemlerinde önemlidir. Büyüklük içeren bir kalite veya önem sinyali olarak hareket eder.
+İki nokta arasındaki mesafe en büyük farkın tek boyutları tarafından belirlenir, diğer boyutlar göz ardı edilir.
 
+```math
+\begin{aligned}
+\text{Point } A &= (1, 1) \\
+\text{Point } B &= (4, 5) \\[6pt]
+L_\infty \text{ distance} &= \max(|4-1|, |5-1|) = \max(3, 4) = 4
+\end{aligned}
 ```
+
+何時使用 L 无穷范数:
+- 关心任意单个维度上最坏偏差时
+- 棋盘游戏(国际象棋的王按 L 无限距离移动:任意方向走一步的价格都是1)
+- 制造公差 ((( her boyut da şartlara uymalı)
+
+### 余弦相似度与余弦距离 (Kosine benzerliği ve Kosine mesafe)
+
+余弦相似度 iki 矢量 arasındaki 角yi ölçer, büyüklüğünü göz ardı eder.
+
+```math
+\text{cos\_sim}(a, b) = \frac{a \cdot b}{\lVert a \rVert_2 \, \lVert b \rVert_2}
+```
+
+Onun aralığı -1 ((direction相反) ile +1 ((direction identic) ∼垂直向量的余弦相似度为 0。
+
+余弦距離 (Cosine Distance) will be transformed into distance:cosine_distance = 1 - cosine_similarity── Range from 0(方向相同) to 2(方向相反)。
+
+```math
+\begin{aligned}
+& a = (1, 0) \qquad b = (1, 1) \\[6pt]
+& \text{cos\_sim} = \frac{1 \cdot 1 + 0 \cdot 1}{1 \cdot \sqrt{2}} = \frac{1}{\sqrt{2}} = 0.707 \\
+& \text{cos\_dist} = 1 - 0.707 = 0.293
+\end{aligned}
+```
+
+Neden öykü benzerliği doğal dil işleme ve yerleştirmede baskın bir konumdadır: metin için, dosya uzunluğu benzerliği etkisi vermemesi gerekir.
+
+何時使用余弦相似度:
+- 文本相似性(词频-逆文档频率(Term FrequencyInverse Document Frequency,TF-IDF)向量、词嵌入、句子嵌入)
+- Herhangi bir büyüklükteki ses ses, yönü sinyal alanıdır.
+- 推系统(user偏好向量)
+- 嵌入搜索 (Bölüm veritabanı neredeyse her zaman 余弦 veya nokta积 kullanılır)
+
+### 点积相似度与余弦相似度对比 (Dot Product Similarity vs Cosine Similarity)
+
+两个向量的点积 (Dot)
+
+```math
+\begin{aligned}
+a \cdot b &= a_1 b_1 + a_2 b_2 + \cdots + a_n b_n \\
+&= \lVert a \rVert \, \lVert b \rVert \cos(\text{angle})
+\end{aligned}
+```
+
+余弦 benzerliği, iki vektörün büyüklüğü ile birleştirilmesidir.
+
+```math
+\text{If } \lVert a \rVert = 1 \text{ and } \lVert b \rVert = 1: \quad a \cdot b = \cos(\text{angle between } a \text{ and } b)
+```
+
+两者何时不同:点积包含大小信息──向量越大,点积分数越高── bu, 热门项目排名更高的检查系统中很重要, 热门项目排名更高的检查系统中很重要, 量大小充当了隐形质量或重要性信号──
+
+```text
 a = (3, 0)    b = (1, 0)    c = (0, 1)
 
 dot(a, b) = 3     dot(a, c) = 0
 cos(a, b) = 1.0   cos(a, c) = 0.0
 
-Both agree on direction, but dot product also reflects magnitude.
+两者对方向的判断一致，但点积还反映大小。
 ```
 
-İşlemde:
-- Temiz yönlü benzerlik istediğinizde cosine benzerliği kullanın
-- Büyüklükler anlamlı bilgi taşıdığında nokta ürünü kullanın
-- Pek çok vektör veritabanı (Pinecone, Weaviate, Qdrant) bunlar arasında seçim yapmanızı sağlar
-- Eğer yerleşimleriniz L2 normalleşmişse, seçim önemi yoktur.
+实践中:
+- Sadece yön benzerliği kullanırken öyü弦 benzerliği kullanır.
+- Büyük küçük anlamlı bilgi taşıma sırasında kullanma noktası
+- 许多向量数据库 ((Pinecone、Weaviate、Qdrant) iki arasında seçim yapmanızı sağlar.
+- Eğer yerleşim L2 归一化 yapılmışsa, seçen her türlü aynı.
 
-### Mahalanobis Uzaklığı
+### 马氏距离(Mahalanobis Distance)
 
-Euclidean mesafe tüm boyutları eşit şekilde değerlendirir ama özellikleriniz ilişkili veya farklı ölçeklere sahipse L2 yanıltıcı sonuçlar verir.
+欧氏距離 (Euclidean Distance) tüm boyutlara eşit olarak bakılır.
 
-Mahalanobis mesafesinin verilerin kovarians yapısını hesaplaması.
+马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马氏 马 马 马 马氏 马氏 马氏 马 马 马 马 马 马氏 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 氏 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马  马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 马 
 
-```
-d_M(x, y) = sqrt((x - y)^T * S^(-1) * (x - y))
-```
-
-S'nin verilerin kovarians matrisi olduğu.
-
-İnsüütüel olarak: Mahalanobis mesafe önce verileri dekorele eder ve normalleştirir (beyazlama), sonra bu dönüştürülen alanın L2 mesafesini hesaplar. S kimlik matrisi ise (korreli olmayan, birim varyans özellikleri), Mahalanobis mesafe Euklid mesafesine düşürür.
-
-```
-Example: height and weight are correlated.
-Someone 6'2" and 180 lbs is not unusual.
-Someone 5'0" and 180 lbs is unusual.
-
-Euclidean distance might say they are equally far from the mean.
-Mahalanobis distance correctly identifies the second as an outlier
-because it accounts for the height-weight correlation.
+```math
+d_M(x, y) = \sqrt{(x - y)^T S^{-1} (x - y)}
 ```
 
-Mahalanobis mesafesini ne zaman kullanmalısınız:
-- Eksi belirleme (mahalanobi ortalamadan büyük bir mesafesi olan noktalar eksi belirlenir)
-- Özellikler farklı ölçeklere ve korelasyonlara sahip olduğunda sınıflandırma
-- Güvenilir bir kovariansa matrisini tahmin etmek için yeterli verilere sahip olduğunuzda
-- Üretimdeki kalite kontrolü (çok değişken süreç izleme)
+İçlerinden $S$Veriler için bir eşleşme.
 
-### Jaccard Benzerliği (seti için)
+Doğrudan da, Mars'ın mesafesinin önce veri ile ilişkili olması ve birleştirilmesi, yani beyazlatma, yeniden değişim sonrası alanın L2  mesafesini hesaplamak için kullanılır.$S$Bu, birimlik birimlik olarak belirlenir.
 
-Jaccard benzerlik ölçüleri iki set arasında örtüşmektedir.
+```text
+例如：身高与体重相关。
+身高 6'2"、体重 180 磅的人并不异常。
+身高 5'0"、体重 180 磅的人则异常。
 
+欧氏距离可能认为两者离均值一样远。
+马氏距离会正确地将第二个人识别为异常值，
+因为它考虑了身高与体重的相关性。
 ```
-J(A, B) = |A intersect B| / |A union B|
+
+Hangi zaman kullanılır ?
+- 异常值检测(与平均值的马氏距离很大点就是异常值)
+- Özellik ölçüsü farklı ve ilişkili bir sınıf sorunu vardır.
+- Yeterince veri var güvenilir bir hesaplama eşlik etkisi
+- 制造业质量控制 (do变量过程监测)
+
+### 杰卡德相似度:用于集合(Jaccard Benzerliği (seti için))
+
+杰卡德相似度 (Jaccard Benzerliği) iki topluluğun üst üstelik derecesini ölçmek.
+
+```math
+J(A, B) = \frac{|A \cap B|}{|A \cup B|}
 ```
 
-0 (tıpkı birer set gibi) ile 1 (tıpkı birer set gibi) arasında değişir.
+Onun aralığı 0( hiçbir ağırlık) ile 1( toplam aynı)。
 
-```
+```text
 A = {cat, dog, fish}
 B = {cat, bird, fish, snake}
 
-Intersection = {cat, fish}         size = 2
-Union = {cat, dog, fish, bird, snake}  size = 5
+交集 = {cat, fish}         大小 = 2
+并集 = {cat, dog, fish, bird, snake}  大小 = 5
 
-Jaccard similarity = 2/5 = 0.4
-Jaccard distance = 0.6
+杰卡德相似度 = 2/5 = 0.4
+杰卡德距离 = 0.6
 ```
 
-Jaccard ne zaman kullanılır:
-- Etiket, kategoriler veya özellikler gruplarını karşılaştırmak
-- Sözcük varlığına (sırıncı değil) dayalı belge benzerliği
-- Yaklaşık çiftleme tespit (Jaccard'ın MinHash yaklaşımı)
-- İkili özellik vektörlerini karşılaştırmak (oluş/olmaması verileri)
-- Değerlendirme segmentasyon modelleri (Bölçme Ülke = Jaccard)
+Nasıl kullanılır?
+- Etiket, sınıf veya özellik koleksiyonu ile karşılaştırın
+- 基于词是否出现而非频率 基于词是否出现而非频率 基于词是否出现而非频率 基于词是否出现而非频率 基于词是否出现而非频率 基于词是否出现而非频率 基于词是否出现而非频率 基于词的相似性
+- Yakın dönemi inceleme (minim Hash)
+- Bireysel değer = %2
+- 评估分割模型 (→ → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → → →
 
-### Edit Distance (Levenshtein Distance)
+### 编辑距离与莱文斯坦距离(Sahirleme Uzaklığı (Levenshtein Uzaklığı))
 
-Düzenleme mesafesinin bir dizeyi diğerine dönüştürmek için gerekli olan en az tek karakterli işlem sayısını saymasıdır.
+Edit distance statistics will one string into another string. Editing distance will turn one string into another. Editing distance will turn one string into another. Editing distance will turn one string into another. Editing distance will turn one string into another. Editing distance will turn one string into another. Editing distance will turn one string into another. Editing distance will turn one string into another. Editing distance will turn one string into another. Editing distance will turn one string into another. Editing time will turn the least number of single character operations. Editing time will turn the least number of single character operations. Editing time will turn the least number of single character operations. Editing time will turn the least number of one string into another. Editing time will include insertion, deletion or substitution.
 
-```
+```text
 "kitten" -> "sitting"
 
-kitten -> sitten  (substitute k -> s)
-sitten -> sittin  (substitute e -> i)
-sittin -> sitting (insert g)
+kitten -> sitten  （替换 k -> s）
+sitten -> sittin  （替换 e -> i）
+sittin -> sitting （插入 g）
 
-Edit distance = 3
+编辑距离 = 3
 ```
 
-Dinamik programlama kullanarak hesaplanmıştır. Giriş (i, j) dizinin ilk i karakterleri A ile dizinin ilk j karakterleri B arasındaki düzenleme mesafesi olan bir matrisi doldurun.
+kullanın.$(i, j)$Evet A'nın önüne$i$个字符与字符串 B 的前 $j$个字符之间的编辑距离──
 
-```
+```text
         ""  s  i  t  t  i  n  g
     ""   0  1  2  3  4  5  6  7
     k    1  1  2  3  4  5  6  7
@@ -276,174 +281,174 @@ Dinamik programlama kullanarak hesaplanmıştır. Giriş (i, j) dizinin ilk i ka
     n    6  6  5  4  3  3  2  3
 ```
 
-Düzenleme mesafesini ne zaman kullanılır:
-- İletişim kontrolü ve düzeltme
-- DNA sırası düzeltmesi (vezli işlemlerle)
-- Sızıntılı ip eşleşimi
-- Kafasız metin verilerinin kopyalanması
+何時使用 編集 距離:
+- 拼写 kontrol ve düzeltme
+- 脱氧核糖核酸 (DNA)
+- 字符串模糊匹配
+- 杂乱文本数据去重
 
-### KL Dönüşüm (uzaklık değil, aynı şekilde kullanılır)
+### KL 散度: değil mesafe, ama genellikle olarak olarak 離 (KL Divergence ( mesafe değil, ama bir olarak kullanılır))
 
-KL farklılığı, bir olasılık dağılımının diğerinden nasıl farklı olduğunu ölçer. Ders 09, ancak bu tartışmaya dahil olur çünkü insanlar bir olmamasına rağmen "uzaktan" olarak kullanırlar.
+KL 散度(Kullback-Leibler Değişimi,KL) bir olasılık dağılımını diğer dağılımların farklılıklarıyla ölçmek.
 
-```
-D_KL(P || Q) = sum(p(x) * log(p(x) / q(x)))
-```
-
-Kritik özellik: KL farklılığı simetrik değildir.
-
-```
-D_KL(P || Q) != D_KL(Q || P)
+```math
+D_{KL}(P \,\|\, Q) = \sum_x p(x) \log\frac{p(x)}{q(x)}
 ```
 
-Bu, mesafe metrikinin temel gerekçesiyle karşılanmıyor, üçgen eşitsizliğini de tatmin etmiyor, bu bir mesafe değil bir farklılık.
+关键性质:KL 散度**不对称**- Evet.
 
-Forward KL (D_KL(P ̓ Q)) "anlam aramak" anlamına gelir: Q, P'nin tüm modlarını kapsamaya çalışır.
-Ters KL (D_KL(Q zamanda P)) "modu aramak" anlamına gelir: Q, P'nin tek bir moduna odaklanır.
-
-KL'nin farklılığını gördüğünüzde:
-- VAEs (ELBO'daki KL terimi, gizli dağılımları bir öncekiye doğru itiyor)
-- Bilgi destilasyonu (öğrenci öğretmenin dağıtımına eşlik etmeye çalışır)
-- RLHF (KL cezası, ince ayarlanmış modeli temel modelin yakınında tutar)
-- Politika gradiyenti yöntemleri (sastırma politika güncelleştirmeleri)
-
-### Wasserstein Mesafe (Dünya Hareketçisinin Mesafe)
-
-Wasserstein mesafesinin ölçüsü, bir olasılık dağılımını diğerine dönüştürmek için gereken en az "iş"in ölçülmesidir.
-
-```
-W(P, Q) = inf over all transport plans gamma of E[d(x, y)]
+```math
+D_{KL}(P \,\|\, Q) \ne D_{KL}(Q \,\|\, P)
 ```
 
-1D dağılımlar için, kumületif dağılım fonksiyonlarının mutlak farkının entegraline basitleştirir:
+Bu, mesafe miktarının temel gerekçelerini karşılamıyor, eşitsizliğe de karşılamıyor demektir.
 
-```
-W_1(P, Q) = integral |CDF_P(x) - CDF_Q(x)| dx
+KL ' e doğru .$(D_{KL}(P \Vert Q))$                                                                                                                                                                                                                                                              $Q$尝试覆盖 $P$Tüm modeller.
+KL'ye doğru$(D_{KL}(Q \Vert P))$Bu da bir şey.$Q$聚焦于$P$Tek bir biçim.
+
+Ne zaman KL'de görüşeceğim ?
+- 变分自编码器(Variational Autoencoder,VAE):证据下界(Evidence Lower Bound,ELBO) içindeki KL 项 潜在分布推向先验
+- Bilgi Distillation: Öğrenci denemek için öğretmenlerin dağılımını
+- 基于人类反的强化学习(Reflection Learning from Human Feedback,RLHF):KL 惩罚使微调模型保持接近基础模型
+- 策略梯度方法(Politika Gradient Metodları):约束策略更新
+
+### 瓦瑟斯坦距離与推土机距離 ((Wasserstein Distance (Dünya Hareketçisi Uzaklığı))
+
+瓦瑟斯坦 mesafe ölçüsü bir olasılık dağılımını diğer bir dağılımına dönüştürmek için gerekli en az 功¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
+
+```math
+W(P, Q) = \inf_{\gamma} \mathbb{E}[d(x, y)] \quad \text{(over all transport plans } \gamma\text{)}
 ```
 
-Wasserstein neden önemli:
-- Gerçek bir metriktir (simetrik, üçgen eşitsizliğini tatmin eder)
-- Paylaşımlar üst üste geçmediğinde bile gradient sağlar (KL farklılığı sonsuzluğa gider)
-- Bu özellik, orijinal GAN'ların eğitim dengesizliğini çözen Wasserstein GAN'larının (WGAN) merkezi haline getirdi.
+Bir boyut dağılım için, kumülatör dağılım işlevi (CDF) arasındaki mutlak değerlerin bir kısmı olarak basitleştirilmiştir:
 
+```math
+W_1(P, Q) = \int |\text{CDF}_P(x) - \text{CDF}_Q(x)| \, dx
 ```
-Distributions with no overlap:
+
+瓦瑟斯坦 uzaklık neden önemlidir:
+- Bu gerçek bir ölçüm (sadece bir ölçek değil)
+- Hatta dağılım da yüklenmez.
+- Bu özellik, Wasserstein GAN, WGAN) 'ın merkezi haline geldiğini, orijinal üretilen ağlara karşı eğitimde sabit olmayan sorunları çözdüğünü gösterir.
+
+```text
+不重叠的分布：
 
 P: [1, 0, 0, 0, 0]    Q: [0, 0, 0, 0, 1]
 
-KL divergence: infinity (log of zero)
-Wasserstein: 4 (move all mass 4 bins)
+KL 散度：无穷大（零的对数）
+瓦瑟斯坦距离：4（将所有质量移动 4 个箱位）
 
-Wasserstein gives a meaningful gradient. KL does not.
+瓦瑟斯坦距离提供有意义的梯度，KL 则不能。
 ```
 
-Wasserstein ne zaman kullanılır:
-- GAN eğitim (WGAN, WGAN-GP)
-- Birbiriyle örtüşmeyebilecek dağılımları karşılaştırmak
-- Optimal ulaşım sorunları
-- Resim geri alımı (renk histogramlarını karşılaştırmak)
+何時使用瓦瑟斯坦 uzaklık:
+- GAN 训练(WGAN、WGAN-GP)
+- Bireyen olası dağılım
+- 最优传输(Optimal Taşımacılık) sorunları
+- 图像检索(比较颜色直方图)
 
-### Farklı Görevlerin Neden Farklı Mesajlara Gerekli Olduğunu
+### Neden farklı görevler farklı mesafelere ihtiyaç duyar?
 
-| Task | Best distance | Why |
+| 任务 | 最佳距离 | 原因 |
 |------|--------------|-----|
-| Text similarity | Cosine | Magnitude is noise, direction is meaning |
-| Image pixel comparison | L2 | Spatial relationships matter, features are comparable scale |
-| Sparse high-dim features | L1 | Robust, does not amplify rare large differences |
-| Set overlap (tags, categories) | Jaccard | Data is naturally set-valued, not vectorial |
-| String matching | Edit distance | Operations map to human editing intuition |
-| Outlier detection | Mahalanobis | Accounts for feature correlations and scales |
-| Comparing distributions | KL divergence | Measures information lost by using Q instead of P |
-| GAN training | Wasserstein | Provides gradients even when distributions do not overlap |
-| Embeddings (vector DB) | Cosine or dot product | Embeddings are trained to encode meaning in direction |
-| Recommendation | Dot product | Magnitude can encode popularity or confidence |
-| DNA sequences | Weighted edit distance | Substitution costs vary by nucleotide pair |
-| Manufacturing QC | L-infinity | Worst-case deviation in any dimension matters |
+| 文本相似性 | 余弦 | 大小是噪声，方向是含义 |
+| 图像像素比较 | L2 | 空间关系重要，特征尺度可比 |
+| 稀疏高维特征 | L1 | 鲁棒，不会放大少见的大差异 |
+| 集合重叠（标签、类别） | 杰卡德 | 数据天然是集合，而不是向量 |
+| 字符串匹配 | 编辑距离 | 操作符合人的编辑直觉 |
+| 异常值检测 | 马氏距离 | 考虑特征相关性和尺度 |
+| 比较分布 | KL 散度 | 衡量以 $Q$ 代替 $P$ 造成的信息损失 |
+| GAN 训练 | 瓦瑟斯坦距离 | 即使分布不重叠也能提供梯度 |
+| 嵌入（向量数据库） | 余弦或点积 | 嵌入经训练后用方向编码含义 |
+| 推荐 | 点积 | 大小可以编码热度或置信度 |
+| DNA 序列 | 加权编辑距离 | 替换代价随核苷酸对而变化 |
+| 制造业质量控制（Quality Control，QC） | L 无穷距离 | 关心任意维度上的最坏偏差 |
 
-### Kayıp fonksiyonlarla bağlantı
+### Hasarlı fonksiyonlarla bağlantı
 
-Kayıp fonksiyonları, tahminlere vs. hedeflere uygulanan mesafe fonksiyonlarıdır.
+Kayıp işlevi, tahmin değeri ile hedef değeri arasındaki mesafe işlevi olarak kullanılır.
 
-```
-Loss function       Distance it uses       Behavior
-MSE                 L2 squared             Penalizes large errors heavily
-MAE                 L1                     Penalizes all errors equally
-Huber loss          L1 for large errors,   Best of both: robust to outliers,
-                    L2 for small errors    smooth gradient near zero
-Cross-entropy       KL divergence          Measures distribution mismatch
-Hinge loss          max(0, margin - d)     Only penalizes below margin
-Triplet loss        L2 (typically)         Pulls positives close, pushes
-                                           negatives away
-Contrastive loss    L2                     Similar pairs close, dissimilar
-                                           pairs beyond margin
+```text
+损失函数             使用的距离             行为
+MSE                  L2 的平方              重罚大误差
+MAE                  L1                     平等惩罚所有误差
+Huber 损失           大误差用 L1，           兼具两者优点：对异常值鲁棒，
+                     小误差用 L2            零附近梯度平滑
+交叉熵               KL 散度                衡量分布不匹配
+合页损失             max(0, margin - d)     只惩罚低于间隔的情况
+三元组损失           L2（通常）              拉近正样本，
+                                            推远负样本
+对比损失             L2                     拉近相似对，将不相似对
+                                            推到间隔之外
 ```
 
 ### Düzenlenme ile bağlantı
 
-Düzenlendirme, kayıp fonksiyonuna ağırlıklarda norm cezası ekler.
+Normalleşme) kaybı işlevi içinde ağırlıklara katılma.
 
-```
-L1 regularization (Lasso):   loss + lambda * ||w||_1
-  -> Sparse weights. Some weights become exactly zero.
-  -> Automatic feature selection.
-  -> Solution has corners (non-differentiable at zero).
+```text
+L1 正则化（Lasso）:   loss + lambda * ||w||_1
+  -> 稀疏权重。某些权重变为恰好零。
+  -> 自动特征选择。
+  -> 解有尖角（零处不可微）。
 
-L2 regularization (Ridge):   loss + lambda * ||w||_2^2
-  -> Small weights. All weights shrink toward zero.
-  -> No feature selection (nothing goes to exactly zero).
-  -> Smooth solution everywhere.
+L2 正则化（Ridge）:   loss + lambda * ||w||_2^2
+  -> 小权重。所有权重向零收缩。
+  -> 不进行特征选择（没有权重变为恰好零）。
+  -> 解处处平滑。
 
-Elastic Net:                  loss + lambda_1 * ||w||_1 + lambda_2 * ||w||_2^2
-  -> Combines sparsity of L1 with stability of L2.
-  -> Groups of correlated features are kept or dropped together.
-```
-
-L1 neden kısıtlama üretir ama L2 neden üretmez: 2 boyutlu bir ağırlık alanında kısıtlama bölgesini görüntüleyin. L1 bir elmas, L2 bir daire. Kayıp fonksiyonunun konturları (ellipseleri) bir köşede elması en çok dokunabilir, burada bir ağırlık sıfırdır.
-
-### En Yakın Komşunu Aramak
-
-Her mesafe işlevi en yakın komşu arama sorunu anlamına gelir: sorgu noktasını vererek, bir veri kümesindeki en yakın noktaları bul.
-
-En yakın komşu arama, n boyutlu n noktayı olan bir veri kümesinde bir sorguya göre O(n * d) d. Büyük veri kümeleri için bu çok yavaş.
-
-Yaklaşık En Yakın Komşu (ANN) algoritmaları büyük hız kazanımları için küçük miktarda doğruluk ticareti:
-
-```
-Algorithm         Approach                      Used by
-KD-trees          Axis-aligned space partition   scikit-learn (low-dim)
-Ball trees        Nested hyperspheres            scikit-learn (medium-dim)
-LSH               Random hash projections        Near-duplicate detection
-HNSW              Hierarchical navigable         FAISS, Qdrant, Weaviate
-                  small-world graph
-IVF               Inverted file index with       FAISS (billion-scale)
-                  cluster-based search
-Product quant.    Compress vectors, search       FAISS (memory-constrained)
-                  in compressed space
+弹性网络（Elastic Net）: loss + lambda_1 * ||w||_1 + lambda_2 * ||w||_2^2
+  -> 结合 L1 的稀疏性与 L2 的稳定性。
+  -> 相关特征组一起保留或丢弃。
 ```
 
-HNSW (Hiyerarşik Yürüyen Küçük Dünya) modern vektör veritabanlarında baskın algoritmadır. Her düğümün en yakın komşularına bağlandığı çok katmanlı bir grafik oluşturur. Arama üst katmandan başlar (sparse, long jumps) ve alt katmana (dense, short jumps) iner.
+L1  oluşur nadirlik ve L2  olmaz: Düşünün iki dilim ağırlıklı uzaydaki kısıtlama bölgesi, L1  şekillidir, L2 圆── kaybı işlevi等高線 (圆) 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形顶点相切, 形形形形, 形形形形, 形形形形, 形形形形, 形形形, 形形形形, 形形形, 形形形, 形形形, 形形形, 形形形, 形形形, 形形, 形形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 形, 
+
+### 最近邻搜索(En yakın komşu arayış)
+
+Her bir mesafe işlevi, yakın bir komşu arama sorusuna cevap verir: verili bir soru noktası, bulma veriler merkezinin yakın noktasını bulun.
+
+İçeriği için$n$个     个$d$维点的数据集,精确近邻搜索每次查询的复杂性为$O(n \cdot d)$Büyük veri kümeleri için çok yavaş.
+
+Yakın Yakın Komşular,ANN) algoritması, az miktarda doğruluk oranını feda ederek, büyük hızla değişir:
+
+```text
+算法              方法                          使用方
+KD 树             轴对齐空间划分                scikit-learn（低维）
+球树              嵌套超球面                    scikit-learn（中维）
+局部敏感哈希 LSH  随机哈希投影                  近重复检测
+HNSW              分层可导航                    FAISS、Qdrant、Weaviate
+                  小世界图
+倒排文件 IVF      倒排文件索引，                FAISS（十亿级）
+                  基于聚类搜索
+乘积量化          压缩向量，                    FAISS（内存受限）
+                  在压缩空间中搜索
+```
+
+分层可导航小世界 (HNSW) modern kütle verileri veritabanında ana akım algoritmasıdır.
 
 ```figure
 norm-unit-balls
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Tüm norm ve mesafe fonksiyonları
+### 第 1 步:所有范数与距离函数(Adım 1: Tüm norm ve mesafe fonksiyonları)
 
-Bakın .`code/distances.py`Her fonksiyon, sadece temel Python matematikini kullanarak sıfırdan inşa edilmiştir.
+完整实现见 `code/distances.py`◊ Her bir fonksiyon sadece Python'un temelini kullanır.`code/distances.ts`Aynı işlevi ve gösterisini içeren TypeScript 移植 versiyonu.
 
-### Adım 2: Aynı veriler, farklı mesafeler, farklı komşular
+### 第2 步: Aynı veriler, farklı mesafeler, farklı komşular
 
-Demo ' nun varlığı .`distances.py`L1 altında "en yakın" olan nokta L2 veya cosine altında en yakın olmayabilir.
+`distances.py`Orta gösterim oluşturma veriler, seçilmiş sorgu noktaları, yakın komşuların mesafe ölçüsünün değişmesi ile nasıl olduğunu göstermek L1 Aşağı Aşağı Aşağı Yakınınlık noktaları, L2 veya余弦下可能并非近──
 
-### Adım 3: Benzerlik arayışı yerleştir
+### 第 3 步:嵌入相似性搜索(Adım 3: Benzerlik arayışını yerleştirmek)
 
-Kod, bir soruya en benzer "belgeler" i bulmaya yönelik benzerlik arama simgesel bir gömleği içerir. Bu sorgu, sıralamanın farklı olabileceğini gösterir.
+代码包含一个模拟嵌入式相似性搜索,分别使用余弦相似度与L2 距离搜索与查询最相似的文档,展示排名可能不同──
 
-## Kullan
+## 实际应用(Use It)
 
-En yaygın pratik kullanım: vektör veritabanında benzer öğeleri bulmak.
+En yaygın pratik kullanım: Vektör veritabanında benzer projeler aramak.
 
 ```python
 import numpy as np
@@ -465,47 +470,59 @@ print(f"Top 5 most similar to item 0: {top_k}")
 print(f"Similarities: {similarities[top_k]}")
 ```
 
-Aradığın zaman .`model.encode(text)`Vectör veritabanı, sorgu vektörünüzle tüm depolanmış vektörler arasında cosine benzerliği (veya nokta ürünü) hesaplar ve hepsini kontrol etmemek için ANN algoritmaları kullanır.
+- Ne ? - Ne ?`model.encode(text)`后搜索向量数据库时,底层发生正是这些操作:嵌入型模型将文本映射为向量,向量数据库计算查询向量与各存储向量之间的余弦相似性 (或点积),同时使用ANN 算法避免一检查所有向量──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. L1, L2 ve L- sonsuzluk mesafelerini (1, 2, 3) ve (4, 0, 6) arasında hesaplayın. L-inf <= L2 <= L1'in her zaman herhangi bir nokta çiftine geçerli olduğunu kontrol edin. Bu sıralanmanın neden garanti edildiğini kanıtlayın.
+1. 計算 (1, 2, 3) ve (4, 0, 6)  arasındaki L1、L2 和 L 无限距离──验证对任意点对总有 $L_\infty \le L_2 \le L_1$Bu sırayı neden yaratılması gerektiğini kanıtlamak.
 
-2. İki vektör oluşturmak, burada kozin benzerliği yüksek (> 0,9) ama L2 mesafe büyük (> 10). Geometri olarak ne olduğunu açıklayın.
+2.                                                                                                                                                                                                                                                               
 
-3. Bir veri kümesi ve bir sorgu noktasını alan ve L1, L2, cosine ve Mahalanobis mesafesinin altında en yakın komşunu geri veren bir fonksiyon uygulayın.
+3. Bir işlevi gerçekleştirmek, bir veri kümesi ve sorgu noktasını kabul etmek, L1、L2、余弦和马氏 mesafesinin altındaki yakın komşuları geri göndermek, bir veri kümesi bulmak, seçilen dört yöntemin en yakın noktalarını birbirinden farklılaştırmak.
 
-4. CDF yöntemi kullanarak [0,5, 0,5, 0,0] ve [0, 0, 0,5, 0,5] arasındaki Wasserstein mesafesini elle hesaplayın.
+4. CDF 方法手計算 [0.5, 0.5, 0, 0] ile [0, 0, 0.5, 0.5] arasındaki vahşeştean mesafesini,再计算 [0.25, 0.25, 0.25, 0.25] ile [0, 0, 0.5, 0.5]  arasındaki mesafe¬¬ hangi daha büyük, neden?
 
-5. Yaklaşık Jaccard benzerliği için MinHash uygulayın. 100 rastgele set oluşturun, tüm çiftler için tam Jaccard hesaplayın ve 50, 100 ve 200 hash fonksiyonlarını kullanarak MinHash yaklaşımıyla karşılaştırın. Yaklaşım hatasını çizin.
+5. 实现 MinHash 以近似杰卡德相似度──生成 100 随机集合,计算所有集合对精确杰卡德相似度,并与使用 50、100、200 个哈希函数的 MinHash 近似结果比较──绘制近似误差──
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**差向量为 (-3, 2, -3), bu yüzden lütfen kullanın `l1_norm`- Evet.`l2_norm`和 `linf_norm`計算该向量的三个范数──证明时,将最大的 $\lvert d_i \rvert$Karakteristik olarak, karakter olarak, karakter olarak ve mutlak değer olarak karakter olarak göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre
+
+**练习 2。**余弦相似度 uzunluğu göz ardı eder, bu nedenle önce iki yönde neredeyse aynı yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönlü yönü kullanır.`cosine_similarity`和 `l2_distance`Bu iki şartı doğrulayın.
+
+**练习 3。**Ayrılıklı `l1_distance`- Evet.`l2_distance`- Evet.`cosine_distance`和 `mahalanobis_distance`调用 `find_nearest_neighbor(query, dataset, distance_fn)`- Evet.`demo_different_neighbors`Bu ölçümlerin farklılıklarını yaratan bir veri kümesi gösterir. Önce okuyun, dört cevap farklı olana kadar tekrar değiştirin.
+
+**练习 4。** her dağılımın toplamı yazın, iki toplamın mutlak farkı ekleyin.`wasserstein_1d(p, q)`验证两手算结果, sonra hangi değer daha büyük olduğunu açıklamak için olasılık kalitesi tarafından hareket etmesi gereken bir mesafeyi kullanın.
+
+**练习 5。** Her hash işlevi için, toplamın MinHash  adı elementlerindeki en düşük hash değeri; iki toplam aynı en düşük değer elde eden hash işlevi oranı, onların Jekard benzerliği tahminidir.`jaccard_similarity`karşılaştırma$k$个哈希函数, 误差应大致按 $1/\sqrt{k}$Aşağıya düştü.
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Norm | "Size of a vector" | A function that maps a vector to a non-negative scalar, satisfying triangle inequality, absolute homogeneity, and zero only for the zero vector |
-| L1 norm | "Manhattan distance" | Sum of absolute component values. Produces sparsity in optimization. Robust to outliers |
-| L2 norm | "Euclidean distance" | Square root of sum of squared components. The straight-line distance in Euclidean space |
-| Lp norm | "Generalized norm" | The p-th root of the sum of p-th powers of absolute components. L1 and L2 are special cases |
-| L-infinity norm | "Max norm" or "Chebyshev distance" | The maximum absolute component value. The limit of Lp as p approaches infinity |
-| Cosine similarity | "Angle between vectors" | Dot product normalized by both magnitudes. Ranges from -1 to +1. Ignores vector length |
-| Cosine distance | "1 minus cosine similarity" | Converts cosine similarity to a distance. Ranges from 0 to 2 |
-| Dot product | "Unnormalized cosine" | Sum of component-wise products. Equals cosine similarity times both magnitudes |
-| Mahalanobis distance | "Correlation-aware distance" | L2 distance in a space that has been whitened (decorrelated and normalized) using the data covariance matrix |
-| Jaccard similarity | "Set overlap" | Size of intersection divided by size of union. For sets, not vectors |
-| Edit distance | "Levenshtein distance" | Minimum insertions, deletions, and substitutions to transform one string into another |
-| KL divergence | "Distance between distributions" | Not a true distance (not symmetric). Measures extra bits from using Q to encode P |
-| Wasserstein distance | "Earth mover's distance" | Minimum work to transport mass from one distribution to another. A true metric |
-| Approximate nearest neighbor | "ANN search" | Algorithms (HNSW, LSH, IVF) that find approximately closest points much faster than exact search |
-| HNSW | "The vector DB algorithm" | Hierarchical Navigable Small World graph. Multi-layer graph for fast approximate nearest neighbor search |
-| L1 regularization | "Lasso" | Adding the L1 norm of weights to the loss. Drives weights to zero (sparsity) |
-| L2 regularization | "Ridge" or "weight decay" | Adding the squared L2 norm of weights to the loss. Shrinks weights toward zero without sparsity |
-| Elastic Net | "L1 + L2" | Combines L1 and L2 regularization. Handles correlated feature groups better than either alone |
+| 范数（Norm） | “向量的大小” | 将向量映射为非负标量的函数，满足三角不等式、绝对齐次性，且仅零向量的范数为零 |
+| L1 范数（L1 Norm） | “曼哈顿距离” | 分量绝对值之和，在优化中产生稀疏性，对异常值鲁棒 |
+| L2 范数（L2 Norm） | “欧氏距离” | 分量平方和的平方根，即欧氏空间中的直线距离 |
+| Lp 范数（Lp Norm） | “广义范数” | 分量绝对值的 $p$ 次幂之和再取 $p$ 次方根，L1 和 L2 是其特例 |
+| L 无穷范数（L-infinity Norm） | “最大范数”或“切比雪夫距离（Chebyshev Distance）” | 最大的分量绝对值，是 $p$ 趋向无穷时 Lp 的极限 |
+| 余弦相似度（Cosine Similarity） | “向量之间的夹角” | 用两个向量大小归一化的点积，范围为 -1 到 +1，忽略向量长度 |
+| 余弦距离（Cosine Distance） | “1 减去余弦相似度” | 将余弦相似度转换为距离，范围为 0 到 2 |
+| 点积（Dot Product） | “未归一化的余弦” | 逐分量乘积之和，等于余弦相似度乘以两个向量的大小 |
+| 马氏距离（Mahalanobis Distance） | “考虑相关性的距离” | 在利用数据协方差矩阵白化（去相关并归一化）后的空间中计算的 L2 距离 |
+| 杰卡德相似度（Jaccard Similarity） | “集合重叠” | 交集大小除以并集大小，用于集合而非向量 |
+| 编辑距离（Edit Distance） | “莱文斯坦距离（Levenshtein Distance）” | 将一个字符串变成另一个所需的最少插入、删除和替换次数 |
+| KL 散度（KL Divergence） | “分布之间的距离” | 不是真正的距离（不对称），衡量用 $Q$ 编码 $P$ 所需的额外比特数 |
+| 瓦瑟斯坦距离（Wasserstein Distance） | “推土机距离（Earth Mover's Distance）” | 将质量从一个分布搬运到另一个分布所需的最小功，是真正的度量 |
+| 近似最近邻（Approximate Nearest Neighbor，ANN） | “ANN 搜索” | 比精确搜索快得多地寻找近似最近点的算法（HNSW、LSH、IVF） |
+| 分层可导航小世界（Hierarchical Navigable Small World，HNSW） | “向量数据库算法” | 用于快速近似最近邻搜索的多层图 |
+| L1 正则化（L1 Regularization） | “Lasso” | 将权重的 L1 范数加到损失中，使权重趋于零（稀疏性） |
+| L2 正则化（L2 Regularization） | “岭回归（Ridge）”或“权重衰减（Weight Decay）” | 将权重的 L2 范数平方加到损失中，使权重向零收缩，但不产生稀疏性 |
+| 弹性网络（Elastic Net） | “L1 + L2” | 结合 L1 与 L2 正则化，对相关特征组的处理优于单独使用其中任何一种 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [FAISS: A Library for Efficient Similarity Search](https://github.com/facebookresearch/faiss)- Meta'nın milyarlık ANN arama kütüphanesi
-- [Wasserstein GAN (Arjovsky et al., 2017)](https://arxiv.org/abs/1701.07875)- Dünya Hareketçisinin mesafesini GAN'lara tanıtan kağıt.
-- [Locality-Sensitive Hashing (Indyk & Motwani, 1998)](https://dl.acm.org/doi/10.1145/276698.276876)- ANN algoritması
-- [Efficient Estimation of Word Representations (Mikolov et al., 2013)](https://arxiv.org/abs/1301.3781)- Word2Vec, burada cosine benzerliği yerleşimler için varsayılan oldu
-- [sklearn.neighbors documentation](https://scikit-learn.org/stable/modules/neighbors.html)- Sikit-learn'da mesafe ölçümleri ve komşu algoritmaları için pratik rehber
+- [FAISS：高效相似性搜索库](https://github.com/facebookresearch/faiss)Metanın 10 milyarlık ANN arama kitlesine
+- [瓦瑟斯坦生成对抗网络（Arjovsky 等，2017）](https://arxiv.org/abs/1701.07875):将推土机距离 引入 GAN 的论文
+- [局部敏感哈希（Locality-Sensitive Hashing，LSH；Indyk 与 Motwani，1998）](https://dl.acm.org/doi/10.1145/276698.276876):奠基性的 ANN 算法
+- [高效估计词表示（Mikolov 等，2013）](https://arxiv.org/abs/1301.3781)Word2Vec,余弦相似度 bu yüzden yerleşik bir öntanımlı seçim haline geldi
+- [sklearn.neighbors 文档](https://scikit-learn.org/stable/modules/neighbors.html):skit-learn Orta mesafe ölçüsü ve yakın komşu algoritması pratik rehberliği

@@ -1,395 +1,404 @@
-# Konves Optimizasyon
+# 凸优化(Konküks Optimizasyon)
 
-> Konves sorunlarının tek bir vadisi var, sinir ağlarının milyonlarca.
+> 凸 sorunları sadece bir derenin altında, sinir ağları milyonlarca ⋅ farkı anlamak önemlidir ⋅
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 04 (Calculus for ML), 08 (Optimization)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 04 课（机器学习微积分，Calculus for ML）、第 08 课（优化，Optimization）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Bir fonksiyonun tanım, ikinci türe ve Hessian kriterlerini kullanarak eğri olup olmadığını test edin
-- Newton'un yöntemini uygulayın ve onun katraz dönüşümünü gradient düşüşü ile karşılaştırın
-- Lagrange çarpıcıları kullanarak kısıtlı optimizasyon sorunlarını çözmek ve KKT koşullarını yorumlamak
-- Neden sinir ağı kayıpları manzaraları konveks değil, SGD hala iyi çözümler bulduğunu açıkla
+- Use definition、二阶导数及海森矩阵判定根据检验函数为凸函数
+- Newton'un yöntemini gerçekleştirmek, ikinci kez alım hızını ve derecenin düşüşünü karşılaştırır
+- Uygulamayı açıklamak için kullanın
+- 解释神经网络损失地形为何不凸,以及 SGD neden daha iyi bir çözüm bulmaya devam ediyor
 
-## Sorun
+## 问题背景 (Problem)
 
-Ders 08'de, gradient düşüşü, momentum ve Adam'ı öğrendiniz. Bu optimizörler herhangi bir yüzeyde aşağıya doğru yürürler. Ama hiçbir garanti yok. Konves olmayan bir manzarada gradient düşüşü kötü bir yerel minimumda düşebilir, bir sedil noktasına sıkışabilir veya sonsuza dek sallanabilir. Neural ağlar konvessi olmayan ve başka bir alternatif olmadığı için yine de kullandınız.
+第8 课介绍了梯度下降 (梯度下降) 动量 (动量)  Momentum (momentum)  Adam (Adam) . Bu optimizerler herhangi bir eğri boyunca aşağıya doğru hareket edebilir, ancak garantisi yoktur.
 
-Ancak makine öğreniminde birçok sorun eğri. Düzgün gerileme, lojistik gerileme, SVM, LASSO, kıyı gerileme. Bunlar için daha güçlü bir şey var: matematiksel garantilerle optimize. eğri bir sorunun tam olarak bir vadisi vardır. Aşağıya doğru yürüyen herhangi bir algoritma küresel minimum'a ulaşır. Tekrar başlatma gerekmez. Öğrenme oranı programları yoktur. Dua yok.
+Ancak, makine öğrenimi (ML) 'deki birçok sorun, örneğin, 線性回归、逻辑回归、支持向量机,Support Vector Machine,SVM) 、最小绝对收缩与选择算子,Last Absolute Shrinkage and Selection Operator,LASSO) 回归── bu sorunlara karşı daha güçlü araçlar vardır: matematiksel güvenceye sahip optimizasyon yöntemleri──凸 sorunları, sahte değerlerin düşüşü yoktur: her bir konumdaki en az tüm konumdaki en azıdır.
 
-Konvessiyet'i anlamak üç şey yapar. Birincisi, size sorununuz kolay (konves) ile sert (konvessi olmayan) olduğunda söyler. İkincisi, konves problemleri için Newton'un yöntemi gibi daha hızlı araçlar verir. Üçüncüsü, ML'de ortaya çıkan kavramları açıklar: düzenlenme bir kısıtlama, SVM'lerde çiftelik ve derin öğrenmenin neden her güzel konvessiyetin verilmesine rağmen çalışması.
+Kömünteti anlamak üç yönlü bir etkiye sahiptir. Birincisi, sorunları size anlatır. Birincisi, sorunları size anlatır. Birincisi, sorunları size anlatır.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Konves setleri
+### 凸集(Konküp setler)
 
-Bir S kümesi, S'deki herhangi iki noktaya göre, aralarındaki çizgi bölümü de tamamen S'de bulunursa, konveks olur.
+Eğer toplanıyorsan$S$İki nokta arasındaki herhangi bir çizgi de tamamen yerleşik.$S$İç, $S$- Evet.
 
-| Convex sets | Not convex |
+| 凸集 | 非凸集 |
 |---|---|
-| **Rectangle**: any two points inside can be connected by a line segment that stays inside | **Star/crescent shape**: a line between two interior points can pass outside the set |
-| **Triangle**: same property holds for all interior points | **Donut/annulus**: the hole means some line segments leave the set |
-| The line segment between any two points stays within the set | The line segment between some pairs of points exits the set |
+| **矩形**：内部任意两点的连线都留在内部 | **星形/月牙形**：内部两点之间的连线可能穿出集合 |
+| **三角形**：所有内部点也满足同样性质 | **甜甜圈形/圆环**：孔洞使一些线段离开集合 |
+| 任意两点间的线段都在集合内 | 某些点对之间的线段会离开集合 |
 
-Formal test: S'deki herhangi bir x, y ve [0, 1]daki herhangi bir t için, tx + (1-t) y noktası da S'de bulunur.
+形式化检验: için$S$İçinde herhangi bir nokta$x, y$和 herhangi $t \in [0, 1]$,点 $tx + (1-t)y$Aynı zamanda $S$- Evet.
 
-Konves setlerinin örnekleri:
-- Bir çizgi, bir uçak, tüm R^n
-- Bir top (daire, küresi, hipersfer)
-- A yarı alan: {x: a^T x <= b}
-- Herhangi bir sayıda konveks setin kesişimi
+凸集 örnekleri:
+- Düz, düz, bütün.$\mathbb{R}^n$
+- 球(圆盘、球体、超球体)
+- 半空间(Yarı alan):$\lbrace x : a^T x \le b \rbrace$
+- 任意多凸集的交交交
 
-Konveks olmayan kümelerin örnekleri:
-- Bir çörek (annulus)
-- İki bölünmüş çevrenin birleşimi
-- "Dent" veya " delik" olan herhangi bir set
+Çekilmez örnekler:
+- 甜甜圈形(圆圈)
+- İki farklı yönlü bir birleşim
+- Herhangi bir tuzak veya deliklerin birimi
 
-### Konves fonksiyonları
+### 凸函数(Konkvenks fonksiyonları)
 
-Bir fonksiyon f, domeni bir konveks kümesi ise ve domenindeki herhangi iki noktayı x, y ve [0, 1]'deki herhangi bir t için eğri:
+Eğer bir fonksiyon$f$Definition domain is a concave, and for definition domain any two points within $x, y$和 herhangi $t \in [0, 1]$,满足:
 
+```math
+f(tx + (1-t)y) \le t f(x) + (1-t) f(y)
 ```
-f(tx + (1-t)y) <= t*f(x) + (1-t)*f(y)
-```
 
-Jeometrik olarak: grafikteki herhangi iki nokta arasındaki çizgi bölümü, grafikten yukarıda veya üzerinde bulunur.
+几何意义: işlevi görüntünün herhangi iki noktası arasındaki çizgi bölümleri görüntünün üzerinde veya görüntünün ağırlığı ile birlikte yer almaktadır.
 
-| Property | Convex function | Non-convex function |
+| 性质 | 凸函数 | 非凸函数 |
 |---|---|---|
-| **Line segment test** | The line between any two points on the graph lies **above or on** the curve | The line between some points on the graph dips **below** the curve |
-| **Shape** | Single bowl/valley curving upward | Multiple peaks and valleys with mixed curvature |
-| **Local minima** | Every local minimum is the global minimum | Multiple local minima may exist at different heights |
+| **线段检验** | 图像上任意两点间的连线都在曲线**上方或与之重合** | 图像上某些点之间的连线会落到曲线**下方** |
+| **形状** | 单个向上弯曲的碗形/谷地 | 多个峰谷，曲率正负混合 |
+| **局部最小值** | 每个局部最小值都是全局最小值 | 可能存在高度不同的多个局部最小值 |
 
-Ortak konveks fonksiyonlar:
-- f(x) = x^2 (parabola)
-- f(x) = ↓ x (mükemmel değer)
-- f(x) = e^x (gelişmiş)
-- f(x) = max(0, x) (ReLU, parça şeklinde doğrusal olsa da)
-- f(x) = -log(x) için x > 0 (negatif log)
-- Herhangi bir doğrusal fonksiyon f ((x) = a^T x + b (hem konveks hem de konkav)
+常见凸函数:
+- $f(x) = x^2$(抛物线)
+- $f(x) = \lvert x \rvert$(Absolu değer)
+- $f(x) = e^x$(index fonksiyonu)
+- $f(x) = \max(0, x)$(修正线性单元,Tüzeltilmiş Sınır Birimi,ReLU,kendiyse分段线性)
+- $f(x) = -\log(x)$- Evet .$x > 0$(负对数)
+- 任意线性函数 $f(x) = a^T x + b$(既凸又)
 
-### Çelişkinlik için test
+### 凸性检验 (Konkleksiyet testi)
 
-En kolaytan en zorluya kadar üç pratik test.
+Aşağıda en basitten en sıkı üç pratik deneme veriliyor.
 
-**Test 1: Second derivative test (1D).**Eğer f'(x) >= 0 tüm x için ise f eğri.
+**检验 1：二阶导数检验（一维）。**Eğer tüm$x$Şehir var .$f''(x) \ge 0$,则 $f$Çıkam fonksiyonu:
 
-- f''((x) = x^2: f''(x) = 2 >= 0.
-- f'(x) = x^3: f'(x) = 6x. X < 0 için negatif.
-- f'(x) = e^x: f'(x) = e^x > 0.
+- $f(x) = x^2$- ...$f''(x) = 2 \ge 0$- Evet.
+- $f(x) = x^3$- ...$f''(x) = 6x$, $x < 0$时为负,非凸──
+- $f(x) = e^x$- ...$f''(x) = e^x > 0$- Evet.
 
-**Test 2: Hessian test (multivariate).**Eğer Hessian matrisi H ((x) tüm x için pozitif yarı belirlenmiş ise, f sarıdır. Hessian ikinci kısmi türevlerin matrisidir.
+**检验 2：海森矩阵检验（多变量）。**Eğer tüm$x$,海森矩阵(Hessian Matrix)$H(x)$- Evet, tam olarak doğru.$f$H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H.
 
-**Test 3: Definition test.**Doğrudan f ((tx + (1-t) y) <= t*f ((x) + (1-t) * f ((y) eşitsizliğini kontrol edin.
+**检验 3：定义检验。**直接检查不等式 $f(tx + (1-t)y) \le t f(x) + (1-t) f(y)$△ hesaplamak zor olan bir işlevi için uygundur.
 
-### Neden konveksi önemli
+### 凸性为何重要 (Konkleksiyet neden önemlidir)
 
-Konves optimizasyonunun merkezi teoremi:
+凸优化的核心定理:
 
-**For a convex function, every local minimum is a global minimum.**
+**对于凸函数，每个局部最小值都是全局最小值。**
 
-Bu da gradient düşüşü tuzağa düşebileceğinden, herhangi bir aşağı yamaç yolu aynı cevaba yol açar.
+Bu, derecede düşüşün kötü yerel en düşük değerler arasında sıkışmayacağı anlamına gelir.
 
 ```mermaid
 graph LR
-    subgraph "Convex: ONE answer"
+    subgraph "凸：一个答案"
         direction TB
-        C1["Loss surface has a single valley"] --> C2["Gradient descent ALWAYS finds the global minimum"]
+        C1["损失曲面没有虚假谷底"] --> C2["采用合适步长的梯度下降收敛到全局最小值"]
     end
-    subgraph "Non-convex: MANY traps"
+    subgraph "非凸：许多陷阱"
         direction TB
-        N1["Loss surface has multiple valleys and peaks"] --> N2["Gradient descent may get stuck in a local minimum"]
-        N2 --> N3["Global minimum might be missed"]
+        N1["损失曲面有多个峰谷"] --> N2["梯度下降可能困在局部最小值"]
+        N2 --> N3["可能错过全局最小值"]
     end
 ```
 
-Sonuçlar:
-- - İhtiyacın yok .
-- Gelişmiş öğrenme oranı programlarına gerek yok
-- Dönüşüm kanıtları mümkündür (süreklilik fonksiyon özelliklerine bağlıdır)
-- Çözüm benzersiz (taze bölgelerden)
+Bu yüzden:
+- Tekrar başlatmak zorunda değilsiniz.
+- karmaşık öğrenme oranı düzenlemesi gerekmez
+- Bu, bir işlevi göstermek için geçerli.
+- 解是唯一,平坦区域除外
 
-### ML'de konveks vs konveks olmayan
+### 机器学习中的凸与非凸(ML'de konveks vs. konveks olmayan)
 
-| Problem | Convex? | Why |
+| 问题 | 是否凸？ | 原因 |
 |---------|---------|-----|
-| Linear regression (MSE) | Yes | Loss is quadratic in weights |
-| Logistic regression | Yes | Log-loss is convex in weights |
-| SVM (hinge loss) | Yes | Maximum of linear functions |
-| LASSO (L1 regression) | Yes | Sum of convex functions is convex |
-| Ridge regression (L2) | Yes | Quadratic + quadratic = convex |
-| Neural network (any loss) | No | Nonlinear activations create non-convex landscape |
-| k-means clustering | No | Discrete assignment step |
-| Matrix factorization | No | Product of unknowns |
+| 线性回归（均方误差，Mean Squared Error，MSE） | 是 | 损失是权重的二次函数 |
+| 逻辑回归 | 是 | 对数损失关于权重是凸的 |
+| SVM（合页损失，Hinge Loss） | 是 | 线性函数的最大值 |
+| LASSO（L1 回归） | 是 | 凸函数之和仍然凸 |
+| 岭回归（L2） | 是 | 二次函数 + 二次函数 = 凸 |
+| 神经网络（任意损失） | 否 | 非线性激活产生非凸地形 |
+| k 均值聚类（k-means Clustering） | 否 | 存在离散分配步骤 |
+| 矩阵分解（Matrix Factorization） | 否 | 存在未知量的乘积 |
 
-Sınırlı kayıplarla çizgi modeller sarıdır.
+Kömperans kaybı ile bağlantılı bir model kullanılır.
 
-### Hessian Matrix
+### 海森矩阵 (Hessian Matrix)
 
-Bir fonksiyonun Hessian H'si f: R^n -> R ikinci kısmi türevlerin n x n matrisidir.
+函数 $f: \mathbb{R}^n \to \mathbb{R}$Çekilmek için.$H$2. aşama yönlendirme sayısı tarafından oluşturulmuştur.$n \times n$- Evet.
 
-```
-H[i][j] = d^2 f / (dx_i dx_j)
-```
-
-f ((x, y) = x^2 + 3xy + y^2:
-
-```
-df/dx = 2x + 3y       d^2f/dx^2 = 2      d^2f/dxdy = 3
-df/dy = 3x + 2y       d^2f/dydx = 3      d^2f/dy^2 = 2
-
-H = [ 2  3 ]
-    [ 3  2 ]
+```math
+H_{ij} = \frac{\partial^2 f}{\partial x_i \, \partial x_j}
 ```
 
-Hessian, eğrilik hakkında şöyle diyor:
-- Eigenvalue'ler tüm pozitif: fonksiyon her yönde yukarı eğrilir (o noktada sarı)
-- Tüm öz değerleri negatif: her yönde aşağıya eğri (konkaf, yerel maksimum)
-- Karışık işaretler: otlak noktası (bazı yönlerde yukarı eğri, diğerlerinde aşağı eğri)
-- 0 öz değeri: bu yönde düz (degenerasyon)
+- Evet .$f(x, y) = x^2 + 3xy + y^2$- ...
 
-Konvesisite için, Hessian sadece bir noktada değil her yerde pozitif yarı belirlenmiş (tüm öz değerleri >= 0) olmalıdır.
+```math
+\begin{gathered}
+\begin{aligned}
+\frac{\partial f}{\partial x} &= 2x + 3y & \frac{\partial^2 f}{\partial x^2} &= 2 & \frac{\partial^2 f}{\partial x \, \partial y} &= 3 \\
+\frac{\partial f}{\partial y} &= 3x + 2y & \frac{\partial^2 f}{\partial y \, \partial x} &= 3 & \frac{\partial^2 f}{\partial y^2} &= 2
+\end{aligned} \\[8pt]
+H = \begin{bmatrix} 2 & 3 \\ 3 & 2 \end{bmatrix}
+\end{gathered}
+```
+
+海森矩阵 açığa vurma eğilimi:
+- Özellik değerleri tamamı doğru: işlevi her yönde yukarı 曲, bu noktada üzerinde çarpma
+- Özellik değerleri tüm negatif:
+- 符号混合:点(Saddle Point), bazı yönlerde yukarı 曲, diğer yönlerde aşağı 曲
+- Özellik değerı: karşı karşı yön düz, yani geri dönüş
+
+Bu özellikleri karşılamak için, deniz düzeni tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak tam olarak$\ge 0$), sadece bir noktada oluşur değil.
 
 ### Newton'un yöntemi
 
-Gradyent inme birinci sıra bilgilerini (gradient) kullanır. Newton'un yöntemi ikinci sıra bilgilerini (Hessian) kullanır.
+梯度下降使用一阶信息,即梯度; Newton法 (Newton's Method) ikinci aşamalı bilgi kullanır,即海森矩阵──; bu, mevcut noktada ikinci yaklaşımla birlikte, doğrudan bu ikinci işlevinin en düşük değer noktasına atlar.
 
+```math
+\begin{aligned}
+\text{Update rule:} \quad & x_{\text{new}} = x - H^{-1} \cdot \text{gradient} \\
+\text{Compare to gradient descent:} \quad & x_{\text{new}} = x - \text{lr} \cdot \text{gradient}
+\end{aligned}
 ```
-Update rule:
-  x_new = x - H^(-1) * gradient
 
-Compare to gradient descent:
-  x_new = x - lr * gradient
-```
-
-Newton'un yöntemi, skalar öğrenme hızını ters Hessian ile değiştirir. Bu otomatik olarak yerel eğriliği temelinde adım boyutunu ve yönünü ayarlar.
+Newton'un, bölge eğrilik oranının kendiliğinden düzenlenmesi ve yönlendirmesiyle, deniz matçının ters değişkenlik oranı öğrenme oranını kullanmaktadır.
 
 ```mermaid
 graph TD
-    subgraph "Gradient Descent"
-        GD1["Start"] --> GD2["Step 1"]
-        GD2 --> GD3["Step 2"]
+    subgraph "梯度下降"
+        GD1["起点"] --> GD2["第 1 步"]
+        GD2 --> GD3["第 2 步"]
         GD3 --> GD4["..."]
-        GD4 --> GD5["Step ~500: Converged"]
-        GD_note["Follows gradient blindly — many small steps"]
+        GD4 --> GD5["约第 500 步：收敛"]
+        GD_note["盲目沿梯度前进，需要许多小步"]
     end
-    subgraph "Newton's Method"
-        NM1["Start"] --> NM2["Step 1"]
+    subgraph "牛顿法"
+        NM1["起点"] --> NM2["第 1 步"]
         NM2 --> NM3["..."]
-        NM3 --> NM4["Step ~5: Converged"]
-        NM_note["Uses curvature for optimal steps"]
+        NM3 --> NM4["约第 5 步：收敛"]
+        NM_note["利用曲率选择最优步长"]
     end
 ```
 
-Avantajlar:
-- En az yakın olan kare dönüşüm (her adımdaki hata kare)
-- Düzenleme için öğrenme oranı yok
-- Ölçek değişkenliği (problemi nasıl parametrelediğine bakılmaksızın çalışır)
+优点:
+- En az değer yakınında ikinci bir kazanç, her adım hata değişir kare ölçüsü
+- 调学习率
+- Ölçüm değişmez, hangi parametre sorunları olursa olsun uygundur
 
-Eksiklikler:
-- Hessian hesaplama O  n ^ 2) hafıza ve O  n ^ 3) tersine maliyet
-- 1 milyon ağırlıklı bir sinir ağı için, yani 10^12 giriş ve 10^18 işlem
+缺点:
+- 计算海森矩阵需要 $O(n^2)$İçeri, talep karşı maliyet$O(n^3)$
+- Bir milyon ağırlıklı nöron ağına sahip olmak, demek oluyor ki$10^{12}$个元素与 $10^{18}$İkinci işlem
 - Derin öğrenme için pratik değil
 
-### Sınırlı optimizasyon
+### 约束优化(Kısıtlı optimizasyon)
 
-Sınırsız optimizasyon: tüm x üzerinde f ((x) 'yi en aza indir.
-Sınırlı optimizasyon: sınırlara tabi f ((x) 'yi en aza indir.
+无约束优化: 在所有 $x$Üstü en azlaştırma$f(x)$- Evet.
+束优化: 束满足的前提下最小化 $f(x)$- Evet.
 
-Gerçek sorunların kısıtlamaları vardır. Masrafları en aza indirmek istiyorsunuz ama bütçeniz sınırlıdır. Hataları en aza indirmek istiyorsunuz ama model karmaşıklığınız sınırlıdır.
-
-```mermaid
-graph LR
-    subgraph "Unconstrained"
-        U1["Loss function"] --> U2["Free minimum: lowest point of the loss surface"]
-    end
-    subgraph "Constrained"
-        C1["Loss function"] --> C2["Constrained minimum: lowest point within the feasible region"]
-        C3["Constraint boundary limits the search space"]
-    end
-```
-
-### Lagrange çarpıcıları
-
-Lagrange çarpıcıları yöntemi, kısıtlı bir sorunu kısıtlı olmayan bir soruna dönüştürür.
-
-Sorun: g(x) = 0 ile f ((x) ı en aza indirmek.
-
-Çözüm: yeni bir değişken (Lagrange çarpıcı lambda) ekle ve kısıtlama olmayan sorunu çöz:
-
-```
-L(x, lambda) = f(x) + lambda * g(x)
-```
-
-Çözümde L'nin gradiyenti sıfırdır:
-
-```
-dL/dx = df/dx + lambda * dg/dx = 0
-dL/dlambda = g(x) = 0
-```
-
-Geometrik algı: kısıtlı minimumda, f'nin gradiyenti kısıtlama g'nin gradiyenti ile paralel olmalıdır. Eğer paralel değillerse, kısıtlama yüzeyi boyunca hareket edip f'yi daha da azaltabilirsiniz.
+实际问题有约束――你想最小化成本,但预算有限;你想最小化错误,但模型复杂性有上限――
 
 ```mermaid
 graph LR
-    A["Contours of f(x,y): concentric ellipses"] --- S["Solution point"]
-    B["Constraint curve g(x,y) = 0"] --- S
-    S --- C["At the solution, gradient of f is parallel to gradient of g"]
+    subgraph "无约束"
+        U1["损失函数"] --> U2["无约束最小值：损失曲面的最低点"]
+    end
+    subgraph "有约束"
+        C1["损失函数"] --> C2["约束最小值：可行域中的最低点"]
+        C3["约束边界限制搜索空间"]
+    end
 ```
 
-Örnek: f ((x,y) = x^2 + y^2'yi x + y = 1'e tabi olarak en aza indir.
+### 拉格朗日乘子 (Lagrange çarpıcıları)
 
-```
-L = x^2 + y^2 + lambda(x + y - 1)
+拉格朗日乘子法 (Lagrange Multipliers) 拉格朗日乘子法) 拉格朗日乘子法 (Lagrange Multipliers) 拉格朗日乘子法) 拉格朗日乘子法 (Lagrange Multipliers) 拉格朗日乘子法) 拉格朗日乘子法 (Lagrange Multipliers) 拉格朗日乘子法) 拉格朗日乘子法 (Lagrange Multipliers) 拉格朗日乘子法) 拉格朗日乘子問題 (Lagrange Multipliers) 拉格朗日乘子法) 拉格朗日乘子問題 (Lagrange Multipliers) 拉格朗日乘子問題) 拉格朗日乘子問題 (Lagrange Multipliers) 拉格朗日乘子問題) 拉格朗日問題 (Lagrange Multipliers) 拉格朗日乘子問題) 拉格朗日問題 (Lagrange Multipliers) 拉格朗日問題) 拉格朗の問題に変換します.
 
-dL/dx = 2x + lambda = 0  =>  x = -lambda/2
-dL/dy = 2y + lambda = 0  =>  y = -lambda/2
-dL/dlambda = x + y - 1 = 0
+问题: $g(x) = 0$Bu kısıtlama en az olarak$f(x)$- Evet.
 
-From first two: x = y
-Substituting: 2x = 1, so x = y = 0.5, lambda = -1
-```
+解法: 引入新变量,即拉格朗日乘子 $\lambda$,Söz sorunu çözülmek için:
 
-X + y = 1 çizgisindeki en yakın nokta (0,5, 0,5)
-
-### KKT koşulları
-
-Karush-Kuhn-Tucker koşulları Lagrange çarpıcılarını eşitsizlik kısıtlamalarına kadar uzattır.
-
-Sorun: i = 1, ..., m için g_i(x) <= 0 ile sınırlı f ((x) en az azaltmak.
-
-KKT koşulları (optimallık için gerekli):
-
-```
-1. Stationarity:    df/dx + sum(lambda_i * dg_i/dx) = 0
-2. Primal feasibility:  g_i(x) <= 0  for all i
-3. Dual feasibility:    lambda_i >= 0  for all i
-4. Complementary slackness:  lambda_i * g_i(x) = 0  for all i
+```math
+L(x, \lambda) = f(x) + \lambda g(x)
 ```
 
-Eklemci gevşeklik anahtar bir anlayıştır: ya kısıtlama aktifdir (g_i = 0, çözünürlük sınır üzerinde oturur) veya katılatıcı sıfırdır (sıkıntı önemi yoktur).
+Çözümde,$L$                                                                                                                                                                                                                                                              
 
-KKT koşulları SVM'lerin merkezi konumdadır. Destek vektörleri kısıtlamanın aktif olduğu veri noktalarıdır (lambda > 0). Diğer tüm veri noktalarının lambda = 0'u vardır ve karar sınırını etkilemez.
-
-### Düzenlendirme kısıtlı optimizasyon olarak
-
-L1 ve L2 düzenlenmesi keyfi hileler değil, maskeli kısıtlı optimizasyon problemleri.
-
-**L2 regularization (Ridge):**
-
-```
-minimize  Loss(w)  subject to  ||w||^2 <= t
-
-Equivalent unconstrained form:
-minimize  Loss(w) + lambda * ||w||^2
+```math
+\begin{aligned}
+\frac{\partial L}{\partial x} &= \frac{\partial f}{\partial x} + \lambda \frac{\partial g}{\partial x} = 0 \\
+\frac{\partial L}{\partial \lambda} &= g(x) = 0
+\end{aligned}
 ```
 
-Bu kısıtlama bir topu tanımlar (dörtlü 2D, küre 3D).
+几何直觉: 约束最小值处,$f$                                                                                                                                                                                                                                                              $g$Eğer bu düzlem yoksa, daha da küçülüp, daha da küçülüp hareket edebiliriz.$f$- Evet.
 
-**L1 regularization (LASSO):**
-
-```
-minimize  Loss(w)  subject to  ||w||_1 <= t
-
-Equivalent unconstrained form:
-minimize  Loss(w) + lambda * ||w||_1
+```mermaid
+graph LR
+    A["f(x,y) 的等高线：同心椭圆"] --- S["解所在的点"]
+    B["约束曲线 g(x,y) = 0"] --- S
+    S --- C["在解处，f 的梯度与 g 的梯度平行"]
 ```
 
-Sınırlılık çiçekler bir elmas (dört boyutlu bir dönüm) tanımlar.
+Örnek:$x + y = 1$Bu, en az bir şey.$f(x,y) = x^2 + y^2$- Evet.
 
-| Property | L2 constraint (circle) | L1 constraint (diamond) |
+```math
+\begin{aligned}
+L &= x^2 + y^2 + \lambda(x + y - 1) \\[4pt]
+\frac{\partial L}{\partial x} &= 2x + \lambda = 0 \implies x = -\lambda/2 \\
+\frac{\partial L}{\partial y} &= 2y + \lambda = 0 \implies y = -\lambda/2 \\
+\frac{\partial L}{\partial \lambda} &= x + y - 1 = 0 \\[4pt]
+&\text{From first two: } x = y \\
+&\text{Substituting: } 2x = 1, \text{ so } x = y = 0.5, \ \lambda = -1
+\end{aligned}
+```
+
+Doğrudan $x + y = 1$İlk noktadan en yakın nokta$(0.5, 0.5)$- Evet.
+
+### KKT 条件(KKT koşulları)
+
+Karush-Kuhn-Tucker Şartları,KKT) 拉格朗日乘子推广到不等式约束──
+
+问题: $g_i(x) \le 0$- Evet.$i = 1, \ldots, m$Bu kısıtlama en az olarak$f(x)$- Evet.
+
+KKT 条件(最优性的必要条件):
+
+```math
+\begin{aligned}
+&\text{1. Stationarity:} && \frac{\partial f}{\partial x} + \sum_i \lambda_i \frac{\partial g_i}{\partial x} = 0 \\
+&\text{2. Primal feasibility:} && g_i(x) \le 0 \quad \text{for all } i \\
+&\text{3. Dual feasibility:} && \lambda_i \ge 0 \quad \text{for all } i \\
+&\text{4. Complementary slackness:} && \lambda_i \, g_i(x) = 0 \quad \text{for all } i
+\end{aligned}
+```
+
+关键是互补松(Komplementar Uyku): 要么约束处于激活状态($g_i = 0$,解位于边界), 么乘子为零(约束不起作用)$\lambda = 0$- Evet.
+
+KKT 条件是SVM'nin çekirdeği.$\lambda > 0$) ın verileri.$\lambda = 0$, kararların sınırlarını etkilemez.
+
+### 将正则化视为约束优化 (Kısıtlı optimizasyon olarak düzenlenme)
+
+L1 ve L2 düzeltmeleri herhangi bir küçük teknik değil, bir çeşit kısıtlama optimizasyonu sorunu olarak değişmektedir.
+
+**L2 正则化（岭回归，Ridge）：**
+
+```math
+\begin{aligned}
+&\text{minimize } \text{Loss}(w) \text{ subject to } \lVert w \rVert^2 \le t \\[4pt]
+&\text{Equivalent unconstrained form:} \\
+&\text{minimize } \text{Loss}(w) + \lambda \lVert w \rVert^2
+\end{aligned}
+```
+
+约束 $\lVert w \rVert^2 \le t$定義一球,二维为圆,三维为球体──解在位置失败等高线第一次接触该球的位置──
+
+**L1 正则化（LASSO）：**
+
+```math
+\begin{aligned}
+&\text{minimize } \text{Loss}(w) \text{ subject to } \lVert w \rVert_1 \le t \\[4pt]
+&\text{Equivalent unconstrained form:} \\
+&\text{minimize } \text{Loss}(w) + \lambda \lVert w \rVert_1
+\end{aligned}
+```
+
+约束 $\lVert w \rVert_1 \le t$定義一个形,即二维中旋转后的正方形──
+
+| 性质 | L2 约束（圆） | L1 约束（菱形） |
 |---|---|---|
-| **Constraint shape** | Circle (sphere in higher dims) | Diamond (rotated square in 2D) |
-| **Where loss contour touches** | Smooth boundary — any point on the circle | Corner — aligned with an axis |
-| **Solution behavior** | Weights are small but nonzero | Some weights are exactly zero (sparse) |
-| **Result** | Weight shrinkage | Feature selection |
+| **约束形状** | 圆，高维为球 | 菱形，二维中旋转后的正方形 |
+| **损失等高线接触位置** | 光滑边界，圆上的任意一点 | 与坐标轴对齐的顶角 |
+| **解的行为** | 权重较小但不为零 | 部分权重恰好为零，即稀疏 |
+| **结果** | 权重收缩 | 特征选择 |
 
-Bu, L1'nin neden nadir modeller ürettiğini (önümlük seçimi) açıklarken L2'nin sadece ağırlıkları azaltmasının nedenini açıklar. Elmasın ekselerle uyumlu köşeleri vardır. Kayıp konturların bir köşe dokunma olasılığı daha yüksektir, bir veya daha fazla ağırlığı tam olarak sıfıra ayarlar.
+Bu neden L1'in nadir bir model oluşturduğunu, yani özellik seçimi yapıldığını ve L2'nin sadece ağırlığı kısıldığını açıklıyor.
 
-### İkiliğe
+### (Dünyal)
 
-Her kısıtlı optimizasyon sorunu (birincil) bir eş sorunu (ikili) vardır. Konves problemler için, birincil ve ikili aynı optimal değere sahiptir. Bu güçlü bir ikili.
+Her bir kısım optimizasyon sorusu (Primal) bir karşılaşma sorunu (Primal) vardır.
 
-Lagrangian çift fonksiyonu:
+拉格朗日对偶函数:
 
-```
-Primal: minimize f(x) subject to g(x) <= 0
-Lagrangian: L(x, lambda) = f(x) + lambda * g(x)
-Dual function: d(lambda) = min_x L(x, lambda)
-Dual problem: maximize d(lambda) subject to lambda >= 0
-```
-
-İkiliğin neden önemli olduğu:
-- İkilem problemini çözmek bazen ilk problemden daha kolay.
-- SVM'ler ikili şeklinde çözülür, burada sorun veri noktaları arasındaki nokta ürünlerine bağlıdır (kernel hilesini etkinleştirir)
-- Dual, çözünürlük kalitesini kontrol etmek için yararlı olan ilk optimum'un alt sınırını sağlar.
-
-Özellikle SVM için:
-
-```
-Primal: find w, b that maximize the margin 2/||w|| subject to
-        y_i(w^T x_i + b) >= 1 for all i
-
-Dual:   maximize sum(alpha_i) - 0.5 * sum_ij(alpha_i * alpha_j * y_i * y_j * x_i^T x_j)
-        subject to alpha_i >= 0 and sum(alpha_i * y_i) = 0
-
-The dual only involves dot products x_i^T x_j.
-Replace x_i^T x_j with K(x_i, x_j) to get the kernel trick.
+```math
+\begin{aligned}
+&\text{Primal:} && \text{minimize } f(x) \text{ subject to } g(x) \le 0 \\
+&\text{Lagrangian:} && L(x, \lambda) = f(x) + \lambda g(x) \\
+&\text{Dual function:} && d(\lambda) = \min_x L(x, \lambda) \\
+&\text{Dual problem:} && \text{maximize } d(\lambda) \text{ subject to } \lambda \ge 0
+\end{aligned}
 ```
 
-### Derin öğrenmenin neden konveksiyetsiz olmasına rağmen işe yarıyor
+Cinsel ilişki için önemli olan:
+- Bir çift sorunun çözümü bazen orijinal sorunun çözümü için daha kolaydır.
+- SVM                                                                                                                                                                                                                                                              
+- Çift sorununun, çözülme kalitesini kontrol etmesine yardımcı olan orijinal en iyi değerin alt sınırını verir.
 
-Neural ağ kaybı fonksiyonları oldukça konveks değildir. Her klasik ölçümle, onları optimize etmek başarısız olmalıdır.
+具体到 SVM:
 
-**Most local minima are good enough.**Yüksek boyutlu alanlarda, rastgele kritik noktalar (gelişme sıfır olduğu yerlerde) yerel minimumlar değil, büyük ölçüde otlak noktalarıdır. Var olan birkaç yerel minimum, küresel minimumın yakınında kayıp değerlerine sahip olma eğilimindedir. Parametre alanının milyonlarca boyutunda olduğu zaman korkunç bir yerel minimumda sıkışmak son derece muhtemel değildir.
+```
+原始问题： 寻找 w, b，使其 最大化 间隔 2/||w|| 满足约束
+        y_i(w^T x_i + b) >= 1 对所有 i
 
-**Saddle points, not local minima, are the real obstacle.**N parametre olan bir fonksiyonda, bir sedil noktası pozitif ve negatif eğrilik yönlerinin bir karışımına sahiptir. Yüksek boyutlarda rastgele bir kritik noktada, tüm n öz değerlerinin pozitif olma olasılığı (yerel minimum) yaklaşık 2 ^ - n'dir.
+对偶问题：   最大化 sum(alpha_i) - 0.5 * sum_ij(alpha_i * alpha_j * y_i * y_j * x_i^T x_j)
+        满足约束 alpha_i >= 0 且 sum(alpha_i * y_i) = 0
 
-**Overparameterization smooths the landscape.**Eğitim örneklerinden daha fazla parametreye sahip ağlar daha düzgün, daha bağlantılı kayıp yüzeylerine sahiptir. Daha geniş ağlar daha az kötü yerel minimumlara sahiptir. Bu, mantık dışı ancak empiri olarak tutarlıdır.
+对偶问题只涉及点积 x_i^T x_j。
+将 x_i^T x_j 替换为 K(x_i, x_j)，便得到核技巧。
+```
 
-**Loss landscape structure:**
+### derin öğrenme neden konveksiyetsiz olmasına rağmen etkili hala geçerlidir)
 
-| Property | Low-dimensional space | High-dimensional space |
+Neural ağların kayıp işlevi yüksekliktir. Çeşitli klasik ölçüm standartlarına göre, onları optimize etmek başarısız olmayı gerektirir.
+
+**大多数局部最小值已经足够好。**Yüksek seviye alanında, as机临界点 (梯度为零的点) büyük çoğunluğu 点, yerelisin en az değeri değil.
+
+**真正的障碍是鞍点，而不是局部最小值。**- Evet .$n$个参数 işlevi içinde, 点 aynı zamanda doğru eğilimi ve negatif eğilimi yönü vardır.$n$个特征值全部为正 (局部最小值) 的概率大约是$2^{-n}$SGD'nin gürültüsü, neredeyse tüm kritik noktaları  noktalardır.
+
+**过参数化使地形更平滑。**参数 daha fazla eğitim örneği ağ, kayıp eğilimi daha düz, bağlantılı daha iyi.  Daha geniş ağ daha az kötü yerel minimum değerlere sahiptir.  Bu, doğrusal karşıtlıkta, ancak pratik sonuçlarla uyumludur.
+
+**损失地形结构：**
+
+| 性质 | 低维空间 | 高维空间 |
 |---|---|---|
-| **Landscape** | Many isolated peaks and valleys | Smoothly connected valleys |
-| **Minima** | Many isolated local minima | Few bad local minima; most are near-optimal |
-| **Navigation** | Hard to find global minimum | Many paths lead to good solutions |
-| **Critical points** | Mix of local minima and saddle points | Overwhelmingly saddle points, not local minima |
+| **地形** | 许多孤立的峰谷 | 平滑相连的谷地 |
+| **最小值** | 许多孤立的局部最小值 | 很少有不良局部最小值，大多接近最优 |
+| **搜索** | 难以找到全局最小值 | 许多路径通向较好的解 |
+| **临界点** | 局部最小值与鞍点混合 | 绝大多数是鞍点，而非局部最小值 |
 
-**Stochastic noise acts as implicit regularization.**Mini-batch SGD, keskin minimumlara yerleşmeyi engelleyen gürültü ekler. Keskin minimumlar aşırı uyum sağlar; düz minimumlar genelleştirir. Gürültü kayıp manzarasının düz bölgelerine yönelik optimize etmeyi engeller.
+**随机噪声起到隐式正则化作用。**Küçük miktarda SGD ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı 
 
-### İkinci sırada uygulanan yöntemler
+### 实践中的二阶方法 (praktikte ikinci sıradaki yöntemler)
 
-Pure Newton'un yöntemi büyük modeller için pratik değildir.
+Tam Newton'un yöntemleri büyük modeller için uygulanmaz, ancak birkaç yaklaşımlı yöntem ikinci aşamalı bilgiyi kullanılabilir hale getirebilir.
 
-**L-BFGS (Limited-memory BFGS):**Son m gradient farklarını kullanarak ters Hessian'ı yaklaştırır. O(n^2 yerine O(mn) belleği gerektirir. ~ 10,000 parametre kadar olan sorunlar için iyi çalışır. Klasik ML (logistik geri dönüş, CRF) ama derin öğrenme için kullanılır.
+**有限内存 BFGS（Limited-memory BFGS，L-BFGS）：**Kullanım son$m$İkinci derecede fark yaklaşık olarak deniz düzleminin karşısında.$O(n^2)$降为 $O(mn)$◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊                                                                                                                                                                                                                                              
 
-**Natural gradient:**Standart Hessian yerine Fisher bilgi matrisini (log- olasılık beklenen Hessian) kullanır. Bu olasılık dağılımlarının jeometri için hesap verir. K-FAC (Kronecker-Faktörlü Yaklaşım Kürürümesi) Fisher matrisini Kronecker ürünü olarak yaklaştırır ve sinir ağları için pratik hale getirir.
+**自然梯度（Natural Gradient）：**Fischer Information Matrix, (Fisher Information Matrix, H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H. H
 
-**Hessian-free optimization:**Hx = g'yi hiçbir zaman H oluşturmadan çözmek için konjugat gradiyenti kullanır. Sadece otomatik farklılaşma yoluyla O ((n) zamanında hesaplanabilen Hessian vektör ürünlerini gerektirir.
+**无海森矩阵优化（Hessian-free Optimization）：**Kullanımlı bir çözüm$Hx = g$,始终不显式构造$H$                                                                                                                                                                                                                                                              $O(n)$Zaman içinde hesaplanıyorum.
 
-**Diagonal approximations:**Adam'ın ikinci anı, Hessian'ın diyagonalının diyagonal yaklaşımıdır. AdaHessian bunu Hutchinson'un tahmincisi aracılığıyla gerçek Hessian diyagonal unsurlarını kullanarak genişletiyor.
+**对角近似（Diagonal Approximations）：**Adam'ın ikinci aşaması, deniz hattı ile köşenin karşısındaki köşenin yakınlığıdır. AdaHessian  Hutchinson tarafından daha da fazla  Hutchinson  tahminci kullanarak gerçek deniz hattı ile köşenin karşısındaki elementleri kullanmaktadır.
 
-| Method | Memory | Per-step cost | When to use |
+| 方法 | 内存 | 每步成本 | 适用场景 |
 |--------|--------|--------------|-------------|
-| Gradient descent | O(n) | O(n) | Baseline, large models |
-| Newton's method | O(n^2) | O(n^3) | Small convex problems |
-| L-BFGS | O(mn) | O(mn) | Medium convex problems |
-| Adam | O(n) | O(n) | Deep learning default |
-| K-FAC | O(n) | O(n) per layer | Research, large-batch training |
+| 梯度下降 | $O(n)$ | $O(n)$ | 基线方法、大型模型 |
+| 牛顿法 | $O(n^2)$ | $O(n^3)$ | 小型凸问题 |
+| L-BFGS | $O(mn)$ | $O(mn)$ | 中型凸问题 |
+| Adam | $O(n)$ | $O(n)$ | 深度学习默认选择 |
+| K-FAC | $O(n)$ | 每层 $O(n)$ | 研究、大批量训练 |
 
 ```figure
 convex-vs-nonconvex
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Konvesitlik kontrolü
+### 第 1 步:凸性检查器(Adım 1: Konveksiyet kontrolcü)
 
-Örnek noktaları ve tanımı kontrol ederek konvessiyetini empiri olarak test eden bir fonksiyon oluşturun.
+编写函数,通过采样点并检查凸性定义,对凸性进行经验检查──
 
 ```python
 import random
@@ -409,9 +418,9 @@ def check_convexity(f, dim, bounds=(-5, 5), samples=1000):
     return violations == 0, violations
 ```
 
-### Adım 2: 2D için Newton'un yöntemi
+### 第 2 步:二维牛顿法(Adım 2: 2D için Newton'un yöntemi)
 
-Newton'un yöntemini açık bir Hessian kullanarak uygulayın.
+Newton'un yöntemini gerçekleştirmek için açık deniz merdivenini kullanmak, ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma hızına göre ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma ısınma  ısınma  ısınma ısınma   ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım ım 
 
 ```python
 def newtons_method(f, grad_f, hessian_f, x0, steps=50, tol=1e-12):
@@ -438,9 +447,9 @@ def newtons_method(f, grad_f, hessian_f, x0, steps=50, tol=1e-12):
     return history
 ```
 
-### Adım 3: Lagrange çarpıcı çözücü
+### 第 3 步:拉格朗日乘子求解器(Adım 3: Lagrange çarpıcı çözücü)
 
-Lagrangian'daki gradient düşüşünü kullanarak kısıtlı optimizasyonu çözün.
+Laggang gün işlevi kullanım derecesinin düşmesi, çözülme ve optimizasyon sorunu için.
 
 ```python
 def lagrange_solve(f_grad, g_val, g_grad, x0, lr=0.01,
@@ -461,9 +470,9 @@ def lagrange_solve(f_grad, g_val, g_grad, x0, lr=0.01,
     return history
 ```
 
-### Adım 4: Birinci sırayı ikincisi sıraya karşı karşılaştır
+### 第 4 步: Birinci aşama ile ikinci aşama karşılaştırma yöntemleri(Düşünme 4: Birinci sırada ikincisi sırada karşılaştırma)
 
-Aynı kare işlevi üzerinde gradient düşüşünü ve Newton'un yöntemini çalıştırın.
+Aynı ikinci işlevi üzerinde çalışmak gradient aşağı ve Newton'un, statistiksel alım adım sayısı
 
 ```python
 def quadratic(x):
@@ -476,22 +485,22 @@ def quadratic_hessian(x):
     return [[10, 0], [0, 2]]
 ```
 
-Newton'un yöntemi 1 adımla (kvadratik için tamdır) birleştiğinde, derecelendirme yüzlerce adım sürecek çünkü Hessian'ın öz değerleri 5 katı farklılık göstererek uzanan bir vadide oluşur.
+Newton'un yasası, ikinci işlevi için kesin olduğu için 1 adım içinde kabul edilir.
 
-## Kullan
+## 实际应用(Use It)
 
-Çelişkililik analizi, ML modellerini ve çözücüleri seçerken doğrudan uygulanır.
+选择机器学习模型和求解器时, doğrudan kullanılabilir凸性分析.
 
-Konves sorunlar için (logistik gerileme, SVM, LASSO):
-- Özel çözücüler kullanın (liblinear, CVXPY, scipy.optimize.minimize method='L-BFGS-B')
-- Eşsiz bir küresel çözüm bekleyin
-- İkinci sırada uygulanabilir ve hızlı yöntemler
+对于凸问题(逻辑回归、SVM、LASSO):
+- Özel arama makineleri kullanın, liblinear, CVXPY, 'L-BFGS-B' scipy.optimize.minimize kullanın
+- 预期 get unique全局解
+- İkinci aşama yöntem uygundur ve hızlı
 
-Konveks olmayan problemler için (nervüler ağlar):
-- İlk sıradaki yöntemleri kullanın (SGD, Adam)
-- Çözümün başlangıç ve rastlantıya bağlı olduğunu kabul edin
-- İstifadeden dolayı düzenlenme olarak aşırı parametreleştirme, gürültü ve öğrenme hızı programlarını kullanın
-- Yerel minimum için zaman harcamayın.
+对于非凸问题 (→ Çıkışlar)
+- Bir aşama yöntem kullanın, örneğin SGD、Adam
+- ), ilk ve rastlantı gerçeğini kabul et
+- Sıcaklık, gürültü ve öğrenme oranı düzenlemesini bir normalleştirme olarak kullanmak
+- Zamanı boşa harcamayın. En az değerini bulmaya çalışın.
 
 ```python
 from scipy.optimize import minimize
@@ -504,7 +513,7 @@ result = minimize(
 )
 ```
 
-SVM için, çift formülasyon çekirdek hilesini kullanmanıza olanak tanır:
+SVM için, nükleer teknikleri kullanmanıza yardımcı olmak için:
 
 ```python
 from sklearn.svm import SVC
@@ -514,42 +523,54 @@ svm.fit(X_train, y_train)
 print(f"Support vectors: {svm.n_support_}")
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Convexity gallery.**Bu fonksiyonları şıklık için kontrolci kullanarak test edin: f(x) = x^4, f(x) = sin(x), f(x,y) = x^2 + y^2, f(x,y) = x*y, f(x) = max(x, 0).
+1. **凸性示例集。**kullanın:$f(x) = x^4$- Evet.$f(x) = \sin(x)$- Evet.$f(x,y) = x^2 + y^2$- Evet.$f(x,y) = xy$- Evet.$f(x) = \max(x, 0)$❖ Her sonucu neden mantıklı olduğunu açıklayın.
 
-2. **Newton vs gradient descent race.**Her iki yöntemi de f ((x,y) = 50*x^2 + y^2 olarak başlatın (10,10).
+2. **牛顿法与梯度下降竞速。**Baştan başta$(10, 10)$Çıkış, içi$f(x,y) = 50x^2 + y^2$Ünlü işlem iki yöntemdir. Her biri kaybı elde etmek için kaç adım gerekir?
 
-3. **Lagrange multiplier geometry.**f ((x,y) = (x-3)^2 + (y-3)^2 x + 2y = 4 ile sınırlı olarak en azı azaltın.
+3. **拉格朗日乘子的几何意义。**- Evet .$x + 2y = 4$Bu kısıtlama en az olarak$f(x,y) = (x-3)^2 + (y-3)^2$❖ Kontrol halinde$f$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $g$                                                                                                                                                                                                                                                              
 
-4. **Regularization constraint.**L1 kısıtlı optimizasyonu uygulayın: (x-3)^2 + (y-2)^2'yi azaltın, bu sayede \x \x \y \y \ \y \ <= 1. Çözümün sıfır eşit bir koordinat olduğunu gösterin (erlinç kısıtlamasından uzaklık).
+4. **正则化约束。**实现 L1 约束优化: 在 $\lvert x \rvert + \lvert y \rvert \le 1$Aşağı en azlaştırılsın$(x-3)^2 + (y-2)^2$                                                                                                                                                                                                                                                              
 
-5. **Hessian eigenvalue analysis.**Rosenbrock fonksiyonunun Hessian'ı (1,1) ve (-1,1) ile hesaplayın.
+5. **海森矩阵特征值分析。**計算 Rosenbrock 函数在 (1,1) 和 (-1,1) 处的海森矩阵,并计算两处的特征值――特征值,最小值附近的与最小值远离的时曲率的什么区别?
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What it means |
+**练习 1。**Çekim için`check_convexity`Önceden tahmin her sonuç:$f''(x)$Bu, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir de, bir deyişle, bir de, bir de, bir de, bir deyişle, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de,$f(x,y) = xy$, Haisen矩阵'nın özellik değeri 1 ve -1'dir, bu nedenle denetçi onu bir konaklama fonksiyonu değil olarak rapor etmelidir.
+
+**练习 2。**Kullanım$f$                                                                                                                                                                                                                                                              `optimize_gd`和 `newtons_method`❖ Newton'un ikinci işlevi için bir adım daha gerektirir.$50x^2$                                                                                                                                                                                                                                                              $2/100$Bu yüzden $y$方向移动缓慢──改用 $100x^2$Tekrar tekrar tekrar tekrar...
+
+**练习 3。**Çekil$g(x,y) = x + 2y - 4$调用 `lagrange_solve`                                                                                                                                                                                                                                                              $x + 2y = 4$,并检查 $\nabla f = (2(x-3), 2(y-3))$Evet ya da değil$\nabla g = (1, 2)$- Çoklu sayı.
+
+**练习 4。**无约束最小值 (3, 2) 位于形外,因此答案在它的边界上.$\lvert x \rvert + \lvert y \rvert \le 1$◊ kontrol sonuçları, ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ `demo_regularization_geometry`- Karşılaştırmak için.
+
+**练习 5。**Her noktada ayarlama`rosenbrock_hessian`Sonuçları size iletir.`hessian_eigenvalues_2d` 1, 1) 'de iki özellik değerinin de doğru ve oranı çok büyük olduğu, bir yönde dağ vadisinin kısaldığı ve diğer yönde düz olduğu gösterir.
+
+## 关键术语(Key Terms)
+
+| 术语 | 含义 |
 |------|---------------|
-| Convex set | A set where the line segment between any two points in the set stays inside the set |
-| Convex function | A function where the line between any two points on its graph lies above or on the graph. Equivalently, Hessian is positive semidefinite everywhere |
-| Local minimum | A point lower than all nearby points. For convex functions, every local minimum is the global minimum |
-| Global minimum | The lowest point of a function over its entire domain |
-| Hessian matrix | The matrix of all second partial derivatives. Encodes curvature information |
-| Positive semidefinite | A matrix whose eigenvalues are all non-negative. The multidimensional analogue of "second derivative >= 0" |
-| Condition number | Ratio of largest to smallest eigenvalue of the Hessian. High condition number means elongated valleys and slow gradient descent |
-| Newton's method | Second-order optimizer that uses the inverse Hessian to determine step direction and size. Quadratic convergence near the minimum |
-| Lagrange multiplier | A variable introduced to convert a constrained optimization problem into an unconstrained one |
-| KKT conditions | Necessary conditions for optimality with inequality constraints. Generalize Lagrange multipliers |
-| Complementary slackness | At the solution, either a constraint is active or its multiplier is zero. Never both nonzero |
-| Duality | Every constrained problem has a companion dual problem. For convex problems, both have the same optimal value |
-| Strong duality | Primal and dual optimal values are equal. Holds for convex problems satisfying Slater's condition |
-| L-BFGS | Approximate second-order method that stores the last m gradient differences instead of the full Hessian |
-| Saddle point | A point where the gradient is zero but it is a minimum in some directions and a maximum in others |
-| Overparameterization | Using more parameters than training examples. Smooths the loss landscape and reduces bad local minima |
+| 凸集（Convex Set） | 集合内任意两点间的线段都留在集合内 |
+| 凸函数（Convex Function） | 图像上任意两点的连线位于图像上方或与之重合；等价地，海森矩阵处处半正定 |
+| 局部最小值（Local Minimum） | 比所有邻近点更低的点。对于凸函数，每个局部最小值都是全局最小值 |
+| 全局最小值（Global Minimum） | 函数在整个定义域上的最低点 |
+| 海森矩阵（Hessian Matrix） | 所有二阶偏导数组成的矩阵，编码曲率信息 |
+| 半正定（Positive Semidefinite） | 矩阵的所有特征值均非负，是“二阶导数 >= 0”的多维对应概念 |
+| 条件数（Condition Number） | 海森矩阵最大与最小特征值之比。条件数大意味着谷地狭长、梯度下降缓慢 |
+| 牛顿法（Newton's Method） | 使用海森矩阵的逆确定步长和方向的二阶优化器，在最小值附近二次收敛 |
+| 拉格朗日乘子（Lagrange Multiplier） | 为将约束优化转化为无约束优化而引入的变量 |
+| KKT 条件（KKT Conditions） | 不等式约束下最优性的必要条件，是拉格朗日乘子的推广 |
+| 互补松弛（Complementary Slackness） | 在解处，要么约束激活，要么其乘子为零；两者绝不同时非零 |
+| 对偶性（Duality） | 每个约束问题都有对应的对偶问题。对于凸问题，两者最优值相同 |
+| 强对偶性（Strong Duality） | 原始与对偶最优值相等，对满足 Slater 条件的凸问题成立 |
+| L-BFGS | 近似二阶方法，存储最近 $m$ 次梯度差，而非完整海森矩阵 |
+| 鞍点（Saddle Point） | 梯度为零，但在某些方向为最小值、其他方向为最大值的点 |
+| 过参数化（Overparameterization） | 参数数量多于训练样本，使损失地形平滑并减少不良局部最小值 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Boyd & Vandenberghe: Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/)- standart ders kitabı, internette ücretsiz olarak kullanılabilir
-- [Bottou, Curtis, Nocedal: Optimization Methods for Large-Scale Machine Learning (2018)](https://arxiv.org/abs/1606.04838)- Köprüler, konveks optimizasyon teorisi ve derin öğrenme uygulaması
-- [Choromanska et al.: The Loss Surfaces of Multilayer Networks (2015)](https://arxiv.org/abs/1412.0233)- neden konveks olmayan sinir ağları manzaraları görünüşleri kadar kötü değil
-- [Nocedal & Wright: Numerical Optimization](https://link.springer.com/book/10.1007/978-0-387-40065-5)- Newton'un yöntemi, L-BFGS ve kısıtlı optimizasyon için kapsamlı bir referans
+- [Boyd 与 Vandenberghe：凸优化（Convex Optimization）](https://web.stanford.edu/~boyd/cvxbook/)Standart Öğretim Malzemeleri:
+- [Bottou、Curtis、Nocedal：大规模机器学习的优化方法（Optimization Methods for Large-Scale Machine Learning，2018）](https://arxiv.org/abs/1606.04838)Dolayısıyla, bu konuda daha fazla bilgi edinmek için daha fazla bilgi edinmek gerekir.
+- [Choromanska 等：多层网络的损失曲面（The Loss Surfaces of Multilayer Networks，2015）](https://arxiv.org/abs/1412.0233)Açıklama: Neden bu kadar kötü görünmüyor ?
+- [Nocedal 与 Wright：数值优化（Numerical Optimization）](https://link.springer.com/book/10.1007/978-0-387-40065-5)Bu nedenle, bu konuda bir çok şey yapmamalıyız.
