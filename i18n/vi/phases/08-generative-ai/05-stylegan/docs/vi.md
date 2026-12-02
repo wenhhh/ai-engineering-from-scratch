@@ -1,61 +1,61 @@
-# StyleGAN
+# StyleGAN(StyleGAN)
 
-> Hầu hết các máy phát điện đều làm động`z`StyleGAN chia nó ra: bản đồ đầu tiên`z`cho một trung gian `w`, sau đó * tiêm * `w`Sự thay đổi duy nhất đó đã giải quyết không gian ẩn và làm cho những khuôn mặt chân thực ảnh trở thành một vấn đề được giải quyết trong bảy năm liên tiếp.
+> 多数生成器将 $z$Cùng nhau vào từng tầng.$z$映射成中间变量 $w$, qua AdaIN trong mỗi phân giải cấp độ * inject * $w$ Chỉ có sự thay đổi này đã giải quyết được không gian tiềm ẩn, để bức ảnh cấp thực sự người ta khuôn mặt liên tục 7 năm trở thành một vấn đề đã được giải quyết.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 03 (GANs), Phase 4 · 08 (Normalization), Phase 3 · 07 (CNNs)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 03（GAN），阶段 4 · 08（归一化），阶段 3 · 07（卷积神经网络）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một bản đồ DCGAN `z`để hình ảnh thông qua một loạt các biến chuyển chuyển. Vấn đề:`z`điều khiển mọi thứ  tư thế, ánh sáng, danh tính, nền  dính dáng với nhau.`z`Bạn không thể hỏi mô hình "một người, tư thế khác nhau" bởi vì đại diện không tính đến cách đó.
+DCGAN  thông qua một nhóm chuyển nhượng$z$映射为图像──问题是$z$控制一切:姿态、光照、身份、背景纠一起──沿着$z$Trong một cái gì đó, bốn người đều biến đổi. Bạn không thể yêu cầu mô hình của cùng một người, khác biệt tư thế.
 
-Karras et al. (2019, NVIDIA) đề xuất: ngừng ăn `z`trực tiếp vào các lớp chứa.`4×4×512`Tensor như đầu vào mạng. Học một MLP 8 lớp mà bản đồ `z ∈ Z → w ∈ W`. Tiêm `w`ở mỗi độ phân giải thông qua * Adaptive Instant Normalization* (AdaIN): bình thường hóa mỗi bản đồ tính năng conv, sau đó quy mô và chuyển đổi bằng các dự đoán tương tự của `w`Thêm tiếng ồn mỗi lớp để chi tiết stochastic (các lỗ da, sợi tóc).
+Karras 等(2019,NVIDIA) đề xuất: Đừng trực tiếp$z$输入卷积层──用恒定的 `4×4×512`张量作为网络输入,学习一个八层多层感知机(Multilayer Perceptron,MLP),将 $z \in Z \to w \in W$△ thông qua * tự thích ứng thực例归归一化(Adaptive Instance Normalization,AdaIN) *在每个分辨率注入 $w$: trước tiên tập hợp các mô hình, tái sử dụng$w$                                                                                                                                                                                                                                                              
 
-Kết quả là:`W`có các trục gần như thẳng thắn cho " phong cách cấp cao " (phong, danh tính) vs " phong cách tốt " (của ánh sáng, màu sắc). Bạn có thể trao đổi phong cách giữa hai hình ảnh bằng cách sử dụng hình ảnh A `w`cho các mức độ độ phân giải thấp và hình ảnh B `w`Việc chỉnh sửa mở, phong cách hóa các lĩnh vực và toàn bộ nghiên cứu về "StyleGAN-inversion".
+Kết quả là:$W$Trung高层风格(姿态、身份) 和精细风格(光照、颜色) 的轴大致正交──低分辨率层用图像A 的 $w$, độ phân giải cao cấp sử dụng hình ảnh B của $w$,即可交换两张图像的风格──这开启了编辑、跨领域风格化,以及整个StyleGAN反演
 
-## Khái niệm
+## 概念(The Concept)
 
-![StyleGAN: mapping network + AdaIN + per-layer noise](../assets/stylegan.svg)
+![StyleGAN：映射网络、AdaIN 与逐层噪声](../assets/stylegan.svg)
 
-**Mapping network.** `f: Z → W`, một MLP 8 lớp. `Z = N(0, I)^512`- `W`không bị buộc phải là Gaussian  nó học một hình dạng thích nghi với dữ liệu.
+**映射网络（Mapping Network）。** $f: Z \to W$, 8 tầng MLP$Z = \mathcal{N}(0, I)^{512}$$W$Không bắt buộc để phân phối cao, mà học cách thích nghi với hình dạng dữ liệu.
 
-**Synthesis network.**Bắt đầu từ một định vị học hỏi`4×4×512`. Mỗi khối phân giải: `upsample → conv → AdaIN(w_i) → noise → conv → AdaIN(w_i) → noise`- Nghị quyết hai lần: 4, 8, 16, 32, 64, 128, 256, 512, 1024.
+**合成网络（Synthesis Network）。**Từ học tập thường xuyên`4×4×512`开始── mỗi phân giải khối:`upsample → conv → AdaIN(w_i) → noise → conv → AdaIN(w_i) → noise`△ phân giải từng lần gấp đôi: 4、8、16、32、64、128、256、512、1024。
 
-**AdaIN.**
+**AdaIN。**
 
+```math
+\mathop{\mathrm{AdaIN}}(x, y) = y_{\text{scale}} \cdot \frac{x - \mathop{\mathrm{mean}}(x)}{\mathop{\mathrm{std}}(x)} + y_{\text{bias}}
 ```
-AdaIN(x, y) = y_scale · (x - mean(x)) / std(x) + y_bias
-```
 
-nơi `y_scale`và `y_bias`đến từ các dự đoán tương tự của `w`. bình thường hóa theo bản đồ tính năng, sau đó tái tạo. "Style" ở đây là số liệu thống kê thứ nhất và thứ hai của bản đồ tính năng.
+Trong số đó $y_{\text{scale}}$Với$y_{\text{bias}}$Từ$w$Trong đó, các mô hình hình ảnh có thể được xem như là một mô hình hình ảnh của một giai đoạn và giai đoạn thứ hai.
 
-**Per-layer noise.**Giọng nói Gaussian kênh duy nhất được thêm vào mỗi bản đồ tính năng, được quy mô bằng một yếu tố mỗi kênh được học.
+**逐层噪声（Per-layer Noise）。**Các đặc điểm khác nhau bao gồm âm thanh cao nhất một đường, được học bởi các yếu tố nhỏ hơn cho từng đường.
 
-**Truncation trick.**Khi suy luận, mẫu `z`, tính toán`w = mapping(z)`, sau đó `w' = ŵ + ψ·(w - ŵ)`nơi `ŵ`là trung bình`w`trên nhiều mẫu. `ψ < 1`gần như mọi bản demo của StyleGAN đều sử dụng`ψ ≈ 0.7`- Tôi không biết.
+**截断技巧（Truncation Trick）。**推理时采样 $z$,计算 $w = \text{mapping}(z)$, tái tính toán$w' = \hat{w} + \psi \cdot (w - \hat{w})$, trong số đó $\hat{w}$là một lượng lớn các mẫu$w$平均值──$\psi < 1$以多样性换质量──几乎每个 StyleGAN 演示都使用$\psi \approx 0.7$
 
-## StyleGAN 1 → 2 → 3
+## StyleGAN 1 đến 2 đến 3
 
-| Version | Year | Innovation |
+| 版本 | 年份 | 创新 |
 |---------|------|------------|
-| StyleGAN | 2019 | Mapping network + AdaIN + noise + progressive growing. |
-| StyleGAN2 | 2020 | Weight demodulation replaces AdaIN (fixes droplet artifacts); skip/residual architecture; path-length regularization. |
-| StyleGAN3 | 2021 | Alias-free convolution + equivariant kernels; eliminates texture sticking to pixel grid. |
-| StyleGAN-XL | 2022 | Class-conditional, 1024², ImageNet. |
-| R3GAN | 2024 | Rebrands with stronger reg; closes gap to diffusion on FFHQ-1024 with 20x fewer params. |
+| StyleGAN | 2019 | 映射网络、AdaIN、噪声与渐进增长。 |
+| StyleGAN2 | 2020 | 用权重解调（Weight Demodulation）替代 AdaIN（修复水滴伪影）；跳跃／残差架构；路径长度正则化。 |
+| StyleGAN3 | 2021 | 无混叠卷积与等变卷积核，消除纹理粘在像素网格上的现象。 |
+| StyleGAN-XL | 2022 | 类别条件、1024²、ImageNet。 |
+| R3GAN | 2024 | 以更强正则化重塑方案；参数少 20 倍，在 FFHQ-1024 上缩小与扩散的差距。 |
 
-Trong năm 2026, StyleGAN3 vẫn là mặc định cho (a) quang học miền hẹp với FPS cao, (b) điều chỉnh miền ít ảnh (đào trên một tập dữ liệu mới với 100 hình ảnh, lập bản đồ đóng băng), (c) chỉnh sửa dựa trên đảo ngược (để tìm ra các `w`mà tái tạo lại một bức ảnh thực, sau đó chỉnh sửa nó.`w`). Đối với các miền mở văn bản-đối với hình ảnh, nó không phải là công cụ  phân tán là.
+Năm 2026, StyleGAN3 vẫn là một trong những trường hợp được chọn: a) tỷ lệ cao trong lĩnh vực nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ nhỏ, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ lệ lớn, tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ, tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ, tỷ tỷ tỷ tỷ tỷ tỷ số.$w$, tái biên tập $w$(■)                                                                                                                                                                                                                                                              
 
 ```figure
 gx-stylegan-mapping
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một đồ chơi "style-GAN lite" trong 1-D: một MLP bản đồ, một chức năng tổng hợp lấy một vector liên tục được học và điều chỉnh nó bằng `w`- dẫn đến quy mô/ thiên vị, và tiếng ồn mỗi lớp.`w`qua các trận đấu hoặc nhịp concatenating của các mô-đun hợp`z`vào đầu vào của máy phát điện.
+`code/main.py`Trong một chiều trong thực hiện đồ chơi  nhẹ mô hình-GAN:映射 MLP 接收可学习常量向量并使用 $w$导出的缩放/偏置进行调制的合成函数,以及逐层噪音──它显示仿射调制注入$w$hiệu quả có thể tương đương hoặc tốt hơn.$z$拼接到生成器输入──
 
-### Bước 1: mạng bản đồ
+### 第 1 步:映射网络(Bước 1: mạng bản đồ)
 
 ```python
 def mapping(z, M):
@@ -65,7 +65,7 @@ def mapping(z, M):
     return h
 ```
 
-### Bước 2: Tiêu chuẩn hóa phiên bản thích ứng
+### 第 2 步:自适应实例归一化 (Phase 2: Tiêu chuẩn hóa phiên bản thích ứng)
 
 ```python
 def adain(x, w_scale, w_bias):
@@ -75,74 +75,74 @@ def adain(x, w_scale, w_bias):
     return [w_scale * xi + w_bias for xi in x_norm]
 ```
 
-Skala và thiên vị của bản đồ tính năng xuất phát từ `w`qua chiếu tuyến tính.
+                                                                                                                                                                                                                                                              $w$经线性投影得到──
 
-### Bước 3: Phế độ tiếng ồn mỗi lớp
+### 第 3 步: từng tầng tiếng ồn
 
 ```python
 def add_noise(x, sigma, rng):
     return [xi + sigma * rng.gauss(0, 1) for xi in x]
 ```
 
-Sigma per-channel là có thể học được.
+Mỗi đường dẫn có thể học được.
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Droplet artifacts.**StyleGAN 1 đã tạo ra một giọt nhỏ trong các bản đồ tính năng vì AdaIN đã đánh giá trung bình bằng không.
-- **Texture sticking.**Các kết cấu StyleGAN 1 và 2 theo các phối hợp pixel, không phải các phối hợp đối tượng (có thể nhìn thấy khi liên kết).
-- **Mode coverage.**Truncation `ψ < 0.7`trông sạch nhưng các mẫu từ một cái nếp hẹp; sử dụng `ψ = 1.0`nếu bạn cần sự đa dạng.
-- **Inversion is lossy.**Chuyển một bức ảnh thực vào `W`thường được thực hiện thông qua tối ưu hóa hoặc một bộ mã hóa (e4e, ReStyle, HyperStyle). Kết quả trôi qua nhiều lần lặp lại.
+- **水滴伪影（Droplet Artifacts）。**AdaIN của StyleGAN 1 sẽ có giá trị trung bình là 0, dẫn đến hình dạng nước trong biểu tượng.
+- **纹理粘连（Texture Sticking）。**StyleGAN 1、2 có cấu trúc theo hình ảnh của một hình ảnh không phải của một vật thể, được nhìn thấy trong các hình ảnh.
+- **模式覆盖（Mode Coverage）。**截断 `ψ < 0.7`Nhìn như sạch, nhưng chỉ có từ khu vực thu thập hình dạng nhỏ; cần nhiều sự đa dạng khi sử dụng.`ψ = 1.0`
+- **反演有损。**Sẽ thực sự chụp ảnh phản diễn đến$W$Thông thường dựa trên các thiết bị chỉnh sửa hoặc lập trình.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-| Use case | Approach |
+| 用途 | 方法 |
 |----------|----------|
-| Photoreal human faces (anime, product, narrow) | StyleGAN3 FFHQ / custom fine-tune |
-| Face editing from a photo | e4e inversion + StyleSpace / InterFaceGAN directions |
-| Face swap / reenactment | StyleGAN + encoder + blending |
-| Avatar pipelines | StyleGAN3 w/ ADA for low-data fine-tune |
-| Domain adaptation from a few images | Freeze mapping network, fine-tune synthesis |
-| Multi-modal or text-conditioned generation | Don't — use diffusion |
+| 照片级真实人脸（动漫、产品、窄领域） | StyleGAN3 FFHQ／自定义微调 |
+| 从照片编辑人脸 | e4e 反演 + StyleSpace／InterFaceGAN 方向 |
+| 换脸／表情动作重演 | StyleGAN + 编码器 + 混合 |
+| 虚拟形象流水线 | StyleGAN3 配合自适应判别器增强（Adaptive Discriminator Augmentation，ADA）做少数据微调 |
+| 少量图像的领域适应 | 冻结映射网络，微调合成网络 |
+| 多模态或文本条件生成 | 不用它，改用扩散 |
 
-Đối với các bản demo cấp sản phẩm mà câu trả lời là "photos of a person's face", StyleGAN đánh bại sự pha trộn về chi phí suy luận (single forward pass, <10ms on a 4090) và sắc thái cho cùng một thanh chất lượng.
+Đối với sản phẩm xuất là trình bày cấp độ của một bức ảnh người, trong cùng chất lượng, StyleGAN trong chi phí suy luận,4090 lên <10ms) và độ rõ ràng trên chiến thắng phổ biến.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-- Cứu lại`outputs/skill-stylegan-inversion.md`. Skill chụp ảnh thực tế và kết quả: phương pháp đảo ngược (e4e / ReStyle / HyperStyle), dự kiến mất mát ẩn, ngân sách chỉnh sửa (từ đâu `W`bạn có thể di chuyển trước các đồ tạo vật), và một danh sách các hướng sửa đổi được biết đến (năm, biểu hiện, tư thế).
+保存 `outputs/skill-stylegan-inversion.md` kỹ năng tiếp nhận thực tế ảnh,输出:反演方法 (e4e/ReStyle/HyperStyle)$W$Trung chuyển động多远才出现伪影), cũng như đã được chứng minh có thể sử dụng các hướng dẫn biên tập danh sách ((年龄、表情、姿态) ]]
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`với `adain_on=True`và `adain_on=False`So sánh sự lây lan của các đầu ra cho một cố định tiềm ẩn vs bị rối loạn tiềm ẩn.
-2. **Medium.**Thực hiện quy định trộn: cho một loạt đào tạo, tính toán `w_a`- `w_b`, và áp dụng `w_a`cho nửa đầu của tổng hợp và `w_b`Bộ giải mã học được các phong cách không liên quan?
-3. **Hard.**Hãy lấy một mô hình StyleGAN3 FFHQ được đào tạo trước (ffhq-1024.pkl).`w`hướng điều khiển "mỉm cười" bằng cách đào tạo một SVM trên các mẫu được dán nhãn; báo cáo về mức độ bạn có thể đẩy trước khi danh tính biến mất.
+1. **简单。**分別用 `adain_on=True`和 `adain_on=False`运行 `code/main.py`❖ So sánh tỷ lệ phân tán xuất của biến động cố định với biến động gây nhiễu
+2. **中等。**实现混合正则化(Mích hợp quy định): đối với tập luyện$w_a$$w_b$, Synthèse phần trước sử dụng$w_a$, phần cuối sử dụng$w_b$◊ giải mã器 ¿¿学到解风格?
+3. **困难。**取预训练 StyleGAN3 FFHQ 模型(ffhq-1024.pkl), trong có标签样本上训练支持向量机(Support Vector Machine,SVM), tìm kiểm soát微笑的$w$方向; báo cáo thúc đẩy多远后身份开始漂移──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Mapping network | "The MLP" | `f: Z → W`, 8 layers, decouples latent geometry from data statistics. |
-| W space | "The style space" | Output of the mapping network; roughly disentangled. |
-| AdaIN | "Adaptive instance norm" | Normalize feature map, then scale + shift by `w`-projection. |
-| Truncation trick | "Psi" | `w = mean + ψ·(w - mean)`, ψ<1 trades diversity for quality. |
-| Path-length regularization | "PL reg" | Penalizes large changes in image per unit change in `w`; makes `W` smoother. |
-| Weight demodulation | "The StyleGAN2 fix" | Normalize conv weights instead of activations; kills droplet artifacts. |
-| Alias-free | "StyleGAN3's trick" | Windowed sinc filters; eliminates texture sticking to the pixel grid. |
-| Inversion | "Find w for a real image" | Optimize or encode `x → w` so `G(w) ≈ x`. |
+| 映射网络（Mapping Network） | “那个 MLP” | $f: Z \to W$，八层，将潜空间几何与数据统计解耦。 |
+| W 空间（W Space） | “风格空间” | 映射网络的输出，大致解耦。 |
+| AdaIN | “自适应实例归一化” | 归一化特征图，再由 $w$ 投影进行缩放和平移。 |
+| 截断技巧（Truncation Trick） | “Psi” | $w = \text{mean} + \psi \cdot (w - \text{mean})$，$\psi<1$ 以多样性换质量。 |
+| 路径长度正则化（Path-length Regularization） | “PL 正则化” | 惩罚单位 $w$ 变化引起的过大图像变化，使 $W$ 更平滑。 |
+| 权重解调（Weight Demodulation） | “StyleGAN2 的修复” | 归一化卷积权重而非激活，消除水滴伪影。 |
+| 无混叠（Alias-free） | “StyleGAN3 的技巧” | 加窗 sinc 滤波器，消除纹理粘附像素网格。 |
+| 反演（Inversion） | “为真实图像找到 w” | 优化或编码 $x \to w$，使 $G(w) \approx x$。 |
 
-## Lưu ý sản xuất: tại sao StyleGAN vẫn được vận chuyển vào năm 2026
+## 生产说明:为何 2026 年仍交付 StyleGAN(Lưu ý sản xuất: tại sao StyleGAN vẫn được bán vào năm 2026)
 
-StyleGAN3 trên một 4090 tạo ra một khuôn mặt 10242 FFHQ trong vòng dưới 10 ms `num_steps = 1`, không có mã hóa VAE, không có thông qua sự chú ý chéo. Về mặt sản xuất đây là độ trễ sàn cho bất kỳ máy phát hình ảnh nào. Một đường ống giải mã SDXL + VAE 50 bước với cùng độ phân giải là ~ 3 giây.**300× gap**, và đối với các sản phẩm miền hẹp (các dịch vụ avatar, đường ống giấy tờ ID, sản xuất mặt hàng) nó thắng trên TCO.
+StyleGAN3 trong 4090 上生成一张 10242 FFHQ 人脸不到10 ms:`num_steps = 1`, không có VAE 解码, không có giao giao lưu chú ý tính toán. Từ góc độ sản xuất, đây là độ chậm của máy tạo hình ảnh.**300 倍** Đối với các sản phẩm trong lĩnh vực nhỏ (với dịch vụ hình ảnh ảo, giấy tờ nhận dạng, dòng nước, vật liệu tạo ra), nó có tổng chi phí sở hữu (Total Cost of Ownership, TCO) trên chiến thắng.
 
-Hai hậu quả hoạt động:
+2 tác động:
 
-- **No scheduler, no batcher.**Các lô hàng tĩnh tại chỗ chiếm được mục tiêu là tối ưu. Lớp hàng liên tục (tất yếu cho LLM và phân phối) cung cấp lợi ích không vì mỗi yêu cầu có cùng FLOP.
-- **Truncation `ψ` is the safety knob.** `ψ < 0.7`mẫu từ một con hẹp của phạm vi của mạng bản đồ. Đây là đòn bẩy duy nhất mà lớp phục vụ có trên sự khác biệt mẫu.`ψ`khi tải cao nhất, tăng nó cho người dùng cao cấp.
+- **无需调度器，也无需批处理器。** đạt được tỷ lệ chiếm đóng mục tiêu nhất.  Bước tiếp tục xử lý đối với mô hình ngôn ngữ lớn (LLM) và phổ biến là rất quan trọng, nhưng ở đây số lượng các hoạt động trên mỗi yêu cầu là giống nhau, do đó không có lợi ích.
+- **截断 `ψ` 是安全调节参数。** `ψ < 0.7`Từ mô hình mô hình vùng nhỏ của phạm vi giá trị mạng chiếu. Đây là phương tiện duy nhất có thể kiểm soát mô hình khác nhau.`ψ`, người dùng cao cấp thì nâng cao nó.
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Karras et al. (2019). A Style-Based Generator Architecture for GANs](https://arxiv.org/abs/1812.04948) StyleGAN.
-- [Karras et al. (2020). Analyzing and Improving the Image Quality of StyleGAN](https://arxiv.org/abs/1912.04958) StyleGAN2.
-- [Karras et al. (2021). Alias-Free Generative Adversarial Networks](https://arxiv.org/abs/2106.12423) StyleGAN3.
-- [Tov et al. (2021). Designing an Encoder for StyleGAN Image Manipulation](https://arxiv.org/abs/2102.02766) đảo ngược e4e.
-- [Sauer et al. (2022). StyleGAN-XL: Scaling StyleGAN to Large Diverse Datasets](https://arxiv.org/abs/2202.00273) StyleGAN-XL.
-- [Huang et al. (2024). R3GAN: The GAN is dead; long live the GAN!](https://arxiv.org/abs/2501.05441) Công thức GAN tối thiểu hiện đại.
+- [Karras 等（2019）：基于风格的 GAN 生成器架构（A Style-Based Generator Architecture for GANs）](https://arxiv.org/abs/1812.04948):StyleGAN:
+- [Karras 等（2020）：分析与改进 StyleGAN 图像质量（Analyzing and Improving the Image Quality of StyleGAN）](https://arxiv.org/abs/1912.04958):StyleGAN2。
+- [Karras 等（2021）：无混叠生成对抗网络（Alias-Free Generative Adversarial Networks）](https://arxiv.org/abs/2106.12423):StyleGAN3。
+- [Tov 等（2021）：为 StyleGAN 图像操作设计编码器（Designing an Encoder for StyleGAN Image Manipulation）](https://arxiv.org/abs/2102.02766)Đánh giá:
+- [Sauer 等（2022）：StyleGAN-XL：将 StyleGAN 扩展到大型多样数据集（StyleGAN-XL: Scaling StyleGAN to Large Diverse Datasets）](https://arxiv.org/abs/2202.00273):StyleGAN-XL
+- [Huang 等（2024）：R3GAN：GAN 已死，GAN 万岁！（R3GAN: The GAN is dead; long live the GAN!）](https://arxiv.org/abs/2501.05441):现代最小 GAN 方案。

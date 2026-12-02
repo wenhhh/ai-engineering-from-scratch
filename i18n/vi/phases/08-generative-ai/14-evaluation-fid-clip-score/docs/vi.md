@@ -1,97 +1,97 @@
-# Đánh giá  FID, CLIP Score, Tích thích con người
+# 评估:FID、CLIP 分数与人类偏好(Học  FID, CLIP Score, Ưu tiên của con người)
 
-> Mỗi bảng xếp hạng mô hình tạo ra chỉ trích FID, điểm CLIP và tỷ lệ thắng từ một lĩnh vực ưu tiên của con người. Mỗi số có chế độ thất bại mà một nhà nghiên cứu xác định có thể chơi. Nếu bạn không biết các chế độ thất bại, bạn không thể thấy sự cải thiện thực sự từ một cuộc chơi.
+> Mỗi bảng xếp hạng mô hình sản xuất đều trích dẫn FID, CLIP, tỷ lệ người thích và tỷ lệ thắng cược. Mỗi số có mô hình thất bại có thể được sử dụng cố ý.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 01 (Taxonomy), Phase 2 · 04 (Evaluation Metrics)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 01（分类），阶段 2 · 04（评估指标）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mô hình tạo được đánh giá dựa trên * chất lượng mẫu * và * tuân thủ điều kiện *. Cả hai đều không có thước đo hình thức đóng. Mô hình của bạn phải hiển thị 10.000 hình ảnh; có gì đó phải gán cho chúng số; bạn phải tin vào số trên các gia đình mô hình, trên các độ phân giải, trên các kiến trúc. Ba métrics đã sống sót qua bàn tay 2014-2026:
+生成模型按*样本质量(样本质量) *和*条件遵循(Conditioning Adherence) *评判──两者都没有闭式度量──模型要染色10,000张图像,某种方法要给它们数字,你还必须相信这些数字能跨模型类别、分辨率、结构比较──三种指标经受 2014至2026年考试:
 
-- **FID (Fréchet Inception Distance).**Khoảng cách giữa hai phân phối  thực và tạo  trong không gian tính năng của mạng Inception.
-- **CLIP score.**Sự tương đồng giữa việc nhúng hình ảnh CLIP của một hình ảnh được tạo và nhúng văn bản CLIP của một prompt. cao hơn là tốt hơn. đo lường sự tuân thủ nhanh chóng.
-- **Human preference.**Đặt hai mô hình trực tiếp trên cùng một lời nhắc, để con người (hoặc mô hình lớp GPT-4) chọn tốt hơn, tổng hợp đến điểm Elo.
+- **弗雷歇起始距离（Fréchet Inception Distance，FID）。**Sự khởi đầu 网络特征空间中真实与生成分布间的距离,越低越好──
+- **CLIP 分数（CLIP Score）。**生成图像的 CLIP 图像嵌入与提示词的 CLIP 文本嵌入间余弦相似度,越高越好,衡提示词遵循──
+- **人类偏好（Human Preference）。**两个模型在同一提示词上对决,由人类 (或 GPT-4级模型) 选择更好,再汇总为 Elo 分数――
 
-Bạn cũng sẽ thấy: IS (điểm khởi điểm, phần lớn nghỉ hưu), KID, CMMD, ImageReward, PickScore, HPSv2, MJHQ-30k. Mỗi sửa chữa cho một thất bại của trước đó.
+Bạn cũng sẽ gặp: 起始分数(Inception Score,IS;基本退役) 核起始距离(Kernel Inception Distance,KID) 、CMMD、ImageReward、PickScore、HPSv2、MJHQ-30k──每种都修正前一种的某项不足──
 
-## Khái niệm
+## 概念(The Concept)
 
-![FID, CLIP, and preference: three axes, different failure modes](../assets/evaluation.svg)
+![FID、CLIP 与偏好：三个维度，不同失效模式](../assets/evaluation.svg)
 
-### FID  chất lượng mẫu
+### FID:样本质量(FID  chất lượng mẫu)
 
-Heusel et al. (2017).
+Heusel 等(2017)。步骤:
 
-1. Tạo các tính năng Inception-v3 (2048-D) cho N hình ảnh thực và N tạo.
-2. Đưa một Gaussian vào mỗi hồ bơi: tính trung bình`μ_r, μ_g`và sự đồng hóa`Σ_r, Σ_g`- Tôi không biết.
-3. FID = `||μ_r - μ_g||² + Tr(Σ_r + Σ_g - 2 · (Σ_r · Σ_g)^0.5)`- Tôi không biết.
+1. 提取 N 张真实图像与 N 张生成图像的 创始-v3特征(2048 维) 』
+2. Đối với mỗi nhóm, phân bố cao, tính trung bình$\mu_r, \mu_g$Với sự khác biệt$\Sigma_r, \Sigma_g$
+3. $\text{FID} = \lVert \mu_r - \mu_g \rVert^2 + \mathop{\mathrm{Tr}}\left(\Sigma_r + \Sigma_g - 2 \cdot (\Sigma_r \cdot \Sigma_g)^{0.5}\right)$
 
-Giải thích: Khoảng cách Fréchet giữa hai Gaussia đa biến trong không gian tính năng.
+Giải thích: đặc điểm không gian phân bố giữa hai số lượng cao hơn khoảng cách phân bố càng thấp hơn
 
-Các chế độ thất bại:
-- **Biased on small N.**FID là trung bình vuông trên phân phối tính năng  N nhỏ đánh giá thấp sự khác nhau, cho FID thấp sai.
-- **Inception-dependent.**Inception-v3 được đào tạo trên ImageNet. Các miền xa khỏi ImageNet (những khuôn mặt, nghệ thuật, hình ảnh văn bản) tạo ra FID vô nghĩa. Sử dụng một bộ trích xuất tính năng cụ thể cho miền.
-- **Gaming.**Việc trang bị quá mức cho Inception trước tạo ra FID thấp mà không cải thiện chất lượng thị giác.
+失效模式:
+- **小 N 时有偏。**FID trong phân bố đặc điểm tính toán trung bình,小 N 低估协方差, đưa ra FID thấp.$N \ge 10{,}000$
+- **依赖 Inception。**Inception-v3 trong ImageNet 上训练──远离 ImageNet 领域 ([[人脸]],美术、文字图像) sẽ được vô nghĩa FID──应使用领域专用特征提取器──
+- **刷分。**过拟合Inception先验可降低 FID, nhưng không nâng cao hình ảnh质量──用下文 CMMD 应对──
 
-### Điểm CLIP  tuân thủ nhanh chóng
+### CLIP 分数:提示词遵循(CLIP điểm  nhanh chóng tuân thủ)
 
-Radford et al. (2021). Đối với hình ảnh được tạo + prompt:
+Radford 等(2021)。对生成图像与提示词:
 
-```
+```text
 clip_score = cos_sim( CLIP_image(x_gen), CLIP_text(prompt) )
 ```
 
-Trung bình trên 30k hình ảnh được tạo ra → một mô hình có thể so sánh giữa các mô hình.
+Trong 30k 张 tạo hình ảnh trên trung bình, nhận được mô hình có thể so sánh với số lượng.
 
-Các chế độ thất bại:
-- **CLIP's own blind spots.**CLIP có lý luận thành phần yếu ("một khối đỏ trên một quả cầu xanh" thường thất bại).
-- **Short prompt bias.**Các lời nhắc ngắn có nhiều kết hợp hình ảnh CLIP hơn trong tự nhiên.
-- **Prompt gaming.**Bao gồm "đất lượng cao, 4k, tác phẩm xuất sắc" trong lời nhắc thổi phồng điểm CLIP mà không cải thiện kết nối hình ảnh-môn văn bản.
+失效模式:
+- **CLIP 自身盲点。**CLIP được kết hợp với các hình dạng màu đỏ trên các hình cầu xanh.
+- **短提示词偏差。**Trong dữ liệu thực tế, short提示词 có nhiều CLIP 图像匹配──长提示词在机器上分数较低──
+- **提示词刷分。**提示词加入高质量、4k、杰作会升高 CLIP 分数, nhưng không cải thiện hình ảnh ràng buộc。
 
-CMMD (Jayasumana et al., 2024) khắc phục một số điều này: sử dụng các tính năng CLIP thay vì Inception, sự khác biệt trung bình tối đa thay vì Fréchet.
+CMMD(Jayasumana 等,2024)修复部分问题: dùng CLIP đặc征替换Inception, dùng最大平均值差异 (Minimal Mean Discrepancy,MMD) thay đổi khoảng cách nghỉ,更能检测细微质量差异──
 
-### Tích thích của con người  sự thật căn bản
+### 人类偏好:评判依据 (Phân biệt của con người)
 
-Chọn một nhóm các lời nhắc. Tạo ra với mô hình A và mô hình B. Cho thấy cặp với con người (hoặc một thẩm phán LLM mạnh mẽ). tổng hợp chiến thắng thành điểm số Elo hoặc Bradley-Terry. Điểm chuẩn:
+提示选择词集合, dùng mô hình A、B 生成,将配对展示给人类或强大语言模型 (LLM) 裁判,把胜负汇总为 Elo 或 Bradley-Terry 分数――基准包括:
 
-- **PartiPrompts (Google)**: 1.600 yêu cầu khác nhau, 12 loại.
-- **HPSv2**: 107k chú thích của con người, được sử dụng rộng rãi như một đại diện tự động.
-- **ImageReward**: 137k cặp ưu tiên hình ảnh nhanh, được MIT cấp phép.
-- **PickScore**: được đào tạo về các sở thích Pick-a-Pic 2.6M.
-- **Chatbot-Arena-style image arenas**https://imagearena.ai/và những người khác.
+- **PartiPrompts（Google）**1,600 个多样提示词,12 类──
+- **HPSv2**:107k 人类标注, được sử dụng rộng rãi như tự động đại diện chỉ số.
+- **ImageReward**Thì: 37k 提示词与图像偏好对,MIT 许可证──
+- **PickScore**: trong Pick-a-Pic của 2.6M                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
+- **Chatbot Arena 式图像竞技场**- Có thể là:https://imagearena.ai/Đúng vậy.
 
-Các chế độ thất bại:
-- **Judge variance.**Những người không chuyên môn có sở thích khác với các chuyên gia.
-- **Prompt distribution.**Những lời khuyên được chọn từ một gia đình luôn là tài liệu.
-- **LLM-judge reward hacking.**Thẩm phán GPT-4 bị lừa bởi những kết quả đẹp nhưng sai.
+失效模式:
+- **裁判差异。**Không chuyên gia và chuyên gia sở thích khác nhau, cả hai đều sử dụng.
+- **提示词分布。**精选提示词可能偏某类模型, phải ghi lại phân bố.
+- **LLM 裁判奖励投机（Reward Hacking）。**GPT-4 sẽ bị lừa dối nhưng sai lầm, để giao tiếp với nhân loại.
 
-## Sử dụng cùng nhau
+## 组合使用(Tận dụng cùng nhau)
 
-Một báo cáo đánh giá sản xuất nên bao gồm:
+生产评估报告应包含:
 
-1. FID trên 10-30k mẫu đối với phân phối thực (chất lượng mẫu).
-2. Điểm CLIP / CMMD trên cùng một mẫu so với các yêu cầu của họ (sự tuân thủ).
-3. Tỷ lệ thắng trong một đấu trường bị mù so với mô hình trước (tổng ưu tiên).
-4. Phân tích chế độ thất bại: 50 đầu ra được lấy mẫu ngẫu nhiên, được đánh dấu cho các vấn đề được biết (phân giải của tay, trình chiếu văn bản, con số đối tượng nhất quán).
+1. Trong 10k đến 30k mẫu, tương đối để lại phân phối thực FID(chất lượng mẫu)
+2. Như một số mẫu tương đối với lời khuyên của CLIP 分数/CMMD(遵循)
+3. 相对前一模型的盲测竞技场胜率(总体偏好)
+4. 失效模式分析:随机抽取 50 输出,标记已知问题(手部解剖、文字染、物体数量一致性)
 
-Bất kỳ chỉ số nào cũng là dối trá. Ba chỉ số xác nhận + đánh giá chất lượng là một tuyên bố.
+Chỉ số đơn vị đều không thể tin cậy.
 
 ```figure
 gx-fid-distributions
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện FID, CLIP-score-like, và Elo tổng hợp trên tổng hợp "vector tính năng" (chúng tôi sử dụng vector 4-D như là stand-in cho tính năng Inception).
+`code/main.py`Trong tổng hợp đặc điểm  trên thực hiện FID、类 CLIP 分数与 Elo 汇总(with四维向量替代Inception特征) 
 
-- Phân tính FID trên một N nhỏ và trên một N lớn  sự thiên vị.
-- "Chit điểm CLIP" như sự tương đồng cosine giữa các bộ tích tính năng.
-- Quy tắc cập nhật Elo từ một dòng ưu tiên tổng hợp.
+- 小 N 与大 N 的 FID 计算及其偏差──
+- Đặc điểm tập hợp giữa các chuỗi tương tự dạng của CLIP 分数──
+- 合成偏好流驱动的 Elo 更新规则──
 
-### Bước 1: FID trong bốn dòng
+### 第 1 步:四行实现 FID(Bước 1: FID trong bốn dòng)
 
 ```python
 def fid(real_features, gen_features):
@@ -102,7 +102,7 @@ def fid(real_features, gen_features):
     return mean_diff + trace_term
 ```
 
-### Bước 2: Sự tương tự cosine theo CLIP
+### 第 2 步:CLIP 式余弦相似度(Step 2: CLIP-style cosine-similarity)
 
 ```python
 def clip_like(image_feat, text_feat):
@@ -111,7 +111,7 @@ def clip_like(image_feat, text_feat):
     return dot / max(norm, 1e-8)
 ```
 
-### Bước 3: Lưu tập Elo
+### 第 3 步:Elo 汇总(Bước 3: Lập hợp Elo)
 
 ```python
 def elo_update(r_a, r_b, winner, k=32):
@@ -122,66 +122,66 @@ def elo_update(r_a, r_b, winner, k=32):
     return r_a_new, r_b_new
 ```
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **FID at N=1000.**Heuristic không đáng tin cậy dưới N=10k. Các báo cáo báo cáo FID thấp N đang chơi game.
-- **Comparing FID across resolutions.**Sự thay đổi kích thước của Inception là 299 × 299 thay đổi phân phối tính năng. So sánh chỉ ở độ phân giải phù hợp.
-- **Reporting one seed.**Đi 3 hạt tối thiểu.
-- **CLIP score inflation via negative prompts.**Một số đường ống tăng CLIP bằng cách over-mở các prompt.
-- **Elo bias from prompt overlap.**Nếu cả hai mô hình thấy một điểm chuẩn trong quá trình đào tạo, Elo là vô nghĩa. Sử dụng các bộ nhắc nhở kéo dài.
-- **Human eval paid-crowd skew.**Những nhà ghi chú MTurk có nhiều sản phẩm, có xu hướng trẻ hơn / thân thiện với công nghệ.
+- **N=1000 的 FID。**N 低于 10k 时这种启发式不可靠――报告低 N FID 的论文是刷分――
+- **跨分辨率比较 FID。**Sự khởi đầu của 299×299 缩放会改变特征分布, chỉ trong độ phân giải phù hợp
+- **仅报告一个种子。**Ít nhất là chạy 3 giống, báo cáo tiêu chuẩn khác nhau.
+- **负向提示词抬高 CLIP 分数。**Một số dòng nước thông qua qua quá trình chuẩn bị lời khuyên từ nâng cao CLIP, kiểm tra xem quá trình và.
+- **提示词重叠造成 Elo 偏差。**两模型若训练时都见过基准提示词,Elo 就无意义──使用留出提示词集──
+- **付费众包人评偏差。**Prolific、MTurk 标注者偏年轻、偏技术友好──混合招募美术/设计专家──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Nghị định giá sản xuất vào năm 2026:
+Chương trình đánh giá sản xuất năm 2026:
 
-| Pillar | Minimum | Recommended |
+| 支柱 | 最低要求 | 推荐 |
 |--------|---------|-------------|
-| Sample quality | FID on 10k vs held-out real | + CMMD on 5k + FID on subset per category |
-| Prompt adherence | CLIP score on 30k | + HPSv2 + ImageReward + VQA-style question answering |
-| Preference | 200 blinded pairs vs baseline | + 2000 paired human + LLM-judge + Chatbot Arena |
-| Failure analysis | 50 hand-flagged | 500 hand-flagged + automated safety classifier |
+| 样本质量 | 10k 样本对留出真实集的 FID | 加 5k CMMD 与逐类子集 FID |
+| 提示词遵循 | 30k CLIP 分数 | 加 HPSv2、ImageReward、视觉问答（Visual Question Answering，VQA）式问答 |
+| 偏好 | 相对基线的 200 对盲测 | 加 2000 对人评、LLM 裁判、Chatbot Arena |
+| 失效分析 | 人工标记 50 个 | 人工标记 500 个，加自动安全分类器 |
 
-Tất cả bốn trụ cột trong một báo cáo = yêu cầu.
+Bốn trụ cột được đặt trong một báo cáo để tạo ra kết luận.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-- Cứu lại`outputs/skill-eval-report.md`. Skill lấy một điểm kiểm soát mô hình mới + đường cơ sở và đưa ra một kế hoạch đánh giá đầy đủ: kích thước mẫu, số liệu, các thăm dò chế độ thất bại, tiêu chí ký kết.
+保存 `outputs/skill-eval-report.md` kỹ năng nhận các mô hình mới kiểm tra điểm và cơ sở, xuất bản kế hoạch đánh giá đầy đủ: lượng mẫu, chỉ số, tiêu chuẩn tiêu chuẩn, tiêu chuẩn hạt nhân.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`So sánh FID ở N=100 so với N=1000 trên cùng một phân phối tổng hợp.
-2. **Medium.**Thực hiện CMMD từ các tính năng kiểu CLIP tổng hợp (xem Jayasumana et al., 2024 cho công thức). So sánh độ nhạy với sự khác biệt chất lượng so với FID.
-3. **Hard.**Tái tạo thiết lập HPSv2: lấy 1000 cặp hình ảnh-quan nhanh từ một bộ phụ của Pick-a-Pic, chỉnh điểm nhỏ dựa trên CLIP trên sở thích, và đo sự phù hợp của nó với một bộ kéo dài.
+1. **简单。**运行 `code/main.py`❖ Trong phân bố tổng hợp tương tự so sánh N=100 với N=1000 của FID, báo cáo độ phân biệt chiều rộng.
+2. **中等。**Sử dụng các đặc điểm CLIP 式 để thực hiện CMMD (xem các công thức Jayasumana, v.v.2024), so sánh nó với FID về độ nhạy cảm của sự khác biệt chất lượng.
+3. **困难。**复现 HPSv2 设置: từ Pick-a-Pic 子集取 1000 个图像与提示词对,根据偏好微调小型 CLIP 评分器,测量与留出集的一致性──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| FID | "Fréchet Inception Distance" | Fréchet distance of Gaussian fits to real vs gen Inception features. |
-| CLIP score | "Text-image similarity" | Cosine similarity between CLIP image and text embeddings. |
-| CMMD | "FID's replacement" | CLIP-feature MMD; less biased, no Gaussian assumption. |
-| IS | "Inception score" | Exp KL(p(y|x) || p(y)); correlates poorly on modern models, retired. |
-| HPSv2 / ImageReward / PickScore | "Learned preference proxies" | Small models trained on human preferences; used as automatic judges. |
-| Elo | "Chess rating" | Bradley-Terry aggregation of pairwise wins. |
-| PartiPrompts | "The benchmark prompt set" | 1,600 Google-curated prompts across 12 categories. |
-| FD-DINO | "Self-sup replacement" | FD using DINOv2 features; better for out-of-ImageNet domains. |
+| FID | “弗雷歇起始距离” | 真实与生成 Inception 特征高斯拟合之间的弗雷歇距离。 |
+| CLIP 分数（CLIP Score） | “图文相似度” | CLIP 图像与文本嵌入间余弦相似度。 |
+| CMMD | “FID 替代品” | CLIP 特征 MMD，偏差更小，无高斯假设。 |
+| IS | “起始分数” | Exp KL(p(y|x) || p(y))；与现代模型质量相关性差，已退役。 |
+| HPSv2 / ImageReward / PickScore | “学习得到的偏好代理” | 在人类偏好上训练的小模型，用作自动裁判。 |
+| Elo | “国际象棋等级分” | 配对胜负的 Bradley-Terry 汇总。 |
+| PartiPrompts | “基准提示词集” | Google 精选的 1,600 个提示词，覆盖 12 类。 |
+| FD-DINO | “自监督替代品” | 使用 DINOv2 特征的弗雷歇距离（FD），更适合 ImageNet 之外领域。 |
 
-## Lưu ý sản xuất: đánh giá cũng là một khối lượng công việc suy luận
+## 生产说明:评估也是推理负载(Lưu ý sản xuất: đánh giá cũng là một khối lượng công việc suy luận)
 
-Tiếp tục FID trên các mẫu 10k có nghĩa là tạo ra hình ảnh 10k. Đối với một cơ sở SDXL 50 bước ở 10242 trên một L4, đó là ~ 11 giờ suy luận đơn yêu cầu. Ngân sách đánh giá là thực, và khung chính xác là kịch bản suy luận ngoại tuyến (tăng cường thông qua, bỏ qua TTFT):
+Đối với 10k mẫu tính toán FID, có nghĩa là tạo ra 10k 张图像──单张 L4 上,10242、50 步 SDXL cơ sở đơn yêu cầu tính toán khoảng 11 小时──评估预算 thực sự tồn tại, hoàn toàn thuộc về offline tính toán tình hình: tối đa hóa吞吐量, bỏ qua đầu từ元时间(TTFT)──
 
-- **Batch hard, forget latency.**Offline eval = batching tĩnh ở kích thước lớn nhất phù hợp với bộ nhớ. `pipe(...).images`với `num_images_per_prompt=8`trên một chiếc 80GB H100 chạy nhanh hơn 4 đến 6 lần so với một lần yêu cầu.
-- **Cache the real features.**Việc khai thác tính năng Inception (FID) hoặc CLIP (CLIP-score, CMMD) trên bộ tham chiếu thực được chạy * một lần*, được lưu trữ như một`.npz`Đừng tính lại cho mỗi đánh giá.
+- **增大批次，忽略延迟。**离线评估 là sử dụng lượng lớn nhất của bộ nhớ tĩnh ⋅80GB H100 上用 `pipe(...).images`和 `num_images_per_prompt=8`, thực tế mất thời gian hơn một yêu cầu nhanh 4 đến 6 lần.
+- **缓存真实特征。**Trình đặc điểm chỉ chạy* một lần*, lưu giữ cho`.npz`, đừng đánh giá lại mỗi lần.
 
-Đối với CI / cửa quay trở: chạy điểm FID + CLIP trên một bộ phụ 500 mẫu mỗi PR (~ 30 phút); chạy đầy đủ 10k FID + HPSv2 + Elo mỗi đêm.
+持续集成 (Continuous Integration,CI) /回归门禁: mỗi PR 在 500 样本子集上运行 FID 与 CLIP 分数(约 30 分钟); mỗi đêm运行完整 10k FID、HPSv2 和 Elo。
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Heusel et al. (2017). GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium (FID)](https://arxiv.org/abs/1706.08500) Bức giấy FID.
-- [Jayasumana et al. (2024). Rethinking FID: Towards a Better Evaluation Metric for Image Generation (CMMD)](https://arxiv.org/abs/2401.09603) CMMD.
-- [Radford et al. (2021). Learning Transferable Visual Models from Natural Language Supervision (CLIP)](https://arxiv.org/abs/2103.00020) CLIP.
-- [Wu et al. (2023). HPSv2: A Comprehensive Human Preference Score](https://arxiv.org/abs/2306.09341) HPSv2.
-- [Xu et al. (2023). ImageReward: Learning and Evaluating Human Preferences for Text-to-Image Generation](https://arxiv.org/abs/2304.05977) ImageReward.
-- [Yu et al. (2023). Scaling Autoregressive Models for Content-Rich Text-to-Image Generation (Parti + PartiPrompts)](https://arxiv.org/abs/2206.10789) PartiPrompts.
-- [Stein et al. (2023). Exposing flaws of generative model evaluation metrics](https://arxiv.org/abs/2306.04675) Đánh giá chế độ thất bại.
+- [Heusel 等（2017）：双时间尺度更新规则训练的 GAN 收敛到局部纳什均衡（GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium，FID）](https://arxiv.org/abs/1706.08500):FID 论文。
+- [Jayasumana 等（2024）：重新思考 FID：迈向更好的图像生成评估指标（Rethinking FID: Towards a Better Evaluation Metric for Image Generation，CMMD）](https://arxiv.org/abs/2401.09603):CMMD:
+- [Radford 等（2021）：从自然语言监督学习可迁移视觉模型（Learning Transferable Visual Models from Natural Language Supervision，CLIP）](https://arxiv.org/abs/2103.00020): CLIP:
+- [Wu 等（2023）：HPSv2：全面的人类偏好分数（HPSv2: A Comprehensive Human Preference Score）](https://arxiv.org/abs/2306.09341): HPSv2
+- [Xu 等（2023）：ImageReward：学习和评估文生图的人类偏好（ImageReward: Learning and Evaluating Human Preferences for Text-to-Image Generation）](https://arxiv.org/abs/2304.05977):ImageReward:
+- [Yu 等（2023）：扩展自回归模型以生成内容丰富的文生图（Scaling Autoregressive Models for Content-Rich Text-to-Image Generation，Parti + PartiPrompts）](https://arxiv.org/abs/2206.10789):PartiPrompts。
+- [Stein 等（2023）：揭示生成模型评估指标的缺陷（Exposing flaws of generative model evaluation metrics）](https://arxiv.org/abs/2306.04675):失效模式综述──

@@ -1,69 +1,69 @@
-# GANs  Generator vs. Discriminator
+# 生成对抗网络:生成器与判别器(GANs  Generator vs. Discriminator)
 
-> Trù của Goodfellow năm 2014 là bỏ qua mật độ hoàn toàn. Hai mạng. Một tạo giả mạo. Một bắt chúng. Họ chiến đấu cho đến khi giả mạo không thể phân biệt với thực. Nó không nên hoạt động. Nó thường không hoạt động. Khi nó làm, các mẫu vẫn là sắc nét nhất trong văn học cho các miền hẹp.
+> Goodfellow trong năm 2014 kỹ thuật là hoàn toàn nhảy qua mật độ. Hai mạng, một giả mạo, một nhận thức giả mạo; liên tục đối kháng, cho đến khi giả mạo không thể phân biệt. Nó dường như không hiệu quả, cũng thường thất bại.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 02 (Backprop), Phase 3 · 08 (Optimizers), Phase 8 · 02 (VAE)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 02（反向传播），阶段 3 · 08（优化器），阶段 8 · 02（VAE）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-VAE sản xuất mẫu mờ vì mất mát của decoder MSE của họ là Bayes tối ưu cho hình ảnh * trung bình *  và trung bình của nhiều chữ số hợp lý là một chữ số mờ. Bạn muốn một lỗ hổng thưởng cho * khả thi *, không phải gần gũi với một mục tiêu nào đó. Không có hình thức đóng kín cho khả thi. Bạn phải học nó.
+变分自编码器 (Variational Autoencoder,VAE) 模糊, là vì các phân giải viên có một sai lầm trung bình của các phân giải viên.
 
-Ý tưởng của Goodfellow: đào tạo một bộ phân loại.`D(x)`để phân biệt hình ảnh thực với hình ảnh giả.`G(z)`để làm trò lừa`D`. tín hiệu mất mát cho `G`là bất cứ điều gì `D`hiện đang nghĩ làm cho một cái gì đó trông thật.`G`Nếu cả hai mạng hội tụ,`G`đã học cách phân phối dữ liệu mà không bao giờ viết xuống `log p(x)`- Tôi không biết.
+Goodfellow's thoughts: Trình luyện phân loại $D(x)$区分真相图像与伪图像, tái tập tạo máy $G(z)$ lừa dối $D$$G$ng mất tín hiệu từ $D$Khi đó, tôi đã nhận ra những điều thật sự.$G$改进,信号也更新,追逐不断移动的目标―― Nếu hai mạng đều nhận,$G$Chỉ là chưa bao giờ viết ra`log p(x)`Trong trường hợp học tập phân phối dữ liệu.
 
-Đây là huấn luyện đối kháng.
+Đây là đối kháng tập luyện (Minimx Game):
 
+```math
+\min_G \max_D \; \mathbb{E}_{\text{real}}[\log D(x)] + \mathbb{E}_{\text{fake}}[\log(1 - D(G(z)))]
 ```
-min_G max_D  E_real[log D(x)] + E_fake[log(1 - D(G(z)))]
-```
 
-Năm 2026, GAN không còn là máy phát điện SOTA (sự pha trộn và phù hợp dòng chảy ăn đống vương miện đó). Nhưng StyleGAN 2/3 vẫn là mô hình khuôn mặt sắc nét nhất từng được vận chuyển, các phân biệt đối xử GAN được sử dụng như là * mất mát nhận thức * trong đào tạo pha trộn, và đào tạo đối kháng cung cấp năng lực cho các loại chưng cất nhanh 1 bước (SDXL-Turbo, SD3-Turbo, LCM) cho phép bạn vận chuyển pha trộn thời gian thực.
+Năm 2026, tạo đối kháng mạng (Generative Adversarial Network, GAN) không còn là bộ tạo, phổ biến và phù hợp tiên tiến đã chiếm được 冠. Nhưng StyleGAN 2/3 vẫn là mô hình người rõ ràng nhất đã được giao; GAN 判辨器 được sử dụng như một bộ đào tạo phổ biến của * cảm giác mất) * Perceptual Loss) *; đối kháng đào tạo cũng hỗ trợ trên nhanh chóng đơn bước蒸(SDXL-Turbo、SD3-Turbo、LCM), để thực tế phổ biến để giao.
 
-## Khái niệm
+## 概念(The Concept)
 
-![GAN training: generator and discriminator in minimax](../assets/gan.svg)
+![GAN 训练：生成器与判别器的极小极大博弈](../assets/gan.svg)
 
-**Generator `G(z)`.**Bản đồ một vector tiếng `z ~ N(0, I)`cho một mẫu `x̂`Một mạng hình dạng decoder (cụ thể hoặc chuyển thể con).
+**生成器（Generator）$G(z)$。**   $z \sim \mathcal{N}(0, I)$映射为样本 $\hat{x}$△网络形似解码器 (全连接或转置卷积) ⋅
 
-**Discriminator `D(x)`.**Bản đồ một mẫu đến một xác suất scalar (hoặc điểm số).
+**判别器（Discriminator）$D(x)$。**将样本映射为标量概率 (或分数) ⋅真实 → 1, giả tạo → 0⋅
 
-**Loss.**Hai bản cập nhật thay thế:
+**损失。**两种交替更新:
 
-- **Train `D`:** `loss_D = -[ log D(x) + log(1 - D(G(z))) ]`- Binary cross-entropy trên real=1, fake=0.
-- **Train `G`:** `loss_G = -log D(G(z))`Đây là hình thức không bão hòa được Goodfellow sử dụng (tôi ban đầu)`log(1 - D(G(z)))`saturates và giết chết gradients khi `D`là tự tin).
+- **训练 $D$：** $\text{loss}_D = -[ \log D(x) + \log(1 - D(G(z))) ]$△真实=1、伪造=0 的二元交叉(Binary Cross-Entropy, BCE)
+- **训练 $G$：** $\text{loss}_G = -\log D(G(z))$ Đó là Goodfellow 使用的*非和(Non-saturating) *形式;原始的 $\log(1 - D(G(z)))$Trong $D$n tự tin, làm cho độ cao biến mất.
 
-**Training loop.**Một bước đi của `D`, một bước đi của `G`- Lặp lại.
+**训练循环。** $D$更新一步,$G$更新一步,反复执行──
 
-**Why it works.**Nếu`G`Đúng là phù hợp.`p_data`, sau đó `D`không thể làm tốt hơn so với tình cờ và kết quả là 0,5 ở khắp mọi nơi;`G`không còn gradient nữa.
+**为何有效。**Nếu$G$完美匹配 $p_{\text{data}}$- Tôi không biết.$D$Không thể tốt hơn so với dự đoán, chỉ có thể xuất ra ở đâu đó 0.5;$G$Không còn đạt được độ, đạt được cân bằng.
 
-**Why it breaks.**Phong trào chế độ (`G`tìm thấy một chế độ `D`không thể phân loại và mint nó mãi mãi), biến mất gradient (`D`học quá nhanh và `log D`(tỷ lệ học tập, kích thước lô, bất cứ thứ gì).
+**为何失效。**模式崩(Mode Collapse;$G$找到 $D$无法识别一种模式后永远重复生成) 梯度消失($D$Học quá nhanh,$\log D$和) 、 training không ổn định( tỷ lệ học ̇批大小等 bất kỳ yếu tố nào) 
 
-## Các biến thể làm cho các GAN hoạt động
+## 让 GAN 可用变体(Các biến thể làm cho GAN hoạt động)
 
-| Year | Innovation | Fix |
+| 年份 | 创新 | 解决办法 |
 |------|------------|-----|
-| 2015 | DCGAN | Conv/deconv, batch norm, LeakyReLU — the first stable architecture. |
-| 2017 | WGAN, WGAN-GP | Replace BCE with Wasserstein distance + gradient penalty. Fixes vanishing gradient. |
-| 2017 | Spectral normalization | Lipschitz-bound the discriminator. Still used in 2026 discriminators. |
-| 2018 | Progressive GAN | Train low-res first, add layers. First megapixel results. |
-| 2019 | StyleGAN / StyleGAN2 | Mapping network + adaptive instance norm. State of the art for fixed-domain photorealism. |
-| 2021 | StyleGAN3 | Alias-free, translation-equivariant — still the face gold standard in 2026. |
-| 2022 | StyleGAN-XL | Conditional, class-aware, larger scale. |
-| 2024 | R3GAN | Rebrands with stronger regularization; works on 1024² without tricks. |
+| 2015 | DCGAN | 卷积／反卷积、批归一化、LeakyReLU：首个稳定架构。 |
+| 2017 | WGAN、WGAN-GP | 用 Wasserstein 距离与梯度惩罚替换 BCE，解决梯度消失。 |
+| 2017 | 谱归一化（Spectral Normalization） | 对判别器施加 Lipschitz 界。2026 年判别器仍在使用。 |
+| 2018 | Progressive GAN | 先训练低分辨率，再逐层增加。首次实现百万像素结果。 |
+| 2019 | StyleGAN / StyleGAN2 | 映射网络与自适应实例归一化。固定领域照片级真实感的最先进方法。 |
+| 2021 | StyleGAN3 | 无混叠、平移等变，2026 年仍是人脸金标准。 |
+| 2022 | StyleGAN-XL | 有条件、感知类别、更大规模。 |
+| 2024 | R3GAN | 用更强的正则化重塑方案；无需技巧即可处理 1024²。 |
 
 ```figure
 gan-minimax
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`tạo ra một GAN nhỏ trên dữ liệu 1-D: một hỗn hợp của hai Gaussians. Generator và phân biệt là MLP một lớp ẩn. Chúng tôi thực hiện phía trước, ngược, và vòng minimax bằng tay. Mục tiêu là để xem hai chế độ thất bại chính (các trạng thái sụp đổ + độ sụp đổ) khi chúng xảy ra.
+`code/main.py`Trong một chiều hai cao kết hợp dữ liệu đào tạo GAN mô hình nhỏ. Các máy phát triển và phân định là một ẩn tầng đa tầng cảm nhận máy.
 
-### Bước 1: mất không bão hòa
+### 第 1 步:非和损失(Bước 1: mất mát không bão hòa)
 
-Cái vanilla Goodfellow mất đi`log(1 - D(G(z)))`D phân loại giả của G là giả với độ tin cậy cao. Tại thời điểm đó gradient cho G về cơ bản là không  G không thể cải thiện.`-log D(G(z))`có asymptote ngược lại: nó nổ ra khi D tự tin, cho G một tín hiệu mạnh mẽ.
+Khi D cao độ tin sẽ G của giả thiết mô hình được định nghĩa là giả, nguyên thủy Goodfellow  mất mát $\log(1 - D(G(z)))$趋向 0──此时 G 的梯度基本为零,无法改进──非和形式 $-\log D(G(z))$Sự tăng trưởng của hành vi ngược lại:D  rất tự tin khi nó tăng lên nhanh chóng, vì G  cung cấp tín hiệu mạnh mẽ.
 
 ```python
 def g_loss(d_fake):
@@ -71,7 +71,7 @@ def g_loss(d_fake):
     return -sum(math.log(max(p, 1e-8)) for p in d_fake) / len(d_fake)
 ```
 
-### Bước 2: một bước phân biệt đối xử cho mỗi bước máy phát
+### 第 2 步:生成器每更新步,判别器也更新一步(Bước 2: một bước phân biệt đối xử mỗi bước máy phát triển)
 
 ```python
 for step in range(steps):
@@ -85,9 +85,9 @@ for step in range(steps):
     update_G(fake_batch)
 ```
 
-G mới giả, nếu không thì độ lệch sẽ không còn.
+G 需要新生成的伪造样本,否则梯度已经过时了.
 
-### Bước 3: xem cho chế độ sụp đổ
+### 第 3 步:监测模式崩(Bước 3: xem cho chế độ sụp đổ)
 
 ```python
 if step % 200 == 0:
@@ -98,70 +98,70 @@ if step % 200 == 0:
         print("  [!] mode collapse: one mode is starved")
 ```
 
-Các triệu chứng của các phương pháp này là một trong hai chế độ thực sự ngừng được tạo ra.
+典型症状: một trong hai mô hình thực không còn được tạo ra nữa.
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Discriminator too strong.**Giảm tốc độ học tập của D 2-5x, hoặc thêm tiếng ồn trường hợp/phần. Nếu D đạt độ chính xác > 95%, G đã chết.
-- **Generator memorizes a mode.**Thêm tiếng ồn vào đầu vào D, sử dụng lớp phân biệt bộ mini-batch, hoặc chuyển sang WGAN-GP.
-- **Batch norm leaking statistics.**Các lô thực + lô giả chảy qua cùng một lớp BN trộn lại số liệu thống kê của họ.
-- **Inception-score gaming.**FID và IS có tiếng ồn ở số lượng mẫu thấp. Sử dụng ≥ 10k mẫu trong eval.
-- **One-shot sampling is a lie for conditional tasks.**Bạn vẫn cần cân CFG, thủ thuật cắt ngắn, và lấy lại mẫu để có được kết quả có thể sử dụng.
+- **判别器过强。**Tỷ lệ học tập của D giảm 2 đến 5 lần, hoặc gia nhập trường hợp/phần tiếng ồn.
+- **生成器记住单个模式。**给 D 输入加噪音, sử dụng小批量判别层 (Minibatch Discrimination), hoặc改用 WGAN-GP。
+- **批归一化泄漏统计量。**Thực đơn và giả mạo đơn vị đã trải qua cùng một đơn vị quy định:
+- **钻起始分数的空子。**样本少时,弗雷歇起始距离(Fréchet Inception Distance,FID) với起始分数(Inception Score,IS) tiếng ồn rất lớn.
+- **条件任务中的单次采样并不属实。**Bạn vẫn cần không phân loại máy hướng dẫn, CFG) quy mô, kỹ năng cắt và lấy lại, để có được các sản phẩm có sẵn.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-GAN 2026:
+GAN 技术 năm 2026:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Photoreal human faces, fixed pose | StyleGAN3 (sharpest, smallest) |
-| Anime / stylized faces | StyleGAN-XL or Stable Diffusion LoRA |
-| Image-to-image translation | Pix2Pix / CycleGAN (Phase 8 · 04) or ControlNet (Phase 8 · 08) |
-| Fast 1-step text-to-image | Adversarial distillation of diffusion (SDXL-Turbo, SD3-Turbo) |
-| Perceptual loss inside a diffusion trainer | Small GAN discriminator on image crops |
-| Anything multi-modal, open-ended | Don't — use diffusion or flow matching |
+| 固定姿态的照片级真实人脸 | StyleGAN3（最清晰、最小） |
+| 动漫／风格化人脸 | StyleGAN-XL 或 Stable Diffusion LoRA |
+| 图像到图像转换 | Pix2Pix／CycleGAN（阶段 8 · 04）或 ControlNet（阶段 8 · 08） |
+| 快速单步文生图 | 扩散的对抗蒸馏（SDXL-Turbo、SD3-Turbo） |
+| 扩散训练器内部的感知损失 | 对图像裁剪块使用小型 GAN 判别器 |
+| 多模态、开放式任务 | 不用 GAN，改用扩散或流匹配 |
 
-GAN là sắc nét nhưng hẹp. Một khi miền của bạn mở  ảnh, các lời nhắc văn bản tùy ý, video  chuyển sang phổ biến. Tránh chống lại tồn tại như một thành phần (khuyết cảm, chưng cất), không phải là một máy phát điện độc lập.
+GAN 清晰但领域狭──一旦领域扩展到照片、任意文本提示词、视频,就转向扩散──对抗技巧作为组件(感知损失、蒸)延续,而不是独立生成器──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-- Cứu lại`outputs/skill-gan-debugger.md`. Skill lấy một lần chạy GAN thất bại (cập lỗ, lưới mẫu, kích thước tập dữ liệu) và đưa ra một danh sách xếp hạng các nguyên nhân có thể xảy ra, sửa chữa một dòng và một giao thức tái chạy.
+保存 `outputs/skill-gan-debugger.md` kỹ năng nhận thất bại GAN 运行情况(损失曲线、样本网格、数据集大小),输出按可能性排序的原因、单行修复措施和重跑方案──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`với các cài đặt cổ phiếu.`D_LR = 5 * G_LR`G mất mát của G sụp đổ nhanh như thế nào?
-2. **Medium.**Thay thế lỗ của Goodfellow BCE bằng lỗ của WGAN: `loss_D = E[D(fake)] - E[D(real)]`- `loss_G = -E[D(fake)]`, và clip D's trọng lượng để `[-0.01, 0.01]`- Trình luyện ổn định hơn không?
-3. **Hard.**Cải nghiệm các mô hình 1D cho các dữ liệu 2D (sự trộn lẫn của 8 Gaussians trên một vòng). Theo dõi bao nhiêu trong số 8 chế độ máy phát điện bắt được ở các bước 1k, 5k, 10k. Thực hiện phân biệt bộ phận nhỏ và đo lại.
+1. **简单。**用默认设置运行 `code/main.py`, tái thiết lập `D_LR = 5 * G_LR`Lãng trọng lượng của G có thể trở thành số thường xuyên?
+2. **中等。**用 WGAN 损失替换 Goodfellow BCE:$\text{loss}_D = \mathbb{E}[D(\text{fake})] - \mathbb{E}[D(\text{real})]$$\text{loss}_G = -\mathbb{E}[D(\text{fake})]$, sẽ D 权重剪到`[-0.01, 0.01]`️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
+3. **困难。**Để mở rộng mô hình mẫu cho 2 chiều dữ liệu, các mô hình này được phân phối với 8 phân phối cao nhất.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Generator | "G" | Noise-to-sample network, `G: z → x̂`. |
-| Discriminator | "D" | Classifier `D: x → [0, 1]`, real vs fake. |
-| Minimax | "The game" | `min_G max_D` of a joint objective. |
-| Non-saturating loss | "The fix" | Use `-log D(G(z))` for G instead of `log(1 - D(G(z)))`. |
-| Mode collapse | "G memorized one thing" | Generator produces few distinct outputs despite diverse data. |
-| WGAN | "Wasserstein" | Replace BCE with Earth-Mover distance + gradient penalty; smoother gradient. |
-| Spectral norm | "Lipschitz trick" | Constrain D's weight norms to bound its slope; stabilizes training. |
-| StyleGAN | "The one that works" | Mapping network + AdaIN; best-in-class for faces, still in 2026. |
+| 生成器（Generator） | “G” | 噪声到样本的网络，`G: z → x̂`。 |
+| 判别器（Discriminator） | “D” | 区分真假的分类器 `D: x → [0, 1]`。 |
+| 极小极大（Minimax） | “博弈” | 对联合目标执行 $\min_G \max_D$。 |
+| 非饱和损失（Non-saturating Loss） | “修复方法” | G 使用 $-\log D(G(z))$，而非 $\log(1 - D(G(z)))$。 |
+| 模式崩溃（Mode Collapse） | “G 只记住了一样东西” | 尽管数据多样，生成器只产生很少几种输出。 |
+| WGAN | “Wasserstein” | 以推土机距离（Earth-Mover Distance）加梯度惩罚替换 BCE，梯度更平滑。 |
+| 谱归一化（Spectral Norm） | “Lipschitz 技巧” | 限制 D 的权重范数以约束斜率，稳定训练。 |
+| StyleGAN | “那个能用的” | 映射网络与自适应实例归一化（Adaptive Instance Normalization，AdaIN）；2026 年仍是顶尖人脸方案。 |
 
-## Lưu ý sản xuất: suy luận một lần là lợi thế lâu dài của GAN
+## 生产说明:单次推理是 GAN 的长期优势(Lưu ý sản xuất: suy luận một cú bắn là lợi thế lâu dài của GAN)
 
-GAN không còn giành chiến thắng trên chất lượng mẫu cho việc tạo ra miền mở, nhưng họ vẫn giành chiến thắng trên chi phí suy luận.
+GAN không còn dẫn đầu về chất lượng mẫu được tạo ra trong lĩnh vực mở, nhưng chi phí lý luận vẫn dẫn đầu.
 
-- **No prefill, no decode stages.**Một người đơn `G(z)`TTFT ≈ thời gian trễ hoàn toàn.
-- **No KV-cache pressure.**Chỉ có trạng thái là trọng lượng, kích thước của lô được giới hạn bởi bộ nhớ kích hoạt, không phải bộ nhớ cache.
-- **Trivial continuous batching.**Vì mỗi yêu cầu có cùng FLOPs cố định, một lô tĩnh ở vị trí chiếm đóng mục tiêu của máy chủ thường là tối ưu. Không cần lập lịch trong chuyến bay.
+- **没有预填充和解码阶段。**Chỉ một lần thôi.$G(z)$前向传播──首词元时间(Time to First Token,TTFT)≈ 总延迟──
+- **没有键值缓存（KV-cache）压力。**Tình trạng duy nhất là quyền trọng lượng.
+- **连续批处理很简单。**Mỗi lần yêu cầu của các floating point vận chuyển số lần (FLOPs) là giống nhau và cố định, do đó để máy chủ đạt được mục tiêu chiếm đóng tỷ lệ lượng tĩnh thường tốt nhất, không cần phải vận hành trong điều chỉnh器.
 
-Đây là lý do tại sao việc chưng cất GAN (SDXL-Turbo, SD3-Turbo, ADD, LCM) là kỹ thuật thống trị cho văn bản nhanh chóng đến hình ảnh vào năm 2026: nó phá vỡ một đường ống dẫn phân phối 20-50 bước thành 1-4 đường chuyền về phía trước theo phong cách GAN trong khi giữ phân phối cơ sở phân phối.
+Vì vậy, GAN 蒸(SDXL-Turbo、SD3-Turbo、ADD、LCM) là công nghệ chủ đạo năm 2026: giữ lại phân bố mô hình phân tán, sẽ làm cho dòng chảy phân tán từ 20 đến 50 bước bị nén lên 1 đến 4 lần trước để phân tán GAN 式.
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Goodfellow et al. (2014). Generative Adversarial Nets](https://arxiv.org/abs/1406.2661) giấy GAN gốc.
-- [Radford et al. (2015). Unsupervised Representation Learning with DCGAN](https://arxiv.org/abs/1511.06434) kiến trúc ổn định đầu tiên.
-- [Arjovsky, Chintala, Bottou (2017). Wasserstein GAN](https://arxiv.org/abs/1701.07875) WGAN.
-- [Miyato et al. (2018). Spectral Normalization for GANs](https://arxiv.org/abs/1802.05957) SN.
-- [Karras et al. (2020). Analyzing and Improving the Image Quality of StyleGAN](https://arxiv.org/abs/1912.04958) StyleGAN2.
-- [Karras et al. (2021). Alias-Free Generative Adversarial Networks](https://arxiv.org/abs/2106.12423) StyleGAN3.
-- [Sauer et al. (2023). Adversarial Diffusion Distillation](https://arxiv.org/abs/2311.17042) SDXL-Turbo.
+- [Goodfellow 等（2014）：生成对抗网络（Generative Adversarial Nets）](https://arxiv.org/abs/1406.2661):原始 GAN 论文。
+- [Radford 等（2015）：用 DCGAN 进行无监督表示学习（Unsupervised Representation Learning with DCGAN）](https://arxiv.org/abs/1511.06434):首个稳定架构──
+- [Arjovsky、Chintala、Bottou（2017）：Wasserstein GAN](https://arxiv.org/abs/1701.07875)Đúng rồi.
+- [Miyato 等（2018）：GAN 的谱归一化（Spectral Normalization for GANs）](https://arxiv.org/abs/1802.05957):谱归一化(SN)
+- [Karras 等（2020）：分析与改进 StyleGAN 图像质量（Analyzing and Improving the Image Quality of StyleGAN）](https://arxiv.org/abs/1912.04958):StyleGAN2。
+- [Karras 等（2021）：无混叠生成对抗网络（Alias-Free Generative Adversarial Networks）](https://arxiv.org/abs/2106.12423):StyleGAN3。
+- [Sauer 等（2023）：对抗扩散蒸馏（Adversarial Diffusion Distillation）](https://arxiv.org/abs/2311.17042):SDXL-Turbo:

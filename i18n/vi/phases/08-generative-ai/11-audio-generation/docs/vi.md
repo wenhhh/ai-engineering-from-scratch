@@ -1,70 +1,70 @@
-# Tạo âm thanh
+# 音频生成(Generation âm thanh)
 
-> Âm thanh là tín hiệu 1-D ở 16-48 kHz. Một clip năm giây là 80-240k mẫu. Không một biến thể nào trực tiếp tham gia vào chuỗi đó. Giải pháp cho mọi mô hình âm thanh sản xuất vào năm 2026 là giống nhau: một codec thần kinh (Encodec, SoundStream, DAC) nén âm thanh thành các token riêng biệt ở 50-75 Hz, và một mô hình biến thể hoặc phân tán tạo ra các token.
+> 音频是采集率 16 至 48 kHz 的一维信号──五秒片段有80k 至 240k 采样点──没有变压器 直接对如此长序列做注意──2026年所有生产音频模型采用相同解法: 神经编码器(Encodec、SoundStream、DAC) 以50 至 75 Hz 将音频压缩成离散词元,再由变压器或扩散模型生成词元──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Audio Features), Phase 6 · 04 (ASR), Phase 8 · 06 (DDPM)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（音频特征），阶段 6 · 04（自动语音识别），阶段 8 · 06（DDPM）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Ba nhiệm vụ tạo âm thanh:
+三类音频生成任务:
 
-1. **Text-to-speech.**Với văn bản, tạo ra giọng nói. giọng nói sạch là băng thông hẹp và có cấu trúc âm thanh mạnh mẽ được giải quyết tốt bởi các biến đổi-over-tokens. VALL-E (Microsoft), NaturalSpeech 3, ElevenLabs, OpenAI TTS.
-2. **Music generation.**Với một prompt (text, melody, chord progression, genre), sản xuất âm nhạc.
-3. **Audio effects / sound design.**Khi được yêu cầu, tạo âm thanh xung quanh hoặc Foley.
+1. **文本转语音（Text-to-Speech，TTS）。**给定文本产生语音──干净语音带宽窄,语音结构强,词元上的变压器 已能很好解决──VALL-E(Microsoft)、NaturalSpeech 3、ElevenLabs、OpenAI TTS──
+2. **音乐生成（Music Generation）。**给定提示词(文本、旋律、和弦进行、流派)产生音乐──分布广泛得多──MusicGen(Meta)、Stable Audio 2.5、Suno v4、Udio、Riffusion──
+3. **音效／声音设计（Audio Effects / Sound Design）。**给定提示词产生环境声或拟音(Foley) ――AudioGen、AudioLDM 2、Stable Audio Open。
 
-Cả ba chạy trên cùng một nền: codec âm thanh thần kinh + token-AR hoặc máy phát sóng.
+三者都以神经音频编解码器加词元自归归 (Token-Autoregressive, Token-AR) hoặc dựa trên bộ máy phát triển.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Audio generation: codec tokens + transformer or diffusion](../assets/audio-generation.svg)
+![音频生成：编解码器词元与 Transformer 或扩散](../assets/audio-generation.svg)
 
-### Các codec âm thanh thần kinh
+### 神经音频编解码器 (Nau âm thanh codec)
 
-Encodec (Meta, 2022), SoundStream (Google, 2021), Descript Audio Codec (DAC, 2023). Một mã hóa xoắn nén nén nén nén nén hình dạng sóng thành một vector từng bước thời gian; RVQ chuyển đổi từng vector thành một loạt chỉ số codebook K. Decoder đảo ngược nó.
+Encodec(Meta,2022)、SoundStream(Google,2021)、Descript Audio Codec(DAC,2023)。卷积编码器将波形压缩为逐时间步向量;残差向量量化(Refundal Vector Quantization,RVQ) đưa từng向量 biến thành K 个码本索引的级联──解码器逆转过程──24 kHz 音频以 2 kbps 编码, sử dụng 8  75 Hz của RVQ 码本,即 600 词元/秒──
 
+```text
+波形（waveform，16000 samples/sec）
+    └─ 编码器卷积（encoder conv）─┐
+                                ├─ RVQ 第 1 层（layer 1）→ 75 Hz 索引（indices）
+                                ├─ RVQ 第 2 层（layer 2）→ 75 Hz 索引（indices）
+                                ├─ ...
+                                └─ RVQ 第 8 层（layer 8）
 ```
-waveform (16000 samples/sec)
-    └─ encoder conv ─┐
-                     ├─ RVQ layer 1 → indices at 75 Hz
-                     ├─ RVQ layer 2 → indices at 75 Hz
-                     ├─ ...
-                     └─ RVQ layer 8
-```
 
-### Hai mô hình tạo ra trên cùng
+### n 2 mô hình tạo lên)
 
-**Token-autoregressive.**Phẳng các token RVQ thành một chuỗi, chạy một bộ biến đổi chỉ có trình giải mã. MusicGen sử dụng "đối tương đồng bị trì hoãn" để phát ra các dòng K codebook song song với các dòng offset. VALL-E tạo các token giọng nói từ một lời nhắn văn bản + mẫu giọng nói 3 giây.
+**词元自回归（Token-autoregressive）。**将 RVQ 词元展平成序列,运行仅解码器 Transformer。MusicGen 使用延迟并行(延迟并行),为每条流设置偏移,并行输出 K 条码本流。VALL-E 根据文本提示词与 3秒声音样本生成语音词元。
 
-**Latent diffusion.**Lập mã codec như các dấu ẩn liên tục hoặc mô hình chúng với sự phân tán danh mục. Stable Audio 2.5 sử dụng sự phù hợp dòng chảy trên các dấu ẩn âm thanh liên tục. AudioLDM 2 sử dụng sự phân tán văn bản-đối với email-đối với âm thanh.
+**潜空间扩散（Latent Diffusion）。**Nó được sử dụng để tạo ra các biến thể liên tục, hoặc sử dụng phân loại mở rộng xây dựng.
 
-Xu hướng 2024-2026: sự phù hợp dòng chảy đang thắng lợi cho âm nhạc (sự suy luận nhanh hơn, các mẫu sạch hơn) trong khi token-AR vẫn thống trị ngôn ngữ vì nó tự nhiên là nguyên nhân và chảy tốt.
+Xu hướng từ 2024 đến 2026: âm nhạc trong dòng chảy phù hợp với sự xuất hiện của âm thanh, vì nó là một kết quả tự nhiên, phù hợp với dòng chảy và các sản phẩm.
 
-## Tâm lý sản xuất
+## 生产格局 (Phân cảnh sản xuất)
 
-| System | Task | Backbone | Latency |
+| 系统 | 任务 | 骨干 | 延迟 |
 |--------|------|----------|---------|
-| ElevenLabs V3 | TTS | Token-AR + neural vocoder | ~300ms first token |
-| OpenAI GPT-4o audio | Full-duplex speech | End-to-end multimodal AR | ~200ms |
-| NaturalSpeech 3 | TTS | Latent flow matching | Non-streaming |
-| Stable Audio 2.5 | Music / SFX | DiT + flow matching on audio latents | ~10s for 1-minute clip |
-| Suno v4 | Full songs | Undisclosed; token-AR suspected | ~30s per song |
-| Udio v1.5 | Full songs | Undisclosed | ~30s per song |
-| MusicGen 3.3B | Music | Token-AR on Encodec 32kHz | Real-time |
-| AudioCraft 2 | Music + SFX | Flow matching | ~5s for 5s clip |
-| Riffusion v2 | Music | Spectrogram diffusion | ~10s |
+| ElevenLabs V3 | 文本转语音（TTS） | 词元自回归与神经声码器 | 首词元约 300ms |
+| OpenAI GPT-4o audio | 全双工语音 | 端到端多模态自回归 | ~200ms |
+| NaturalSpeech 3 | 文本转语音（TTS） | 潜空间流匹配 | 非流式 |
+| Stable Audio 2.5 | 音乐／音效（Sound Effects，SFX） | DiT 与音频潜变量流匹配 | 1 分钟片段约 10s |
+| Suno v4 | 完整歌曲 | 未公开；推测为词元自回归 | 每首约 30s |
+| Udio v1.5 | 完整歌曲 | 未公开 | 每首约 30s |
+| MusicGen 3.3B | 音乐 | Encodec 32kHz 上的词元自回归 | 实时 |
+| AudioCraft 2 | 音乐与音效 | 流匹配 | 5s 片段约 5s |
+| Riffusion v2 | 音乐 | 频谱图扩散 | ~10s |
 
 ```figure
 score-matching
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`mô phỏng ý tưởng cốt lõi: đào tạo một biến thể nhỏ next-token trên chuỗi "tốc hiệu âm thanh" tổng hợp được tạo ra từ hai "tốc hiệu" khác nhau (đổi thay các token thấp và cao cho phong cách A, ramp đơn điệu cho phong cách B). Điều kiện trên phong cách và mẫu.
+`code/main.py`模拟核心思路: dùng hai kiểu khác nhau 风格 phát sinh tổng hợp音频词元序列训练微型下一词元 Transformer(风格 A 交换使用低、高词元,风格 B 单调递增) ∼以风格为条件并采样。
 
-### Bước 1: Các token âm thanh tổng hợp
+### 第 1 步:合成音频词元(Bước 1: mã thông báo âm thanh tổng hợp)
 
 ```python
 def make_tokens(style, length, vocab_size, rng):
@@ -74,75 +74,75 @@ def make_tokens(style, length, vocab_size, rng):
     return [(i * 3) % vocab_size for i in range(length)]
 ```
 
-### Bước 2: đào tạo một dự báo token nhỏ
+### 第 2 步:训练微型词元预测器(Bước 2: đào tạo một dự báo token nhỏ)
 
-Một dự đoán kiểu Bigram được điều chỉnh theo kiểu. Điểm là mô hình: mã codec → đào tạo entropy chéo → lấy mẫu tự động.
+Một kiểu chữ có thể được sử dụng để tạo ra một kiểu chữ khác nhau.
 
-### Bước 3: mẫu theo điều kiện
+### 第 3 步:条件采样(Bước 3: mẫu theo điều kiện)
 
-Với biểu tượng phong cách và biểu tượng khởi điểm, lấy mẫu biểu tượng tiếp theo từ phân phối dự đoán.
+给定风格词元和起始词元, từ dự đoán phân bố采样下一词元, tiếp tục tạo ra 20 đến 40 个词元。
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Codec quality caps output quality.**Nếu codec không thể đại diện cho âm thanh một cách trung thành, không có lượng chất lượng máy phát điện giúp.
-- **RVQ error accumulation.**Mỗi lớp RVQ mô hình hóa các phần còn lại của lớp trước. sai sót trên lớp 1 lây lan.
-- **Musical structure.**30 giây của các token là 20k + token ở 75 Hz. Khó cho các bộ biến đổi. MusicGen sử dụng cửa sổ trượt + tiếp tục nhanh chóng; Stable Audio sử dụng clip ngắn hơn + giao diện chéo.
-- **Artifacts at boundaries.**Sự trộn lẫn giữa các clip được tạo ra cần phải được chồng chéo cẩn thận.
-- **Clean-data appetite.**Các máy phát âm nhạc cần hàng chục ngàn giờ âm nhạc được cấp phép.
-- **Voice cloning ethics.**Một mẫu 3 giây cộng với một lời nhắc văn bản là đủ để VALL-E / XTTS / ElevenLabs nhân bản một giọng nói.
+- **编解码器质量决定输出上限。**Nếu các mã giải mã không thể thực sự biểu hiện một số âm thanh, các máy phát hành sẽ không được sử dụng.
+- **RVQ 误差累积。**Mỗi tầng RVQ xây dựng tầng trước còn lại.
+- **音乐结构。**75 Hz 下,30 秒词元序列超过20k词元, đối với Transformer 很难――MusicGen dùng滑动窗口与提示延续;Stable Audio dùng较短片段加交叉淡化(Crossfading)。
+- **边界伪影。**生成片段间的交叉淡化需要谨慎的重叠相加 (Tú lấn-tú)
+- **对干净数据的需求。**音乐生成器需要数万小时授权音乐──2024年Suno/Udio与美国唱片业协会 (RIAA) của Mỹ
+- **声音克隆伦理。**3 秒样本加文本提示词,就足够 VALL-E/XTTS/ElevenLabs 克隆声音──所有生产模型都需要使用检测与退出单──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-| Task | 2026 stack |
+| 任务 | 2026 年技术栈 |
 |------|------------|
-| Commercial TTS | ElevenLabs, OpenAI TTS, or Azure Neural |
-| Voice cloning (consent-verified) | XTTS v2 (open) or ElevenLabs Pro |
-| Background music, fast | Stable Audio 2.5 API, Suno, or Udio |
-| Music with lyrics | Suno v4 or Udio v1.5 |
-| Sound effects / Foley | AudioCraft 2, ElevenLabs SFX, or Stable Audio Open |
-| Real-time voice agent | GPT-4o realtime or Gemini Live |
-| Open-weights music research | MusicGen 3.3B, Stable Audio Open 1.0, AudioLDM 2 |
-| Dubbing / translation | HeyGen, ElevenLabs Dubbing |
+| 商业文本转语音 | ElevenLabs、OpenAI TTS 或 Azure Neural |
+| 声音克隆（已核实同意） | XTTS v2（开放）或 ElevenLabs Pro |
+| 快速背景音乐 | Stable Audio 2.5 API、Suno 或 Udio |
+| 带歌词音乐 | Suno v4 或 Udio v1.5 |
+| 音效／拟音 | AudioCraft 2、ElevenLabs SFX 或 Stable Audio Open |
+| 实时语音智能体（Agent） | GPT-4o realtime 或 Gemini Live |
+| 开放权重音乐研究 | MusicGen 3.3B、Stable Audio Open 1.0、AudioLDM 2 |
+| 配音／翻译 | HeyGen、ElevenLabs Dubbing |
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-- Cứu lại`outputs/skill-audio-brief.md`. Skill lấy một đoạn văn âm thanh (phác vụ, thời gian, phong cách, giọng nói, giấy phép) và các kết quả: mô hình + lưu trữ, định dạng nhanh (chèn tag, mô tả phong cách, dấu hiệu cấu trúc), codec + máy phát điện + chuỗi vocoder, giao thức hạt giống, và kế hoạch đánh giá (MOS / CLAP điểm số / CER cho TTS / người dùng A / B).
+保存 `outputs/skill-audio-brief.md` kỹ năng tiếp nhận âm thanh  nhiệm vụ  thời gian 风格  âm thanh  giấy phép),输出:模型与托管、提示词格式 流派标签、风格描述、结构标记) 编解码器与生成器及声码器链路、种子方案、评估计划 平均意见分 平均意见分 平均意见分  người dùng A/B) 
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`và thiết lập phong cách rõ ràng. Kiểm tra các chuỗi được tạo phù hợp với mô hình phong cách.
-2. **Medium.**Thêm giải mã song song chậm: mô phỏng 2 dòng token phải được bù đắp bằng 1 bước. Đào tạo một dự đoán chung.
-3. **Hard.**Sử dụng các bộ chuyển đổi HuggingFace để chạy MusicGen-small tại địa phương. Tạo clip 10 giây với ba yêu cầu khác nhau; A / B cho sự tuân thủ phong cách.
+1. **简单。**运行 `code/main.py`Và rõ ràng thiết lập phong cách, xác nhận tạo chuỗi phù hợp với phong cách này.
+2. **中等。**加入延迟并行解码,模拟 phải giữ bước chuyển hướng của hai từ元流,训练联合预测器──
+3. **困难。**Sử dụng HuggingFace biến đổi trong bản địa vận hành MusicGen-small。 sử dụng ba gợi ý khác nhau từ mỗi tạo ra 10 giây đoạn, A/B 比较风格遵循。
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Codec | "Neural compression" | Encoder / decoder for audio; typical output is 50-75 Hz tokens. |
-| RVQ | "Residual VQ" | Cascade of K quantizers; each models the residual of the previous. |
-| Token | "One codec symbol" | Discrete index into a codebook; 1024 or 2048 typical. |
-| Delayed parallel | "Offset codebooks" | Emit K token streams with staggered offsets to reduce sequence length. |
-| Flow matching | "The 2024 win for audio" | Straighter-path alternative to diffusion; faster sampling. |
-| Voice prompt | "3-second sample" | Speaker embedding or token prefix that steers the cloned voice. |
-| Mel spectrogram | "The visual" | Log-magnitude perceptual spectrogram; used by many TTS systems. |
-| Vocoder | "Mel to wave" | Neural component that converts mel spectrograms back to audio. |
+| 编解码器（Codec） | “神经压缩” | 音频编码器与解码器，典型输出为 50 至 75 Hz 词元。 |
+| RVQ | “残差向量量化” | K 个量化器级联，各自建模前一个的残差。 |
+| 词元（Token） | “一个编解码器符号” | 码本中的离散索引，通常 1024 或 2048。 |
+| 延迟并行（Delayed Parallel） | “错位码本” | 以交错偏移输出 K 条词元流，缩短序列。 |
+| 流匹配（Flow Matching） | “2024 年音频赢家” | 路径更直的扩散替代方案，采样更快。 |
+| 声音提示（Voice Prompt） | “3 秒样本” | 引导克隆声音的说话人嵌入或词元前缀。 |
+| 梅尔频谱图（Mel Spectrogram） | “可视化” | 对数幅度的感知频谱图，许多 TTS 系统采用。 |
+| 声码器（Vocoder） | “梅尔到波形” | 将梅尔频谱图还原为音频的神经组件。 |
 
-## Lưu ý sản xuất: âm thanh là một vấn đề phát trực tuyến
+## 生产说明:音频的核心是流式输出(Lưu ý sản xuất: âm thanh là một vấn đề phát trực tuyến)
 
-Âm thanh là một phương thức đầu ra người dùng mong đợi sẽ đến * khi nó được tạo ra*, không phải tất cả một lần. Trong các thuật ngữ sản xuất điều này có nghĩa là TPOT quan trọng (Thời gian mỗi mã thông báo đầu ra) bởi vì tốc độ nghe của người dùng là thông suất mục tiêu  chứ không phải tốc độ đọc của họ. Đối với âm thanh 16kHz được mã thông báo ở ~ 75 mã thông báo / giây (Encodec), máy chủ phải tạo ≥75 mã thông báo / giây cho mỗi người dùng để giữ cho phát lại mượt mà.
+音频 là dự đoán của người dùng về thời gian phát ra, không phải là một lần phát ra. 音频 là thời gian phát ra, vì mục tiêu của người dùng là tốc độ nghe thay vì tốc độ đọc. 16kHz 音频按约 75 词元/秒编码 (Encodec), máy chủ phải tạo ≥75 词元/秒 cho mỗi người dùng để có thể phát ra.
 
-Hai hậu quả kiến trúc:
+2 cấu trúc ảnh hưởng:
 
-- **Flow-matching audio models cannot stream trivially.**Stable Audio 2.5 và AudioCraft 2 hiển thị độ dài clip cố định trong một lần truyền. Để phát trực tuyến, bạn làm nhỏ clip và biên giới chồng chéo  nghĩ về sự pha trộn cửa sổ  thêm 100-300ms độ trễ trên mặt so với mô hình AR codec.
+- **流匹配音频模型无法直接流式输出。**Stable Audio 2.5 với AudioCraft 2 một lần 染 cố định độ dài片段── phải dòng chảy như đầu ra, cần các khối và chồng lên biên giới, giống như mở cửa sổ trượt;比编解码器自归模型多 100 至 300ms 延迟──
 
-Nếu sản phẩm là "tác động thoại trực tiếp" hoặc "chuyển tiếp âm nhạc thời gian thực", chọn con đường codec AR. Nếu nó là "đưa ra một clip 30 giây khi gửi", dòng chảy phù hợp thắng về chất lượng và độ trễ tổng thể.
+产品若是实时语音聊天或实时音乐续写,选编解码器自归路径──若是提交后染30秒片段,流匹配在质量与总延迟上胜出──
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Défossez et al. (2022). Encodec: High Fidelity Neural Audio Compression](https://arxiv.org/abs/2210.13438) tiêu chuẩn codec.
-- [Zeghidour et al. (2021). SoundStream](https://arxiv.org/abs/2107.03312) bộ xử lý âm thanh thần kinh đầu tiên được sử dụng rộng rãi.
-- [Kumar et al. (2023). High-Fidelity Audio Compression with Improved RVQGAN (DAC)](https://arxiv.org/abs/2306.06546) DAC.
-- [Wang et al. (2023). Neural Codec Language Models are Zero-Shot Text to Speech Synthesizers (VALL-E)](https://arxiv.org/abs/2301.02111) VALL-E.
-- [Copet et al. (2023). Simple and Controllable Music Generation (MusicGen)](https://arxiv.org/abs/2306.05284) MusicGen.
-- [Liu et al. (2023). AudioLDM 2: Learning Holistic Audio Generation with Self-supervised Pretraining](https://arxiv.org/abs/2308.05734) AudioLDM 2.
-- [Stability AI (2024). Stable Audio 2.5](https://stability.ai/news/introducing-stable-audio-2-5) 2025 text-to-music với dòng chảy phù hợp.
+- [Défossez 等（2022）：Encodec：高保真神经音频压缩（Encodec: High Fidelity Neural Audio Compression）](https://arxiv.org/abs/2210.13438):编解码器标准──
+- [Zeghidour 等（2021）：SoundStream](https://arxiv.org/abs/2107.03312): đầu tiên sử dụng rộng rãi máy biên tập âm thanh
+- [Kumar 等（2023）：使用改进 RVQGAN 的高保真音频压缩（High-Fidelity Audio Compression with Improved RVQGAN，DAC）](https://arxiv.org/abs/2306.06546)Đài: DAC.
+- [Wang 等（2023）：神经编解码器语言模型是零样本文本转语音合成器（Neural Codec Language Models are Zero-Shot Text to Speech Synthesizers，VALL-E）](https://arxiv.org/abs/2301.02111)VALL-E:
+- [Copet 等（2023）：简单且可控的音乐生成（Simple and Controllable Music Generation，MusicGen）](https://arxiv.org/abs/2306.05284): MusicGen:
+- [Liu 等（2023）：AudioLDM 2：通过自监督预训练学习整体音频生成（AudioLDM 2: Learning Holistic Audio Generation with Self-supervised Pretraining）](https://arxiv.org/abs/2308.05734):AudioLDM 2。
+- [Stability AI（2025）：Stable Audio 2.5](https://stability.ai/news-updates/stability-ai-introduces-stable-audio-25-the-first-audio-model-built-for-enterprise-sound-production-at-scale) 2025 năm sử dụng dòng phù hợp của văn bản tạo mô hình âm nhạc.

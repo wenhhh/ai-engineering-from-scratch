@@ -1,67 +1,67 @@
-# Các mô hình phân tán  DDPM từ đầu
+# 扩散模型:从零实现 DDPM(Diffusion Models  DDPM từ đầu)
 
-> Ho, Jain, Abbeel (2020) đã cho lĩnh vực một công thức mà nó không thể ngừng. Hủy bỏ dữ liệu bằng tiếng ồn trên một ngàn bước nhỏ. Hướng dẫn một mạng lưới thần kinh để dự đoán tiếng ồn. đảo ngược quá trình khi suy luận. Ngày nay mọi hình ảnh, video, 3D và mô hình âm nhạc chính thống chạy trên vòng lặp này, có thể với các thủ thuật phù hợp hoặc phù hợp trên đầu.
+> Ho、Jain、Abbeel ((2020) đã đưa ra một giải pháp khó bỏ qua trong toàn bộ lĩnh vực: sử dụng hàng ngàn bước nhỏ để tăng âm thanh phá hủy dữ liệu, đào tạo một mạng lưới âm thanh dự đoán, tái tạo trong quá trình chuyển đổi ngược.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 02 (Backprop), Phase 8 · 02 (VAE)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 02（反向传播），阶段 8 · 02（VAE）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Anh muốn lấy mẫu cho `p_data(x)`. GANs chơi một trò chơi tối thiểu mà thường khác nhau. VAEs sản xuất các mẫu mờ từ một decoder Gaussian.`log p(x)`(vì vậy bạn có khả năng), và (c) các mẫu tương tự chất lượng SOTA.
+Anh cần$p_{\text{data}}(x)$Trong khi đó, các nhà nghiên cứu đã nghiên cứu các phương pháp học tập và các phương pháp học tập khác nhau để tìm hiểu về các phương pháp học tập.$\log p(x)$Các mô hình có thể được nhận ra như vậy; c) sinh ra đạt đến mức độ tiên tiến nhất.
 
-Sohl-Dickstein et al. (2015) đã có một câu trả lời lý thuyết: xác định một chuỗi Markov `q(x_t | x_{t-1})`Điều này dần dần thêm tiếng ồn Gaussian, và đào tạo một chuỗi ngược.`p_θ(x_{t-1} | x_t)`Ho, Jain, Abbeel (2020) cho thấy mất mát có thể được đơn giản hóa thành một dòng  dự đoán tiếng  và làm sạch toán học.
+Sohl-Dickstein 等(2015) đã đưa ra câu trả lời lý thuyết: định nghĩa từng bước thêm tiếng ồn của chuỗi Markov)$q(x_t \mid x_{t-1})$, tái tập ngược dây $p_\theta(x_{t-1} \mid x_t)$去噪──Ho、Jain、Abbeel(2020)说明损失可简化为一行:预测噪声,并理了数学推导──2020年它还只是新奇方法;2021年产生最先进样本;2022年成为稳定的扩散;2026年则已成为底层基础──
 
-## Khái niệm
+## 概念(The Concept)
 
-![DDPM: forward noise, reverse denoise](../assets/ddpm.svg)
+![DDPM：正向加噪，反向去噪](../assets/ddpm.svg)
 
-**Forward process `q`.**Thêm tiếng ồn Gaussian vào `T`Các bước nhỏ. hình thức đóng  lý do toán học có thể xử lý  là bước tích lũy cũng là Gaussian:
+**正向过程（Forward Process）$q$。**分 $T$个小步添加高的噪音. Sự biểu hiện đóng kín của nó, đó là nguyên nhân về toán học có thể xử lý, vẫn là phân bố cao:
 
-```
-q(x_t | x_0) = N( sqrt(α̅_t) · x_0,  (1 - α̅_t) · I )
-```
-
-nơi `α̅_t = ∏_{s=1..t} (1 - β_s)`cho một lịch trình của `β_t`- Chọn`β_t`từ 1e-4 đến 0,02 theo đường thẳng trên T=1000 bước và`x_T`là khoảng `N(0, I)`- Tôi không biết.
-
-**Reverse process `p_θ`.**Học một mạng lưới thần kinh`ε_θ(x_t, t)`Điều này dự đoán về tiếng ồn đã được thêm vào.`x_t`, chỉ định bằng:
-
-```
-x_{t-1} = (1 / sqrt(α_t)) · ( x_t - (β_t / sqrt(1 - α̅_t)) · ε_θ(x_t, t) )  +  σ_t · z
+```math
+q(x_t \mid x_0) = \mathcal{N}\left( \sqrt{\bar{\alpha}_t} \cdot x_0, (1 - \bar{\alpha}_t) \cdot I \right)
 ```
 
-nơi `σ_t`là hoặc `sqrt(β_t)`hoặc một sự khác biệt học.`x_{t-1}`vì phía sau `q(x_{t-1} | x_t, x_0)`và thay thế `x_0`với ước tính dự đoán về tiếng ồn của nó.
+Trong số đó, đối với$\beta_t$调度 có $\bar\alpha_t = \prod_{s=1}^{t} (1 - \beta_s)$✿让 $\beta_t$Trong $T=1000$步中 từ 1e-4 线性 tăng lên 0.02,$x_T$Như vậy.$\mathcal{N}(0, I)$
 
-**Training loss.**
+**反向过程（Reverse Process）$p_\theta$。**Học tập dự đoán  tăng tiếng ồn$\epsilon_\theta(x_t, t)$ Định định $x_t$,按下式去噪音:
 
+```math
+x_{t-1} = \frac{1}{\sqrt{\alpha_t}} \cdot \left( x_t - \frac{\beta_t}{\sqrt{1 - \bar{\alpha}_t}} \cdot \epsilon_\theta(x_t, t) \right) + \sigma_t \cdot z
 ```
-L_simple = E_{x_0, t, ε} [ || ε - ε_θ( sqrt(α̅_t) · x_0 + sqrt(1 - α̅_t) · ε,  t ) ||² ]
+
+Trong số đó $\sigma_t$Vì vậy$\sqrt{\beta_t}$Hoặc học được cách khác biệt.$q(x_{t-1} \mid x_t, x_0)$解出 $x_{t-1}$,再将 $x_0$Thay vì đó là ước tính được thu được từ tiếng ồn.
+
+**训练损失。**
+
+```math
+L_{\text{simple}} = \mathbb{E}_{x_0, t, \epsilon} \left[ \left\lVert \epsilon - \epsilon_\theta\left( \sqrt{\bar{\alpha}_t} \cdot x_0 + \sqrt{1 - \bar{\alpha}_t} \cdot \epsilon, t \right) \right\rVert^2 \right]
 ```
 
-Mô hình `x_0`từ dữ liệu, chọn một số ngẫu nhiên `t`, mẫu `ε ~ N(0, I)`, tính toán tiếng ồn ồn ồn ồn ồn`x_t`Một lần bắn qua hình thức đóng, và lùi lại tiếng ồn.
+Từ dữ liệu trong khi lấy$x_0$, tự chọn$t$, như vậy$\epsilon \sim \mathcal{N}(0, I)$, dùng cách đóng cửa để biểu diễn một lần tính toán với tiếng ồn$x_t$, rồi quay lại tiếng ồn. Một mất mát, không có chút bất lực, không có bất lực, không có kỹ năng phân tích nặng.
 
-**Sampling.**Bắt đầu`x_T ~ N(0, I)`. Lặp lại bước ngược từ `t = T`đến`1`- Được rồi.
+**采样（Sampling）。**Từ $x_T \sim \mathcal{N}(0, I)$开始,按 $t = T$Đến 1 代反向步骤,即完成.
 
-## Tại sao nó hoạt động
+## 为何有效 (Tại sao nó hoạt động)
 
-Ba cảm giác:
+3 trực giác:
 
-1. **Denoising is easy; generating is hard.**Tại `t=T`, dữ liệu là tiếng ồn thuần túy  mạng phải giải quyết một vấn đề tầm thường.`t=0`, mạng chỉ cần làm sạch một vài pixel.`t`, vấn đề là khó khăn nhưng mạng có nhiều gradient chảy qua cùng một trọng lượng từ mọi mức tiếng ồn.
+1. **去噪容易，生成困难。**Trong $t=T$Khi dữ liệu là tiếng ồn, mạng phải giải quyết là một vấn đề đơn giản; trong$t=0$时网络只需清理少量像素──中间 $t$Vấn đề khó khăn, nhưng tất cả các mức độ lớn của mức độ tiếng ồn đều trải qua cùng trọng lượng.
 
-2. **Score matching in disguise.**Vincent (2011) chứng minh rằng dự đoán tiếng ồn tương đương với ước tính `∇_x log q(x_t | x_0)`, điểm * điểm*. SDE ngược sử dụng điểm này để đi lên độ d density gradient  một bước ngẫu nhiên hướng về các vùng có khả năng cao.
+2. **变相的分数匹配（Score Matching）。**Vincent ((2011) chứng minh, dự đoán tiếng ồn bằng giá ước tính $\nabla_x \log q(x_t \mid x_0)$,即*分数(Score) *。反向随机微分方程(Stochastic Differential Equation,SDE) sử dụng nó dọc theo độ mật độ, hình thành hướng tới khu vực có tỷ lệ cao có hướng dẫn随机游走。
 
-3. **The ELBO reduces to simple MSE.**Các biến động bên dưới hoàn toàn có một thuật ngữ KL mỗi bước thời gian. Với các tham số của DDPM các thuật ngữ KL đơn giản hóa cho MSE về dự đoán tiếng ồn với các hệ số cụ thể; Ho giảm các hệ số (chẳng định nó là "simple" mất mát) và chất lượng * cải thiện*.
+3. **证据下界（Evidence Lower Bound，ELBO）简化为均方误差（Mean Squared Error，MSE）。**完整变分下界 每个时间步骤都有 KL 项. Sau khi sử dụng DDPM 参数化, các项 này được đơn giản hóa thành MSE 预测噪音 của một số 系 nhất định; Ho bỏ số 系, được gọi là 简单损失,质量反而*提高*。
 
 ```figure
 diffusion-denoise
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một DDPM 1D. Dữ liệu là một hỗn hợp hai chế độ. "Net" là một MLP nhỏ mà mất`(x_t, t)`và các kết quả dự đoán tiếng ồn. đào tạo là mất một dòng. lấy mẫu lặp lại chuỗi ngược.
+`code/main.py`Thực hiện một chiều DDPM.$(x_t, t)$Và xuất hiện dự đoán tiếng ồn của các loại cảm nhận đa tầng nhỏ (MLP) ◊
 
-### Bước 1: lịch trình tiến hành (mẫu đóng)
+### 第 1 步:正向调度的闭式形式(Bước 1: lịch trình tiến (chữ liệu đóng))
 
 ```python
 betas = [1e-4 + (0.02 - 1e-4) * t / (T - 1) for t in range(T)]
@@ -73,7 +73,7 @@ for a in alphas:
     alpha_bars.append(cum)
 ```
 
-### Bước 2: mẫu`x_t`trong một cú bắn
+### Bước 2: Một lần lấy được`x_t`(Bước 2: mẫu x_t trong một lần chụp)
 
 ```python
 def forward_sample(x0, t, alpha_bars, rng):
@@ -83,7 +83,7 @@ def forward_sample(x0, t, alpha_bars, rng):
     return x_t, eps
 ```
 
-### Bước 3: một bước đào tạo
+### 第 3 步:一次训练步骤(Bước 3: một bước đào tạo)
 
 ```python
 def train_step(x0, model, alpha_bars, rng):
@@ -94,7 +94,7 @@ def train_step(x0, model, alpha_bars, rng):
     return loss, gradient_step(model, ...)
 ```
 
-### Bước 4: lấy mẫu ngược
+### 第 4 步:反向采样(Bước 4: lấy mẫu ngược)
 
 ```python
 def sample(model, alpha_bars, T, rng):
@@ -108,78 +108,78 @@ def sample(model, alpha_bars, T, rng):
     return x
 ```
 
-Đối với một vấn đề 1-D với 40 bước thời gian và 24 đơn vị MLP, điều này học được hỗn hợp hai chế độ trong ~ 200 thời đại.
+Đối với 40 bước thời gian, 24 đơn vị MLP có một chiều, khoảng 200 vòng tập luyện được phân phối hỗn hợp hai mô hình.
 
-## Điều kiện thời gian
+## 时间条件(Công lý thời gian)
 
-Mạng cần biết nó đang chỉ ra thời gian nào.
+网络 cần biết đang làm gì với thời gian bước đi tiếng ồn.
 
-- **Sinusoidal embedding.**Giống như Transformer định vị mã hóa.`embed(t) = [sin(t/ω_0), cos(t/ω_0), sin(t/ω_1), ...]`- Đi qua một MLP, phát sóng lên mạng.
-- **Film / group-norm conditioning.**Dự án tích hợp theo quy mô/chânal (FiLM) tại mỗi khối.
+- **正弦嵌入（Sinusoidal Embedding）。**类似Tranformator 位置编码──$\text{embed}(t) = [\sin(t/\omega_0), \cos(t/\omega_0), \sin(t/\omega_1), \ldots]$◊经 MLP 后广播进网络──
+- **FiLM／组归一化条件控制（Group-norm Conditioning）。**Mỗi khối sẽ được đặt vào dự án để chuyển hướng/đá sát (đá sát)
 
-Mã đồ chơi của chúng tôi sử dụng sinusoidal → concat.
+玩具代码使用正弦嵌入再拼接──制作 U-Net 使用 FiLM──
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Schedule matters a lot.**Đường thẳng`β`là DDPM mặc định nhưng lịch trình cosine (Nichol & Dhariwal, 2021) cung cấp FID tốt hơn cho cùng một tính toán.
-- **Timestep embedding is fragile.**Tới qua .`t`như một float hoạt động cho đồ chơi 1-D nhưng thất bại cho hình ảnh; luôn sử dụng một nhúng đúng.
-- **V-prediction vs ε-prediction.**Đối với các chế độ hẹp (t rất nhỏ hoặc rất lớn), `ε`có tín hiệu-đồn kém.`v = α·ε - σ·x`) ổn định hơn; SDXL, SD3 và Flux sử dụng nó.
-- **Classifier-free guidance.**Khi suy luận, tính toán cả điều kiện và vô điều kiện `ε`, sau đó `ε_cfg = (1 + w) · ε_cond - w · ε_uncond`với `w ≈ 3-7`- Được đề cập trong Bài học 8.
-- **1000 steps is a lot.**Việc sản xuất sử dụng DDIM (20-50 bước), DPM-Solver (10-20 bước) hoặc chưng cất (1-4 bước).
+- **调度影响很大。**线性 $\beta$Đó là giá trị mặc định của DDPM, nhưng số lượng chuyển đổi đã bị trì hoãn trong thời gian chuyển đổi.
+- **时间步嵌入容易出问题。**Sẽ bắt đầu$t$作为浮点数输入在一维玩具中可行,图像中不行;始终使用恰当嵌入──
+- **v 预测与 ε 预测（V-prediction vs ε-prediction）。**Trong vùng (trong vùng)$\epsilon$                                                                                                                                                                                                                                                              $v = \alpha \cdot \epsilon - \sigma \cdot x$(SDXL, SD3 và Flux đều sử dụng nó).
+- **无分类器引导（Classifier-Free Guidance，CFG）。**推理时计算条件与无条件 $\epsilon$, rồi theo$\epsilon_{\text{cfg}} = (1 + w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$混合,$w \approx 3\text{-}7$△见第08 课──
+- **1000 步太多。**生产使用去噪散隐式模型 (Denizing Diffusion Implicit Model,DDIM;20 至 50 步) 、DPM-Solver (DDPM-Solver) 、10 至 20 步) 、蒸 (DDD) ⋅ 1 至 4 步) ⋅见第 12 课──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-| Role | Typical stack in 2026 |
+| 用途 | 2026 年典型技术栈 |
 |------|-----------------------|
-| Image pixel-space diffusion (small, toy) | DDPM + U-Net |
-| Image latent diffusion | VAE encoder + U-Net or DiT (Lesson 07) |
-| Video latent diffusion | Spatiotemporal DiT (Sora, Veo, WAN) |
-| Audio latent diffusion | Encodec + diffusion transformer |
-| Science (molecules, proteins, physics) | Equivariant diffusion (EDM, RFdiffusion, AlphaFold3) |
+| 图像像素空间扩散（小型、玩具） | DDPM + U-Net |
+| 图像潜空间扩散 | VAE 编码器 + U-Net 或扩散 Transformer（Diffusion Transformer，DiT；第 07 课） |
+| 视频潜空间扩散 | 时空 DiT（Sora、Veo、WAN） |
+| 音频潜空间扩散 | Encodec + 扩散 Transformer |
+| 科学（分子、蛋白质、物理） | 等变扩散（Equivariant Diffusion；EDM、RFdiffusion、AlphaFold3） |
 
-Sự pha trộn là xương sống tạo ra phổ quát. Sự phù hợp dòng chảy (Dạy học 13) là đối thủ cạnh tranh 2024-2026 thường chiến thắng trên tốc độ suy luận cho chất lượng tương tự.
+扩散是通用生成骨干──流匹配(Flow Matching,第 13 课) là những người cạnh tranh từ năm 2024 đến 2026 năm, thường được đưa ra dưới cùng chất lượng.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-- Cứu lại`outputs/skill-diffusion-trainer.md`. Skill lấy một bộ dữ liệu + ngân sách tính toán và đầu ra: lịch trình (lín/cosine/sigmoid), mục tiêu dự đoán (ε/v/x), số bước, quy mô hướng dẫn, gia đình mẫu và một giao thức đánh giá.
+保存 `outputs/skill-diffusion-trainer.md` kỹ năng nhận dữ liệu tập hợp và ngân sách tính toán,输出:调度(线性/余弦/sigmoid) 预测目标(ε/v/x) 步数、引导尺度、采样器类别和评估方案──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thay đổi T từ 40 lên 10 trong `code/main.py`. Làm thế nào chất lượng mẫu (histogram hình ảnh của các sản phẩm) suy giảm?
-2. **Medium.**Chuyển từ dự đoán ε sang dự đoán v. Lấy lại bước ngược. So sánh chất lượng mẫu cuối cùng.
-3. **Hard.**Thêm hướng dẫn không có phân loại.`c ∈ {0, 1}`, giảm nó 10% thời gian trong quá trình đào tạo, và trong thời gian lấy mẫu sử dụng `ε = (1+w)·ε_cond - w·ε_uncond`- đo tỷ lệ bị ảnh hưởng theo chế độ điều kiện ở `w = 0, 1, 3, 7`- Tôi không biết.
+1. **简单。**sẽ`code/main.py`T từ 40 改 thành 10 ⋅样本质量(输出可视化直方图) làm thế nào giảm?T 为多少时双模态结构崩?
+2. **中等。**Từ ε 预测改成 v 预测, tái định hướng ngược向步骤,比较最终样本质量──
+3. **困难。**加入 CFG──以类别标签 $c \in \lbrace 0, 1 \rbrace$Để điều kiện, khi tập luyện với 10%  tỷ lệ bỏ nhãn, dùng mẫu$\epsilon = (1+w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$   $w = 0, 1, 3, 7$时条件模式命中率──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Forward process | "Adding noise" | Fixed Markov chain `q(x_t \| x_{t-1})` that destroys the data. |
-| Reverse process | "Denoising" | Learned chain `p_θ(x_{t-1} \| x_t)` that reconstructs the data. |
-| β schedule | "The noise ladder" | Per-step variance; linear, cosine, or sigmoid. |
-| α̅ | "Alpha bar" | Cumulative product `∏(1 - β)`; gives closed-form `x_t` from `x_0`. |
-| Simple loss | "MSE on noise" | `\|\|ε - ε_θ(x_t, t)\|\|²`; all variational derivations collapse to this. |
-| ε-prediction | "Predict noise" | Output is the noise added; standard DDPM. |
-| V-prediction | "Predict velocity" | Output is `α·ε - σ·x`; better conditioning across t. |
-| DDPM | "The paper" | Ho et al. 2020; linear β, 1000 steps, U-Net. |
-| DDIM | "Deterministic sampler" | Non-Markov sampler, 20-50 steps, same training objective. |
-| Classifier-free guidance | "CFG" | Mix conditional and unconditional noise predictions to amplify conditioning. |
+| 正向过程（Forward Process） | “加噪” | 破坏数据的固定马尔可夫链 $q(x_t \mid x_{t-1})$。 |
+| 反向过程（Reverse Process） | “去噪” | 重建数据的学习链 $p_\theta(x_{t-1} \mid x_t)$。 |
+| β 调度（β Schedule） | “噪声阶梯” | 每步方差，可以是线性、余弦或 sigmoid。 |
+| α̅ | “Alpha bar” | 累积乘积 $\prod (1 - \beta)$；给出从 $x_0$ 得到 $x_t$ 的闭式形式。 |
+| 简单损失（Simple Loss） | “噪声上的 MSE” | $\lVert \epsilon - \epsilon_\theta(x_t, t) \rVert^2$；所有变分推导最终归于此。 |
+| ε 预测（ε-prediction） | “预测噪声” | 输出所加噪声，标准 DDPM 做法。 |
+| v 预测（V-prediction） | “预测速度” | 输出 $\alpha \cdot \epsilon - \sigma \cdot x$，跨 t 的条件性质更好。 |
+| 去噪扩散概率模型（Denoising Diffusion Probabilistic Model，DDPM） | “那篇论文” | Ho 等，2020；线性 β、1000 步、U-Net。 |
+| DDIM | “确定性采样器” | 非马尔可夫采样器，20 至 50 步，训练目标相同。 |
+| 无分类器引导（Classifier-Free Guidance） | “CFG” | 混合条件和无条件噪声预测，强化条件控制。 |
 
-## Lưu ý sản xuất: suy luận phân tán là một vấn đề đếm từng bước
+## 生产说明:扩散推理的核心是步数(Lưu ý sản xuất: suy luận phân bố là một vấn đề đếm từng bước)
 
-Bảng DDPM chạy các bước ngược T=1000. Không ai đưa ra trong sản xuất. Mỗi đống suy luận thực sự chọn một trong ba chiến lược  và mỗi bản đồ sạch sẽ đến khung sản xuất của "tạm thời đến từ đâu":
+DDPM 论文运行 T=1000 个反向步骤――生产没有人这样做―― thực tế suy luận 都从三类策略中选择,每个类都可应对生产问题延迟来自哪里:
 
-1. **Faster sampler, same model.**DDIM (20-50 bước), DPM-Solver++ (10-20), UniPC (8-16).`ε_θ`- Cắt độ trễ 20 đến 50 lần.
-2. **Distillation.**Căn nuôi học sinh để phù hợp với giáo viên trong ít bước: Phân phối tiến bộ (2 → 1), Mô hình nhất quán (tự nguyện → 1-4), LCM, SDXL-Turbo, SD3-Turbo. Giảm độ trễ thêm 5-10x, đòi hỏi phải tái đào tạo.
-3. **Caching and compilation.** `torch.compile(unet, mode="reduce-overhead")`, các hậu cảnh phân tán của TensorRT-LLM,`xformers`/SDPA chú ý, bf16 trọng lượng. Giảm độ trễ mỗi bước ~ 2x.
+1. **更快采样器，同一模型。**DDIM(20 đến 50 步) 、DPM-Solver++(10 đến 20) 、UniPC(8 đến 16)  trực tiếp thay thế ngược chiều vòng,不动训练好 $\epsilon_\theta$权重──延迟降低 20 至 50 倍──
+2. **蒸馏（Distillation）。**训练学生用更少步数匹配教师:渐进蒸(Progressive Distillation;2 → 1)、一致性模型(Công nhất mô hình;任意步数 → 1 đến 4)、LCM、SDXL-Turbo、SD3-Turbo──再降低 5 đến 10 倍延迟,但需要重新训练──
+3. **缓存与编译。** `torch.compile(unet, mode="reduce-overhead")`、TensorRT-LLM  扩散后端`xformers`/SDPA 注意力、bf16 权重──每步延迟约降低 2倍,可与 (1)、(2) 叠加──
 
-Đối với một máy chủ truyền tải sản xuất, cuộc trò chuyện về ngân sách giống như văn học sản xuất mô tả cho LLM: độ trễ là `num_steps × step_cost + VAE_decode`, thông qua là `batch_size × (num_steps × step_cost)^-1`TTFT là nhỏ (một bước); TPOT tương đương với thời gian phản ứng đầy đủ vì việc tạo hình ảnh là "tất cả một lần" từ quan điểm của người dùng.
+Cuộc thảo luận về ngân sách của sản xuất dịch vụ mở rộng cũng giống như cuộc thảo luận trong văn học`num_steps × step_cost + VAE_decode`, 吞吐量为`batch_size × (num_steps × step_cost)^-1`△首词元时间(Time to First Token,TTFT) rất nhỏ (một bước); tương đương với mỗi输出词元时间(Time per Output Token,TPOT) của lượng là thời gian đáp ứng đầy đủ, vì hình ảnh người dùng nhìn thấy được tạo ra là một lần xuất hiện tất cả.
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Sohl-Dickstein et al. (2015). Deep Unsupervised Learning using Nonequilibrium Thermodynamics](https://arxiv.org/abs/1503.03585) giấy truyền, trước thời gian của nó.
-- [Ho, Jain, Abbeel (2020). Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239) DDPM.
-- [Song, Meng, Ermon (2021). Denoising Diffusion Implicit Models](https://arxiv.org/abs/2010.02502) DDIM, ít bước hơn.
-- [Nichol & Dhariwal (2021). Improved DDPM](https://arxiv.org/abs/2102.09672) lịch trình cosine, học biến.
-- [Dhariwal & Nichol (2021). Diffusion Models Beat GANs on Image Synthesis](https://arxiv.org/abs/2105.05233) hướng dẫn về phân loại.
-- [Ho & Salimans (2022). Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598) CFG.
-- [Karras et al. (2022). Elucidating the Design Space of Diffusion-Based Generative Models (EDM)](https://arxiv.org/abs/2206.00364) ghi chú thống nhất, công thức sạch nhất.
+- [Sohl-Dickstein 等（2015）：利用非平衡热力学进行深度无监督学习（Deep Unsupervised Learning using Nonequilibrium Thermodynamics）](https://arxiv.org/abs/1503.03585):超前的扩散论文──
+- [Ho、Jain、Abbeel（2020）：去噪扩散概率模型（Denoising Diffusion Probabilistic Models）](https://arxiv.org/abs/2006.11239)DDPM:
+- [Song、Meng、Ermon（2021）：去噪扩散隐式模型（Denoising Diffusion Implicit Models）](https://arxiv.org/abs/2010.02502)Đúng là, ít hơn.
+- [Nichol 与 Dhariwal（2021）：改进 DDPM（Improved DDPM）](https://arxiv.org/abs/2102.09672):余弦调度、可学习方差──
+- [Dhariwal 与 Nichol（2021）：扩散模型在图像合成上击败 GAN（Diffusion Models Beat GANs on Image Synthesis）](https://arxiv.org/abs/2105.05233):分类器引导。
+- [Ho 与 Salimans（2022）：无分类器扩散引导（Classifier-Free Diffusion Guidance）](https://arxiv.org/abs/2207.12598)CFLG:
+- [Karras 等（2022）：阐明基于扩散的生成模型设计空间（Elucidating the Design Space of Diffusion-Based Generative Models，EDM）](https://arxiv.org/abs/2206.00364):统一符号,方案最清晰的.

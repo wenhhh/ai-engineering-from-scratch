@@ -1,73 +1,73 @@
-# Tạo 3D
+# 3D 生成(3D Generation)
 
-> 3D là phương thức mà đòn bẩy 2D đến 3D mạnh nhất. Sự đột phá năm 2023 là 3D Gaussian Splating. 2024-2026 tạo ra các lớp đẩy đa dạng phân phối + tái tạo 3D trên cùng để tạo ra các đối tượng và cảnh từ một lời nhắc hoặc ảnh duy nhất.
+> 3D là mô hình dữ liệu hai chiều có khả năng vay vay nhất. Sự đột phá năm 2023 là sự tiến bộ trong việc tạo ra 3D cao ︎.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 4 (Vision), Phase 8 · 07 (Latent Diffusion)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 4（视觉），阶段 8 · 07（潜空间扩散）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Nội dung 3D là đau đớn:
+3D 内容制作困难:
 
-- **Representation.**Các lưới, đám mây điểm, lưới voxel, trường đường cách (SDF), trường tia sáng thần kinh (NeRF), Gaussians 3D. Mỗi một trong số đó có trade-off.
-- **Data scarcity.**ImageNet có 14 triệu hình ảnh. Bộ dữ liệu 3D sạch lớn nhất (Objaverse-XL, 2023) có ~ 10 triệu vật thể, chất lượng thấp nhất.
-- **Memory.**Một lưới 5123 voxel là 128M voxel; một cảnh hữu ích NeRF cần 1M mẫu / tia.
-- **Supervision.**Đối với hình ảnh 2D bạn có các pixel. Đối với 3D bạn thường có một số lượng lớn các hình ảnh 2D và phải nâng lên 3D.
+- **表示（Representation）。**网格(Mesh) 点云(Point Cloud) 體素网格(Voxel Grid) ✓有符号距离场(Signed Distance Field,SDF) ✓ 神经辐射场(Neural Radiance Field,NeRF) ✓ 3D 高斯──各有权衡──
+- **数据稀缺。**ImageNet có 14M hình ảnh.
+- **内存。**5123 体素网格 có 128M 体素; hiện trường có sẵn NeRF Mỗi tia cần 1M 采样;;
+- **监督（Supervision）。**Hình ảnh hai chiều có hình ảnh, 3D thường chỉ có một số ít hình ảnh hai chiều, cần phải nâng cao chúng lên ba chiều.
 
-Các khối 2026 tách hai vấn đề. Thứ nhất, tạo ra hình ảnh đa hình ảnh 2D với mô hình phân tán. thứ hai, phù hợp với hình ảnh đó một đại diện 3D (thường là Gaussian splating).
+2026 年技术把两个问题分开:先用扩散模型生成*二维多视角图像*,再向这些图像拟合 *3D表示*, thường sử dụng高斯(Gaussian Splatting) ⋅
 
-## Khái niệm
+## 概念(The Concept)
 
-![3D generation: multi-view diffusion + 3D reconstruction](../assets/3d-generation.svg)
+![3D 生成：多视角扩散与 3D 重建](../assets/3d-generation.svg)
 
-### Tương tự: 3D Gaussian Splatting (Kerbl et al., 2023)
+### biểu diễn: 3D 高斯(Kerbl 等,2023)
 
-Tụt họa một cảnh như một đám mây của Gaussia 3D ~ 1M. Mỗi một trong số đó có 59 tham số: vị trí (3), tính hợp (6, hoặc quaternion 4 + thang 3), độ không sáng (1), màu sắc hòa âm hình cầu (48 ở độ 3, 3 ở độ 0).
+将场景表示为约 1M 个 3D 高斯组成的点云──每个有 59 个参数:位置(3) 协方差(6,或四元数 4 +缩放 3)、不透明度(1) 球颜色(3 阶为 48,0 阶为 3)。
 
-Đưa ra = chiếu + alpha-composing. Nhanh (~ 100 fps ở 1080p trên 4090). Có thể phân biệt. phù hợp bằng độ giảm theo độ so với ảnh thực tại mặt đất. Một cảnh phù hợp trong 5-30 phút trên GPU tiêu dùng.
+染 = 投影 + alpha 合成──速度快(4090 上 1080p 约 100 fps),可微──用梯度下降(Gradient Descent) 适合真相,消费级 GPU 上 5 至 30 分钟可适合一个场景──
 
-Hai đổi mới 2023-2024 trên cùng:
-- **Generative Gaussian splats.**Các mô hình như LGM, LRM, InstantMesh dự đoán một đám mây Gaussian trực tiếp từ một hoặc vài hình ảnh.
-- **4D Gaussian Splatting.**Gaussians với các bộ chuyển đổi mỗi khung hình cho các cảnh động.
+Hai công trình tiếp theo trong giai đoạn 2023 đến 2024:
+- **生成式高斯泼溅（Generative Gaussian Splats）。**LGM、LRM、InstantMesh 等模型 trực tiếp từ một张或少量图像预测高斯云──
+- **4D 高斯泼溅（4D Gaussian Splatting）。**Để cao hơn gia nhập chuyển động, biểu hiện động thái cảnh tượng.
 
-### Phân phối nhiều hình ảnh
+### 多视角扩散(Phân phối đa quan điểm)
 
-Hoạt động tinh chỉnh mô hình phân tán hình ảnh được đào tạo trước để tạo nhiều lượt xem nhất quán của cùng một đối tượng từ một hình ảnh văn bản nhanh chóng hoặc đơn lẻ. Zero123 (Liu et al., 2023), MVDream (Shi et al., 2023), SV3D (Tình ổn định, 2024), CAT3D (Google, 2024). Thông thường phát ra 4-16 lượt xem xung quanh đối tượng, nâng lên 3D thông qua Gaussian splating hoặc NeRF.
+微调预训图像扩散模型, từ文本提示词或单图生成同一物体多个一致视角── đại diện có Zero123 ((Liu等,2023)、MVDream(Shi等,2023)、SV3D(Stability,2024)、CAT3D(Google,2024)── thường phát ra 4 đến 16 个视角 xung quanh vật thể, lại qua高斯或NeRF 升级到三维──
 
-### Các đường ống dẫn văn bản đến 3D
+### 文本到 3D 流水线(Làm văn bản đến 3D ống dẫn)
 
-| Model | Input | Output | Time |
+| 模型 | 输入 | 输出 | 时间 |
 |-------|-------|--------|------|
-| DreamFusion (2022) | text | NeRF via SDS | ~1 hour per asset |
-| Magic3D | text | mesh + texture | ~40 min |
-| Shap-E (OpenAI, 2023) | text | implicit 3D | ~1 min |
-| SJC / ProlificDreamer | text | NeRF / mesh | ~30 min |
-| LRM (Meta, 2023) | image | triplane | ~5 s |
-| InstantMesh (2024) | image | mesh | ~10 s |
-| SV3D (Stability, 2024) | image | novel views | ~2 min |
-| CAT3D (Google, 2024) | 1-64 images | 3D NeRF | ~1 min |
-| TripoSR (2024) | image | mesh | ~1 s |
-| Meshy 4 (2025) | text + image | PBR mesh | ~30 s |
-| Rodin Gen-1.5 (2025) | text + image | PBR mesh | ~60 s |
-| Tencent Hunyuan3D 2.0 (2025) | image | mesh | ~30 s |
+| DreamFusion（2022） | 文本 | 通过分数蒸馏采样（Score Distillation Sampling，SDS）得到 NeRF | 每资产约 1 小时 |
+| Magic3D | 文本 | 网格与纹理 | ~40 分钟 |
+| Shap-E（OpenAI，2023） | 文本 | 隐式 3D | ~1 分钟 |
+| SJC / ProlificDreamer | 文本 | NeRF／网格 | ~30 分钟 |
+| LRM（Meta，2023） | 图像 | 三平面（Triplane） | ~5 s |
+| InstantMesh（2024） | 图像 | 网格 | ~10 s |
+| SV3D（Stability，2024） | 图像 | 新视角 | ~2 分钟 |
+| CAT3D（Google，2024） | 1 至 64 张图像 | 3D NeRF | ~1 分钟 |
+| TripoSR（2024） | 图像 | 网格 | ~1 s |
+| Meshy 4（2025） | 文本与图像 | 基于物理渲染（Physically-Based Rendering，PBR）网格 | ~30 s |
+| Rodin Gen-1.5（2025） | 文本与图像 | PBR 网格 | ~60 s |
+| Tencent Hunyuan3D 2.0（2025） | 图像 | 网格 | ~30 s |
 
-2025-2026 hướng: mô hình văn bản trực tiếp với các vật liệu PBR phù hợp với các động cơ trò chơi.
+2025 đến 2026 hướng: trực tiếp văn bản đến mô hình mạng, với vật liệu PBR phù hợp với động cơ trò chơi.
 
-### NeRF (đối với ngữ cảnh)
+### NeRF 背景(NeRF (đối với ngữ cảnh))
 
-Phân xạ thần kinh (Mildenhall et al., 2020).`(x, y, z, view direction)`và sản lượng`(color, density)`. Đưa bằng cách tích hợp dọc theo tia. Thất lượng tổng hợp nhìn mới dựa trên lưới nhưng chậm hơn 100-1000 lần. Được thay thế bởi Gaussian splatting cho hầu hết sử dụng thời gian thực nhưng vẫn chiếm ưu thế trong nghiên cứu.
+神经辐射场(Mildenhall 等,2020)`(x, y, z, view direction)`, Xuất khẩu`(color, density)`❖ Long quang积分染──新视角合成质量优于网格方法, nhưng染慢 100 đến 1000 lần──大多数实时用途已被高斯取代,研究中仍占主导──
 
 ```figure
 v4-3d-multiview
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một đồ chơi 2D "Gaussian splating" fit: đại diện cho một hình ảnh mục tiêu tổng hợp (một gradient mịn) như là tổng số các điểm Gaussian 2D. Tối ưu hóa vị trí, màu sắc và sự đồng hóa bằng sự giảm gradient để phù hợp với mục tiêu. Bạn thấy hai hoạt động cốt lõi: chuyển tiếp về phía trước (splat + alpha-composite) và phù hợp bằng sự giảm gradient.
+`code/main.py`实现玩具二维高斯拟合:将合成目标图像(平滑渐变) biểu thị cho二维高斯之和──用梯度下降优化位置、颜色和协方差以匹配目标──你将看到两个核心操作:前向染(与alpha 合成) 和梯度下降拟合──
 
-### Bước 1: 2D Gaussian splat
+### 第 1 步:二维高斯(Bước 1: 2D Gaussian splat)
 
 ```python
 def gaussian_at(x, y, gaussian):
@@ -77,7 +77,7 @@ def gaussian_at(x, y, gaussian):
     return math.exp(-d2 / (2 * sigma * sigma))
 ```
 
-### Bước 2: trình bày bằng cách tổng hợp các điểm
+### 第 2 步:对求和染(Bước 2: trình bày bằng cách cộng các điểm)
 
 ```python
 def render(image_size, gaussians):
@@ -89,9 +89,9 @@ def render(image_size, gaussians):
     return img
 ```
 
-Trò chơi Gaussian 3D thực sự phân loại Gaussian theo độ sâu và alpha-composites theo thứ tự.
+Thực tế 3D cao  theo độ sâu sắp xếp cao , tái theo thứ tự thực hiện alpha 合成──二维玩具只求和──
 
-### Bước 3: phù hợp theo độ giảm gradient
+### 第 3 步:梯度下降拟合(Bước 3: phù hợp theo độ giảm)
 
 ```python
 for step in range(steps):
@@ -101,67 +101,67 @@ for step in range(steps):
     update(gaussians, gradients, lr)
 ```
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **View inconsistency.**Nếu bạn tạo ra 4 lượt xem độc lập và họ không đồng ý về cấu trúc đối tượng, sự phù hợp 3D là mờ.
-- **Back-side hallucination.**Hình ảnh đơn → 3D phải phát minh ra mặt không thấy.
-- **Gaussian splat explosion.**Việc đào tạo không hạn chế tăng lên đến 10M chỗ và quá trình.
-- **Topology issues.**Các lưới từ các trường ngầm (SDF) thường có lỗ hoặc giao lộ tự.
-- **License of training data.**Objaverse có giấy phép hỗn hợp; sử dụng thương mại khác nhau theo mô hình.
+- **视角不一致。**独立生成四视角,若物体结构相互冲突,3D 拟合就模糊──修复: chia sẻ chú ý đa视角扩散──
+- **背面幻觉（Back-side Hallucination）。**单图转 3D 必须设想未见的面,质量波动很大.
+- **高斯泼溅数量爆炸。**无束训练增长到10M 并过拟合── nguyên thủy 3D-GS 论文中的密度和剪枝启动式必不可──
+- **拓扑问题（Topology Issues）。**Từ ẩn式场 (SDF)提取的网格常有孔洞或自交.
+- **训练数据许可证。**Các giấy phép của Objaverse, hạn chế sử dụng thương mại khác nhau theo mô hình.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-| Task | 2026 pick |
+| 任务 | 2026 年选择 |
 |------|-----------|
-| Scene reconstruction from photos | Gaussian splatting (3DGS, Gsplat, Scaniverse) |
-| Text-to-3D object for games | Meshy 4 or Rodin Gen-1.5 (PBR output) |
-| Image-to-3D | Hunyuan3D 2.0, TripoSR, InstantMesh |
-| Novel-view synthesis from few images | CAT3D, SV3D |
-| Dynamic scene reconstruction | 4D Gaussian Splatting |
-| Avatar / clothed human | Gaussian Avatar, HUGS |
-| Research / SOTA | Whatever dropped last week |
+| 从照片重建场景 | 高斯泼溅（3DGS、Gsplat、Scaniverse） |
+| 游戏用文本到 3D 物体 | Meshy 4 或 Rodin Gen-1.5（PBR 输出） |
+| 图像到 3D | Hunyuan3D 2.0、TripoSR、InstantMesh |
+| 少图新视角合成 | CAT3D、SV3D |
+| 动态场景重建 | 4D Gaussian Splatting |
+| 虚拟形象／着装人体 | Gaussian Avatar、HUGS |
+| 研究／最先进方案 | 上周刚发布的方法 |
 
-Đối với sản xuất hàng hóa 3D trong một trò chơi hoặc đường ống thương mại điện tử: Mesh 4 hoặc Rodin Gen-1.5 đầu ra lưới PBR đi thẳng vào Unity / Unreal.
+Trong game hoặc điện thương dòng dòng nước trong giao dịch sản xuất 3D: Meshy 4 hoặc Rodin Gen-1.5 输出可直接进入 Unity/Unreal 的 PBR 网格──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-- Cứu lại`outputs/skill-3d-pipeline.md`. Skill lấy một bản tóm tắt 3D (input: text / one image / few images; output: mesh / splat / NeRF; usage: render / game / VR) và đầu ra: pipeline (multi-view diffusion + fit, hoặc direct mesh model), model cơ sở, ngân sách lặp lại, topology post-processing, các kênh vật liệu cần thiết.
+保存 `outputs/skill-3d-pipeline.md` kỹ năng nhận 3D 简报(输入:文本/单图/少图;输出:网格//NeRF;用途:染/游戏/虚拟现实(VR)),输出:流水线(多视角扩散加拟合,或直接网格模型)
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`với 4, 16, 64 Gaussians.
-2. **Medium.**Tăng đến màu Gaussians (RGB). xác nhận tái tạo phù hợp với mô hình màu mục tiêu.
-3. **Hard.**Sử dụng gsplat hoặc Nerfstudio, tái tạo một đối tượng thực tế từ 50 bức ảnh chụp.
+1. **简单。**- Đưa ra 4/1664 đường.`code/main.py`, báo cáo về những sai lầm trung bình cuối cùng của mục tiêu
+2. **中等。**扩展为彩色高斯(RGB), xác nhận tái xây dựng phù hợp với mục tiêu màu sắc模式。
+3. **困难。**Sử dụng gsplat hoặc Nerfstudio Từ 50 张照片采集重建真实物体,报告拟合时间及留出视角上的最终结构相似性(Structural Similarity,SSIM) ⋅
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 3D Gaussian Splatting | "3DGS" | Scene as a cloud of 3D Gaussians; differentiable alpha-composite render. |
-| NeRF | "Neural radiance field" | MLP that outputs color + density at a 3D point; render by ray integration. |
-| Triplane | "Three 2-D planes" | Factor 3D into three 2-D axis-aligned feature grids; cheaper than volumetric. |
-| SDS | "Score distillation sampling" | Train 3D model by using 2D-diffusion score as pseudo-gradient. |
-| Multi-view diffusion | "Many views at once" | Diffusion model that outputs a batch of consistent camera views. |
-| PBR | "Physically-based rendering" | Material with albedo, roughness, metallic, normal channels. |
-| Densification | "Grow splats" | 3DGS training heuristic: split / clone splats in high-gradient regions. |
+| 3D 高斯泼溅（3D Gaussian Splatting） | “3DGS” | 场景表示为 3D 高斯云，采用可微 alpha 合成渲染。 |
+| NeRF | “神经辐射场” | 在三维点输出颜色与密度的 MLP，以射线积分渲染。 |
+| 三平面（Triplane） | “三个二维平面” | 将三维分解为三个轴对齐二维特征网格，比体积表示便宜。 |
+| SDS | “分数蒸馏采样” | 用二维扩散分数作为伪梯度训练 3D 模型。 |
+| 多视角扩散（Multi-view Diffusion） | “一次多个视角” | 输出一批一致相机视角的扩散模型。 |
+| PBR | “基于物理的渲染” | 含反照率、粗糙度、金属度、法线通道的材质。 |
+| 增密（Densification） | “增加泼溅” | 3DGS 训练启发式：在高梯度区域拆分／克隆泼溅。 |
 
-## Lưu ý sản xuất: 3D chưa có nền chung
+## 生产说明:3D 尚无共同基础(Lưu ý sản xuất: 3D chưa có nền chung)
 
-Không giống như hình ảnh (sự phân tán laten + DiT) và video (spaceotemporal DiT), 3D không có thời gian chạy thống trị duy nhất vào năm 2026.
+Không像图像(潜空间扩散加 DiT) 和视频(时空 DiT),2026 年 3D 没有单一主导运行时──生产决策树按表示分叉:
 
-- **NeRF / triplane.**Inference là ray-marking + một MLP về phía trước cho mỗi mẫu. Một render 5122 đòi hỏi hàng triệu MLP về phía trước.
-- **Multi-view diffusion + LRM reconstruction.**Lớp 2 (LRM biến đổi) là một bước đi một bước về phía trước qua các khung cảnh.
-- **SDS / DreamFusion.**Tăng cường cho mỗi tài sản, không phải suy luận, xây dựng công việc, không yêu cầu người xử lý.
+- **NeRF／三平面。**推理是射线步进 (Ray Marching)加每采样点一次 MLP 前向传播──5122 染需要数百万次 MLP 前向传播──大批处理射线采样;SDPA/xformers 可应用──
+- **多视角扩散加 LRM 重建。**两阶段流水线──阶段 1(多视角 DiT) là một dịch vụ mở rộng giống như thứ 07 课程;阶段 2(LRM Transformer) đối với việc thực hiện một lần trước hướng truyền tải──整体延迟形态为扩散加单次传播, theo đây cho từng giai đoạn chọn dịch vụ nguyên ngữ──
+- **SDS／DreamFusion。**                                                                                                                                                                                                                                                              
 
-Đối với hầu hết các sản phẩm 2026, câu trả lời chính xác là "để chạy mô hình phân phối đa dạng xem theo yêu cầu, tái cấu trúc thành 3DGS không đồng bộ, phục vụ 3DGS cho xem thời gian thực". Điều này chia sẻ tải trọng công việc giữa một máy chủ GPU-inference (quá) và một máy tối ưu hóa ngoại tuyến (rút).
+Đối với hầu hết các sản phẩm năm 2026, đúng kế hoạch là:  theo yêu cầu vận hành đa quan điểm mở rộng, khác biệt tái tạo thành 3DGS, cung cấp 3DGS 实时查看── như vậy sẽ tải được phân chia rõ ràng thành GPU 推理服务器(快) và离线优化器(慢)──
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Mildenhall et al. (2020). NeRF: Representing Scenes as Neural Radiance Fields](https://arxiv.org/abs/2003.08934) NeRF.
-- [Kerbl et al. (2023). 3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://arxiv.org/abs/2308.04079)3DGS.
-- [Poole et al. (2022). DreamFusion: Text-to-3D using 2D Diffusion](https://arxiv.org/abs/2209.14988) SDS.
-- [Liu et al. (2023). Zero-1-to-3: Zero-shot One Image to 3D Object](https://arxiv.org/abs/2303.11328) Zero123.
-- [Shi et al. (2023). MVDream](https://arxiv.org/abs/2308.16512) Phân phối nhiều hình ảnh.
-- [Hong et al. (2023). LRM: Large Reconstruction Model for Single Image to 3D](https://arxiv.org/abs/2311.04400) LRM.
-- [Gao et al. (2024). CAT3D: Create Anything in 3D with Multi-View Diffusion Models](https://arxiv.org/abs/2405.10314) CAT3D.
-- [Stability AI (2024). Stable Video 3D (SV3D)](https://stability.ai/research/sv3d) SV3D.
+- [Mildenhall 等（2020）：NeRF：将场景表示为神经辐射场（NeRF: Representing Scenes as Neural Radiance Fields）](https://arxiv.org/abs/2003.08934): NeRF:
+- [Kerbl 等（2023）：用于实时辐射场渲染的 3D 高斯泼溅（3D Gaussian Splatting for Real-Time Radiance Field Rendering）](https://arxiv.org/abs/2308.04079)3DGS
+- [Poole 等（2022）：DreamFusion：使用二维扩散实现文本到 3D（DreamFusion: Text-to-3D using 2D Diffusion）](https://arxiv.org/abs/2209.14988)SDS:
+- [Liu 等（2023）：Zero-1-to-3：零样本单图到 3D 物体（Zero-1-to-3: Zero-shot One Image to 3D Object）](https://arxiv.org/abs/2303.11328):Zero123。
+- [Shi 等（2023）：MVDream](https://arxiv.org/abs/2308.16512):多视角扩散──
+- [Hong 等（2023）：LRM：用于单图到 3D 的大型重建模型（LRM: Large Reconstruction Model for Single Image to 3D）](https://arxiv.org/abs/2311.04400)LM:
+- [Gao 等（2024）：CAT3D：用多视角扩散模型在 3D 中创造一切（CAT3D: Create Anything in 3D with Multi-View Diffusion Models）](https://arxiv.org/abs/2405.10314)- Cát 3D.
+- [Stability AI（2024）：Stable Video 3D（SV3D）](https://stability.ai/research/sv3d-novel-multi-view-synthesis-and-3d-generation-from-a-single-image-using-latent-video-diffusion)SV3D:

@@ -1,149 +1,149 @@
-# Sự pha trộn ẩn và sự pha trộn ổn định
+# 潜空间扩散与稳定扩散(Latent Diffusion & Stable Diffusion)
 
-> Sự phân tán không gian phích số trên hình ảnh 512 × 512 là một tội ác chiến tranh tính toán. Rombach et al. (2022) nhận thấy rằng bạn không cần tất cả các kích thước 786k để tạo ra một hình ảnh  bạn cần đủ để chụp cấu trúc ngữ nghĩa, và một bộ giải mã riêng cho phần còn lại.
+> Trong 512×512 hình ảnh làm hình ảnh không gian mở rộng, tính toán phí như thảm họa. Rombach v.v.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 02 (VAE), Phase 8 · 06 (DDPM), Phase 7 · 09 (ViT)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 02（VAE），阶段 8 · 06（DDPM），阶段 7 · 09（视觉 Transformer）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Sự phân tán trong không gian phím tại 5122 có nghĩa là U-Net chạy trên các tensor hình dạng .`[B, 3, 512, 512]`Mỗi bước lấy mẫu là ~ 100 GFLOPS cho một U-Net 500M-param. 50 bước là 5 TFLOPS cho mỗi hình ảnh. Đưa trên một tỷ hình ảnh và hóa đơn tính toán là vô lý.
+5122 像素空间扩散 nghĩa là U-Net  xử lý hình dạng`[B, 3, 512, 512]`Trong khi đó, các trang web có thể được sử dụng để tạo ra các hình ảnh có thể được xem như là hình ảnh của một người.
 
-Hầu hết các FLOP đó đi đến đẩy các chi tiết không quan trọng về nhận thức qua mạng  kết cấu tần số cao mà một VAE bị mất có thể nén ra. Ý tưởng của Rombach: đào tạo một VAE một lần (tầng * đầu tiên*), đóng băng nó, và chạy truyền hoàn toàn trong không gian ẩn 64×64 4 kênh (tầng * hai*).
+Nhiều điểm trên mạng đều được chuyển giao qua mạng, những cấu trúc cao tần có thể được làm bởi các biến đổi tự lập trình lập trình.
 
-Đây là công thức Stable Diffusion. SD 1.x / 2.x sử dụng một U-Net 860M trên `64×64×4`Các hệ thống này được phát triển trong các trường hợp tiềm ẩn, SDXL sử dụng một mạng U-Net 2.6B trên `128×128×4`, SD3 thay đổi U-Net với một Difusion Transformer (DiT) với dòng chảy phù hợp. Flux.1-dev (Black Forest Labs, 2024) vận chuyển một DiT-MMDiT 12B-param. Tất cả chạy trên cùng một nền hai giai đoạn.
+Đó là phương pháp truyền tải ổn định. SD 1.x/2.x sử dụng 860M U-Net  xử lý.`64×64×4`潜变量,SDXL dùng 2.6B U-Net  xử lý `128×128×4`,SD3 sẽ U-Net 换成带流匹配(Flow Matching) của Transformer (Diffusion Transformer,DiT) ――Flux.1-dev(Black Forest Labs,2024) cung cấp 12B DiT-MMDiT 参数── chúng đều hoạt động trên cùng hai giai đoạn cơ sở──
 
-## Khái niệm
+## 概念(The Concept)
 
-![Latent diffusion: VAE compression + diffusion in latent space](../assets/latent-diffusion.svg)
+![潜空间扩散：VAE 压缩与潜空间内的扩散](../assets/latent-diffusion.svg)
 
-**Two stages, separately trained.**
+**两个阶段，分别训练。**
 
-1. **Stage 1 — VAE.**Mã hóa `E(x) → z`, decoder `D(z) → x`. Nhấn mục tiêu: 8x mẫu xuống trong mỗi trục không gian + điều chỉnh các kênh để tổng kích thước ẩn là ~ 1/16 của số lượng pixel.`z`không phải là quá Gaussian, bởi vì chúng tôi không cần mẫu chính xác từ `z`Thường được huấn luyện với một thất bại đối thủ vì vậy hình ảnh được giải mã là sắc nét.
+1. **阶段 1：VAE。**编码器 $E(x) \to z$, giải mã $D(z) \to x$△ mục tiêu nồng độ: mỗi không gian轴下采样 8 倍, tái điều chỉnh đường, làm cho biến động tiềm ẩn tổng kích thước khoảng 1/16 của số hình ảnh.$z$过高斯,因为无需从 $z$精确采样) ❖常加入对抗损失训练,使解码图像清晰──
 
-2. **Stage 2 — diffusion on `z`.**Chữa bệnh`z = E(x_real)`Đào tạo một U-Net (hoặc DiT) để phản đối`z_t`- Khi kết luận: mẫu`z_0`qua sự phân tán, sau đó `x = D(z_0)`- Tôi không biết.
+2. **阶段 2：在 $z$ 上扩散。**sẽ$z = E(x_{\text{real}})$视为数据,训练 U-Net (hoặc DiT) đối với $z_t$                                                                                                                                                                                                                                                              $z_0$, tái định$x = D(z_0)$
 
-**Text conditioning.**Hai thành phần bổ sung. Một mã hóa văn bản đóng băng (CLIP-L cho SD 1.x, CLIP-L+OpenCLIP-G cho SD 2/XL, T5-XXL cho SD3 và Flux).`[Q = image features, K = V = text tokens]`Các mã chỉ là cách duy nhất văn bản ảnh hưởng đến hình ảnh.
+**文本条件（Text Conditioning）。**额外两个组件──结文本编码器(SD 1.x dùng CLIP-L,SD 2/XL dùng CLIP-L+OpenCLIP-G,SD3 和 Flux dùng T5-XXL)──交叉注意力(Cross-attention) 注入:每个 U-Net 块接收`[Q = image features, K = V = text tokens]`并混合──词元(Token) là cách duy nhất để văn bản ảnh hưởng đến hình ảnh──
 
-**The loss function is identical to Lesson 06.**DDPM / dòng chảy tương ứng MSE trên tiếng ồn. Bạn chỉ cần thay đổi miền dữ liệu.
+**损失函数与第 06 课完全相同。**Tương tự như vậy trong DDPM/流匹配均差 (MSE) trên tiếng ồn, chỉ thay đổi dữ liệu.
 
-## Các biến thể kiến trúc
+## 架构变体(Các biến thể kiến trúc)
 
-| Model | Year | Backbone | Latent shape | Text encoder | Params |
+| 模型 | 年份 | 骨干 | 潜变量形状 | 文本编码器 | 参数 |
 |-------|------|----------|--------------|--------------|--------|
-| SD 1.5 | 2022 | U-Net | 64×64×4 | CLIP-L (77 tokens) | 860M |
+| SD 1.5 | 2022 | U-Net | 64×64×4 | CLIP-L（77 词元） | 860M |
 | SD 2.1 | 2022 | U-Net | 64×64×4 | OpenCLIP-H | 865M |
-| SDXL | 2023 | U-Net + refiner | 128×128×4 | CLIP-L + OpenCLIP-G | 2.6B + 6.6B |
-| SDXL-Turbo | 2023 | Distilled | 128×128×4 | same | 1-4 step sampling |
-| SD3 | 2024 | MMDiT (multimodal DiT) | 128×128×16 | T5-XXL + CLIP-L + CLIP-G | 2B / 8B |
+| SDXL | 2023 | U-Net + 精修器（Refiner） | 128×128×4 | CLIP-L + OpenCLIP-G | 2.6B + 6.6B |
+| SDXL-Turbo | 2023 | 蒸馏模型 | 128×128×4 | 同上 | 1 至 4 步采样 |
+| SD3 | 2024 | 多模态 DiT（Multimodal DiT，MMDiT） | 128×128×16 | T5-XXL + CLIP-L + CLIP-G | 2B / 8B |
 | Flux.1-dev | 2024 | MMDiT | 128×128×16 | T5-XXL + CLIP-L | 12B |
-| Flux.1-schnell | 2024 | MMDiT distilled | 128×128×16 | T5-XXL + CLIP-L | 12B, 1-4 step |
+| Flux.1-schnell | 2024 | 蒸馏 MMDiT | 128×128×16 | T5-XXL + CLIP-L | 12B，1 至 4 步 |
 
-Xu hướng: thay thế U-Net bằng DiT (giới chuyển đổi trên các bản vá ẩn), mở rộng mã hóa văn bản (T5 vượt CLIP để tuân thủ nhanh chóng), tăng các kênh ẩn (4 → 16 cung cấp nhiều không gian phân tích hơn).
+趋势: dùng DiT  thay thế U-Net(在潜变量图块上运行Transformer), mở rộng văn本编码器(T5 在提示词遵循上优于CLIP),增加潜变量通道(4 → 16 为更多细节留出空间)
 
 ```figure
 noise-schedule
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`xếp hàng một đồ chơi 1-D "VAE" (tự xác định mã hóa + decoder, để chứng minh; một VAE thực sự sẽ là một con conv net) trên đầu DDPM từ Bài học 06 và thêm điều kiện lớp với hướng dẫn không phân loại. Nó cho thấy rằng cùng một mất tích phân tán hoạt động cho dù bạn chạy trên giá trị nguyên chất 1-D hoặc trên giá trị mã hóa  thông tin sâu sắc chính.
+`code/main.py`Trong lớp 06  DDPM 上叠加玩具一维VAE( được sử dụng để trình bày bộ lập trình tập hợp tập hợp cố định 0.5 倍 và các bộ giải mã ngược hoạt động chính xác; thực tế VAE 会是卷积网络),并通过无分类器引导(Classifier-Free Guidance,CFG)加入类别条件.
 
-### Bước 1: mã hóa/bản giải mã
+### 第 1 步:编码器与解码器(Bước 1: mã hóa/bẻ decoder)
 
 ```python
 def encode(x):    return x * 0.5          # toy "compression" to smaller scale
 def decode(z):    return z * 2.0
 ```
 
-Một VAE thực sự có trọng lượng được đào tạo.`z`không quan tâm đến không gian dữ liệu gốc.
+Thực sự VAE có một tập luyện tốt về trọng lượng. Trong giáo dục, hình ảnh này đủ để giải thích sự lan rộng của nó.$z$上运行,无需关心原始数据空间──
 
-### Bước 2: phân tán trong `z`- Không gian
+### 第 2 步: trong`z`空间扩散(Bước 2: phân tán trong không gian z)
 
-DDPM tương tự như bài học 06.`z = E(x)`Sau khi lấy mẫu`z_0`, giải mã với `D(z_0)`- Tôi không biết.
+DDPM giống như thứ 06                                                                                                                                                                                                                                                            $z = E(x)$   $z_0$后,用 $D(z_0)$解码.
 
-### Bước 3: hướng dẫn không có phân loại
+### 第 3 步:无分类器引导(Bước 3: hướng dẫn không có phân loại)
 
-Trong quá trình đào tạo, hãy bỏ nhãn lớp 10% thời gian (đổi lại bằng một token không).`ε_cond`và `ε_uncond`, sau đó:
+训练时以 10% 概率丢弃类别标签(换为空词元) ――推理时计算 $\epsilon_{\text{cond}}$Với$\epsilon_{\text{uncond}}$, rồi:
 
 ```python
 eps_cfg = (1 + w) * eps_cond - w * eps_uncond
 ```
 
-`w = 0`= không có hướng dẫn (cụ thể đa dạng),`w = 3`= mặc định, `w = 7+`= bão hòa / quá sắc nét.
+$w = 0$表示无引导(完整多样性),$w = 3$là giá trị cố định,$w = 7+$会和/过度化──
 
-### Bước 4: Điều kiện văn bản (định nghĩa, không phải mã)
+### 第 4 步:文本条件,概念而非代码(Bước 4: Điều kiện văn bản (định nghĩa, không phải mã))
 
-Thay thế nhãn lớp bằng một đầu ra mã hóa văn bản đóng băng. Cho các văn bản nhúng vào U-Net thông qua sự chú ý chéo:
+U结文编码器的输出替换类别标签.
 
 ```python
 h = h + CrossAttention(Q=h, K=text_embed, V=text_embed)
 ```
 
-Đây là sự khác biệt đáng kể duy nhất giữa mô hình phân tán theo điều kiện lớp và phân tán ổn định.
+Đó là sự khác biệt duy nhất về chất lượng giữa mô hình phổ biến và phân bố ổn định.
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **VAE-scale mismatch.**SD 1.x VAEs có một định lượng không đổi (`scaling_factor ≈ 0.18215`(Phần 2) được áp dụng sau khi mã hóa.
-- **Text encoder silently wrong.**SD3 cần T5-XXL với >=128 token, và sự quay lại CLIP-chỉ là thua lỗ.`use_t5=True`hoặc các miệng núi lửa trung thành.
-- **Mixing latent spaces.**SDXL, SD3, Flux đều sử dụng các VAE khác nhau. LoRA được đào tạo trên các laten SDXL sẽ không hoạt động trên SD3.
-- **CFG too high.** `w > 10`tạo ra những hình ảnh bão hòa, dầu và quá phù hợp với các yêu cầu với chi phí của sự đa dạng.`w = 3-7`- Tôi không biết.
-- **Negative prompts leaking.**Lần báo âm trống trở thành biểu tượng không; một lời báo âm đầy trở thành `ε_uncond`Chúng không giống nhau; một số đường ống âm thầm mặc định đến null.
+- **VAE 尺度不匹配。**SD 1.x VAE 编码后应用缩放常量(`scaling_factor ≈ 0.18215`                                                                                                                                                                                                                                                              
+- **文本编码器静默出错。**SD3  cần ít nhất 128 词元 của T5-XXL, quay lại chỉ CLIP 会损失信息──必需检查 `use_t5=True`,否则提示词保真度骤降──
+- **混用潜空间。**SDXL、SD3、Flux 使用不同 VAE。在SDXL 潜变量上训练的低秩适配(Low-Rank Adaptation,LoRA) không thể sử dụng SD3。Hugging Face diffusers 0.30+ 拒绝加载不匹配检查点。
+- **CFG 太高。** `w > 10`产生过和、油图像,过拟提示词而牺牲多样性──最佳区间为`w = 3-7`
+- **负向提示词泄漏。**空负向提示词变成空词元; có nội dung của负向提示词成为 $\epsilon_{\text{uncond}}$                                                                                                                                                                                                                                                              
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các đống sản xuất vào năm 2026:
+2026 年生产技术:
 
-| Target | Recommended backbone |
+| 目标 | 推荐骨干 |
 |--------|----------------------|
-| Narrow domain, paired data, training a model from scratch | SDXL fine-tune (LoRA / full) — fastest to ship |
-| Open-domain text-to-image, open weights | Flux.1-dev (12B, Apache / non-commercial) or SD3.5-Large |
-| Fastest inference, open weights | Flux.1-schnell (1-4 step, Apache) or SDXL-Lightning |
-| Best prompt adherence, hosted | GPT-Image / DALL-E 3 (still), Midjourney v7, Imagen 4 |
-| Edit workflows | Flux.1-Kontext (Dec 2024) — natively accepts image + text |
-| Research, baseline | SD 1.5 — ancient but well-studied |
+| 窄领域、成对数据、从零训练模型 | SDXL 微调（LoRA／全量），交付最快 |
+| 开放领域文生图、开放权重 | Flux.1-dev（12B，Apache／非商业）或 SD3.5-Large |
+| 最快推理、开放权重 | Flux.1-schnell（1 至 4 步，Apache）或 SDXL-Lightning |
+| 最佳提示词遵循、托管 | GPT-Image／DALL-E 3（仍然）、Midjourney v7、Imagen 4 |
+| 编辑工作流 | Flux.1-Kontext（2024 年 12 月），原生接收图像与文本 |
+| 研究、基线 | SD 1.5，虽旧但研究充分 |
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-- Cứu lại`outputs/skill-sd-prompter.md`. Skill lấy một prompt văn bản + phong cách mục tiêu và đầu ra: mô hình + điểm kiểm tra, thang CFG, mẫu, prompt tiêu cực, độ phân giải, sự kết hợp tùy chọn ControlNet / IP-Adapter, và danh sách kiểm tra QA từng bước.
+保存 `outputs/skill-sd-prompter.md` kỹ năng nhận văn bản 提示词与目标风格,输出:模型与检查点、CFG 尺度、采样器、负向提示词、分辨率、可选 ControlNet/IP-Adapter组合,以及逐步质量检查清单──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`Với hướng dẫn`w ∈ {0, 1, 3, 7, 15}`- Đăng mẫu trung bình theo lớp.`w`có phải các phương tiện lớp khác nhau ngoài phương tiện dữ liệu thực?
-2. **Medium.**Thay đổi bộ mã hóa hàng tuyến đồ chơi cho cặp mã hóa / mã hóa tanh-MLP với mất tích tái tạo. Phục trệ phân tán trên các dấu ẩn mới.
-3. **Hard.**Thiết lập một suy luận Stable Diffusion thực sự với các diffuser: tải `sdxl-base`, chạy 30 bước Euler với CFG=7, thời gian nó.`sdxl-turbo`cùng chủ đề, chất lượng khác nhau  mô tả những gì đã thay đổi và tại sao.
+1. **简单。**使用引导 $w \in \lbrace 0, 1, 3, 7, 15 \rbrace$运行 `code/main.py`, theo các loại ghi chép mẫu giá trị trung bình.$w$Các loại trung bình trung bình chuyển từ và vượt qua trung bình dữ liệu thực?
+2. **中等。**Chuyển đồ chơi 线性编码器 thành 带重建损失的 tanh-MLP 编码器和解码器―― tái tập luyện 扩散 扩散 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变量 变 变 变 变 变 变 变 变     变            变    变 变      变     变      变            变                                                                                                               
+3. **困难。**用 diffuser 配置真实 稳定扩散 推理:加载 `sdxl-base`,CFG=7,运行 30 个 Euler 步并计时――再换成 `sdxl-turbo`,4 步、CFG=0── cùng một chủ đề、 chất lượng khác nhau, mô tả biến đổi及原因──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| First stage | "The VAE" | Trained encoder/decoder pair; compresses 512² to 64². |
-| Second stage | "The U-Net" | Diffusion model over the latent space. |
-| CFG | "Guidance scale" | `(1+w)·ε_cond - w·ε_uncond`; tunes conditioning strength. |
-| Null token | "Empty prompt embed" | Unconditional embed used for `ε_uncond`. |
-| Cross-attention | "How text gets in" | Each U-Net block attends to text tokens as K and V. |
-| DiT | "Diffusion Transformer" | Replace U-Net with a transformer over latent patches; scales better. |
-| MMDiT | "Multi-modal DiT" | SD3's architecture: text and image streams with joint attention. |
-| VAE scaling factor | "Magic number" | Divides latents by ~5.4 so diffusion operates in unit-variance space. |
+| 第一阶段（First Stage） | “VAE” | 训练好的编码器与解码器，将 512² 压缩为 64²。 |
+| 第二阶段（Second Stage） | “U-Net” | 潜空间上的扩散模型。 |
+| CFG | “引导尺度” | $(1+w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$；调节条件强度。 |
+| 空词元（Null Token） | “空提示词嵌入” | 用于 $\epsilon_{\text{uncond}}$ 的无条件嵌入。 |
+| 交叉注意力（Cross-attention） | “文本进入的方式” | 每个 U-Net 块将文本词元作为 K 和 V 进行注意力计算。 |
+| DiT | “扩散 Transformer” | 用潜变量图块上的 Transformer 替代 U-Net，扩展性更好。 |
+| MMDiT | “多模态 DiT” | SD3 架构，文本与图像流通过联合注意力交互。 |
+| VAE 缩放因子（VAE Scaling Factor） | “魔法数字” | 潜变量除以约 5.4，让扩散在单位方差空间运行。 |
 
-## Lưu ý sản xuất: chạy Flux-12B trên GPU tiêu dùng 8GB
+## 生产说明: 在 8GB 消费级 GPU 上运行 Flux-12B(Lưu ý sản xuất: chạy Flux-12B trên một GPU tiêu dùng 8GB)
 
-Liên kết Flux là công thức "Tôi có một GPU tiêu dùng, tôi có thể vận chuyển này không?"
+参考流体集成是我只有消费级GPU,能交付吗?的典型方案──技巧是将生产推理文献中的同一套调节方法应用到扩散 DiT:
 
-1. **Staggered loading.**Flux có ba mạng không bao giờ cần phải tồn tại cùng nhau trong VRAM: T5-XXL mã hóa văn bản (~ 10 GB trong fp32), CLIP-L (còn nhỏ), 12B MMDiT và VAE. Mã hóa yêu cầu trước, * xóa * các mã hóa, tải DiT, từ chối, * xóa * DiT, tải VAE, giải mã. GPU 8GB tiêu dùng chỉ phù hợp với một giai đoạn tại một thời điểm.
-2. **4-bit quantization via bitsandbytes.** `BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)`trên cả mã hóa T5 và DiT. Giảm bộ nhớ 8x, giảm chất lượng không thể nhận thấy cho văn bản-đến hình ảnh theo các tiêu chuẩn của Aritra (được liên kết trong sổ ghi chép).
-3. **CPU offload.** `pipe.enable_model_cpu_offload()`tự động đổi các mô-đun giữa CPU và GPU khi mỗi bước tiến tiến.
+1. **错峰加载（Staggered Loading）。**Flux có bốn không cần thiết đồng thời ở lại hiển thị lưu trữ của mạng: T5-XXL 文本编码器(fp32 约 10 GB) ∙CLIP-L(小) ∙12B MMDiT, cũng như VAE。先编码提示词,*删除*编码器,加载 DiT,去噪,*删除* DiT,重新加载 VAE 解码──消费级 8GB GPU 每次只能容纳一个阶段──
+2. **通过 bitsandbytes 做 4 位量化（Quantization）。**T5 编码器和 DiT 都使用 `BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)` Nội dung giảm 8 lần; theo Aritra's基准测试 (được ghi trong bài viết),
+3. **CPU 卸载（CPU Offload）。** `pipe.enable_model_cpu_offload()`随着前向传播自动在CPU与GPU之间交换模块──延迟增加10%至20%,但让流水线可运行──
 
-Việc ghi nhớ là: `10 GB T5 / 8 = 1.25 GB`được định lượng,`12 B params × 0.5 bytes = ~6 GB`TP=1 kết luận không có mô hình song song, lượng hóa tối đa. Đối với sản xuất bạn sẽ chạy TP=2 hoặc TP=4 trên H100s; cho một máy tính xách tay phát triển duy nhất, đây là công thức.
+内存计算: 量化 T5 为`10 GB T5 / 8 = 1.25 GB`, định lượng DiT vì`12 B params × 0.5 bytes = ~6 GB`,另加激活──用 stas00 的术语,这是张量并行(Tensor Parallelism,TP) =1 推理的极端形:无模型并行,量化至极致──生产会在 H100 上运行 TP=2 或 TP=4;单台开发笔记本则使用此方案──
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Rombach et al. (2022). High-Resolution Image Synthesis with Latent Diffusion Models](https://arxiv.org/abs/2112.10752) Sự pha trộn ổn định.
-- [Podell et al. (2023). SDXL: Improving Latent Diffusion Models for High-Resolution Image Synthesis](https://arxiv.org/abs/2307.01952) SDXL.
-- [Peebles & Xie (2023). Scalable Diffusion Models with Transformers (DiT)](https://arxiv.org/abs/2212.09748) DiT.
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) SD3, MMDiT.
-- [Ho & Salimans (2022). Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598) CFG.
-- [Labs (2024). Flux.1 — Black Forest Labs announcement](https://blackforestlabs.ai/announcing-black-forest-labs/) Gia đình Flux1.
-- [Hugging Face Diffusers docs](https://huggingface.co/docs/diffusers/index) thực hiện tham chiếu cho mỗi điểm kiểm soát trên.
+- [Rombach 等（2022）：使用潜空间扩散模型合成高分辨率图像（High-Resolution Image Synthesis with Latent Diffusion Models）](https://arxiv.org/abs/2112.10752): Sự pha trộn ổn định
+- [Podell 等（2023）：SDXL：改进潜空间扩散模型以合成高分辨率图像（SDXL: Improving Latent Diffusion Models for High-Resolution Image Synthesis）](https://arxiv.org/abs/2307.01952):SDXL:
+- [Peebles 与 Xie（2023）：使用 Transformer 的可扩展扩散模型（Scalable Diffusion Models with Transformers，DiT）](https://arxiv.org/abs/2212.09748)Đồ:
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206):SD3、MMDiT。
+- [Ho 与 Salimans（2022）：无分类器扩散引导（Classifier-Free Diffusion Guidance）](https://arxiv.org/abs/2207.12598)CFLG:
+- [Labs（2024）：Flux.1，Black Forest Labs 公告（Black Forest Labs announcement）](https://blackforestlabs.ai/announcing-black-forest-labs/):Flux.1 系列。
+- [Hugging Face Diffusers 文档](https://huggingface.co/docs/diffusers/index): trên tất cả các điểm kiểm tra để thực hiện.

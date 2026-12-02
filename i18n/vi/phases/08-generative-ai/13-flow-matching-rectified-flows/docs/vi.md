@@ -1,90 +1,90 @@
-# Tương thích dòng chảy và dòng chảy được sửa chữa
+# 流匹配与整流流(Tương thích dòng chảy & Tương thích dòng chảy)
 
-> Các mô hình phân phối thực hiện các bước lấy mẫu 20-50 bởi vì chúng đi theo một con đường cong từ tiếng ồn đến dữ liệu. Sự phù hợp dòng chảy (Lipman et al., 2023) và dòng chảy chỉnh sửa (Liu et al., 2022) được đào tạo bằng các con đường thẳng. Các con đường thẳng hơn có nghĩa là ít bước hơn có nghĩa là suy luận nhanh hơn. Stable Diffusion 3, Flux.1, và AudioCraft 2 tất cả chuyển sang sự phù hợp dòng chảy vào năm 2024.
+> Mô hình phổ biến từ đường đi theo tiếng ồn đến dữ liệu, do đó cần 20 đến 50 bước lấy mẫu.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 06 (DDPM), Phase 1 · Calculus
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 06（DDPM），阶段 1 · 微积分
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Quá trình ngược của DDPM là một bước đi stochastic 1000 bước từ `N(0, I)`DDIM đã phá vỡ nó thành 20-50 bước xác định. Bạn muốn ít hơn các bước  lý tưởng là một.
+Quá trình ngược của DDPM là từ$\mathcal{N}(0, I)$Trở lại 1000 bước phân bố dữ liệu theo thời gian. Ddim sẽ được nén thành 20 đến 50 bước xác định. Bạn nghĩ ít hơn, tốt nhất là một bước.
 
-Nếu bạn có thể đào tạo mô hình như vậy rằng con đường từ tiếng ồn đến dữ liệu là một đường thẳng, một bước đơn giản của Euler từ `t=1`đến`t=0`sẽ hoạt động. Tích hợp dòng chảy xây dựng điều này trực tiếp: xác định một sự phân cực thẳng từ`x_1 ∼ N(0, I)`đến`x_0 ∼ data`, tập hợp một trường vector `v_θ(x, t)`để phù hợp với phái sinh thời gian của nó, tích hợp khi suy luận.
+Nếu có thể làm cho tiếng ồn của mô hình đến đường dữ liệu trở thành * đường thẳng*, từ $t=1$Đến$t=0$của đơn lẻ Euler 步就可行──流匹配(Flow Matching) trực tiếp như thế cấu trúc:定义从 $x_1 \sim \mathcal{N}(0, I)$Đến$x_0 \sim \text{data}$                                                                                                                                                                                                                                                              $v_\theta(x, t)$匹配时间导数,推理时积分──
 
-Phong trào sửa đổi (Liu 2022) đi xa hơn: lặp đi lặp lại khớp các con đường bằng một thủ tục tái lưu dẫn đến một ODE dần gần hơn đến tuyến tính. Sau hai lần tái lưu, một mẫu 2 bước phù hợp với chất lượng DDPM 50 bước.
+整流流(Triều chỉnh dòng chảy;Liu,2022) 更多:通过重流(Reflow) 代拉直路径,让 ODE 逐步接近线性──两次重流后,两步采样器即可匹配 50 步 DDPM质量──
 
-## Khái niệm
+## 概念(The Concept)
 
-![Flow matching: straight-line interpolation between noise and data](../assets/flow-matching.svg)
+![流匹配：噪声与数据间的直线插值](../assets/flow-matching.svg)
 
-### Dòng chảy thẳng
+### 直线流(Triệu thẳng)
 
-Định nghĩa:
+定义:
 
-```
-x_t = t · x_1 + (1 - t) · x_0,   t ∈ [0, 1]
-```
-
-nơi `x_0 ~ data`và `x_1 ~ N(0, I)`. Tiến dẫn thời gian dọc theo đường thẳng này là không đổi:
-
-```
-dx_t / dt = x_1 - x_0
+```math
+x_t = t \cdot x_1 + (1 - t) \cdot x_0, \quad t \in [0, 1]
 ```
 
-Định nghĩa một trường vector thần kinh `v_θ(x_t, t)`và đào tạo nó để phù hợp với phái sinh này:
+Trong số đó $x_0 \sim \text{data}$- Tôi không biết.$x_1 \sim \mathcal{N}(0, I)$                                                                                                                                                                                                                                                              
 
-```
-L = E_{x_0, x_1, t} || v_θ(x_t, t) - (x_1 - x_0) ||²
-```
-
-Đây là **conditional flow matching**Lỗ tập không có mô phỏng: bạn không bao giờ mở ODE. Chỉ cần lấy mẫu`(x_0, x_1, t)`và lùi lại.
-
-### Tiêu chuẩn
-
-Khi suy luận, tích hợp trường vector học * trở lại* trong thời gian:
-
-```
-x_{t-Δt} = x_t - Δt · v_θ(x_t, t)
+```math
+\frac{dx_t}{dt} = x_1 - x_0
 ```
 
-Bắt đầu từ `x_1 ~ N(0, I)`, bước Euler xuống `t=0`- Tôi không biết.
+定义神经向量场 $v_\theta(x_t, t)$, tập hợp nó phù hợp với số liệu:
 
-### Lượng lưu lượng được sửa đổi (Liu 2022)
+```math
+L = \mathbb{E}_{x_0, x_1, t} \left\lVert v_\theta(x_t, t) - (x_1 - x_0) \right\rVert^2
+```
 
-dòng chảy thẳng hoạt động nhưng các con đường học được không thực sự thẳng`x_0`s có thể lập bản đồ cho cùng `x_1`. bước tái lưu của dòng chảy được sửa chữa:
+Đó là điều đó.**条件流匹配（Conditional Flow Matching，CFM）**损失(Lipman,2023)  training无需模拟,从不展开 ODE──只采样 $(x_0, x_1, t)$Và quay lại.
 
-1. Mô hình dòng tàu v_1 với kết hợp ngẫu nhiên.
-2. Mô hình N cặp `(x_1, x_0)`bằng cách tích hợp v_1 từ `x_1`đến khi hạ cánh `x_0`- Tôi không biết.
-3. Cụ thể v_2 trên những ví dụ cặp. Bởi vì cặp hiện nay là "ODE-tích hợp", interpolant thẳng giữa chúng thực sự phẳng hơn.
-4. Lặp lại.
+### 采样(Phác mẫu)
 
-Trong thực tế, 2 lặp lại tái lưu đưa bạn đến gần tuyến tính, cho phép suy luận 2-4 bước. SDXL-Turbo, SD3-Turbo, LCM đều là mô hình khâu khâu từ dòng chảy phù hợp.
+推理时沿时间*反向*积分学习到的向量场:
 
-### Tại sao đây là chiến thắng cho hình ảnh năm 2024
+```math
+x_{t-\Delta t} = x_t - \Delta t \cdot v_\theta(x_t, t)
+```
+
+Từ $x_1 \sim \mathcal{N}(0, I)$开始,用 Euler 步降到 $t=0$
+
+### 整流流(Liu,2022)(Triệu lượng được sửa đổi (Liu 2022))
+
+Đường trực chảy hiệu quả, nhưng cách học được thực sự không phải là thẳng, vì rất nhiều.$x_0$Có thể chiếu đến cùng một $x_1$,路径会曲──整流流的重流步骤:
+
+1. Sử dụng theo thời gian để tập luyện$v_1$
+2. sẽ$v_1$Từ $x_1$积分至落点 $x_0$, mẫu N đối với$(x_1, x_0)$
+3. Trong những bài tập trên các ví dụ$v_2$                                                                                                                                                                                                                                                              
+4. Đổi lại
+
+Trong thực tế, 2 lần tải có thể tiếp cận với đường dẫn, thực hiện 2 đến 4 bước suy luận.
+
+### Tại sao 2024 năm trong lĩnh vực hình ảnh thắng ra?
 
 Ba lý do:
 
-1. **Simulation-free training** không có ODE được thả ra trong quá trình đào tạo, không cần thiết để thực hiện.
-2. **Better loss geometry** Các đường thẳng có tín hiệu-xồn nhất quán, trong khi DDPM ε-loss có SNR xấu ở các cạnh lịch trình.
-3. **Faster inference** 4-8 bước ở chất lượng SDXL-Turbo; 1 bước với chưng cất phù hợp.
+1. **训练无需模拟**: training không mở ODE, thực hiện đơn giản
+2. **损失几何更好**: đường thẳng của tín hiệu tiếng ồn比(Signal-to-Noise Ratio,SNR) phù hợp, trong khi DDPM ε 损失在调度两端SNR 差──
+3. **推理更快**4: 8 bước đạt chất lượng SDXL-Turbo;加一致性蒸可完成.
 
-## Tương thích dòng chảy so với DDPM  kết nối chính xác
+## 流匹配与 DDPM 的精确联系(Tình kết dòng chảy so với DDPM  kết nối chính xác)
 
-Tương thích dòng chảy với một con đường Gaussian-conditional là phân tán *with a specific noise schedule*.`x_t = α(t) x_0 + σ(t) x_1`thời gian và dòng chảy phù hợp phục hồi Stratonovich-reformed phân tán với `v = α'·x_0 - σ'·x_1`Hai con đường này là tương đương với đường dẫn Gaussian.
+Các đường dẫn cao ốc điều kiện là * ưa thích âm thanh cụ thể dưới độ ưa thích âm thanh cụ thể.$x_t = \alpha(t) x_0 + \sigma(t) x_1$调度,流匹配就还原为 Stratonovich 重写的扩散,$v = \alpha' \cdot x_0 - \sigma' \cdot x_1$高斯路径下两者代数等价
 
-Những gì phù hợp dòng chảy đã thêm vào: độ rõ ràng của mục tiêu (một tốc độ đơn giản), một mất mát sạch hơn, và giấy phép để thử nghiệm với các chất can thiệp không Gaussian.
+Giá trị gia tăng mới của sự phù hợp là sự mất mát của mục tiêu * độ rõ ràng *(tốc độ bình thường) 、 hơn sạch, cũng như tự do của thử nghiệm không cao hơn.
 
 ```figure
 normalizing-flow
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện sự phù hợp dòng chảy 1-D trên một hỗn hợp Gaussian hai chế độ.`v_θ(x, t)`là một MLP nhỏ được đào tạo với mục tiêu thẳng. Khi suy luận, tích hợp 1, 2, 4 và 20 bước của Euler và so sánh chất lượng mẫu.
+`code/main.py`Trong hai mô hình cao ốc hỗn hợp để đạt được một chiều phù hợp.$v_\theta(x, t)$là sử dụng các mô hình cảm nhận đa tầng của đào tạo trực tuyến ︎ MLP (︎) ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎
 
-### Bước 1: mất tập luyện
+### 第 1 步: training损失 (Phase 1: mất tập)
 
 ```python
 def train_step(x0, net, rng, lr):
@@ -97,7 +97,7 @@ def train_step(x0, net, rng, lr):
     # backprop + update
 ```
 
-### Bước 2: Kết luận nhiều bước
+### 第 2 步:多步推理(Bước 2: kết luận đa bước)
 
 ```python
 def sample(net, num_steps):
@@ -109,72 +109,72 @@ def sample(net, num_steps):
     return x
 ```
 
-### Bước 3: so sánh số bước
+### 第 3 步:比较步数(Bước 3: so sánh số bước)
 
-Hi vọng mẫu 4 bước sẽ phù hợp với chất lượng 20 bước  một vấn đề lớn cho thời gian trễ.
+预期四步采样器已匹配二十步质量, điều này đối với sự chậm trễ có ý nghĩa lớn.
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Time parameterization.**Sử dụng phù hợp dòng chảy `t ∈ [0, 1]`với `t=0`trong dữ liệu, `t=1`DDPM sử dụng `t ∈ [0, T]`với `t=0`trong dữ liệu, `t=T`cùng hướng, khác nhau quy mô, báo cáo luôn sai lầm.
-- **Schedule choice.**Dòng thẳng của dòng chảy được sửa là "the" dòng chảy phù hợp lịch trình, nhưng bạn có thể sử dụng cosine hoặc logit-normal t-sampling (SD3 làm điều này) để bao phủ quy mô tốt hơn.
-- **Reflow cost.**Tạo bộ dữ liệu kết hợp để tái lưu là một thông qua suy luận đầy đủ cho mỗi mẫu. Chỉ làm tái lưu khi bạn thực sự cần suy luận 1-2 bước.
-- **Classifier-free guidance still applies.**Chỉ cần thay ε cho v trong kết hợp tuyến tính: `v_cfg = (1+w) v_cond - w v_uncond`- Tôi không biết.
+- **时间参数化。**流匹配 $t \in [0, 1]$- Tôi không biết.$t=0$Đó là dữ liệu,$t=1$                                                                                                                                                                                                                                                              $t \in [0, T]$- Tôi không biết.$t=0$Đó là dữ liệu,$t=T$                                                                                                                                                                                                                                                              
+- **调度选择。**整流流直线是典型流匹配调度,但可用余弦或logit 正态(Logit-normal) t采样(SD3 如此), cải thiện quy mô覆盖。
+- **重流成本。**Tạo ra dòng chảy nặng phụ thuộc vào tập dữ liệu, mỗi mẫu cần được xem xét hoàn toàn một lần.
+- **无分类器引导（Classifier-Free Guidance，CFG）仍适用。**Trong tập hợp trực tuyến$\epsilon$换成 $v$- Có thể là:$v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-| Use case | 2026 stack |
+| 用途 | 2026 年技术栈 |
 |----------|-----------|
-| Text-to-image, best quality | Flow matching: SD3, Flux.1-dev |
-| Text-to-image, 1-4 steps | Distilled flow matching: Flux.1-schnell, SD3-Turbo, SDXL-Turbo |
-| Real-time inference | Consistency distillation from a flow-matched base (LCM, PCM) |
-| Audio generation | Flow matching: Stable Audio 2.5, AudioCraft 2 |
-| Video generation | Flow matching mixed with diffusion (Sora, Veo, Stable Video) |
-| Science / physics (particle trajectories, molecules) | Flow matching + equivariant vector field |
+| 最佳质量文生图 | 流匹配：SD3、Flux.1-dev |
+| 1 至 4 步文生图 | 蒸馏流匹配：Flux.1-schnell、SD3-Turbo、SDXL-Turbo |
+| 实时推理 | 从流匹配基模型做一致性蒸馏（LCM、PCM） |
+| 音频生成 | 流匹配：Stable Audio 2.5、AudioCraft 2 |
+| 视频生成 | 流匹配与扩散混合（Sora、Veo、Stable Video） |
+| 科学／物理（粒子轨迹、分子） | 流匹配与等变向量场 |
 
-Bất cứ khi nào một bài báo nói "quá nhanh hơn sự pha trộn" trong năm 2025-2026, nó gần như luôn luôn là dòng chảy phù hợp + chưng cất.
+2025 đến 2026 năm bài báo nói rằng  hơn phổ biến nhanh hơn, gần như luôn luôn là dòng phù hợp với sự phát triển.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-- Cứu lại`outputs/skill-fm-tuner.md`. Skill lấy một mô hình mô hình kiểu phân tán và chuyển đổi nó thành một cấu hình đào tạo phù hợp với dòng chảy: lựa chọn lịch trình, phân phối mẫu thời gian (tương đồng / logit- bình thường), tối ưu, kế hoạch tái lưu, con số bước mục tiêu, giao thức đánh giá.
+保存 `outputs/skill-fm-tuner.md` kỹ năng nhận phổ biến mô hình quy mô, chuyển thành dòng phù hợp đào tạo định vị:调度选择、时间采样分布(均/logit 正态) 、优化器、重流计划、目标步数、评估方案。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`và so sánh 1 bước vs 20 bước MSE vs phân phối dữ liệu thực.
-2. **Medium.**Thay đổi đồng phục`t`lấy mẫu thành logit-normal (đồng độ lấy mẫu ở giữa t).
-3. **Hard.**Thực hiện một lần lặp lại: tạo cặp (x_0, x_1) bằng cách tích hợp mô hình đầu tiên, đào tạo mô hình thứ hai trên các cặp, và so sánh chất lượng mẫu 1 bước.
+1. **简单。**运行 `code/main.py`, so sánh một bước với hai mươi bước so với phân bố dữ liệu thực sự sai lầm trung bình (MSE)
+2. **中等。**Từ trung bình$t$采样改为logit 正态(采样集中于 t 中部) ――¿Mẫu chất lượng có được cải thiện không?
+3. **困难。**实现一次重流:积分第一个模型产生配对 $(x_0, x_1)$, trong tập luyện trên phối hợp mô hình thứ hai, so sánh chất lượng mô hình đơn bước.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Flow matching | "Straight-line diffusion" | Train `v_θ(x, t)` to match `x_1 - x_0` along an interpolant. |
-| Rectified flow | "Reflow" | Iterative procedure that straightens learned flows. |
-| Velocity field | "v_θ" | Output of the model — the direction to move `x_t`. |
-| Straight-line interpolant | "The path" | `x_t = (1-t)·x_0 + t·x_1`; trivial target derivative. |
-| Euler sampler | "1st order ODE solver" | Simplest integrator; works well when paths are straight. |
-| Logit-normal t | "SD3 sampling" | Concentrate `t` sampling toward mid-values where gradients are strongest. |
-| Consistency distillation | "1-step sampler" | Train a student to map any `x_t` directly to `x_0`. |
-| CFG with velocity | "v-CFG" | `v_cfg = (1+w) v_cond - w v_uncond`; same trick, new variable. |
+| 流匹配（Flow Matching） | “直线扩散” | 训练 $v_\theta(x, t)$ 沿插值路径匹配 $x_1 - x_0$。 |
+| 整流流（Rectified Flow） | “重流” | 拉直已学习流的迭代过程。 |
+| 速度场（Velocity Field） | “v_θ” | 模型输出，即移动 $x_t$ 的方向。 |
+| 直线插值（Straight-line Interpolant） | “路径” | $x_t = (1-t) \cdot x_0 + t \cdot x_1$；目标导数很简单。 |
+| Euler 采样器（Euler Sampler） | “一阶 ODE 求解器” | 最简单积分器，路径直时效果好。 |
+| logit 正态 t（Logit-normal t） | “SD3 采样” | 将 $t$ 采样集中到梯度最强的中间值。 |
+| 一致性蒸馏（Consistency Distillation） | “单步采样器” | 训练学生将任意 $x_t$ 直接映射到 $x_0$。 |
+| 速度 CFG（CFG with Velocity） | “v-CFG” | $v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$；同一技巧，新变量。 |
 
-## Lưu ý sản xuất: Flux.1-schnell là dòng chảy phù hợp với tốc độ nhanh nhất của nó
+## 生产说明:Flux.1-schnell 展示流匹配的最高速度(Lưu ý sản xuất: Flux.1-schnell là dòng chảy phù hợp với tốc độ nhanh nhất của nó)
 
-Chiến thắng sản xuất của Flow matching là Flux.1-schnell  một DiT phù hợp với dòng chảy được chưng cất đến 1-4 bước suy luận trong khi vẫn giữ chất lượng cấp độ Flux-dev. sổ ghi chép "Run Flux trên một máy 8GB" của Niels là công thức triển khai tham khảo: T5 + CLIP mã hóa, định nghĩa MMDiT định lượng (trong 4 bước cho nhanh vs 50 cho dev), VAE mã hóa.
+流匹配的生产胜利是Flux.1-schnell:将流匹配DiT 蒸为1至4 推理步骤,保留Flux-dev 级质量。Niels的在8GB 机器运行Flux笔记本是参考部署方案:T5 + CLIP 编码、量化MMDiT 去噪音(schnell 4 步,dev 50 步)、VAE 解码──成本如下:
 
-| Variant | Steps | Latency at 1024² on L4 | Total FLOPs (relative) |
+| 变体 | 步数 | L4 上 1024² 延迟 | 总浮点运算量（相对值） |
 |---------|-------|------------------------|------------------------|
-| Flux.1-dev (raw) | 50 | ~15 s | 1.0× |
-| Flux.1-schnell | 4 | ~1.2 s | 0.08× (12× faster) |
+| Flux.1-dev（原始） | 50 | ~15 s | 1.0× |
+| Flux.1-schnell | 4 | ~1.2 s | 0.08×（快 12 倍） |
 | SDXL-base | 30 | ~4 s | 0.25× |
-| SDXL-Lightning 2-step | 2 | ~0.3 s | 0.03× |
+| SDXL-Lightning 两步版 | 2 | ~0.3 s | 0.03× |
 
-Quy tắc sản xuất: **flow-matched base + distillation = the 2026 default for fast text-to-image.**Mỗi nhà cung cấp lớn đều cung cấp bộ kết hợp này: SD3-Turbo (SD3 + dòng chảy + chưng cất), Flux-schnell (Flux-dev + chỉnh dòng chảy), CogView-4-Flash.
+Quy tắc sinh sản:**流匹配基模型加蒸馏，是 2026 年快速文生图的默认方案。**Các nhà sản xuất đều giao dịch:SD3-Turbo(SD3 + 流 + 蒸) ✓Flux-schnell(Flux-dev + 整流流拉直) ✓CogView-4-Flash──纯扩散基模型仅存旧检查点──
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Liu, Gong, Liu (2022). Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow](https://arxiv.org/abs/2209.03003) dòng chảy được chỉnh sửa.
-- [Lipman et al. (2023). Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) dòng chảy phù hợp.
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) SD3, lưu lượng được chỉnh sửa ở quy mô.
-- [Albergo, Vanden-Eijnden (2023). Stochastic Interpolants](https://arxiv.org/abs/2303.08797) khung chung bao gồm FM + phát tán.
-- [Song et al. (2023). Consistency Models](https://arxiv.org/abs/2303.01469) 1 bước chưng cất của sự pha trộn / dòng chảy.
-- [Sauer et al. (2023). Adversarial Diffusion Distillation (SDXL-Turbo)](https://arxiv.org/abs/2311.17042) biến thể turbo.
-- [Black Forest Labs (2024). Flux.1 models](https://blackforestlabs.ai/announcing-black-forest-labs/) dòng chảy phù hợp trong sản xuất.
+- [Liu、Gong、Liu（2022）：直且快的流：用整流流学习生成和传输数据（Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow）](https://arxiv.org/abs/2209.03003):整流流──:
+- [Lipman 等（2023）：用于生成建模的流匹配（Flow Matching for Generative Modeling）](https://arxiv.org/abs/2210.02747)Đúng là đúng.
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206):SD3, quy mô lớn toàn bộ dòng chảy:
+- [Albergo、Vanden-Eijnden（2023）：随机插值（Stochastic Interpolants）](https://arxiv.org/abs/2303.08797): bao gồm dòng phù hợp với việc mở rộng khung chung.
+- [Song 等（2023）：一致性模型（Consistency Models）](https://arxiv.org/abs/2303.01469):扩散/流的单步蒸──
+- [Sauer 等（2023）：对抗扩散蒸馏（Adversarial Diffusion Distillation，SDXL-Turbo）](https://arxiv.org/abs/2311.17042): Turbo 变体──
+- [Black Forest Labs（2024）：Flux.1 模型](https://blackforestlabs.ai/announcing-black-forest-labs/): sản xuất dòng匹配

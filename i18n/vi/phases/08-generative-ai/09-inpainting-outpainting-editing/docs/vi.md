@@ -1,69 +1,69 @@
-# Đơn, vẽ ngoài và chỉnh sửa hình ảnh
+# 局部重绘、扩图与图像编辑(Tài họa, Bức tranh ngoài và chỉnh sửa hình ảnh)
 
-> Text-to-image tạo ra những thứ mới. Inpainting sửa chữa những thứ cũ. Trong sản xuất, 70% công việc hình ảnh có thể thanh toán là chỉnh sửa  thay đổi nền, loại bỏ logo, mở rộng tấm vải, tái tạo một tay. Inpainting là nơi sự lan truyền kiếm được sự duy trì của nó.
+> 文生图创造新内容,局部重绘修改既有内容──在生产中,70%可计费图像工作是编辑:换背景、去标志、扩画布、重生一只手──局部重绘是扩散发挥价值的地方──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 07 (Latent Diffusion), Phase 8 · 08 (ControlNet & LoRA)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 07（潜空间扩散），阶段 8 · 08（ControlNet 与 LoRA）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một khách hàng gửi một bức ảnh sản phẩm hoàn hảo với một dấu hiệu làm phân tâm ở nền. Bạn muốn xóa dấu hiệu và để lại mọi thứ khác giống hệt như pixel. Bạn không thể chạy văn bản sang hình ảnh từ đầu  kết quả sẽ có một màu sắc khác nhau, ánh sáng khác nhau, góc sản phẩm khác nhau. Bạn muốn tái tạo *chỉ * khu vực che giấu, và bạn muốn tái tạo tôn trọng bối cảnh xung quanh.
+客户发来一张完美产品图,背景却有分散注意的标牌――你想抹掉标牌,剩余像素完全不变――不能从零文生图,否则颜色、光照、产品角度都会变――你只想重新生成*掩码区域*,并让它遵循周围上下文――
 
-Đó là vẽ tranh.
+Đây là một phần của bản vẽ.
 
-- **Inpainting.**Tạo lại trong mặt nạ, giữ bên ngoài các pixel.
-- **Outpainting.**Tạo lại bên ngoài mặt nạ (hoặc bên ngoài tấm vải), giữ bên trong.
-- **Image editing.**Tạo lại toàn bộ hình ảnh nhưng giữ sự trung thành về ngữ nghĩa hoặc cấu trúc với bản gốc (SDEdit, InstructPix2Pix).
+- **局部重绘（Inpainting）。**Cần tạo lại ẩn chứa bên trong, giữ lại hình ảnh bên ngoài.
+- **扩图（Outpainting）。**重新生成掩码外部 (hoặc vẽ ngoài), giữ bên trong (保留 bên trong).
+- **图像编辑（Image Editing）。**重新生成整张图, nhưng giữ nguyên ngữ nghĩa hoặc cấu trúc phù hợp với bản gốc图 (SDEdit,InstructPix2Pix)
 
-Mỗi đường ống dẫn phân phối vào năm 2026 đều có chế độ vẽ màu. Flux.1-Fill, Stable Diffusion Inpaint, SDXL-Inpaint, DALL-E 3 Edit.
+2026 年 每条扩散流水线都提供局部重绘模式:Flux.1-Fill、Stable Diffusion Inpaint、SDXL-Inpaint、DALL-E 3 Edit──它们遵循相同的原理──
 
-## Khái niệm
+## 概念(The Concept)
 
-![Inpainting: mask-aware denoising with context-preserving reinjection](../assets/inpainting.svg)
+![局部重绘：感知掩码的去噪，通过重新注入保留上下文](../assets/inpainting.svg)
 
-### Cách tiếp cận ngây thơ (và tại sao nó sai)
+### 朴素方法及其问题(Phương pháp ngây thơ (và lý do tại sao nó sai)
 
-Đưa một hình ảnh theo tiêu chuẩn bằng một mặt nạ. Mỗi bước lấy mẫu, thay thế vùng không che giấu của âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh âm thanh.
+带掩码运行标准文生图. Mỗi bước lấy, hãy thay thế vùng không ẩn chứa của biến thể带噪潜量 thành kết quả sau khi ảnh sạch được mở rộng. Có thể sử dụng, nhưng hiệu quả khác nhau.
 
-### Mô hình sơn đúng
+### 专用局部重绘模型 (Mô hình vẽ đúng)
 
-Đưa một mạng U-Net được sửa đổi sử dụng 9 kênh nhập thay vì 4:
+n tập sửa đổi sau U-Net, nhập thông từ 4 改为 9:
 
-```
+```text
 input = concat([ noisy_latent (4ch), encoded_image (4ch), mask (1ch) ], dim=channel)
 ```
 
-Các kênh bổ sung là một bản sao của hình ảnh nguồn mã hóa VAE cộng với một mặt nạ đơn kênh. Trong thời gian đào tạo, bạn ngẫu nhiên che giấu các khu vực của hình ảnh và đào tạo mô hình chỉ để chỉ định khu vực che giấu trong khi khu vực không che giấu được đưa ra như một tín hiệu điều kiện sạch.
+ ngoài đường là VAE 编码后的源图像副本与单通道掩码──训练时随时遮盖图像区域,让模型只对掩码区进行噪音;非掩码区作为干净条件信号提供──推理时模型能看到掩码周围内容,生成协调的补充──
 
-SD-Inpaint, SDXL-Inpaint, Flux-Fill đều sử dụng đầu vào 9 kênh (hoặc tương tự).`StableDiffusionInpaintPipeline`- `FluxFillPipeline`- Tôi không biết.
+SD-Inpaint、SDXL-Inpaint、Flux-Fill 都采用这种9通道(或类似)输入──diffuser 提供`StableDiffusionInpaintPipeline``FluxFillPipeline`
 
-### SDEdit (Meng et al., 2022)  chỉnh sửa miễn phí
+### SDEdit(Meng 等,2022):无需重训的编辑(SDEdit (Meng et al., 2022)  tự do chỉnh sửa)
 
-Thêm tiếng ồn vào hình ảnh nguồn lên đến một số trung gian `t`, sau đó chạy chuỗi ngược từ `t`xuống 0 với một lời nhắc mới không có đào tạo lại lựa chọn bắt đầu`t`thương mại trung thành cho tự do sáng tạo:
+Để tạo ra tiếng ồn lên một số trung tâm.`t`, sau đó sử dụng từ mới sẽ phản向链 từ `t`运行到0──无需重训──起始 `t`Trong sự thật và sáng tạo tự do
 
-- `t/T = 0.3`→ gần giống nhau với nguồn, thay đổi phong cách nhỏ
-- `t/T = 0.6`→ chỉnh sửa vừa phải, giữ lại cấu trúc thô
-- `t/T = 0.9`→ được tạo ra từ gần tiếng ồn, bảo quản nguồn tối thiểu
+- `t/T = 0.3`→  gần như giống như hình ảnh, chỉ có một sự thay đổi nhỏ trong phong cách
+- `t/T = 0.6`→ Trung度编辑, giữ lại cấu trúc粗
+- `t/T = 0.9`→ Từ gần như tạo ra tiếng ồn, rất ít lưu giữ
 
-### InstructPix2Pix (Brooks et al., 2023)
+### InstructPix2Pix(Brooks 等,2023)(InstructPix2Pix (Brooks et al., 2023))
 
-Định chỉnh mô hình phân tán trên `(input_image, instruction, output_image)`Khi suy luận, điều kiện trên cả hình ảnh nhập và một hướng dẫn văn bản ("mở nó hoàng hôn", "lên một con rồng"). Hai thang CFG: thang hình ảnh và thang văn bản.
+Trong `(input_image, instruction, output_image)`三元组上微调扩散模型──推理时同时输入图像和文本指令──改成日落加一条龙) 为条件──有两个无分类器引导──Classifier-Free Guidance,CFG) 尺度:图像尺度、文本尺度──
 
-### RePaint (Lugmayr et al., 2022)
+### RePaint(Lugmayr 等,2022)(RePaint (Lugmayr et al., 2022))
 
-Giữ một mô hình phân tán vô điều kiện tiêu chuẩn. Ở mỗi bước ngược, lấy lại mẫu  nhảy trở lại trạng thái tiếng ồn nhiều lần và tái tạo. Tránh các đồ tạo biên giới. Được sử dụng khi bạn không có mô hình sơn được đào tạo.
+Bảo tồn tiêu chuẩn không điều kiện mở rộng mô hình. Trong mỗi bước ngược chiều, đôi khi nhảy trở lại trạng thái lớn hơn tiếng ồn và tái tạo, để tránh biên giới giả mờ. Không có đào tạo tốt khi sử dụng mô hình vẽ lại địa phương.
 
 ```figure
 inpaint-mask-reinject
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một kế hoạch sơn đồ chơi 1-D trên dữ liệu 5 chiều. Chúng tôi đào tạo một DDPM trên dữ liệu hỗn hợp 5 chiều nơi mỗi mẫu là 5 floats từ một trong hai cluster. Khi suy luận, chúng tôi "mái" 2 trong 5 chiều, tiêm phiên bản tiếng ồn về phía trước của 3 không mặt nạ ở mỗi bước, và tái tạo chỉ các chiều mặt nạ.
+`code/main.py`Trong 5 chiều dữ liệu thực hiện đồ chơi một chiều vẽ lại cơ sở dữ liệu hỗn hợp. Chúng tôi tập DDPM trên 5 chiều, mỗi mẫu được tạo thành từ 5 điểm nổi trong hai  một.
 
-### Bước 1: Dữ liệu DDPM 5-D
+### 第 1 步:五维 DDPM 数据(Step 1: 5-D DDPM dữ liệu)
 
 ```python
 def sample_data(rng):
@@ -72,11 +72,11 @@ def sample_data(rng):
     return [c + rng.gauss(0, 0.2) for c in center], cluster
 ```
 
-### Bước 2: Đánh giá tàu trên tất cả 5 điểm tối
+### 第 2 步: trong toàn bộ 5维上训练去噪器(Bước 2: tàu denoiser trên tất cả 5 dims)
 
-DDPM tiêu chuẩn. Khả năng phát ra tiếng ồn 5D cho đầu vào tiếng ồn 5D.
+标准 DDPM──网络对五维带噪音输入输出五维噪音预测──
 
-### Bước 3: khi suy luận, mặt nạ nhận thức ngược
+### 第 3 步:推理时执行感知掩码的反向过程(Bước 3: khi suy luận, mặt nạ nhận thức ngược)
 
 ```python
 def inpaint_step(x_t, mask, clean_image, alpha_bars, t, rng):
@@ -88,73 +88,73 @@ def inpaint_step(x_t, mask, clean_image, alpha_bars, t, rng):
     # ...then run the normal reverse step on x_t
 ```
 
-Đây là cách tiếp cận ngây thơ và nó hoạt động trên dữ liệu đồ chơi 1-D. Việc vẽ hình ảnh thực sự sử dụng đầu vào 9 kênh vì sự liên kết kết kết cấu quan trọng hơn.
+Đây là phương pháp đơn giản, có hiệu quả đối với đồ chơi một chiều dữ liệu.
 
-### Bước 4: vẽ
+### 第 4 步:扩图(Bước 4: vẽ)
 
-Chất vẽ ngoài là vẽ với mặt nạ đảo ngược: che mặt nạ mới (họ chưa tồn tại trước đây), lấp đầy phần còn lại với nguyên bản. Mục tiêu đào tạo giống nhau.
+扩图就是反转掩码的局部重绘:遮住新建的、原本不存在的画布,用原图填满其余部分──训练目标完全相同──
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Seams.**Cách tiếp cận ngây thơ để lại ranh giới hiển thị bởi vì thông tin gradient không chảy qua mặt nạ. Giải quyết: mở rộng mặt nạ 8-16 pixel, hoặc sử dụng mô hình sơn đúng.
-- **Mask leakage.**Nếu khu vực không che mặt của hình ảnh điều hòa là chất lượng thấp hoặc tiếng ồn, nó làm ô nhiễm thế hệ bên trong mặt nạ.
-- **CFG interacts with mask size.**CFG cao trên một mặt nạ nhỏ = vá bão hòa. Giảm CFG cho các chỉnh sửa nhỏ.
-- **SDEdit fidelity cliff.**Từ `t/T = 0.5`đến`t/T = 0.6`Có thể mất danh tính của đối tượng.
-- **Prompt mismatch.**Lời nhắc phải mô tả hình ảnh toàn bộ, không chỉ là nội dung mới. "Một con mèo ngồi trên ghế" chứ không phải "một con mèo".
+- **接缝（Seams）。**朴素方法留下可见边界, vì gradient information cannot cross over掩码──修复:掩码膨胀 8 đến 16 像素, hoặc sử dụng mô hình vẽ lại chuyên dụng ở địa phương──
+- **掩码泄漏（Mask Leakage）。**条件图像未遮盖区域质量差或有噪音,会污染掩码内生成──先去噪音或轻微模糊──
+- **CFG 与掩码大小交互。**Cao CFG gia tăng ảm đạm sẽ tạo ra  và sửa chữa.
+- **SDEdit 保真度断崖。**Từ `t/T = 0.5`Đến`t/T = 0.6`就可能失去主体身份──扫描参数并保存检查点──
+- **提示词不匹配。**提示词应描述*整张*图像,而不仅仅是新内容──用一只猫坐在椅子,而不是一只猫──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-| Task | Pipeline |
+| 任务 | 流水线 |
 |------|----------|
-| Remove object, small mask | SD-Inpaint or Flux-Fill, standard prompt |
-| Replace sky | SD-Inpaint + "blue sky at sunset" |
-| Extend canvas | SDXL outpaint mode (8px feather) or Flux-Fill with outpaint mask |
-| Regenerate hand / face | SD-Inpaint with prompt re-describing the subject + ControlNet-Openpose |
-| Change style of one region | SDEdit at `t/T=0.5` on masked region |
-| "Make it sunset" | InstructPix2Pix or Flux-Kontext |
-| Background replacement | SAM mask → SD-Inpaint |
-| Ultra-high-fidelity | Flux-Fill or GPT-Image (hosted) for hardest cases |
+| 移除物体，小掩码 | SD-Inpaint 或 Flux-Fill，标准提示词 |
+| 替换天空 | SD-Inpaint + “日落时的蓝天” |
+| 扩展画布 | SDXL 扩图模式（8px 羽化）或 Flux-Fill 配扩图掩码 |
+| 重新生成手／脸 | SD-Inpaint，提示词重新描述主体，另加 ControlNet-Openpose |
+| 改变一个区域的风格 | 在掩码区以 `t/T=0.5` 运行 SDEdit |
+| “改成日落” | InstructPix2Pix 或 Flux-Kontext |
+| 替换背景 | SAM 掩码 → SD-Inpaint |
+| 超高保真 | 最难情况用 Flux-Fill 或 GPT-Image（托管） |
 
-SAM (Meta's Segment Anything, 2023) + diffusion inpaint là đường ống xóa nền 2026 SAM 2 (2024) hoạt động trên video.
+SAM(Meta của Segment Anything,2023)加扩散局部重绘,是 2026 年背景移除流水线──SAM 2(2024)可处理视频──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-- Cứu lại`outputs/skill-editing-pipeline.md`. Skill lấy hình ảnh gốc + mô tả chỉnh sửa + mặt nạ tùy chọn (hoặc lời nhắc SAM) và đầu ra: cách tiếp cận tạo mặt nạ, mô hình cơ sở, thang CFG (hình ảnh + văn bản), chế độ SDEdit-t hoặc inpainting, và danh sách kiểm tra QA.
+保存 `outputs/skill-editing-pipeline.md` kỹ năng nhận bản đồ, biên tập mô tả, có thể chọn ẩn dụ, hoặc SAM 提示),输出: ẩn dụ tạo phương pháp, mô hình và văn bản, hoặc mô hình vẽ lại, cũng như chất lượng kiểm tra
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Trong `code/main.py`, thay đổi phần các kích thước được che giấu từ 0,2 đến 0,8. Ở phần nào chất lượng sơn (tại còn lại trong sơn bị che giấu) bằng với việc tạo ra không điều kiện?
-2. **Medium.**Thực hiện RePaint: ở mỗi bước ngược thứ 10, nhảy lại 5 bước (làm thêm tiếng ồn) và tái xác định.
-3. **Hard.**Sử dụng các chất pha trộn khuôn mặt để so sánh: SD 1.5 Inpaint + ControlNet-Openpose vs Flux.1-Tập vào 20 nhiệm vụ tái tạo khuôn mặt.
+1. **简单。**Trong `code/main.py`Trung sẽ được phủ định tỷ lệ từ 0,2  đổi thành 0,8 ⋅ đến tỷ lệ nào, trong đó, chất lượng vẽ nặng của cơ bản (Based by Coverage Remains) giống như không có điều kiện tạo ra?
+2. **中等。**实现 RePaint: mỗi 10 个反向步骤跳回 5 步 (nâng tiếng ồn),再再去噪──测掩码边缘边界残差是否减小──
+3. **困难。**Sử dụng Hugging Face Diffusers trong 20 个人的脸重生任务上比较 SD 1.5 Inpaint + ControlNet-Openpose 和 Flux.1-Fill──分别为姿态遵循与身份保持打分──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Inpainting | "Fill the hole" | Regenerate inside a mask; keep outside pixels. |
-| Outpainting | "Extend the canvas" | Regenerate outside the canvas; keep inside. |
-| 9-channel U-Net | "Proper inpainting model" | U-Net with `noisy \| encoded-source \| mask` as input. |
-| SDEdit | "Img2img with noise level" | Noise to time `t`, denoise with new prompt. |
-| InstructPix2Pix | "Text-only edits" | Fine-tuned diffusion on (image, instruction, output) triples. |
-| RePaint | "No retraining" | Re-noise periodically during reverse to reduce seams. |
-| SAM | "Segment Anything" | Mask generator by clicks or boxes; pairs with inpaint. |
-| Flux-Kontext | "Edit with context" | Flux variant that accepts a reference image + instruction for edits. |
+| 局部重绘（Inpainting） | “填洞” | 重新生成掩码内部，保留外部像素。 |
+| 扩图（Outpainting） | “扩画布” | 重新生成画布外部，保留内部。 |
+| 9 通道 U-Net（9-channel U-Net） | “专用局部重绘模型” | 输入为 `noisy \| encoded-source \| mask` 的 U-Net。 |
+| SDEdit | “带噪声等级的图生图” | 加噪至时间 `t`，用新提示词去噪。 |
+| InstructPix2Pix | “纯文本编辑” | 在（图像、指令、输出）三元组上微调扩散。 |
+| RePaint | “无需重训” | 反向过程周期性加噪，以减少接缝。 |
+| SAM | “Segment Anything” | 通过点击或框选生成掩码，配合局部重绘。 |
+| Flux-Kontext | “带上下文编辑” | 接收参考图与编辑指令的 Flux 变体。 |
 
-## Lưu ý sản xuất: edit pipelines là nhạy cảm với độ trễ
+## 生产说明:编辑流水线对延迟敏感(Lưu ý sản xuất: edit pipelines là nhạy cảm với độ trễ)
 
-Người dùng chỉnh sửa hình ảnh mong đợi các chuyến đi vòng vòng dưới 5 giây. Một SDXL-Inpaint 30 bước ở 10242 là 3-4 s trên một L4, cộng với SAM mask generation (~ 200 ms) và VAE encode/decode (~ 500 ms kết hợp). Trong khung sản xuất, đây là TTFT-bound thay vì thông suất-bound  batch 1, đồng thời thấp, giảm thiểu mọi giai đoạn:
+Người dùng chỉnh sửa hình ảnh thời gian dự kiến quay trở lại dưới 5 giây. L4 lên 10242 của 30 bước SDXL-Inpaint 需 3 đến 4 giây, còn có SAM 掩码生成(约200 ms) và VAE 编解码(合计约500 ms) 
 
-- **SAM-H is the slow one.**SAM-H ở 10242 là ~ 200 ms; SAM-ViT-B là ~ 40 ms với mất chất lượng nhỏ. SAM 2 (video) thêm chi phí trên thời gian; không sử dụng nó cho chỉnh sửa hình ảnh đơn.
-- **Skip the encode when possible.** `pipe.image_processor.preprocess(img)`mã hóa cho laten. Nếu bạn có các laten từ thế hệ trước (đặc trưng trong UI chỉnh sửa lặp lại), truyền chúng trực tiếp qua `latents=...`để bỏ qua một mã VAE.
-- **Mask dilation matters for throughput too.**Một mặt nạ nhỏ có nghĩa là hầu hết các thông qua U-Net đi trước bị lãng phí (những pixel không được che nạ đều bị chặt). `diffusers`" `StableDiffusionInpaintPipeline`chạy toàn bộ U-Net bất kể; chỉ có các phiên bản 9 kênh đúng màu khai thác tính toán ẩn.
-- **Flux-Kontext is the 2025 answer.**Đơn vị đi trước đi qua `(source_image, instruction)`Không có mặt nạ riêng biệt, không có thanh sôi SDEdit. trên một H100 nó gửi một chỉnh sửa trong ~ 1,5 s. Bài học kiến trúc: sụp đổ các giai đoạn.
+- **SAM-H 较慢。**10242 下 SAM-H 约200 ms, SAM-ViT-B 约40 ms,质量损失小──SAM 2(视频) tăng thời gian维开销,单图编辑不要使用它──
+- **尽可能跳过编码。** `pipe.image_processor.preprocess(img)`编码为潜变量──若保持上次生成的潜变量(代编辑界面很常见),通过 `latents=...`直接传入, nhảy qua một lần VAE 编码.
+- **掩码膨胀也影响吞吐量。**小掩码 có nghĩa là phần lớn U-Net được lãng phí, vì không bị chặn hình ảnh sẽ được cố định bất cứ cách nào.`diffusers`của `StableDiffusionInpaintPipeline`始终运行完整 U-Net; chỉ có 9 通道专用局部重绘变体利用掩码计算──
+- **Flux-Kontext 是 2025 年的答案。**Đối với`(source_image, instruction)`单次前向传播,无独立掩码,无 SDEdit 噪声扫描──H100 上约 1.5 秒交付一次编辑──架构启示:合并阶段──
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Lugmayr et al. (2022). RePaint: Inpainting using Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2201.09865) Đơn không được đào tạo.
-- [Meng et al. (2022). SDEdit: Guided Image Synthesis and Editing with Stochastic Differential Equations](https://arxiv.org/abs/2108.01073) SDEdit.
-- [Brooks, Holynski, Efros (2023). InstructPix2Pix](https://arxiv.org/abs/2211.09800) chỉnh sửa hướng dẫn văn bản.
-- [Kirillov et al. (2023). Segment Anything](https://arxiv.org/abs/2304.02643)SAM, nguồn mặt nạ.
-- [Ravi et al. (2024). SAM 2: Segment Anything in Images and Videos](https://arxiv.org/abs/2408.00714) video SAM.
-- [Hertz et al. (2022). Prompt-to-Prompt Image Editing with Cross-Attention Control](https://arxiv.org/abs/2208.01626) chỉnh sửa cấp độ chú ý.
-- [Black Forest Labs (2024). Flux.1-Fill and Flux.1-Kontext](https://blackforestlabs.ai/flux-1-tools/) 2024 công cụ.
+- [Lugmayr 等（2022）：RePaint：使用去噪扩散概率模型进行局部重绘（RePaint: Inpainting using Denoising Diffusion Probabilistic Models）](https://arxiv.org/abs/2201.09865):无需训练的局部重绘──
+- [Meng 等（2022）：SDEdit：使用随机微分方程引导图像合成与编辑（SDEdit: Guided Image Synthesis and Editing with Stochastic Differential Equations）](https://arxiv.org/abs/2108.01073)- Đúng rồi.
+- [Brooks、Holynski、Efros（2023）：InstructPix2Pix](https://arxiv.org/abs/2211.09800):文本指令编辑。
+- [Kirillov 等（2023）：分割一切（Segment Anything）](https://arxiv.org/abs/2304.02643)- Được rồi, được rồi.
+- [Ravi 等（2024）：SAM 2：分割图像与视频中的一切（SAM 2: Segment Anything in Images and Videos）](https://arxiv.org/abs/2408.00714):视频 SAM。
+- [Hertz 等（2022）：通过交叉注意力控制实现提示词到提示词图像编辑（Prompt-to-Prompt Image Editing with Cross-Attention Control）](https://arxiv.org/abs/2208.01626): chú ý cấp độ 编辑
+- [Black Forest Labs（2024）：Flux.1-Fill 与 Flux.1-Kontext](https://blackforestlabs.ai/flux-1-tools/):2024 năm 2017

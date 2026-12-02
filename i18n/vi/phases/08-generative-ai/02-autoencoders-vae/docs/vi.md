@@ -1,52 +1,54 @@
-# Tự động mã hóa & Tự động mã hóa biến thể (VAE)
+# Bản lập trình tự lập trình và biến đổi bản lập trình tự lập trình (Autoencoders & Variational Autoencoders, VAE)
 
-> Một mã mã tự động đơn giản nén lại sau đó tái tạo. Nó ghi nhớ. Nó không tạo ra. Thêm một thủ thuật  buộc mã để trông Gaussian  và bạn có được một mẫu.`z = μ + σ·ε`, đó là lý do tại sao mỗi mô hình ảnh phân tán tiềm ẩn và tương thích dòng chảy mà bạn sử dụng vào năm 2026 có một VAE tại đầu vào.
+> Thông thường tự lập trình đầu tiên nén lại tái tạo. Nó nhớ, nhưng không tạo ra.$z = \mu + \sigma \cdot \epsilon$Kỹ thuật phân tích nặng này, cho phép bạn có VAE trên đầu vào vào năm 2026 với tất cả các mô hình hình ảnh có khả năng mở rộng và phù hợp.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 02 (Backprop), Phase 3 · 07 (CNNs), Phase 8 · 01 (Taxonomy)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 02（反向传播），阶段 3 · 07（卷积神经网络），阶段 8 · 01（分类）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Nhiết nét MNIST 784 pixel thành mã số 16, sau đó tái tạo. Một mã tự động đơn giản sẽ làm tái tạo MSE nhưng không gian mã là một sự lộn xộn. Chọn một điểm ngẫu nhiên trong không gian mã, giải mã nó, và bạn sẽ có tiếng ồn. Nó không có mẫu. Đó là một mô hình nén mặc trang phục.
+Để nén 784 像素 MNIST số lượng để chứa 16 个编码, sau đó tái tạo.
 
-Điều bạn thực sự muốn là: (a) không gian mã là một phân bố sạch, trơn tru bạn có thể lấy mẫu từ  nói là một Gaussian isotropic `N(0, I)`, (b) giải mã bất kỳ mẫu nào tạo ra một con số đáng tin cậy, và (c) bộ mã hóa và bộ giải mã vẫn nén tốt. Ba mục tiêu, một kiến trúc, một lỗ.
+Bạn thực sự muốn: a) 编码空间 là có thể lấy được 干净平滑的分布, ví dụ:$\mathcal{N}(0, I)$;((b) 解码 bất kỳ mẫu nào có thể tạo ra số hợp lý;(c) 编码器 và 编码器 vẫn có khả năng nén tốt.
 
-VAE 2013 của Kingma giải quyết vấn đề này bằng cách đào tạo bộ mã hóa để phát ra một * phân phối * `q(z|x) = N(μ(x), σ(x)²)`, kéo phân phối đó về phía trước `N(0, I)`thông qua một hình phạt KL, và sau đó lấy mẫu `z`từ `q(z|x)`Khi suy luận, hãy thả bộ mã hóa, lấy mẫu`z ~ N(0, I)`Cảnh phạt KL là điều buộc không gian mã phải được cấu trúc.
+Kingma trong năm 2013 đề xuất VAE bằng cách giải quyết nó theo cách sau: train编码器输出*分布* $q(z \mid x) = \mathcal{N}(\mu(x), \sigma(x)^2)$, dùng KL 散度 ((KullbackLeibler Divergence,KL) trừng phạt sẽ được phân phối ra phía trước $\mathcal{N}(0, I)$, từ lần nữa$q(z \mid x)$采样 $z$后解码──推理时丢弃编码器, 采样$z \sim \mathcal{N}(0, I)$Không giải mã. KL  trừng phạt buộc phải có cấu trúc.
 
-Trong năm 2026, VAE hiếm khi được vận chuyển độc lập  chúng đã được vượt trội bởi sự phân tán về chất lượng hình ảnh nguyên thô  nhưng chúng là bộ mã hóa lựa chọn cho mọi mô hình phân tán tiềm ẩn (SD 1/2/XL/3, Flux, AudioCraft).
+Năm 2026 VAE  rất ít giao dịch độc lập, vì chất lượng hình ảnh thuần túy đã được mở rộng vượt quá, nhưng nó vẫn là mô hình mở rộng không gian tiềm năng của SD 1/2/XL/3、Flux、AudioCraft (SD 1/2/XL/3、Flux、AudioCraft) ⋅ học hiểu VAE,就学懂你使用的每条图像流水线中看不见的第一层──
 
-## Khái niệm
+## 概念(The Concept)
 
-![Autoencoder vs VAE: the reparameterization trick](../assets/vae.svg)
+![自编码器与 VAE：重参数化技巧](../assets/vae.svg)
 
-**Autoencoder.** `z = encoder(x)`- `x̂ = decoder(z)`, mất mát = `||x - x̂||²`Không gian mã không có cấu trúc.
+**自编码器（Autoencoder）。** $z = \text{encoder}(x)$- Tôi không biết.$\hat{x} = \text{decoder}(z)$, mất mát = $\lVert x - \hat{x} \rVert^2$◊ 编码空间 không có cấu trúc.
 
-**VAE encoder.**Tạo ra hai vector: `μ(x)`và `log σ²(x)`- Chúng định nghĩa`q(z|x) = N(μ, diag(σ²))`- Tôi không biết.
+**VAE 编码器。**输出 2 量:$\mu(x)$Với$\log \sigma^2(x)$ Chúng được định nghĩa$q(z \mid x) = \mathcal{N}(\mu, \mathop{\mathrm{diag}}(\sigma^2))$
 
-**Reparameterization trick.**Tiêu chuẩn lấy mẫu từ `q(z|x)`không phân biệt được.`z = μ + σ·ε`nơi `ε ~ N(0, I)`Giờ thì`z`là một hàm xác định của `(μ, σ)`cộng với tiếng ồn không phải tham số  gradient chảy qua `μ`và `σ`- Tôi không biết.
+**重参数化技巧（Reparameterization Trick）。**Từ $q(z \mid x)$样样不可微──将样本改写为 $z = \mu + \sigma \cdot \epsilon$, trong số đó $\epsilon \sim \mathcal{N}(0, I)$  $z$ $(\mu, \sigma)$Các hàm xác định cộng với tiếng ồn không tham số, độ có thể chảy qua`μ`和 $\sigma$
 
-**Loss.**Bằng chứng Bind thấp hơn (ELBO), hai thuật ngữ:
+**损失。**证据下界(Dữ liệu Lower Bound, ELBO) bao gồm hai điều:
 
+```math
+\begin{aligned}
+\text{loss} &= \text{reconstruction} + \beta \cdot \mathrm{KL}[q(z \mid x) \,\Vert\, \mathcal{N}(0, I)] \\
+&= \lVert x - \hat{x} \rVert^2 + \beta \cdot \sum_i \frac{\sigma_i^2 + \mu_i^2 - \log \sigma_i^2 - 1}{2}
+\end{aligned}
 ```
-loss = reconstruction + β · KL[q(z|x) || N(0, I)]
-     = ||x - x̂||²  + β · Σ_i ( σ_i² + μ_i² - log σ_i² - 1 ) / 2
-```
 
-Việc tái thiết thúc đẩy `x̂`hướng tới`x`KL đẩy.`q(z|x)`Vị trí của các mô hình này được tạo ra bởi các mô hình hình dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng
+重建项将 $\hat{x}$推向 $x$, KL sẽ$q(z \mid x)$推向先验──两者相互制约──$\beta$小($<1$(x) mô hình rõ ràng hơn, nhưng không gian mã không quá cao;$\beta$大($>1$(Higgins,2017) để điều chỉnh các tham số này được biết rộng rãi,并开启了解表示研究。
 
-**Sampling.**Khi kết luận: vẽ`z ~ N(0, I)`Một lần đi trước không có mẫu lặp lại như phân tán.
+**采样（Sampling）。**推理时抽取 $z \sim \mathcal{N}(0, I)$, gửi vào giải mã trước hướng truyền.
 
 ```figure
 vae-latent-grid
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một VAE nhỏ bé mà không có numpy hoặc ngọn đuốc. Input là dữ liệu tổng hợp 8-dimensional được lấy từ một hỗn hợp Gaussian 2 thành phần trong 8-D. Encoder và decoder là một lớp ẩn MLPs. Chúng tôi thực hiện hoạt động tanh, đi trước, mất, và một chữ viết tay đi ngược. Không sản xuất  giáo dục.
+`code/main.py`Không cần numpy hoặc ngọn đuốc, thực hiện một VAE nhỏ. Nhập vào là từ 8维双分量高斯混合分布抽取的八维合成数据.
 
-### Bước 1: mã hóa về phía trước
+### 第 1 步:编码器前向传播(Bước 1: mã hóa về phía trước)
 
 ```python
 def encode(x, enc):
@@ -56,9 +58,9 @@ def encode(x, enc):
     return mu, log_sigma2
 ```
 
-`log σ²`thay vì `σ`Vì vậy, đầu ra mạng không bị hạn chế (softplus của σ là một cái bẫy  gradient chết ở σ ≈ 0).
+Sử dụng $\log \sigma^2$Không$\sigma$, để làm cho mạng xuất không bị ràng buộc$\sigma \approx 0$时梯度 biến mất) ⋅
 
-### Bước 2: tái định đo và giải mã
+### 第 2 步:重参数化与解码(Bước 2: tái định nghĩa và giải mã)
 
 ```python
 def reparameterize(mu, log_sigma2, rng):
@@ -71,7 +73,7 @@ def decode(z, dec):
     return add(matmul(dec["W_out"], h), dec["b_out"])
 ```
 
-### Bước 3: ELBO
+### 第 3 步:证据下界(Bước 3: ELBO)
 
 ```python
 def elbo(x, x_hat, mu, log_sigma2, beta=1.0):
@@ -80,9 +82,9 @@ def elbo(x, x_hat, mu, log_sigma2, beta=1.0):
     return recon + beta * kl, recon, kl
 ```
 
-Kế hoạch này được thực hiện bởi các nhà phân phối của các hệ thống phân phối là Gaussian. không tích hợp số. người ta vẫn gửi mã với ước tính Monte-carlo KL vào năm 2026  nó là 3x chậm hơn mà không có lý do.
+Hai phân bố là phân bố cao, do đó KL có một giải pháp đóng cửa chính xác. Không cần số lượng积分. Năm 2026 vẫn có người giao dịch với Monte Carlo.
 
-### Bước 4: tạo
+### 第 4 步:生成(Step 4: tạo ra)
 
 ```python
 def sample(dec, z_dim, rng):
@@ -90,67 +92,67 @@ def sample(dec, z_dim, rng):
     return decode(z, dec)
 ```
 
-Đó là mô hình tạo ra. 5 dòng.
+Đó là tạo mô hình, 5行代码.
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Posterior collapse.**KL term drive `q(z|x) → N(0, I)`quá mạnh mẽ mà`z`không có thông tin nào về `x`. Lắp đặt: β-annealing (bắt đầu β=0, ramp đến 1), free bits, hoặc skip KL trên kích thước không hoạt động.
-- **Blurry samples.**Thiết lập: decoder phân biệt (VQ-VAE, NVAE), hoặc chỉ sử dụng VAE như một bộ mã hóa và phân tán chồng trên các laten (đó là điều Stable Diffusion làm).
-- **β too large, too early.**Xem sự sụp đổ sau, bắt đầu ở β≈0.01 và tăng tốc.
-- **Latent dim too small.**16-D hoạt động cho MNIST, 256-D cho ImageNet 2562, 2048-D cho ImageNet 10242. VAE của Stable Diffusion nén 512×512×3 → 64×64×4 (32x downsample factor trong không gian, 32x trong kênh).
+- **后验崩溃（Posterior Collapse）。**KL 项 quá mạnh mẽ thúc đẩy$q(z \mid x) \to \mathcal{N}(0, I)$, dẫn đến$z$Không mang lại nữa$x$◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎$\beta=0$渐渐升至 1) 、自由比特(Free Bits), hoặc đối với không hoạt động kích thước nhảy qua KL。
+- **样本模糊。**高斯解码器似然意味着 MSE重建, nó là giá trị trung bình của các Bayes ở L2 dưới, trong khi một nhóm số hợp lý là giá trị trung bình của số模糊.
+- **β 过早过大。**见后验崩──从 $\beta \approx 0.01$ bắt đầu tăng dần.
+- **潜变量维度太小。**MNIST có thể sử dụng 16 维,ImageNet 2562 có thể sử dụng 256 维,ImageNet 10242 có thể sử dụng 2048 维── VAE của Stable Diffusion sẽ được nén 512×512×3 thành 64×64×4 ((( mỗi bên dưới采样 8 lần, không gian diện tích nén 64 lần; đường từ 3 变为 4, do đó tổng số lượng giảm khoảng 48 lần)。
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Bộ VAE năm 2026:
+VAE 技术 năm 2026:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Image-latent encoder for diffusion | Stable Diffusion VAE (`sd-vae-ft-ema`) or Flux VAE |
-| Audio-latent encoder | Encodec (Meta), SoundStream, or DAC (Descript) |
-| Video latents | Sora's spatiotemporal patches, Latte VAE, WAN VAE |
-| Disentangled representation learning | β-VAE, FactorVAE, TCVAE |
-| Discrete latents (for transformer modelling) | VQ-VAE, RVQ (ResidualVQ) |
-| Continuous latents for generation | Plain VAE, then condition a flow/diffusion model in that latent space |
+| 扩散的图像潜变量编码器 | Stable Diffusion VAE（`sd-vae-ft-ema`）或 Flux VAE |
+| 音频潜变量编码器 | Encodec（Meta）、SoundStream 或 DAC（Descript） |
+| 视频潜变量 | Sora 的时空图块、Latte VAE、WAN VAE |
+| 解耦表示学习（Disentangled Representation Learning） | β-VAE、FactorVAE、TCVAE |
+| 离散潜变量（供 Transformer 建模） | VQ-VAE、残差向量量化（Residual Vector Quantization，RVQ；ResidualVQ） |
+| 用于生成的连续潜变量 | 普通 VAE，然后在该潜空间中用条件流／扩散模型 |
 
-Một mô hình phân tán ẩn là một mô hình phân tán có một mô hình phân tán sống giữa mã hóa và mã hóa. VAE làm nén thô, mô hình phân tán làm việc nặng.
+Mô hình mở rộng không gian tiềm ẩn là mô hình mở rộng giữa các máy lập trình và máy giải mã.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-- Cứu lại`outputs/skill-vae-trainer.md`- Tôi không biết.
+保存 `outputs/skill-vae-trainer.md`
 
-Các kỹ năng được lấy: hồ sơ bộ dữ liệu + mục tiêu trộm laten + sử dụng tiếp theo (tái tạo, lấy mẫu hoặc đầu vào trộm laten) và đầu ra: lựa chọn kiến trúc (sơn/β/VQ/RVQ), lịch trình β, trộm laten, xác suất giải mã (Gaussian vs categorical), và kế hoạch đánh giá (recon MSE, KL per dim, khoảng cách Fréchet giữa `q(z|x)`và `N(0, I)`().
+技能输入: dữ liệu集概况、目标潜变量维度、下游用途(重建、采样或潜空间扩散输入)。输出:架构选择(普通/β/VQ/RVQ)、β 调度、潜变量维度、解码器似然(高斯或分类),以及评估计划(重建 MSE、逐维 KL,以及弗雷歇距离(Fréchet Distance,比较 $q(z \mid x)$Với$\mathcal{N}(0, I))$(■)
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thay đổi`β`trong `code/main.py`đến`0.01`- `0.1`- `1.0`- `5.0`. ghi lại tái tạo cuối cùng của MSE và KL.
-2. **Medium.**Thay thế xác suất decoder Gaussian bằng xác suất Bernoulli (sự mất mát entropy chéo). So sánh chất lượng mẫu trên một phiên bản nhị phân của cùng một dữ liệu tổng hợp.
-3. **Hard.**Tăng `code/main.py`thành một VQ-VAE mini: thay thế liên tục `z`- so sánh MSE tái thiết và báo cáo số lượng các mục codebook được sử dụng (sự sụp đổ codebook là thực).
+1. **简单。**sẽ`code/main.py`Trung $\beta$改为 `0.01``0.1``1.0``5.0`记录最终重建 MSE 和 KL对你的合成数据,哪个?$\beta$Là người tốt nhất?
+2. **中等。**将高斯解码器似然然换为伯努利似然(Bernoulli Có thể,交叉损失) 
+3. **困难。**sẽ`code/main.py`扩展成微型 VQ-VAE:用 K=32 条目的码本近邻寻换连续 $z$◊ So sánh tái xây dựng MSE, báo cáo đã sử dụng nhiều mã số
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Autoencoder | Encode-decode network | `x → z → x̂`, learn MSE. Not generative. |
-| VAE | AE with a sampler | Encoder outputs a distribution, KL penalty shapes code space. |
-| ELBO | Evidence lower bound | `log p(x) ≥ recon - KL[q(z\|x) \|\| p(z)]`; tight when `q = p(z\|x)`. |
-| Reparameterization | `z = μ + σ·ε` | Rewrites stochastic node as deterministic + pure noise. Enables backprop through sampling. |
-| Prior | `p(z)` | Target distribution for the latent, typically `N(0, I)`. |
-| Posterior collapse | "KL term wins" | Encoder ignores `x`, outputs the prior; decoder must hallucinate. |
-| β-VAE | Tunable KL weight | `loss = recon + β·KL`. Higher β = more disentangled but blurrier. |
-| VQ-VAE | Discrete latent | Replace continuous `z` with nearest codebook vector; enables transformer modelling. |
+| 自编码器（Autoencoder） | 编码与解码网络 | $x \to z \to \hat{x}$，学习 MSE。不是生成式模型。 |
+| 变分自编码器（VAE） | 带采样器的自编码器 | 编码器输出分布，KL 惩罚塑造编码空间。 |
+| 证据下界（ELBO） | 证据下界 | $\log p(x) \ge \text{recon} - \mathrm{KL}[q(z \mid x) \Vert p(z)]$；当 $q = p(z \mid x)$ 时下界紧致。 |
+| 重参数化（Reparameterization） | $z = \mu + \sigma \cdot \epsilon$ | 将随机节点改写为确定性函数加纯噪声，使反向传播可穿过采样。 |
+| 先验（Prior） | $p(z)$ | 潜变量的目标分布，通常为 $\mathcal{N}(0, I)$。 |
+| 后验崩溃（Posterior Collapse） | “KL 项占了上风” | 编码器忽略 $x$，输出先验；解码器只能凭空构造。 |
+| β-VAE | 可调 KL 权重 | $\text{loss} = \text{recon} + \beta \cdot \mathrm{KL}$。$\beta$ 越大，越解耦，但越模糊。 |
+| VQ-VAE | 离散潜变量 | 用最近的码本向量替换连续 $z$，从而支持 Transformer 建模。 |
 
-## Lưu ý sản xuất: VAE là con đường nóng nhất trong máy chủ phân phối
+## 生产说明:VAE 是扩散服务器最繁忙的路径(Lưu ý sản xuất: VAE là con đường nóng nhất trong một máy chủ phân phối)
 
-Trong một đường ống dẫn Stable Diffusion / Flux / SD3, VAE được gọi hai lần theo yêu cầu  một lần để mã hóa (nếu thực hiện img2img / inpainting) và một lần để giải mã. Tại 10242, đoạn giải mã thường là đỉnh kích hoạt lớn nhất trong toàn bộ đường ống vì nó có thể tăng lên `128×128×16`Lưu ý về `1024×1024×3`Hai hậu quả thực tế:
+Trong Stable Diffusion/Flux/SD3 流水线, mỗi lần yêu cầu调用 VAE 两次:编码一次(图生图/局部重绘时),解码一次.`128×128×16`潜变量上采样回 `1024×1024×3`Có hai tác động thực tế:
 
-- **Slice or tile the decode.** `diffusers`- Tự động`pipe.vae.enable_slicing()`và `pipe.vae.enable_tiling()`Tiiling giao dịch một đồ tạo tác nhỏ cho `O(tile²)`trí nhớ thay vì `O(H·W)`- Khả năng thiết yếu cho 10242+ trên các GPU tiêu dùng.
-- **bf16 decoder, fp32 numerics for the final resize.**SD 1.x VAE được phát hành trong fp32 và * lặng lẽ sản xuất NaNs* khi đúc lên fp16 tại 10242+. tàu SDXL `madebyollin/sdxl-vae-fp16-fix` luôn thích biến thể cố định fp16 hoặc sử dụng bf16.
+- **切片或分块解码。** `diffusers`提供 `pipe.vae.enable_slicing()`Với`pipe.vae.enable_tiling()`分块以少量接伪影换取 $O(\text{tile}^2)$Không$O(H \cdot W)$內存──消费级 GPU  xử lý 10242 及更高分辨率时必不可──
+- **解码器用 bf16，最后缩放的数值计算用 fp32。**SD 1.x VAE 以 fp32 发布,在 10242 及以上转换成 fp16 会*静默产生 NaN*。SDXL 提供`madebyollin/sdxl-vae-fp16-fix`,务必优先 chọn fp16-fix 版本或使用 bf16。
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Kingma & Welling (2013). Auto-Encoding Variational Bayes](https://arxiv.org/abs/1312.6114) tờ VAE.
-- [Higgins et al. (2017). β-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework](https://openreview.net/forum?id=Sy2fzU9gl) chia tách β-VAE.
-- [van den Oord et al. (2017). Neural Discrete Representation Learning](https://arxiv.org/abs/1711.00937) VQ-VAE.
-- [Vahdat & Kautz (2021). NVAE: A Deep Hierarchical Variational Autoencoder](https://arxiv.org/abs/2007.03898) hình ảnh hiện đại nhất VAE.
-- [Rombach et al. (2022). High-Resolution Image Synthesis with Latent Diffusion Models](https://arxiv.org/abs/2112.10752) Sự pha trộn ổn định; VAE như một bộ mã hóa.
-- [Défossez et al. (2022). High Fidelity Neural Audio Compression](https://arxiv.org/abs/2210.13438) Encodec, tiêu chuẩn âm thanh VAE.
+- [Kingma 与 Welling（2013）：自编码变分贝叶斯（Auto-Encoding Variational Bayes）](https://arxiv.org/abs/1312.6114):VAE 论文。
+- [Higgins 等（2017）：β-VAE：在受约束变分框架中学习基础视觉概念（β-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework）](https://openreview.net/forum?id=Sy2fzU9gl):解 β-VAE。
+- [van den Oord 等（2017）：神经离散表示学习（Neural Discrete Representation Learning）](https://arxiv.org/abs/1711.00937):VQ-VAE。
+- [Vahdat 与 Kautz（2021）：NVAE：深层分层变分自编码器（NVAE: A Deep Hierarchical Variational Autoencoder）](https://arxiv.org/abs/2007.03898): hình ảnh tiên tiến nhất VAE。
+- [Rombach 等（2022）：使用潜空间扩散模型合成高分辨率图像（High-Resolution Image Synthesis with Latent Diffusion Models）](https://arxiv.org/abs/2112.10752):Stable Diffusion;以 VAE 为编码器──
+- [Défossez 等（2022）：高保真神经音频压缩（High Fidelity Neural Audio Compression）](https://arxiv.org/abs/2210.13438):Encodec,音频 VAE 标准。

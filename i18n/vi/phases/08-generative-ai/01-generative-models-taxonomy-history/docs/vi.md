@@ -1,138 +1,138 @@
-# Mô hình tạo ra  Thuế học & Lịch sử
+# 生成模型:分类与历史(Tình mẫu tạo ra  Đánh giá và Lịch sử)
 
-> Mỗi mô hình hình ảnh, mô hình văn bản, mô hình video và mô hình 3D đều phù hợp với một trong năm cái thùng. Chọn cái thùng sai và bạn sẽ chiến đấu với toán học trong nhiều tuần. Chọn cái đúng và 12 năm tiến bộ của lĩnh vực này được xếp vào đầu bạn.
+> Các mô hình hình, văn bản, video và mô hình 3D đều có thể được phân loại vào năm loại lớn nhất.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 2 (ML Fundamentals), Phase 3 (Deep Learning Core), Phase 7 · 14 (Transformers)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 2（机器学习基础），阶段 3（深度学习核心），阶段 7 · 14（Transformer）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mô hình tạo ra làm một công việc: lấy mẫu đào tạo từ một số phân phối không rõ `p_data(x)`, xuất hiện các mẫu mới trông giống như chúng đến từ cùng một phân phối. khuôn mặt, câu, tệp MIDI, cấu trúc protein  tất cả đều là vấn đề tương tự nếu bạn nháy mắt.
+生成模型 (Generative Model) chỉ làm một việc: Định định từ phân bố không biết$p_{\text{data}}(x)$Các mẫu tập luyện được rút ra, xuất hiện có vẻ từ các mẫu mới phân bố giống nhau.
 
-Cái quái vật là thế.`p_data`sống trong một không gian có hàng triệu chiều kích (một hình ảnh RGB 512x512 là ~ 786k chiều kích), các mẫu nằm trên một bộ sợi mỏng bên trong không gian đó, và bạn chỉ có có thể 10M ví dụ.
+难点是  khó điểm là$p_{\text{data}}$Trong không gian có hàng triệu hình ảnh (với 512x512 RGB hình ảnh khoảng 786k hình ảnh), mẫu được phân phối trên một số hình dạng rất nhỏ, trong đó có thể chỉ có 10M ví dụ.
 
-Năm gia đình đã sống sót trong mười hai năm qua.
+Trong 12 năm qua, có 5 loại phương pháp đã được để lại.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Five families of generative models — taxonomy by what they model](../assets/taxonomy.svg)
+![生成模型的五大类：按建模对象分类](../assets/taxonomy.svg)
 
-**1. Explicit density, tractable.**Hãy viết`log p(x)`mô hình tự động (PixelCNN, WaveNet, GPT) tính toán`p(x) = ∏ p(x_i | x_<i)`. Tạo ra dòng chảy bình thường (RealNVP, Glow)`p(x)`Pro: xác suất chính xác, mất tập luyện sạch. Con: suy luận tự giảm là theo trình tự (nước chậm cho các chuỗi dài), dòng chảy cần kiến trúc đảo ngược (chỉ hạn chế về kiến trúc).
+**1. 显式密度，可精确计算（Explicit Density, Tractable）。**sẽ$\log p(x)$写成实际可计算的求和──自归归模型(Autoregressive Model, ví dụ như PixelCNN、WaveNet、GPT) phân giải $p(x) = \prod_i p(x_i \mid x_{<i})$△归一化流(Normalizing Flow, như RealNVP、Glow) sử dụng đơn giản基分布的可逆变换构造 $p(x)$△优点:精确似然、清晰的训练损失──缺点:自归推理是串行的(长序列慢),流需要可逆架构(限制架构选择)
 
-**2. Explicit density, approximate.**Bị buộc `log p(x)`từ dưới (ELBO) và tối ưu hóa đường biên. VAE (Kingma 2013) sử dụng một bộ mã hóa-chế vị có một hậu biến. Các mô hình phân tán (DDPM, Ho 2020) đào tạo một mô hình biểu thị tối ưu hóa một ELBO cân nặng.
+**2. 显式密度，近似计算（Explicit Density, Approximate）。**Vì vậy$\log p(x)$构造证据下界(Evidence Lower Bound,ELBO)并优化它──变分自编码器(Variational Autoencoder,VAE;Kingma,2013)采用带变分后验的编码器与解码器──扩散模型(Diffusion Model,如DDPM;Ho,2020) 训练去噪器,隐式优化加权 ELBO──扩散是 2026年图像、视频和3D 的主流骨干──
 
-**3. Implicit density.**Trượt độ mật độ hoàn toàn; học máy phát điện `G(z)`sản xuất mẫu và phân biệt đối xử `D(x)`GAN (Goodfellow 2014). Nhanh chóng suy luận (một vượt qua phía trước) nhưng không ổn định trong quá trình đào tạo. StyleGAN 1/2/3 vẫn là hiện đại cho quang học miền cố định (người, phòng ngủ) ngay cả trong năm 2026.
+**3. 隐式密度（Implicit Density）。** hoàn toàn nhảy qua mật độ; học tạo mẫu của máy tạo $G(z)$和区分真假的判斷器 $D(x)$ Đó là tạo ra đối kháng mạng lưới,GAN;Goodfellow,2014)                                                                                                                                                                                                                                                     
 
-**4. Score-based / continuous-time.**Tìm hiểu gradient của khối lượng gỗ `∇_x log p(x)`Song & Ermon (2019) cho thấy kết quả kết hợp tổng hợp phân phối đến SDE. Kết hợp dòng chảy (Lipman 2023) là độ nóng 2024-2026: đào tạo không mô phỏng, các con đường thẳng hơn, lấy mẫu nhanh hơn DDPM 4-10 lần. Stable Diffusion 3, Flux, AudioCraft 2 tất cả sử dụng kết hợp dòng chảy.
+**4. 基于分数／连续时间（Score-based / Continuous-time）。**直接学习对数密度梯度 $\nabla_x \log p(x)$,即分数(Score) ・Song与Ermon(2019)证明分数匹配(Score Matching) sẽ được phổ biến quảng bá cho随机微分方程(Stochastic Differential Equation,SDE) ・流匹配(Flow Matching;Lipman,2023) là phương pháp 热门 từ 2024 đến 2026 năm:
 
-**5. Token-based autoregressive over discrete codes.**Cấp dữ liệu độ sâu cao bằng VQ-VAE hoặc lượng tử dư thành một chuỗi nhỏ các token riêng biệt, sau đó sử dụng một Transformer để mô hình hóa chuỗi token. Parti, MuseNet, AudioLM, VALL-E, token patch của Sora đều sử dụng điều này. Đây là bucket 1 cộng với một token học.
+**5. 离散编码上的词元自回归（Token-based Autoregressive）。**Sử dụng biến số hóa quy mô từ lập trình viên (VECTOR QUANTIZED VAE, VQ-VAE) hoặc残差量化器 để nén dữ liệu cao thành chuỗi chia rẽ ngắn, sử dụng lại Transformer 建模序列──Parti、MuseNet、AudioLM、VALL-E 和 Sora của các khối phân từ器 đều sử dụng cách này── đây là thứ 1 类加上学习得到的分词器(Tokenizer)──
 
-## Một lịch sử ngắn gọn
+## 简史 ((Một lịch sử ngắn)
 
-| Year | Model | Why it mattered |
+| 年份 | 模型 | 重要意义 |
 |------|-------|-----------------|
-| 2013 | VAE (Kingma) | First deep generative model with a usable training loss. |
-| 2014 | GAN (Goodfellow) | Implicit density, no likelihood — shockingly sharp samples. |
-| 2015 | DRAW, PixelCNN | Sequential image generation. |
-| 2017 | Glow, RealNVP | Invertible flows; exact likelihood with depth. |
-| 2017 | Progressive GAN | First megapixel faces. |
-| 2019 | StyleGAN / StyleGAN2 | Photorealistic faces still hard to beat for that one domain. |
-| 2020 | DDPM (Ho) | Diffusion becomes practical. |
-| 2021 | CLIP, DALL-E 1, VQGAN | Text-to-image goes mainstream. |
-| 2022 | Imagen, Stable Diffusion 1, DALL-E 2 | Latent diffusion + text conditioning = commodity. |
-| 2022 | ControlNet, LoRA | Fine control over pretrained diffusion. |
-| 2023 | SDXL, Midjourney v5, Flow matching | Scale + better training dynamics. |
-| 2024 | Sora, Stable Diffusion 3, Flux.1 | Video diffusion; flow matching wins. |
-| 2025 | Veo 2, Kling 1.5, Runway Gen-3, Nano Banana | Production-grade video. |
-| 2026 | Consistency + Rectified Flow | One-step sampling from diffusion backbones. |
+| 2013 | VAE（Kingma） | 首个具有可用训练损失的深度生成模型。 |
+| 2014 | GAN（Goodfellow） | 隐式密度，无需似然，却生成了惊人清晰的样本。 |
+| 2015 | DRAW、PixelCNN | 序列式图像生成。 |
+| 2017 | Glow、RealNVP | 可逆流；用深层模型计算精确似然。 |
+| 2017 | Progressive GAN | 首次生成百万像素人脸。 |
+| 2019 | StyleGAN / StyleGAN2 | 在人脸这一领域，照片级真实感仍难以超越。 |
+| 2020 | DDPM（Ho） | 扩散走向实用。 |
+| 2021 | CLIP、DALL-E 1、VQGAN | 文生图进入主流。 |
+| 2022 | Imagen、Stable Diffusion 1、DALL-E 2 | 潜空间扩散加文本条件成为普及能力。 |
+| 2022 | ControlNet、LoRA | 精细控制预训练扩散模型。 |
+| 2023 | SDXL、Midjourney v5、流匹配（Flow Matching） | 扩大规模并改善训练动力学。 |
+| 2024 | Sora、Stable Diffusion 3、Flux.1 | 视频扩散；流匹配胜出。 |
+| 2025 | Veo 2、Kling 1.5、Runway Gen-3、Nano Banana | 生产级视频。 |
+| 2026 | 一致性（Consistency）与整流流（Rectified Flow） | 从扩散骨干实现单步采样。 |
 
-## Phân tích phân loại 5 câu hỏi
+## 五问初 ((Phân tích 5 câu hỏi)
 
-Khi một mẫu giấy tạo ra mới rơi xuống, hãy trả lời năm câu hỏi này trước khi đọc phần phương pháp.
+看到新生成模型论文时,先回答以下五问,再读方法部分──
 
-1. **What is being modeled?**Pixel, laten, token riêng biệt, Gaussians 3D, lưới, hình dạng sóng?
-2. **Is the density explicit or implicit?**Họ ghi lại `log p(x)`- Không .
-3. **Sampling: one-shot or iterative?**Iterative có nghĩa là suy luận chậm hơn; một lần bắn thường có nghĩa là đối kháng hoặc chưng cất.
-4. **Conditioning: unconditional, class, text, image, pose?**Điều này xác định sự mất mát và kiến trúc bàn phẳng.
-5. **Evaluation: FID, CLIP score, IS, human preference, task accuracy?**Mỗi người đều có những chế độ thất bại (xem Bài học 14).
+1. **建模对象是什么？**像素,潜变量,离散词元, 3D 高斯,网格,还是波形?
+2. **密度是显式还是隐式？**Author ư viết ra $\log p(x)$- Không .
+3. **采样一次完成还是迭代完成？**代 có nghĩa là suy nghĩ chậm hơn; đơn次生成 thường có nghĩa là chống lại tập luyện hoặc hơi.
+4. **条件是无条件、类别、文本、图像，还是姿态？**Nó quyết định thiệt hại và cấu trúc.
+5. **评估采用弗雷歇起始距离（Fréchet Inception Distance，FID）、CLIP 分数、起始分数（Inception Score，IS）、人类偏好，还是任务准确率？**Mỗi loại có một mô hình thất bại đã được biết đến.
 
-Bạn sẽ trả lời lại 5 câu này cho mỗi bài học trong giai đoạn này.
+Trong giai đoạn này, mỗi lớp bạn sẽ trả lời lại 5 câu hỏi này.
 
 ```figure
 autoencoder-bottleneck
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Mã cho bài học này là một hình ảnh nhẹ: phù hợp với một hỗn hợp Gaussans 1-D từ các mẫu bằng cách sử dụng ba phương pháp chơi game (thấp độ hạt nhân, histogram phân biệt, và một máy phát điện "GAN-ish" mẫu gần nhất) để bạn có thể thấy sự khác biệt giữa mật độ rõ ràng vs âm tính trên một vấn đề bạn có thể in trên một màn hình.
+Mã khóa này là một phần dễ nhìn thấy: sử dụng ba phương pháp chơi game: mật độ hạt nhân, phân tán hình thẳng, máy tạo GAN gần đây) từ mẫu phù hợp với một phân bố hỗn hợp cao, để bạn thấy rõ sự khác biệt giữa mật độ rõ ràng và ẩn trong các vấn đề in trên một màn hình.
 
-Đi chạy`code/main.py`Nó lấy 2000 mẫu từ một hỗn hợp Gaussian hai chế độ, sau đó in:
+运行 `code/main.py`Nó được phân phối từ hai mô hình cao điểm, lấy 2000 mẫu, rồi in:
 
-```
+```text
 explicit density (histogram): p(x in [-0.5, 0.5]) ≈ 0.38
 approximate density (KDE):     p(x in [-0.5, 0.5]) ≈ 0.41
 implicit (nearest-sample gen): 20 new samples printed, no p(x)
 ```
 
-Lưu ý: hai câu đầu tiên cho phép bạn hỏi "điều này có khả năng như thế nào?" thứ ba không thể. Đây là sự phân biệt * rõ ràng và ngầm * sẽ quan trọng cho mọi bài học trong tương lai.
+Lưu ý: hai phương pháp trước cho phép bạn hỏi có khả năng xuất hiện điểm này hay không?
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Gia đình nào, nhiệm vụ nào, vào năm 2026?
+Năm 2026, nhiệm vụ nào cần phải được thực hiện?
 
-| Task | Best family | Why |
+| 任务 | 最佳类别 | 原因 |
 |------|-------------|-----|
-| Photoreal faces, narrow domain | StyleGAN 2/3 | Still sharpest, fastest inference. |
-| General text-to-image | Latent diffusion + flow matching | SD3, Flux.1, DALL-E 3. |
-| Fast text-to-image | Rectified flow + distillation | SDXL-Turbo, SD3-Turbo, LCM. |
-| Text-to-video | Diffusion Transformer + flow matching | Sora, Veo 2, Kling. |
-| Speech + music | Token-based AR (AudioLM, VALL-E, MusicGen) or flow matching (AudioCraft 2) | Discrete tokens scale cheaply. |
-| 3D scenes | Gaussian Splatting fit, diffusion prior | 3D-GS for reconstruction, diffusion for novel-view. |
-| Density estimation (no sampling) | Flows | Only family with exact `log p(x)`. |
-| Simulation / physics | Flow matching, score SDE | Straight-line paths, smooth vector fields. |
+| 窄领域照片级人脸 | StyleGAN 2/3 | 仍然最清晰，推理最快。 |
+| 通用文生图 | 潜空间扩散（Latent Diffusion）与流匹配 | SD3、Flux.1、DALL-E 3。 |
+| 快速文生图 | 整流流与蒸馏（Distillation） | SDXL-Turbo、SD3-Turbo、LCM。 |
+| 文生视频 | 扩散 Transformer 与流匹配 | Sora、Veo 2、Kling。 |
+| 语音与音乐 | 基于词元的自回归（AR；AudioLM、VALL-E、MusicGen）或流匹配（AudioCraft 2） | 离散词元可低成本扩展。 |
+| 3D 场景 | 高斯泼溅（Gaussian Splatting）拟合与扩散先验 | 3D-GS 用于重建，扩散用于新视角。 |
+| 密度估计（不采样） | 流（Flow） | 唯一具有精确 $\log p(x)$ 的类别。 |
+| 仿真／物理 | 流匹配、分数 SDE | 直线路径、平滑向量场。 |
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-model-chooser.md`- Tôi không biết.
+保存为 `outputs/skill-model-chooser.md`
 
-Kỹ năng này có một mô tả nhiệm vụ và kết quả: (1) gia đình nào để sử dụng, (2) một danh sách xếp hạng của ba tùy chọn mở và ba lưu trữ, (3) chế độ thất bại có thể bạn nên xem xét, và (4) một ngân sách tính toán / thời gian.
+Các kỹ năng nhận nhiệm vụ mô tả,输出: 1) 应使用模型类别, 2) 三个开放方案和三托管方案的排列表, 3) 应关注可能失效模式, 4) 计算与时间预算.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đối với mỗi năm sản phẩm này, xác định gia đình và xương sống: hình ảnh ChatGPT, Midjourney v7, Sora, Runway Gen-3, ElevenLabs. Bằng chứng nên là từ các báo cáo kỹ thuật công khai.
-2. **Medium.**Bài báo bạn sắp đọc ngày mai tuyên bố lấy mẫu nhanh hơn 100 lần so với việc phân tán.
-3. **Hard.**Hãy lấy một lĩnh vực bạn quan tâm (ví dụ: cấu trúc protein, CAD, phân tử, quỹ đạo). trả lời phân loại năm câu hỏi cho mô hình SOTA hiện tại trong lĩnh vực đó và phác thảo những gì mô hình tốt hơn sẽ thay đổi.
+1. **简单。**判断以下五款产品的模型类别与骨干:ChatGPT image、Midjourney v7、Sora、Runway Gen-3、ElevenLabs。证据应来自公开技术报告──
+2. **中等。**Bài báo tuyên bố có thể tăng tốc hơn 100 lần hơn so với việc phổ biến.
+3. **困难。**选择一个关注的领域 (如蛋白质结构、CAD、分子、轨迹) ⋅ đối với mô hình trong lĩnh vực này hiện nay tiên tiến nhất (State of the Art, SOTA) ⋅ trả lời 5 câu hỏi đầu tiên,并勾绘更好的模型会改变什么──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Generative model | "It makes new stuff" | Learns a sampler for `p_data(x)`, optionally exposes `log p(x)`. |
-| Explicit density | "You can evaluate it" | Model provides a closed-form or tractable `log p(x)`. |
-| Implicit density | "GAN-style" | Only a sampler — no way to evaluate `p(x)` of a given point. |
-| ELBO | "Evidence lower bound" | A tractable lower bound on `log p(x)`; VAEs and diffusion optimize it. |
-| Score | "Gradient of log-density" | `∇_x log p(x)`; diffusion and SDE models learn this field. |
-| Manifold hypothesis | "Data lives on a surface" | High-dim data concentrates on a low-dim manifold; why dimensionality reduction works. |
-| Autoregressive | "Predict the next piece" | Factorize joint as product of conditionals. |
-| Latent | "Compressed code" | Low-dim representation from which a decoder can reconstruct the input. |
+| 生成模型（Generative Model） | “生成新东西” | 学习 $p_{\text{data}}(x)$ 的采样器，也可能提供 $\log p(x)$。 |
+| 显式密度（Explicit Density） | “可以计算它” | 模型提供闭式或可计算的 $\log p(x)$。 |
+| 隐式密度（Implicit Density） | “GAN 风格” | 只有采样器，无法计算给定点的 $p(x)$。 |
+| 证据下界（ELBO） | “证据下界” | $\log p(x)$ 的可计算下界；VAE 与扩散优化它。 |
+| 分数（Score） | “对数密度的梯度” | $\nabla_x \log p(x)$；扩散和 SDE 模型学习这个场。 |
+| 流形假设（Manifold Hypothesis） | “数据分布在曲面上” | 高维数据集中于低维流形，解释了降维为何有效。 |
+| 自回归（Autoregressive） | “预测下一个部分” | 将联合分布分解为条件分布的乘积。 |
+| 潜变量（Latent） | “压缩编码” | 解码器可据以重建输入的低维表示。 |
 
-## Lưu ý sản xuất: năm gia đình, năm hình dạng suy luận
+## 生产说明:五类模型,五种推理形态(Lưu ý sản xuất: năm gia đình, năm hình dạng suy luận)
 
-Mỗi gia đình lập bản đồ đến một đường cong chi phí inference-server khác nhau. Văn học sản xuất-inference khung inference LLM như prefill + decode; phân hủy tương tự áp dụng ở đây:
+Mỗi loại mô hình đối ứng với các mô hình khác nhau của dịch vụ giá cả của các dịch vụ.
 
-- **Autoregressive (bucket 1 and 5).**Việc giải mã theo trình tự thống trị thời gian trễ; KV-cache, batching liên tục và giải mã suy đoán đều áp dụng trực tiếp.
-- **VAE / diffusion / flow-matching (buckets 2 and 4).**Không có mã hóa trong ý nghĩa LLM.`num_steps × step_cost`, và `step_cost`là một biến thể hoặc U-Net phía trước với độ phân giải ẩn tình đầy đủ.
-- **GAN (bucket 3).**Một lần đi trước, không có lịch trình, không có cache KV, TTFT ≈ thời gian trễ hoàn toàn, đó là lý do tại sao StyleGAN vẫn thắng trong UX miền hẹp.
+- **自回归（第 1、5 类）。**串行解码主导延迟;键值缓存(KV-cache) 、连续批处理(Continuous Batching) 和推测解码(Speculative Decoding) 都可直接应用──
+- **VAE／扩散／流匹配（第 2、4 类）。**Không có giải pháp về LLM 意义上的解码──成本 = `num_steps × step_cost`, trong số đó `step_cost`Trong khi đó, các công ty đã được triển khai để phát triển các sản phẩm và các sản phẩm khác nhau.
+- **GAN（第 3 类）。**Một lần trước đến truyền tải, không có điều chỉnh, không có cache KV, không có thời gian đầu tiên của thời gian.
 
-Khi bạn thấy "quá hơn sự lan rộng" trong bản tóm tắt trên giấy, hãy dịch nó thành " ít bước x cùng chi phí bước" hoặc "những bước x chi phí bước rẻ hơn". Mọi thứ khác là tiếp thị.
+论文摘要中比扩散更快,应解读为更少步数 × 相同步成本或相同步数 × 更低步数成本──其余都是营销说法──
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Goodfellow et al. (2014). Generative Adversarial Nets](https://arxiv.org/abs/1406.2661) giấy GAN.
-- [Kingma & Welling (2013). Auto-Encoding Variational Bayes](https://arxiv.org/abs/1312.6114) tờ VAE.
-- [Ho, Jain, Abbeel (2020). Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239) Báo cáo DDPM.
-- [Song et al. (2021). Score-Based Generative Modeling through SDEs](https://arxiv.org/abs/2011.13456) phân tán như một SDE.
-- [Lipman et al. (2023). Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) giấy phù hợp với dòng chảy.
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) Sự pha trộn ổn định 3.
+- [Goodfellow 等（2014）：生成对抗网络（Generative Adversarial Nets）](https://arxiv.org/abs/1406.2661):GAN 论文。
+- [Kingma 与 Welling（2013）：自编码变分贝叶斯（Auto-Encoding Variational Bayes）](https://arxiv.org/abs/1312.6114):VAE 论文。
+- [Ho、Jain、Abbeel（2020）：去噪扩散概率模型（Denoising Diffusion Probabilistic Models）](https://arxiv.org/abs/2006.11239):DDPM 论文。
+- [Song 等（2021）：通过 SDE 进行基于分数的生成建模（Score-Based Generative Modeling through SDEs）](https://arxiv.org/abs/2011.13456):将扩散视为 SDE。
+- [Lipman 等（2023）：用于生成建模的流匹配（Flow Matching for Generative Modeling）](https://arxiv.org/abs/2210.02747):流匹配论文──
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206): Sự pha trộn ổn định 3。
