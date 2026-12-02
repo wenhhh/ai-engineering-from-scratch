@@ -1,63 +1,63 @@
-# RAG için parçalanma stratejileri
+# RAG 分块策略(RAG için parçalanma stratejileri)
 
-> Çükleme yapılandırması, çekim kalitesini embed model seçimi kadar etkiliyor (Vectara NAACL 2025).
+> Bölüm konutlama, inceleme kalitesi üzerindeki etkisi ile yerleşim model seçimi aynı büyük vectara,NAACL 2025)
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 5 · 14 (Information Retrieval), Phase 5 · 22 (Embedding Models)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 5 · 14（信息检索 Information Retrieval）、阶段 5 · 22（嵌入模型 Embedding Models）
+**Time:** 约 60 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir RAG sistemine 50 sayfalık bir sözleşme koyulur. Kullanıcı "Küntüleme şartı nedir?" diye sorar. Retriever kapak sayfasını geri verir. Neden? Çünkü model 512 jeton parçacıklarında eğitilmiş ve sona erme şartı 20 sayfa içinde yer alır, bir sayfa kesintisi boyunca bölünmüş, yerel anahtar kelimeler olmadan soruya bağlanır.
+Bir 50 sayfalık sözleşmeyi RAG sistemine koyduğunuzda kullanıcı sorusu: 终止条款是什么?检查器却返回封面──为什么?
 
-Bu çözüm "daha iyi bir yerleştirme modeli satın alın" değil. Bu çözüm parçalanıyor. Ne kadar büyük?
+修复方法 is not  buy better embedded model, but rather 分块: 多大?是否重叠?在哪里切?
 
-Şubat 2026 referansları şaşırtıcı sonuçlar göstermektedir:
+2026 yılının 2 ayı için yapılan basın, beklenmedik sonuçlar verdi:
 
-- Vectara'nın 2026 çalışması: Rekürsiv 512-token parçalanması semantik parçalanmayı 69% → 54% doğrulukla yendi.
-- SPLADE + Mistral-8B on Natural Questions: örtüşmeler sıfır ölçülebilir fayda sağladı.
-- Konekst uçurumu: yanıt kalitesi 2.500 bağlam tokeni etrafında keskin düşüyor.
+- Vectara 2026 yıl araştırma: dönüş 512 词元分块胜过语义分块,准确率: 69%对 54%──
+- Doğal Sorular 上的 SPLADE + Mistral-8B:重叠没有可测量的收益──
+- Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü Yazı: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü: Ünlü::::::::::::::::::
 
-"Açık" cevap (semantik parçalanma, %20 üst üste geçiş, 1000 token) genellikle yanlışdır. Bu ders altı strateji için sezgisellik oluşturur ve hangisine ulaşmanızı söyler.
+ açıkça görülebilir  cevaplar, örneğin 语义分块、20%重叠、1000 词元,往往不对──本课建立对六种策略的直观理解,并说明如何选择──
 
-## Anlaşım
+## 概念(Konsep)
 
-![Six chunking strategies visualized on one passage](../assets/chunking.svg)
+![在同一段落上可视化六种分块策略](../assets/chunking.svg)
 
-**Fixed chunking.**N karakterleri ve işaretleri ayırın, baseline en basit, cümle ortasında kırılır, iyi sıkıştırma, kötü tutarlılık.
+**固定分块（Fixed Chunking）。**Her N 个字符或词元切分一次,是最简单的基线――会在句中断开,压缩效果好,连贯性差――
 
-**Recursive.**LangChain'ın `RecursiveCharacterTextSplitter`- Ayrılmaya çalış .`\n\n`Önce, sonra.`\n`O zaman ...`.`2026'da geriye düştü.
+**递归分块（Recursive Chunking）。**LangChain'ın `RecursiveCharacterTextSplitter`İlk deneme`\n\n`, tekrar`\n`- Evet.`.`、空格切分,能够顺回退,是2026年默认方案──
 
-**Semantic.**Her cümleyi yerleştir. Yakın cümleler arasında cosine benzerliği hesaplayın. benzerlik bir eşiğin altında düştüğünde bölün. Konu tutarlılığını korur. Daha yavaş; bazen geri alınmayı inciten küçük 40 jeton fragmanları üretir.
+**语义分块（Semantic Chunking）。**嵌入 each sentence, calculate the remainder similarity of the adjacent sentence, in similarity lower than  value of the section.                                                                                                                                                                                                                                                
 
-**Sentence.**Sıfır sınırlarına bölün. Bir cümle her parça veya N cümle penceresi.
+**句子分块（Sentence Chunking）。**Sıfır sınır kesimi, her blok bir cümle veya N 句 penceresi için, 5k 词元'a kadar büyüklüğüne ulaşmadan önce, kullanılabilir olan kısımların maliyetinin çok daha düşük olması, oldukça etkili bir etki elde etmek için kullanılabilir.
 
-**Parent-document.*** ve * daha büyük ebeveyn parçası bağlam için saklayın. Çocuklar tarafından alın; ebeveyn geri. Şımarık derecede: kötü çocuk parçaları hala makul ebeveynleri geri.
+**父文档分块（Parent-Document）。**Bu nedenle, bu işlemin sonucunda, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre, bir süre, bir süre sonra, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir, bir, bir, bir süre, bir süre, bir, bir, bir, bir, bir, bir, bir süre
 
-**Late chunking (2024).**Tüm belgeyi önce token seviyesinde yerleştirin, sonra token yerleşimlerini parça yerleşimlerine birleştirin. Çaplak bağlamı korur. Uzun bağlamlı yerleşimcileri ile çalışır (BGE-M3, Jina v3). Yüksek hesaplama.
+**后期分块（Late Chunking，2024）。**Önceden tüm makale için bir makale oluşturur, tekrar bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur, bir makale oluşturur.
 
-**Contextual retrieval (Anthropic, 2024).**Her parçayı belgedeki pozisyonunun LLM tarafından oluşturulan bir özetle hazırlayın ("Bu parçacık sona erme şartlarının 3.2 bölümü...").
+**上下文化检索（Contextual Retrieval，Anthropic，2024）。**Bu blok, sonlandırma kurallarının 3.2 bölümünde bulunur.
 
-### Her defavalü kuralın üstesinden gelmek için
+### 优于任何默认值的规则 (Her defaultı yenen kural)
 
-Bölüm boyutunu sorgu tipi ile eşleştir:
+让分块大小匹配 sorgu tipi:
 
-| Query type | Chunk size |
+| 查询类型 | 分块大小 |
 |------------|-----------|
-| Factoid ("what is the CEO's name?") | 256-512 tokens |
-| Analytical / multi-hop | 512-1024 tokens |
-| Whole-section comprehension | 1024-2048 tokens |
+| 事实型，例如“CEO 叫什么？” | 256–512 词元 |
+| 分析型 / 多跳 | 512–1024 词元 |
+| 整节理解 | 1024–2048 词元 |
 
-NVIDIA'nın 2026 referansı. Bölüm cevap artı yerel bağlamı içerecek kadar büyük olmalı, retriever'in üst-K'i geri dönüşü bağlam gürültüsü yerine cevap üzerinde odaklanmak için yeterince küçük olmalı.
+Bu NVIDIA 2026 yılının temel sonuçlarıdır. Bloklar yeterince büyük olmalı, cevapları ve yerlerini kabul edebilmeli.
 
 ```figure
 n5-chunk-cuts
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: sabit ve rekürziv parçalanma
+### 步骤 1: sabit ve dönüşümlü分块(Sıkı ve Tekrar Çıkış)
 
 ```python
 def chunk_fixed(text, size=512, overlap=0):
@@ -94,7 +94,7 @@ def chunk_recursive(text, size=512, seps=("\n\n", "\n", ". ", " ")):
     return chunk_fixed(text, size)
 ```
 
-### Adım 2: semantik parçalanma
+### 步骤 2:语义分块(Semantik Çunking)
 
 ```python
 def chunk_semantic(text, encoder, threshold=0.6, min_chars=200, max_chars=2048):
@@ -121,9 +121,9 @@ def chunk_semantic(text, encoder, threshold=0.6, min_chars=200, max_chars=2048):
     return result
 ```
 
-Tune `threshold`Çok yüksek, parçalar, çok düşük, dev bir parça.
+Kendi alanında `threshold`Çok yüksek bir parçacık oluşur, çok düşük bir parçacık oluşur.
 
-### Adım 3: Ebeveyn belgesi
+### 步骤 3:父文档(Aile Belgesi)
 
 ```python
 def chunk_parent_child(text, parent_size=2048, child_size=256):
@@ -149,9 +149,9 @@ def retrieve_parent(child_query, mapping, encoder, top_k=3):
     return parents
 ```
 
-Ana babalar, çocukların aynı ebeveynle ilgili bir haritayı yapabilmeleri, hepsini geri vermek bağlamı boşa çıkarır.
+关键洞见:父块去重──多子块可映射到同父块,全部返回会浪费上下文──
 
-### Adım 4: bağlamsal geri alım (Antropik model)
+### 步骤 4:上下文化检索(Antropic 模式)
 
 ```python
 def contextualize_chunks(document, chunks, llm):
@@ -165,9 +165,9 @@ Write 50-100 words placing this chunk in the document's context."""
     return [f"{ctx}\n\n{c}" for ctx, c in zip(contexts, chunks)]
 ```
 
-Arama sırasında, ekstra çevre sinyalleri ile elde edilen faydalar.
+Bu nedenle, bu süreçte, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup kişiye ulaşmak için, bir grup bir grup kişiye ulaşmak için, bir grup bir grup kişiye ulaşmak için, bir grup bir grup bir grup kişiye ulaşmak için, bir grup bir grup.
 
-### Adım 5: değerlendirme
+### 步骤 5: evalue(Evaluate)
 
 ```python
 def recall_at_k(queries, corpus_chunks, encoder, k=5):
@@ -181,78 +181,78 @@ def recall_at_k(queries, corpus_chunks, encoder, k=5):
     return hits / len(queries)
 ```
 
-Her zaman referans göster. "En iyi" strateji, blog yazısına eşleşmeyebilir.
+始终做基准测试── senin konuşma için en iyi strateji, herhangi bir blog yazısı ile farklı olabilir──────────────────────────────────
 
 ## Tuzaklar
 
-- **Chunking evaluated only on factoid queries.**Çoklu hop sorguları çok farklı kazananları ortaya çıkarır. Sorgu tipi stratified eval seti kullanın.
-- **Semantic chunking without a minimum size.**40 token fragmanı üretir ve bu da kurtarmayı incitir.`min_tokens`- Evet .
-- **Overlap as cargo cult.**2026 çalışmaları, örtüşmenin genellikle sıfır fayda sağladığını ve indeksi maliyetini ikiye katladığını buldu.
-- **No min/max enforcement.**5 veya 5000 tokenin parçaları her ikisi de çekimi bozar.
-- **Cross-doc chunking.**Bir parça iki belgeyi asla uzatmasın.
+- **只在事实型查询上评估分块。**Çok atlama sorguları tamamen farklı kazananları ortaya çıkarır. Sorgu türü sınıflandırma değerlendirme kitlesini kullanmak.
+- **语义分块没有最小大小。**40 sözcük parçacığı...`min_tokens`- Evet.
+- **盲从重叠（Overlap）。**2026 yılında yapılan bir araştırmada, yükleme genellikle hiçbir kazanç elde etmiyor, fakat indeksi maliyetinin iki katına çıkarılması, tahmin edilmemesi, ölçülmesi ve ölçülmesi için kullanılıyor.
+- **不强制最小或最大大小。**5 词元和 5000 词元的块都破坏检索,应限制范围──
+- **跨文档分块（Cross-Doc Chunking）。**绝不让一个块跨越两篇文档――始终逐个文档分块,再合并结果――
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da:
+2026 yılının teknolojisi:
 
-| Situation | Strategy |
+| 场景 | 策略 |
 |-----------|----------|
-| First build, unknown corpus | Recursive, 512 tokens, no overlap |
-| Factoid QA | Recursive, 256-512 tokens |
-| Analytical / multi-hop | Recursive, 512-1024 tokens + parent-document |
-| Heavy cross-reference (contracts, papers) | Late chunking or contextual retrieval |
-| Conversational / dialog corpus | Turn-level chunks + speaker metadata |
-| Short utterances (tweets, reviews) | One document = one chunk |
+| 首次构建，语料未知 | 递归，512 词元，无重叠 |
+| 事实型问答 | 递归，256–512 词元 |
+| 分析型 / 多跳 | 递归，512–1024 词元 + 父文档 |
+| 大量交叉引用（合同、论文） | 后期分块或上下文化检索 |
+| 对话语料 | 按轮次分块 + 说话者元数据 |
+| 短话语（推文、评论） | 一篇文档 = 一个块 |
 
-512. 50 sorgu değerlendirme seti üzerinde hatırlama @ 5 ölçüm.
+512'den başlayan 50 sorgu değerlendirme kitlesinde ölçüm geri çağırıldı.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-chunker.md`- ...
+保存为 `outputs/skill-chunker.md`- ...
 
 ```markdown
 ---
 name: chunker
-description: Pick a chunking strategy, size, and overlap for a given corpus and query distribution.
+description: 根据给定语料库与查询分布选择分块策略、大小和重叠。
 version: 1.0.0
 phase: 5
 lesson: 23
 tags: [nlp, rag, chunking]
 ---
 
-Given a corpus (document types, avg length, domain) and query distribution (factoid / analytical / multi-hop), output:
+给定语料库（文档类型、平均长度、领域）和查询分布（事实型 / 分析型 / 多跳），输出：
 
-1. Strategy. Recursive / sentence / semantic / parent-document / late / contextual. Reason.
-2. Chunk size. Token count. Reason tied to query type.
-3. Overlap. Default 0; justify if >0.
-4. Min/max enforcement. `min_tokens`, `max_tokens` guards.
-5. Evaluation plan. Recall@5 on 50-query stratified eval set (factoid, analytical, multi-hop).
+1. 策略（Strategy）。递归、句子、语义、父文档、后期或上下文化，说明理由。
+2. 分块大小（Chunk Size）。词元数量，结合查询类型说明理由。
+3. 重叠（Overlap）。默认 0，大于 0 时说明依据。
+4. 最小与最大大小约束。`min_tokens`、`max_tokens` 防护。
+5. 评估计划（Evaluation Plan）。在 50 查询分层评估集（事实型、分析型、多跳）上测量 Recall@5。
 
-Refuse any chunking strategy without min/max chunk size enforcement. Refuse overlap above 20% without an ablation showing it helps. Flag semantic chunking recommendations without a min-token floor.
+拒绝任何不强制最小与最大块大小的策略。没有消融实验显示收益，就拒绝超过 20% 的重叠。对没有最小词元下限的语义分块建议提出警示。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Bir 20 sayfalık belgeyi sabit ((512, 0), rekursif ((512, 0), ve rekursif ((512, 100) ile parçalara sayılar ve sınır kalitesi ile karşılaştırın.
-2. **Medium.**5 belge üzerinde 30 sorgu değerlendirme seti oluşturun. Rekürsiv, semantik ve ana belge için hatırlama@5 ölçün. Hangisi kazanır? Blog yayınlarına uymuş mu?
-3. **Hard.**Konekstel geri alımı uygulayın. MRR'nin başlangıç geri dönüşü ile karşılaştırıldığında iyileşmesini ölçün. Endeks maliyetini (LLM çağrıları) doğruluk artışına karşı rapor edin.
+1. **简单。**%12, %22, %22, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %2
+2. **中等。**周围 5篇文档构建 30 查询评估集,测量递归、语义和父文档策略的回忆@5。谁胜出?
+3. **困难。**                                                                                                                                                                                                                                                              
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Chunk | A piece of a doc | Sub-document unit that gets embedded, indexed, and retrieved. |
-| Overlap | Safety margin | N tokens shared between adjacent chunks; often useless in 2026 benchmarks. |
-| Semantic chunking | Smart chunking | Split where adjacent-sentence embedding similarity drops. |
-| Parent-document | Two-level retrieval | Retrieve small children, return larger parents. |
-| Late chunking | Chunk after embedding | Embed full doc at token level, pool into chunk vectors. |
-| Contextual retrieval | Anthropic's trick | LLM-generated summary prepended to each chunk before indexing. |
-| Context cliff | 2500-token wall | Quality drop observed around 2.5k context tokens in RAG (Jan 2026). |
+| 块（Chunk） | 文档的一部分 | 被嵌入、索引和检索的子文档单位。 |
+| 重叠（Overlap） | 安全余量 | 相邻块共享 N 个词元；在 2026 年基准中通常无用。 |
+| 语义分块（Semantic Chunking） | 智能分块 | 在相邻句子嵌入相似度下降处切分。 |
+| 父文档（Parent-Document） | 两级检索 | 检索小子块，返回大父块。 |
+| 后期分块（Late Chunking） | 嵌入后再分块 | 先对全文做词元级嵌入，再池化成块向量。 |
+| 上下文化检索（Contextual Retrieval） | Anthropic 的技巧 | 索引前在每个块前加入 LLM 生成的摘要。 |
+| 上下文断崖（Context Cliff） | 2500 词元墙 | 2026 年 1 月观察到，RAG 在约 2.5k 上下文词元附近质量下降。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Yepes et al. / LangChain — Recursive Character Splitting docs](https://python.langchain.com/docs/how_to/recursive_text_splitter/) üretimde eksiklik.
-- [Vectara (2024, NAACL 2025). Chunking configurations analysis](https://arxiv.org/abs/2410.13070) Seçimi yerleştirmek kadar önemli.
-- [Jina AI — Late Chunking in Long-Context Embedding Models (2024)](https://jina.ai/news/late-chunking-in-long-context-embedding-models/)- Geç zamanlı kağıt parçalanması.
-- [Anthropic — Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) LLM'den kaynaklanan bağlam prefişleri ile %35-50% geri alım iyileştirilmesi.
-- [NVIDIA 2026 chunk-size benchmark — Premai summary](https://blog.premai.io/rag-chunking-strategies-the-2026-benchmark-guide/) sorgu türüne göre parça boyutu.
+- [Yepes 等 / LangChain：递归字符切分文档](https://python.langchain.com/docs/how_to/recursive_text_splitter/): üretim standartı
+- [Vectara（2024，NAACL 2025）：分块配置分析（Chunking Configurations Analysis）](https://arxiv.org/abs/2410.13070): Bölümlük ve yerleştirme seçimi de aynı derecede önemlidir.
+- [Jina AI：长上下文嵌入模型中的后期分块（Late Chunking in Long-Context Embedding Models，2024）](https://jina.ai/news/late-chunking-in-long-context-embedding-models/): 后期分块论文──
+- [Anthropic：上下文化检索（Contextual Retrieval）](https://www.anthropic.com/news/contextual-retrieval)LLM 生成の上下文前带来 3550% 检索提升──
+- [NVIDIA 2026 年分块大小基准：Premai 摘要](https://blog.premai.io/rag-chunking-strategies-the-2026-benchmark-guide/): sorguya göre bloklar büyüklükte

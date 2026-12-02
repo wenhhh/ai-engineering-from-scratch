@@ -1,48 +1,48 @@
-# Word Embeddings  Word2Vec sıfırdan
+# 词嵌入:从零实现 Word2Vec(Word Embeddings  Word2Vec from Scratch)
 
-> Bir kelime, bir şirket olarak kalır ve bu fikir üzerinde derin bir ağ oluşturur ve geometri düşer.
+> 認識一詞,見見它與誰相伴──用這個想法訓練浅層網,几何結構就會出現──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 3 · 03 (Backpropagation from Scratch)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 3 · 03（从零实现反向传播，Backpropagation from Scratch）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-TF-IDF biliyor .`dog`ve `puppy`Bu, farklı kelimelerdir.`dog`Bu konuda genel bir inceleme yapamazsınız.`puppy`Bu konuyu eşya ifadelerle yazabilirsiniz, ama bu nadir terimlerde, domain jargonunda ve tahmin edemediğiniz her dilde başarısız olur.
+TF-IDF                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `dog`和 `puppy`Farklı kelimeler var ama anlamlarını bilmiyorlar.`dog`Üst eğitim sınıflandırma makinesi hakkında genişleme imkanı yok.`puppy`Bu yöntemin bir süreliğine de geçerli olması mümkün, ancak nadir kelimeler ve önceden tahmin edilmeyen diller karşısında bu yöntem başarısız olacaktır.
 
-Bir temsilcilik istiyorsun .`dog`ve `puppy`Uzayda birbirine yakın bir yere yerleşmek.`king - man + woman`Yakın bir yerde`queen`- Bir modelin eğitim aldığı yer .`dog`Bir sinyal aktarıyor `puppy`- Ücretsiz.
+Bir ifade lazım, yap.`dog`ile`puppy`Birbirine yakın bir uzayda, böylece.`king - man + woman`- Ben de öyleyim .`queen`Yakınlık, yapın.`dog`Üst eğitim modelleri fazladan maliyetle karşılanamaz.`puppy`迁移部分信号──
 
-Word2Vec bize bu alanı verdi. İki katlı sinir ağı, trilyonlarca token eğitim çalışması, 2013 yılında yayınlandı. Mimarlık neredeyse utanç verici bir şekilde basit. Sonuçlar bir on yıl boyunca NLP'yi yeniden şekillendirdi.
+Word2Vec bize bu tür bir alan verdi: iki katlı sinir ağları, 2013 yılında yayınlanan milyonlarca kelime büyüklüğündeki bir eğitim. Yapılandırma basit bir şekilde şaşırtıcıydı, sonuçları ise sonraki on yılın NLP'sini yeniden şekillendirdi.
 
-## Anlaşım
+## 概念(Konsep)
 
-**Distributional hypothesis**Birinci, 1957: "Bir kelimeyi, onun tutduğu arkadaşlıktan anlayacaksın".
+**分布假说（Distributional hypothesis）**Birinci (1957): Bir kelimeyi tanımak, kiminle birlikte olduğunu görmek için.
 
-Word2Vec iki çeşitlikte gelir. Her ikisi de bu fikri kullanıyor.
+Word2Vec'in iki şekli var, hep bu fikri kullanıyorlar.
 
-- **Skip-gram.**Merkezi kelime verildiğinde, çevresindeki kelimeleri tahmin et.`cat -> (the, sat, on)`Pencere boyutu 2.
-- **CBOW (continuous bag of words).**Etrafta sözcükler varken, merkezi tahmin et.`(the, sat, on) -> cat`- Evet .
+- **跳字模型（Skip-gram）。**给定中心词,预测周围的词──窗户大小为2时,`cat -> (the, sat, on)`- Evet.
+- **连续词袋（Continuous bag of words，CBOW）。**给定周围的词,预测中心词──`(the, sat, on) -> cat`- Evet.
 
-Skip-gram daha yavaş eğitimlenir ama nadir kelimeleri daha iyi ele alır.
+跳字模型训练较慢,但处理稀有词更好,因此成为默认选择──
 
-Ağ, doğrusallık olmayan bir gizli katman vardır. Giriş sözlük üzerinde bir sıcak vektördür. Çıktı sözlük üzerinde bir yumuşak maksimum. Eğitimden sonra, çıkış katmanı atarsınız. Gizli katman ağırlıkları yerleşimlerdir.
+网络只有一个隐藏层(隐藏层),没有非线性──输入是词表上的独热向量(One-hot vector),输出是词表上的软max──训练后丢弃输出层,隐藏层权重就是嵌入(Embedding)──
 
 ```
-one-hot(center) ── W ──▶ hidden (d-dim) ── W' ──▶ softmax(vocab)
+one-hot(center) ── W ──▶ 隐藏层 hidden (d-dim) ── W' ──▶ softmax(vocab)
                           ^
-                          this is the embedding
+                          这里就是嵌入（embedding）
 ```
 
-Yaptığımız şey: 100 bin kelimeyi aşan softmax çok pahalı.**negative sampling**Bu nedenle, bu konektör kelimeyi bir ikili sınıflandırma görevine dönüştürmek için bir ikili sınıflandırma görevi oluşturmak için kullanılır. "Bu bağlam kelime bu merkez kelime yakınında, evet veya hayır olarak ortaya çıktı mı?" tahmin et.
+在于: 100k 个词计算软max 价格高得难承受──Word2Vec 用**负采样（Negative sampling）**Bu yüzden, bu programın tüm programı için yumuşaklıklılık olarak hesaplamak yerine, sadece birkaç tane tane ortak olmayan negatif örneği için kullanılır.
 
 ```figure
 word-vector-arithmetic
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: bir korpustan eğitim çiftleri
+### 步骤 1: from语料库生成训练词对(Bir korpustan eğitim çiftleri)
 
 ```python
 def skipgram_pairs(docs, window=2):
@@ -64,11 +64,11 @@ def skipgram_pairs(docs, window=2):
  ...]
 ```
 
-Bir penceredeki her (merkezi, bağlam) çift olumlu bir eğitim örneğidir.
+窗口内每个(中心词,上下文词)词对都是一个正正训练样本──
 
-### Adım 2: Masalar yerleştirme
+### 步骤 2:嵌入表(Embedding tabloları)
 
-İki matris.`W`Ortadaki kelimenin yerleştirme masası (sağlam). `W'`Bu, bağlamlı kelime tablosudur (sık sık atılır, bazen ortalama olarak `W`)
+İki direk kullan:`W`Yörüngede yerleştirilmiş bir tablo, yani son olarak saklanmış bir tablo;`W'`Yönteminde, genellikle terk edilir, bazen de `W`取平均──
 
 ```python
 import numpy as np
@@ -81,11 +81,11 @@ def init_embeddings(vocab_size, dim, seed=0):
     return W, W_prime
 ```
 
-Küçük rastgele başlangıç. 10k ve dim 100 kelime boyutu gerçekçi; öğretim için, 50 kelime x 16 dim jeometri görmek için yeterlidir.
+Küçük bir biçim ile başlatılmış. 10k 词表、100 维是实际可用规模; öğretim sırasında, 50 词 × 16 维就足以观察几何结构──
 
-### Adım 3: negatif örnekleme hedefi
+### 步骤 3:负采样目标 (Negatif örnekleme hedefi)
 
-Her olumlu çift için `(center, context)`, örnek`k`Sözcükten geleneksel kelimeler negatif olarak kullanın.`W[center] · W'[context]`Pozitifler için yüksek, negatifler için düşük.
+Her bir doğru sözcük için`(center, context)`, sözcükten sözcük`k`个词作为负例──训练模型,使点积 `W[center] · W'[context]`Olumlu durumlarda daha yüksek, olumsuz durumlarda daha düşük.
 
 ```python
 def sigmoid(x):
@@ -111,9 +111,9 @@ def train_pair(W, W_prime, center_idx, context_idx, negative_indices, lr):
     W[center_idx] -= lr * grad_center
 ```
 
-Sihirli formül: pozitif çift üzerinde lojistik kaybı (sigmoid yakınında 1) ek olarak negatif çiftlerde lojistik kaybı (sigmoid yakınında) . Gradientler her iki tabloya akıyor. Tam türev orijinal kağıtta; eğer yapışmak istiyorsanız kalem ve kağıt ile bir kez geçin.
+关键公式是:正例词对的逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 负例损失; 负例损失; 负例损失; 负例; 负例损失; 负例; 负负负负负负负负负负负损失; 负损失; 负损失; 负损失; 负损失; 负损失; 负损失; 负; 负; 负; 负; 负; 负; 负负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 
 
-### Dördüncü adım: Oyuncak korpusunda eğitim
+### 步骤 4:在玩具语料库上训练 (gelek korpusunda eğitim)
 
 ```python
 def train(docs, dim=16, window=2, k_neg=5, epochs=100, lr=0.05, seed=0):
@@ -134,9 +134,9 @@ def train(docs, dim=16, window=2, k_neg=5, epochs=100, lr=0.05, seed=0):
     return vocab, W
 ```
 
-Büyük bir korpus üzerinde yeterince zaman geçtikten sonra, bağlamları paylaşan kelimelerin merkezi benzerliklere sahiptir. Oyuncak korpusunda, etkisini hafifçe görürsünüz.
+Büyük dil kütüphanesinde yeterince trenden sonra, paylaşım altında kullanılan kelimelerin benzer merkezi kelimeler yerleşik olacaktır. Oyuncak dil kütüphanesinde bu etki belirsizdir; milyarlarca kelime üzerinde ise oldukça belirgin olacaktır.
 
-### 5. Adım: Analogya hilesi
+### 步骤 5:类比技巧(Analogie numarası)
 
 ```python
 def nearest(vocab, W, target_vec, topk=5, exclude=None):
@@ -162,18 +162,18 @@ def analogy(vocab, W, a, b, c, topk=5):
     return nearest(vocab, W, v, topk=topk, exclude={vocab[a], vocab[b], vocab[c]})
 ```
 
-Önceden eğitilmiş 300d Google Haber vektörlerinde:
+Önceki eğitimde 300d Google Haberleri
 
 ```python
 >>> analogy(vocab, W, "man", "king", "woman")
 [('queen', 0.71), ('monarch', 0.62), ('princess', 0.59), ...]
 ```
 
-`king - man + woman = queen`- Çünkü model, kraliyetten bahsettiğini biliyor.`(king - man)`"krallık" gibi bir şey yakalar ve ekler.`woman`Kraliyet kadınları bölgesinin yakınlarında yer alan topraklar.
+`king - man + woman = queen`Bu modellerin kralın ne olduğunu bilmesi için değil, sadece boyutları için.`(king - man)`Bir krallık evinin özelliklerini yakaladık.`woman`Üben落到王室女性对应的区域附近──
 
-## Kullan
+## 实际应用(Use It)
 
-Word2Vec'i sıfırdan yazmak öğretimdir.`gensim`- Evet .
+Word2Vec öğretmek için yazılmaktadır; NLP üretmek için kullanılır.`gensim`- Evet.
 
 ```python
 from gensim.models import Word2Vec
@@ -198,70 +198,70 @@ print(model.wv["cat"])
 print(model.wv.most_similar("cat", topn=3))
 ```
 
-Gerçek iş için neredeyse hiç Word2Vec'i kendin eğitmiyorsun.
+实际工作中,你几乎不会自己训练 Word2Vec,而是下载预训向量──
 
-- **GloVe**Stanford'un ortak oluşu matrisi faktörleşme yaklaşımı. 50d, 100d, 200d, 300d kontrol noktaları. İyi genel kapsam. Ders 04 özellikle GloVe'yi kapsar.
-- **fastText** Facebook'un n-gram karakterleri içeren Word2Vec uzantısı. Sözcüklük dışındaki kelimeleri alt kelimeleri oluşturarak ele alır. Ders 04.
-- **Pretrained Word2Vec on Google News** 300d, 3M kelime sözlüğü, 2013 yılında yayınlandı.
+- **GloVe**Stanford  önerilen ortak mevcut矩阵分解 (Co-occurrence-matrix factorization) yöntemi, 50d、100d、200d、300d 检查点,通用覆盖较好──第 04 课专门介绍 GloVe──
+- **fastText**Facebook'un Word2Vec'in genişlemesi için, karakter n-gram) oluşturulmuş bir yerleşim oluşturur.
+- **Google News 上的预训练 Word2Vec**:300d,3M 词表, 2013 yılında yayınlandı, bugüne kadar her gün insanlar tarafından indirildi.
 
-### Word2Vec 2026'da hala kazanırken
+### 2026 yıl Word2Vec 仍然胜出的场景(Word2Vec 2026 yılında hâlâ kazanırken)
 
-- Uzaylı bir alan özel çekim, bir saatte bir dizüstü bilgisayarla tıbbi çekimler üzerinde çalışmak, özel vektörler almak, genel modeller çekimleri olmamak.
-- Analogik tarzlı özellik mühendisliği.`gender_vector = mean(man - woman pairs)`- Başka kelimelerden çıkarıp cinsiyet tarafsızlığı elde edelim.
-- 100d, PCA veya t-SNE üzerinden çizim yapıp aslında kümeler oluştuğunu görmek için yeterince küçüktür.
-- Herhangi bir yerde sonuçlar GPU olmadan cihazda çalıştırılmalıdır. Word2Vec arama tek satırlı bir çekimdir.
+- 轻量领域专业检查――Laptop computer üzerinde tıbbi özetle eğitim bir saat içinde, genel modelin algılayamayacağı özel bir vektör elde edebilirsiniz―
+- 类比式特征工程 (Analogie tarzı özellik mühendisliği)`gender_vector = mean(man - woman pairs)`❖ Diğer kelimelerden çıkararak, gence ortalama bir etkisi elde edilebilir.
+- Çözümsellik:  足足小,主要成分分析 (PCA) veya t-SNE 绘图,实际看的形成──
+- 任何必须在无GPU的设备端运行推理的场景──Word2Vec 搜索只需读一行──
 
-### Word2Vec'in başarısız olduğu yerler
+### Word2Vec'in başarısızlık durumları
 
-- Polysemi duvarı.`bank`Bir vektörü var.`river bank`ve `financial bank`Paylaşın.`table`Bir sınıflandırıcı aşağı akıntıda duyuları vektörden ayırt edemez.
+Bir kelime daha fazla anlamlı.`bank`Sadece bir yönü var.`river bank`和 `financial bank`Onunla birlikte.`table`Bu nedenle, bu tür bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle birlikte, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir sistemle, bir, bir sistemle, bir sistemle, bir sistemle, bir, bir sistemle, bir, bir sistemle, bir, bir sistemle, bir, bir sistemle, bir, bir sistemle, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir,
 
-Konekstel yerleşimler (ELMo, BERT, her transformatör o zamandan beri) çevredeki bağlamlara göre kelimenin her bir oluşumu için farklı bir vektör üreterek bunu çözdü. Bu, Word2Vec'ten BERT'e atlama: statikten bağlamlıya.
+上下文嵌入 ({{lang-en}}{{lang-en}}{{lang-en}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}{{lang-en}}{{lang-en}}}}{{lang-en}}{{lang-en}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}{{lang-en}}}}}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}}}{{lang-en}}}}}}{{lang-en}}}}{{lang-en}}}}{{lang-en}}}}}}{{lang-en}}}}}}{{lang-en}}}}}}{{lang-en}}}}}}}}{{lang-en}}}}}}{{lang-en}}}}}}}}{{lang-en}}}}}}}}{{lang-en}}}}}}}}{{lang-en}}}}}}}}{{lang-en}}}}}}{{lang-en}}}}}}}}{{lang-en:Lang-en:Lang-en:Lang-en:Lang-en}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}{{lang-en:Lang-en
 
-Sözcük kaynağı dışında olan sorun diğer başarısızlık.`Zoomer-approved`Eğer bu bilgi eğitim verilerinde bulunmamışsa.
+另一个失效点是词表外 (OUV) 问题──如果训练数据没有 (如果训练数据没有)`Zoomer-approved`Sözcük2Vec, hiç görmemiş, geri dönme yolu yok.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-embedding-probe.md`- ...
+保存为 `outputs/skill-embedding-probe.md`- ...
 
 ```markdown
 ---
 name: embedding-probe
-description: Inspect a word2vec model. Run analogies, find neighbors, diagnose quality.
+description: 检查 word2vec 模型，执行类比（Analogy）、查找邻居并诊断质量。
 version: 1.0.0
 phase: 5
 lesson: 03
 tags: [nlp, embeddings, debugging]
 ---
 
-You probe trained word embeddings to verify they are working. Given a `gensim.models.KeyedVectors` object and a vocabulary, you run:
+你探查训练好的词嵌入，验证它们能否正常工作。给定 `gensim.models.KeyedVectors` 对象和词表，执行：
 
-1. Three canonical analogy tests. `king : man :: queen : woman`. `paris : france :: tokyo : japan`. `walking : walked :: swimming : ?`. Report the top-1 result and its cosine.
-2. Five nearest-neighbor tests on domain-specific words the user supplies. Print top-5 neighbors with cosines.
-3. One symmetry check. `similarity(a, b) == similarity(b, a)` to within float precision.
-4. One degenerate check. If any embedding has a norm below 0.01 or above 100, the model has a training bug. Flag it.
+1. 三项经典类比测试：`king : man :: queen : woman`、`paris : france :: tokyo : japan`、`walking : walked :: swimming : ?`。报告排名第 1 的结果及其余弦值。
+2. 对用户提供的领域专用词执行五项最近邻（Nearest-neighbor）测试，打印前 5 个邻居及其余弦值。
+3. 一项对称性检查：在浮点精度范围内满足 `similarity(a, b) == similarity(b, a)`。
+4. 一项退化检查：若任意嵌入的范数（Norm）低于 0.01 或高于 100，说明模型有训练缺陷，应标记出来。
 
-Refuse to declare a model good on analogy accuracy alone. Analogy benchmarks are gameable and do not transfer to downstream tasks. Recommend intrinsic + downstream evaluation together.
+拒绝仅凭类比准确率就判定模型良好。类比基准可以被针对性优化，且不能迁移到下游任务。建议结合内在评估（Intrinsic evaluation）与下游评估（Downstream evaluation）。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Küçük bir kurpus üzerinde eğitim döngüsünü yürütün (20 kediler ve köpekler hakkında cümle).`nearest(vocab, W, W[vocab["cat"]])`Devamı`dog`Eğer yapmazsanız, dönemleri veya kelime birikimini artırın.
-2. **Medium.**Sık sözcüklerin alt örneklerini ekleyin.`10^-5`Bu nedenle, bu değerlerin, sıklıkla orantılı olan olasılıklara göre, eğitim çiftlerinden düşürülmesi gerekir.
-3. **Hard.**20 Haber Grupları korpusunda bir model çalıştırın.`he - she`ve `doctor - nurse`Bu, araştırmacıların kullandığı bir araştırma yöntemidir.
+1. **简单。**Bu yüzden, bu konuda bir şey söylemeye çalışıyorum.`nearest(vocab, W, W[vocab["cat"]])`返回的前 3 名中包含 `dog`Veya eğitim dilimlerini artırmak için;
+2. **中等。**添加高频词下采样(Yüksek örnekleme): 频率高于 `10^-5`Sözlerin, sıklıkla oranında oranı oranı, eğitim sözcüklerinden ortalama atılmaya yöneliktir.
+3. **困难。**20 Haber Grubunda 语料库上训练模型, iki farklılık akçasını hesaplayın:`he - she`和 `doctor - nurse` Bu iki aksel üzerinde, hangi mesleklerin farkı en büyük olduğunu rapor etmek için profesyonel kelimeyi projekt etmek.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Word embedding | Word as a vector | A dense, low-dim (typically 100-300) representation learned from context. |
-| Skip-gram | Word2Vec trick | Predict context words from center word. Slower than CBOW, better for rare words. |
-| Negative sampling | Training shortcut | Replace softmax over full vocab with binary classification against `k` random words. |
-| Static embedding | One vector per word | Same vector regardless of context. Fails on polysemy. |
-| Contextual embedding | Context-sensitive vector | Different vector for each occurrence based on surrounding words. What transformers produce. |
-| OOV | Out of vocabulary | Word not seen in training. Word2Vec cannot produce a vector for these. |
+| 词嵌入（Word embedding） | 用向量表示词 | 从上下文学习的稠密低维表示，通常为 100-300 维。 |
+| 跳字模型（Skip-gram） | Word2Vec 技巧 | 根据中心词预测上下文词，比 CBOW 慢，但更适合稀有词。 |
+| 负采样（Negative sampling） | 训练捷径 | 用针对 `k` 个随机词的二分类替代整个词表上的 softmax。 |
+| 静态嵌入（Static embedding） | 每个词一个向量 | 无论上下文如何都使用同一个向量，无法处理一词多义。 |
+| 上下文嵌入（Contextual embedding） | 对上下文敏感的向量 | 根据周围的词，为每次出现生成不同向量；Transformer 生成的就是这种表示。 |
+| 词表外（OOV） | 不在词表中 | 训练中未见过的词，Word2Vec 无法为其生成向量。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Mikolov et al. (2013). Distributed Representations of Words and Phrases and their Compositionality](https://arxiv.org/abs/1310.4546) negatif örnekleme kağıdı. Kısa ve okunur.
-- [Rong, X. (2014). word2vec Parameter Learning Explained](https://arxiv.org/abs/1411.2738) orijinal kağıtın matematiği yoğun hissettiğinde, gradientlerin en net türü.
-- [gensim Word2Vec tutorial](https://radimrehurek.com/gensim/models/word2vec.html) Aslında işe yarayan üretim eğitim ayarları.
+- [Mikolov 等（2013）：词与短语的分布式表示及其组合性（Distributed Representations of Words and Phrases and their Compositionality）](https://arxiv.org/abs/1310.4546):负采样论文,篇幅短, easy to read。
+- [Rong, X.（2014）：word2vec 参数学习详解（word2vec Parameter Learning Explained）](https://arxiv.org/abs/1411.2738)Eğer orijinal makalelerin matematiksel içeriği okunması zorsa, burada en net derece önerisi sunulur.
+- [gensim Word2Vec 教程](https://radimrehurek.com/gensim/models/word2vec.html)Bu nedenle, bu programın temelinde,

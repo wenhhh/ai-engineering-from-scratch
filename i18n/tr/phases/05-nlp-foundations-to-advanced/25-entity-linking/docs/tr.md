@@ -1,57 +1,57 @@
-# Birim Bağlantısı ve Açıklama
+# 实体链接与消歧(Bütünü Bağlantı & Açıklama)
 
-> NER "Paris"i buldu. "Paris, Fransa"yı bağlantı veren bir varlık Paris Hilton Paris, Texas Paris, Paris (Trojan prens) mı?
+> Paris'i buldum. Paris Hilton'u, Texas'ı mı, Paris'i mi, Troi'nin kralı mı?
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 06 (NER), Phase 5 · 24 (Coreference Resolution)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 06（命名实体识别 NER）、阶段 5 · 24（共指消解 Coreference Resolution）
+**Time:** 约 60 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir cümle şöyle yazıyor: "Jordan basını dövdü". NER'iniz "Jordan"ı kişi olarak etikete aldı.
+Jordan basını dövdü. Jordan zorlu bir savunma başlattı.
 
-- Michael Jordan (basketbol)?
-- Michael B. Jordan (aktör)?
-- Michael I. Jordan (Berkeley ML profesörü  evet, bu karışıklık ML makalelerinde gerçek mi)?
-- Ülke?
-- Jordan (İbranice ilk isim)?
+- Michael Jordan? Basketbolcu?
+- Michael B. Jordan mı?
+- Michael I. Jordan (Berkeley'in Machine Learning Profesörü;
+- - Jordan'ın bu ülkesine?
+- Jordan (İngilizce)
 
-Entity linking (EL) bir bilgi tabanındaki her bahsedilen tek bir giriş için çözülür: Wikidata, Wikipedia, DBpedia veya alanınız KB. İki alt görev:
+实体链接(Entity Linking,EL) her bir referansı bilgi kitlesindeki tek bir madde olarak çözecek.
 
-1. **Candidate generation.**"Jordan"ı göz önüne alarak hangi KB kayıtları makul?
-2. **Disambiguation.**Bu bağlamda hangisi doğru aday?
+1. **候选生成（Candidate Generation）。**给定Jordan, hangi bilgi kitlesinin kuralları mantıklı?
+2. **消歧（Disambiguation）。**Hangi aday doğru?
 
-Her iki adım da öğrenilmeye yarar. Her ikisi de benchmarkedir.
+两个步骤都可学习,有基准评估──组合流水线已稳定十年,变化是消歧器的质量──
 
-## Anlaşım
+## 概念(Konsep)
 
-![Entity linking pipeline: mention → candidates → disambiguated entity](../assets/entity-linking.svg)
+![实体链接流水线：提及 → 候选 → 消歧后的实体](../assets/entity-linking.svg)
 
-**Candidate generation.**İsim yüzey formu ("Jordan") verildiğinde, adayları bir isim endeksinde arayın. Wikipedia isim sözlükleri çoğu isimli varlığı kapsar: "JFK" → John F. Kennedy, Jacqueline Kennedy, JFK havaalanı, JFK (film). Tipik bir isim endeksinde 10-30 aday gönderir.
+**候选生成。**给定提及的表层形式Jordan,在别名索引中查找候选人──Wikipedia 别名字典覆盖大多数命名实体,例如JFK → John F. Kennedy、Jacqueline Kennedy、JFK 机场、电影 JFK── tipik索引为每个提及返回 1030个候选人──
 
-**Disambiguation: three approaches.**
+**消歧的三种方法。**
 
-1. **Prior + context (Milne & Witten, 2008).** `P(entity | mention) × context-similarity(entity, text)`İyi çalışıyor, hızlı, hiç eğitim yok.
-2. **Embedding-based (ESS / REL / Blink).**Encode adı + bağlam. Her adayın açıklamasını encode. Max cosine seçin. 2020-2024 öntanımlı.
-3. **Generative (GENRE, 2021; LLM-based, 2023+).**Yönetici'nin kanonik adı token-by-token'i çöz. Geçerli bir varlık adlarının bir üçlüüne sınırlı, böylece çıkışın geçerli KB kimliği garanti edilir.
+1. **先验 + 上下文（Prior + Context，Milne 与 Witten，2008）。**`P(entity | mention) × context-similarity(entity, text)`◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊    ◊ ◊ ◊ ◊ ◊     ◊          ◊ ◊                                                                                                                            
+2. **基于嵌入（Embedding-Based，ESS / REL / Blink）。**编码提及及上下文,再编码每个候选人的描述,选取最大余弦相似度,是20202024 yılının öntanımlı方案──
+3. **生成式（Generative，GENRE，2021；基于 LLM，2023 年起）。**逐词元解码实体的规范名称,约束到合法实体名称的前树(Trie),保证输出是有效知识库 ID──
 
-**End-to-end vs pipeline.**Modern modeller (ELQ, BLINK, ExtEnD, GENRE) bir geçit içinde NER + aday jenerasyonu + belirsizliği çalıştırır.
+**端到端与流水线（End-to-End / Pipeline）。**现代模型 (ELQ、BLINK、ExtEnd、GENRE) bir kez NER, kandidat, üretim ve giderim için çalışmaktadır.
 
-### İki ölçüm
+### 两项测量 (İki Ölçüm)
 
-- **Mention recall (candidate gen).**Altınının bölümü, aday listesinde doğru KB girişinin görüntüsünde belirtilmiştir.
-- **Disambiguation accuracy / F1.**Doğru adaylar verildiğinde, ilk 1'in ne kadar sık doğru olduğu ortaya çıkıyor.
+- **提及召回率（Mention Recall，候选生成）。**标准提及中, doğru bilgi kütüphane 条目 aday listesinde ortaya çıkan oran, tüm su akımının temel sınırlamasıdır.
+- **消歧准确率 / F1（Disambiguation Accuracy）。**️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️  ️                                                                                         
 
-İhtiyacın %80'i ile ilgili %99 açıklama sisteminin %80'i de bir boru hattı.
+始终报告两者──候选召回率80%、消歧准确率99% Sistem, genel olarak sadece yaklaşık %80 流水线──
 
 ```figure
 gx-entity-linking
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Wikipedia yönlendirmelerinden bir isim indeks oluşturun
+### 步骤 1: Wikipedia'dan 重定向构建别名索引
 
 ```python
 alias_to_entities = {
@@ -61,9 +61,9 @@ alias_to_entities = {
 }
 ```
 
-Wikipedia alias verileri: ~ 18M (alias, entite) çiftleri. Wikidata çöplüklerinden indir. Ters indeks olarak saklayın.
+Wikipedia 别名数据约有18M 组别名实体对──从Wikidata 转储下载,并存为倒排索引──
 
-### Adım 2: bağlam tabanlı belirsizlik
+### 步骤 2:基于上下文消歧(Kontext Based Disambiguation)
 
 ```python
 def disambiguate(mention, context, alias_index, entity_desc):
@@ -81,9 +81,9 @@ def disambiguate(mention, context, alias_index, entity_desc):
     return best, best_score
 ```
 
-Jaccard örtüsü bir oyuncak.`code/main.py`Transformer versiyonu için adım 2.
+Jaccard 重叠只是玩具方案──替换为嵌上余弦相似度,Transformer 版本见 `code/main.py`Çekilme 2.
 
-### Adım 3: Eklenti tabanlı (BLINK tarzı)
+### 步骤 3:基于嵌入 (Blink 风格)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -98,11 +98,11 @@ def embed_entity(entity_id, description):
     return encoder.encode([f"{entity_id}: {description}"], normalize_embeddings=True)[0]
 ```
 
-İndeks zamanında, her KB varlığı bir kez yerleştirin. Sorgu zamanında, bahane + bağlamı bir kez yerleştirin, aday havuzuna karşı nokta- ürünü seçin, maksimum seçin.
+索引 oluştururken, her bilgi kütlesinin bir kez yerleştirilmesi gerekir.
 
-### Adım 4: Geliştirici birim bağlantısı (konsept)
+### 步骤 4:生成式实体链接(概念)
 
-GENRE, kuruluşun Wikipedia başlıklarını karakterle karakter çözüyor. Sınırlı çözme (derse 20) yalnızca geçerli başlıkların çıkarabilmesini sağlar. KB desteklenen bir trie ile sıkı bir entegrasyon. Modern nesil REL-GEN ve LLM tarafından uyarlanan EL'dir.
+GENRE 逐字符解码实体的维基百科 标题──约束解码(见第 20 课) sadece yasal başlıklar üretmeyi, bilgi kütlelerinin desteklenmesiyle birlikte, 树紧集成成──现代衍生方案是REL-GEN,以及使用结构化输出的LLM 提示式实体链接──
 
 ```python
 prompt = f"""Text: {text}
@@ -111,82 +111,82 @@ List the best Wikipedia title for this mention.
 Respond with JSON: {{"title": "..."}}"""
 ```
 
-Beyaz bir liste ile birleştirilmiştir (Könüllü çizelgeleri `choice`), 2026 yılında gönderilmesi gereken en basit EL boru hattı.
+结合允许列表 `choice`), 2026 yılının en basit yapıtaşlarıdır.
 
-### Adım 5: AIDA-CoNLL değerlendirme
+### Adım 5: AIDA-CoNLL'de değerlendirme yapılır
 
-AIDA-CoNLL standart EL referans değeridir: 1.393 Reuters makalesi, 34k bahsedilen, Wikipedia kurumları.`P@1`) ve KB dışındaki NIL tespit oranı.
+AIDA-CoNLL, 1.393 篇 Reuters 文章、34k 个提及和 Wikipedia 实体──报告知识库内准确率`P@1`) Bilgi Kutusu dışındaki NIL 检出率──
 
 ## Tuzaklar
 
-- **NIL handling.**Bazı isimler KB'de (önerilen varlıklar, belirsiz insanlar) bulunmuyor. Sistemler yanlış varlık tahmin etmek yerine NIL tahmin etmelidir. Ayrı ayrı ölçülmüştür.
-- **Mention boundary errors.**Akıntılı NER kısmi süreleri ("Bank of America" olarak etiketlenmiş) kaybeder. EL geri çağırma düşer.
-- **Popularity bias.**Eğitimli sistemler sık sık varlıkları fazla tahmin eder. ML kağıdındaki "Michael I. Jordan" adı genellikle basketbol Jordan ile bağlantılıdır.
-- **Cross-lingual EL.**Çince metinde İngilizce Wikipedia kuruluşlarına bahsedilen haritalama. Çok dilli bir kodlayıcı veya bir çeviri adımını gerektirir.
-- **KB staleness.**Yeni şirketler, etkinlikler, insanlar geçen yılki Wikipedia çöplüğünde değil. Üretim boru hattları bir yenilenme döngüsüne ihtiyaç duyar.
+- **NIL 处理。**Bazı 提及不在知识库中,例如新出现的实体、未知人物──系统必须预测 NIL,而不是猜错实体,且必须单独测量──
+- **提及边界错误（Mention Boundary Errors）。**ÜYER 漏掉部分段, örneğin Bank of America                                                                                                                                                                                                                                                       
+- **流行度偏差（Popularity Bias）。**訓練後的系統過度预测高频实体──机器学习论文中 Michael I. Jordan经常被链接到篮球运动员 Jordan──
+- **跨语言实体链接（Cross-Lingual EL）。**Çinşını haritalamak için bir çok dilli kodlayıcı veya çevirme adımları gerekir.
+- **知识库陈旧（KB Staleness）。**Yeni şirket, olay ve kişi geçen yılın Wikipedia 转储中.
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da:
+2026 yılının teknolojisi:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| General-purpose English + Wikipedia | BLINK or REL |
-| Cross-lingual, KB = Wikipedia | mGENRE |
-| LLM-friendly, few mentions/day | Prompt Claude/GPT-4 with candidate list + constrained JSON |
-| Domain-specific KB (medical, legal) | Custom BERT with KB-aware retrieval + fine-tune on domain AIDA-style set |
-| Extremely low-latency | Exact-match prior only (Milne-Witten baseline) |
-| Research SOTA | GENRE / ExtEnD / generative LLM-EL |
+| 通用英语 + Wikipedia | BLINK 或 REL |
+| 跨语言，知识库为 Wikipedia | mGENRE |
+| 适合 LLM，每天提及量少 | 给 Claude/GPT-4 提供候选列表 + 约束 JSON |
+| 医疗、法律等领域知识库 | 自定义 BERT，结合知识库感知检索，并在领域 AIDA 风格数据集上微调 |
+| 极低延迟 | 仅精确匹配先验（Milne-Witten 基线） |
+| 研究最佳水平 | GENRE / ExtEnD / 生成式 LLM-EL |
 
-2026'da gönderilen üretim modeli: NER → coref → EL her bahsedilen → çöküş kümeleri her kümede bir kanonik varlık haline getirir. Çıktım: belgedeki bir varlık için bir KB id, bahsedilmeyen bir.
+2026 yıl üretim modeli:NER → 共指消解 → için her bir referans için yapılan bir fiziksel bağlantı → Her bir referans için bir spesifik bir fizik olarak birleştirilmiştir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-entity-linker.md`- ...
+保存为 `outputs/skill-entity-linker.md`- ...
 
 ```markdown
 ---
 name: entity-linker
-description: Design an entity linking pipeline — KB, candidate generator, disambiguator, evaluation.
+description: 设计实体链接流水线，包括知识库、候选生成器、消歧器与评估。
 version: 1.0.0
 phase: 5
 lesson: 25
 tags: [nlp, entity-linking, knowledge-graph]
 ---
 
-Given a use case (domain KB, language, volume, latency budget), output:
+给定用例（领域知识库、语言、处理量、延迟预算），输出：
 
-1. Knowledge base. Wikidata / Wikipedia / custom KB. Version date. Refresh cadence.
-2. Candidate generator. Alias-index, embedding, or hybrid. Target mention recall @ K.
-3. Disambiguator. Prior + context, embedding-based, generative, or LLM-prompted.
-4. NIL strategy. Threshold on top score, classifier, or explicit NIL candidate.
-5. Evaluation. Mention recall @ 30, top-1 accuracy, NIL-detection F1 on held-out set.
+1. 知识库（Knowledge Base）。Wikidata、Wikipedia 或自定义知识库，注明版本日期和刷新周期。
+2. 候选生成器（Candidate Generator）。别名索引、嵌入或混合，给出目标提及 recall @ K。
+3. 消歧器（Disambiguator）。先验 + 上下文、基于嵌入、生成式或 LLM 提示式。
+4. NIL 策略。最高分阈值、分类器或显式 NIL 候选。
+5. 评估（Evaluation）。留出集提及 recall @ 30、top-1 准确率和 NIL 检测 F1。
 
-Refuse any EL pipeline without a mention-recall baseline (you cannot evaluate a disambiguator without knowing candidate gen surfaced the right entity). Refuse any pipeline using LLM-prompted EL without constrained output to valid KB ids. Flag systems where popularity bias affects minority entities (e.g. name-clashes) without domain fine-tuning.
+拒绝没有提及召回率基线的实体链接流水线；不知道候选生成是否找出正确实体，就无法评估消歧器。拒绝未将输出约束为有效知识库 ID 的 LLM 提示式实体链接流水线。对于流行度偏差影响少数实体（例如同名冲突），却没有进行领域微调的系统，提出警示。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Önceki + bağlam belirlemeciyi  uygulamak`code/main.py`10 belirsiz isimle (Paris, İordana, Apple) doğru kişiyi işaretleyin.
-2. **Medium.**50 belirsiz bahsedilen cümleyi bir cümle dönüştürücü ile kodlayın. Her adayın açıklamasını yerleştirin. Yerleştirme tabanlı belirsizlikleri Jaccard bağlamı üst üste karşılaştırın.
-3. **Hard.**1k'lik bir alan KB oluşturun (örneğin şirketinizde çalışanlar + ürünler). NER + EL'i son-son uygulayın. 100 beklenmiş cümle üzerinde doğruluk ölçün ve geri alın.
+1. **简单。**Paris, İordana, Apple ve diğerleri için 10 farklılık.`code/main.py`Yapılan işlevlerin doğruluğu, ölçüm doğruluğu oranı
+2. **中等。**Sözcük Transformer 编码 50 个歧义提及,并嵌入每个候选人描述──比较嵌入消歧与Jaccard 上下文重叠──
+3. **困难。** 1k 实体领域知识库 oluşturmak, örneğin şirketin çalışanları ve ürünleri── NER + 实体链接, 100 留出句で精度率と召回率を測定する──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Entity linking (EL) | Link to Wikipedia | Map a mention to a unique KB entry. |
-| Candidate generation | Who could it be? | Return a shortlist of plausible KB entries for a mention. |
-| Disambiguation | Pick the right one | Score candidates using context, pick the winner. |
-| Alias index | The lookup table | Map from surface form → candidate entities. |
-| NIL | Not in KB | Explicit prediction that no KB entry matches. |
-| KB | Knowledge base | Wikidata, Wikipedia, DBpedia, or your domain KB. |
-| AIDA-CoNLL | The benchmark | 1,393 Reuters articles with gold entity links. |
+| 实体链接（Entity Linking，EL） | 链接到 Wikipedia | 将提及映射到唯一知识库条目。 |
+| 候选生成（Candidate Generation） | 可能是谁？ | 为提及返回合理知识库条目的短名单。 |
+| 消歧（Disambiguation） | 选对的那个 | 使用上下文为候选评分，选取胜者。 |
+| 别名索引（Alias Index） | 查询表 | 从表层形式映射到候选实体。 |
+| NIL | 不在知识库 | 显式预测没有匹配的知识库条目。 |
+| KB | 知识库（Knowledge Base） | Wikidata、Wikipedia、DBpedia 或领域知识库。 |
+| AIDA-CoNLL | 那个基准 | 带标准实体链接的 1,393 篇 Reuters 文章。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Milne, Witten (2008). Learning to Link with Wikipedia](https://www.cs.waikato.ac.nz/~ihw/papers/08-DM-IHW-LearningToLinkWithWikipedia.pdf) temel ön + bağlam yaklaşımı.
-- [Wu et al. (2020). Zero-shot Entity Linking with Dense Entity Retrieval (BLINK)](https://arxiv.org/abs/1911.03814) yerleşim tabanlı iş atı.
-- [De Cao et al. (2021). Autoregressive Entity Retrieval (GENRE)](https://arxiv.org/abs/2010.00904) kısıtlı dekodlama ile generatif EL.
-- [Hoffart et al. (2011). Robust Disambiguation of Named Entities in Text (AIDA)](https://www.aclweb.org/anthology/D11-1072.pdf) referans kağıdı.
-- [REL: An Entity Linker Standing on the Shoulders of Giants (2020)](https://arxiv.org/abs/2006.01969) açık üretim yığın.
+- [Milne、Witten（2008）：学习与 Wikipedia 链接（Learning to Link with Wikipedia）](https://researchcommons.waikato.ac.nz/entities/publication/b9a0b520-abc5-47c5-a86a-da6c579893ab):基础的先验 + 上下文方法──
+- [Wu 等（2020）：通过稠密实体检索进行零样本实体链接（Zero-shot Entity Linking with Dense Entity Retrieval，BLINK）](https://arxiv.org/abs/1911.03814): yerleşim yöntemi üzerine kurulu.
+- [De Cao 等（2021）：自回归实体检索（Autoregressive Entity Retrieval，GENRE）](https://arxiv.org/abs/2010.00904): Yaklaşık çözümü kullanmak
+- [Hoffart 等（2011）：文本命名实体的稳健消歧（Robust Disambiguation of Named Entities in Text，AIDA）](https://www.aclweb.org/anthology/D11-1072.pdf):基准论文。
+- [REL：站在巨人肩膀上的实体链接器（An Entity Linker Standing on the Shoulders of Giants，2020）](https://arxiv.org/abs/2006.01969): Açık üretim teknolojisi

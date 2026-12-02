@@ -1,39 +1,39 @@
-# Makine çevirisi
+# 机器翻译(Machine Translation)
 
-> Tercüme otuz yıldır NLP araştırmasına ödeyen ve şimdi de ödeyen bir görevdir.
+> NLP Araştırmaları için 30 yıllık finansal destek sağladı, bugün de devam ediyor.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 10 (Attention Mechanism), Phase 5 · 04 (GloVe, FastText, Subword)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 10（注意力机制，Attention Mechanism），阶段 5 · 04（GloVe、FastText 与子词，Subword）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir model bir dilde bir cümle okuyor ve bir cümleyi bir başka dilde üretir. Uzunluk değişir. Kelimeler sırası değişir. Bazı kaynak kelimeleri birden fazla hedef kelimeyi haritası yapar ve tersine. İdiomlar birbir haritasını reddeder. Fransızca'da "Seni özlüyorum" kelimesi "tu me manques"  kelimenin anlamı "benim için eksiksin".
+模型读取一语言的句子,生成另一语言的句子──长度会变,词序会变,有些源词对应多个目标词,反之亦然──习语不服从一映射──I miss you 在法语中是tu me manques,字面意思是你对我有缺点──任何单词对齐都应付不了──
 
-Makine çevirisi, NLP'yi kodlayıcı-dekodörler, dikkat, dönüştürücüler ve sonunda tüm LLM paradigmasını icat etmeye zorlayan görevdir.
+Makine çevirisi, MT) NLP'yi zorla zorla 编码器解码器、注意力、Transformer, sonunda tüm LLM 范式──
 
-Bu ders tarih dersini atlıyor ve 2026'ın çalışma hattını öğretir: önceden eğitilmiş çok dilli kodlayıcı-dekoder (NLLB-200 veya mBART), alt sözcük işaretleme, ışın araması, BLEU ve chrF değerlendirme ve hala üretime ulaşmamış olan bir avuç başarısızlık modunu.
+Bu ders, doğrudan profesör 2026 yılının kullanılabilir akışları:
 
-## Anlaşım
+## 概念(Konsep)
 
-![MT pipeline: tokenize → encode → decode with attention → detokenize](../assets/mt-pipeline.svg)
+![机器翻译流水线：分词 → 编码 → 带注意力解码 → 反分词](../assets/mt-pipeline.svg)
 
-Modern MT, paralel metinde eğitimli bir transformer kodlayıcı-dekodördür. Kodlayıcı kaynağı dilinin işaretlemesinde okuyor. Dekoder, hedefi, bir kez bir alt kelimeyi, çapraz dikkat yoluyla kodlayıcıın çıkışını kullanarak üretir (dersi 10). Dekodlama açgözlülükle dekodlama tuzağını önlemek için ışın araması kullanır. Çıkış detokenize edilir, yok edilir ve bir referans karşı puanlanır.
+现代 MT is in平行文本 (平行文本) 平行文本) 解码器──编码器按源语言分词读取输入,解码器通过交叉注意力,解码器通过交叉注意力,解码器通过交叉注意力,第10 课) 编码器输出,个个子词生成目标──解码束搜索避免贪心陷,输出经反分词,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,解码化,
 
-Üç operasyonel seçenek gerçek dünya MT kalitesini güçlendirir.
+Üç Operasyon Seçimi Gerçekte MT 質量を決定します。
 
-- **Tokenizer.**SentencePiece BPE, karışık diller kurpusunda eğitim almıştır.
-- **Model size.**NLLB-200 destilli 600M bir dizüstü bilgisayarına uygundur. NLLB-200 3.3B yayınlanan üretim standartıdır. 54.5B araştırma tavanıdır.
-- **Decoding.**Genel içerik için ışın genişliği 4-5 uzunluk cezası çok kısa çıkış önlemek için. Terminoloji tutarlılığına ihtiyaç duyduğunuzda kısıtlı kodlama.
+- **分词器（Tokenizer）。**Bu nedenle, bu programın temelinde, bir dil olarak kullanılması gereken bir dil olarak tanımlanmıştır.
+- **模型大小（Model size）。**NLLB-200 destilled 600M Can on Laptop Computer,NLLB-200 3.3B is published production default selection,54.5B is research on limit
+- **解码（Decoding）。**Genel olarak, kısıtlı kodlama ile kısıtlı kodlama yapılır.
 
 ```figure
 seq2seq-alignment
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: önceden eğitilmiş MT çağrısı
+### 步骤 1:调用预训练机器翻译模型(Önce eğitilmiş MT çağrısı)
 
 ```python
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
@@ -59,13 +59,13 @@ print(tok.batch_decode(out, skip_special_tokens=True)[0])
 Les chats courent.
 ```
 
-Burada önemli olan üç şey var.`src_lang`Tokenizer'e hangi senaryo ve bölümlemeyi uygulayacağını söyler. `forced_bos_token_id`Bu iki yöntem de NLLB özel numaralardır; mBART ve M2M-100 kendi geleneklerini kullanır ve birbirlerini değiştiremezler.
+Burada üç önemli nokta var:`src_lang`分词器 hangi yazma sistemi ve kesim biçimi kullanıldığını söyleyin,`forced_bos_token_id`告诉解码器生成哪种语言──两者都是NLLB 专有做法;mBART ile M2M-100 arasında özleşik bir anlaşma var, birbirine değişemez──
 
-### Adım 2: BLEU ve chrF
+### 步骤 2:BLEU 与 chrF(BLEU ve chrF)
 
-BLEU, çıkış ve referans arasında n-gram örtüşmeyi ölçer. Dört referans n-gram boyutu (1-4), hassaslıkların geometrik ortalaması, çok kısa çıkış için kısalık cezası. Not [0, 100]'de bulunur. Genel olarak kullanılır. Tercüme için sinir bozucu: 30 BLEU "kullanılabilir"; 40 "iyi"; 50 "istifadedir"; 1 BLEU'dan aşağıdaki farklılıklar gürültüdür.
+BLEU 量出和参考译文的 n 元词组重叠──采用 1-4 四种长度,取精确率的几何平均,对过短输出施加短句惩罚(Brevity penalty),分数范围为 [0, 100]──一般使用,却难解释:30 BLEU 是可用,40 是好,50 是出色,差不到1 BLEU 差不到噪音──
 
-chrF karakter seviyesindeki F puanını ölçer. BLEU'nun az sayısının eşleşmesi olan morfolojik olarak zengin dillere daha duyarlı.
+HF  ölçüm karakter sınıfı F 分数(Harakter seviyesindeki F puanı) ⋅ For shape rich, BLEU 容易少算匹配的语言, it is more sensitive, usually with BLEU 一起报告──
 
 ```python
 import sacrebleu
@@ -78,33 +78,33 @@ chrf = sacrebleu.corpus_chrf(hypotheses, references)
 print(f"BLEU: {bleu.score:.1f}  chrF: {chrf.score:.1f}")
 ```
 
-Her zaman kullan `sacrebleu`Bu, işaretlenmeyi normalleştirir, böylece puanlar makaleler arasında karşılaştırılabilir.
+始终使用 `sacrebleu`︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎
 
-### Üç katlı değerlendirme hiyerarşisi (2026)
+### Üç kat değerlendirme sistemi,2026 yıl
 
-Modern MT değerlendirmesi, üç tamamlayıcı metrik ailesi kullanıyor.
+Modern MT 评估 သုံး类互补指标, teslimat sırasında en az iki sınıf kullanılmıştır.
 
-- **Heuristic**Hızlı, referans tabanlı, yorumlanabilir, parafraseye duyarsız.
-- **Learned**(COMET, BLEURT, BERTScore). İnsan yargılarına dayanan sinirsel modeller; kaynak ve referans ile çeviri semantik benzerliğini karşılaştırın. COMET 2023'ten beri MT araştırmalarıyla en yüksek ilişkiye sahiptir ve kalite konularında 2026 üretim standartıdır.
-- **LLM-as-judge**(referanssız) Büyük bir model oluşturarak tercümanların akıcılık, yeterlilik, ton, kültürel uygunluk konusunda puanlarını alıntılayın.
+- **启发式（Heuristic）**, BLEU、chrF── hız hız、reference 、explicable, ama tarihsel karşılaştırma ve geri dönüş testi için yorumlama değişikliğine karşı duyarlı değildir.
+- **学习式（Learned）**, COMET、BLEURT、BERTScore gibi, yapay yargı eğitimi üzerine kurulu sinir modellerine dayanarak, çeviri ile kaynaklı ifade karşılaştırarak, 2023 yılından itibaren, COMET ile MT araştırmalarının en güçlü bağlantısı vardır; 2026 yılına kadar, kalite önemli bir zamanın üretim standart seçeneği haline gelmiştir.
+- **LLM 评审（LLM-as-judge）**, hiç bir referans gerekmez. Büyük modellerin akışın, yeterlilik, ses, kültürel uygunluk değerlendirmelerini yapmalarını önererek.
 
-Pratik 2026 yığın: `sacrebleu`BLEU ve chrF için, `unbabel-comet`COMET için, ve son insan yüzlü sinyal için uyarılmış bir LLM.
+2026 yıl:`sacrebleu`计算 BLEU 与 chrF,`unbabel-comet`計算 COMET,再用提示驱动的 LLM 提供最终面向人的信号──信任生产数据上的指标前,先用50-100个工标样本校准每个指标──
 
-Referanssız ölçümler (COMET-QE, BLEURT-QE, LLM-as-judge) referanssız tercümeyi değerlendirmenize olanak sağlar. Referans tercüme bulunmayan uzun kuyruğu dil çiftleri için bu önemlidir.
+无参考指标(COMET-QE、BLEURT-QE、LLM 评审) 让你无需参考译文即可评估翻译,对缺少参考译文的长尾语言对特别重要──
 
-### Adım 3: Üretimdeki bozukluklar
+### 步骤 3:生产中会出什么问题(İşlemede ne kırılır)
 
-Yukarıdaki çalışma boru hattı zamanın %80'ini akıcı olarak tercüme eder ve kalan %20'i sessizce başarısız eder.
+Yukarıdaki kullanılabilir su akımının %80'i, kalan %20'si ise kesinlikle başarısız olacaktır.
 
-- **Hallucination.**Model, kaynağa ait olmayan içeriği icat eder. Tanınmayan alan sözlüklerinde yaygın. Simptom: çıkış akıcıdır ancak kaynak belirlemediği gerçekleri iddia eder. Yumuşak başlılık: domen terimlerinde kısıtlı dekode, düzenlenmiş içeriğe insan gözden geçirme, çıkış için girişten çok daha uzun bir izleme.
-- **Off-target generation.**Model yanlış dile tercüme eder. NLLB nadir dil çiftlerinde şaşırtıcı derecede bu eğilimindedir.`forced_bos_token_id`ve her zaman çıkış kontrolü için dil-ID model ile çözülür.
-- **Terminology drift.**"Aygın" dok 1'de "s'inscribe" ve dok 2'de "creer un compte" haline gelir. UI metni ve kullanıcıya yönelik dizileri için, tutarlılık ham kaliteden daha önemlidir.
-- **Formality mismatch.**Fransızca "tu" vs. "vous", Japon kibarlık seviyeleri. Model eğitimde daha yaygın olan formları seçer. Müşteriye yönelik içerik için bu genellikle yanlışdır. Yumuşaklık: model desteklerse resmilik belirti ile bir önbellek ile hemen uyarın veya sadece resmi korporlarda küçük bir modelyi ince ayarlayın.
-- **Length explosion on short input.**Çok kısa giriş cümleleri genellikle uzunluk cezası ~ 5 kaynak jetonunun altında bir uçurumdan düştüğü için uzunluktan fazla çeviriler üretir.
+- **幻觉（Hallucination）。**模型编制源文中没有的内容,常见于陌生领域词汇──症状是译文流,却声称源文未陈述的事实──缓解方法:
+- **目标语言偏离（Off-target generation）。**模型译成错误语言,NLLB 在稀有语言对上尤其容易出现──缓解方法:验证 `forced_bos_token_id`,并始终使用语言识别模型检查解码输出──
+- **术语漂移（Terminology drift）。**Sign up在文档 1 中译为s'inscri,文档 2 中却译为creer un compte──UI 和用户可见字符串的一致性比单纯质量更重要──缓解办法:词汇表约束解码或译后编辑词典──
+- **正式程度不匹配（Formality mismatch）。**Örneğin Fransızca tu与vous、日语敬语等级──模型选择训练中更常见的形式,客户可见内容往往不合适──缓解方法:模型支持时在提示前加入正式程度词语,或仅用正式语料微调小模型──
+- **短输入导致长度激增（Length explosion）。**极短句常生成过长译文,源词元少于约5时,长度惩罚会急剧减弱──缓解方法:
 
-### Adım 4: Bir alan için ince ayarlama
+### 步骤 4: alanı微调(Domain için iyi ayarlama)
 
-Önceden eğitilmiş modeller genelistlerdir. Hukuki, tıbbi veya oyun diyalog çevirisi, alan paralel veriler üzerinde ince ayarlamalardan ölçülebilir şekilde yararlanır.
+预训模型是通才;;法律、医学或游戏对话翻译, alanlarda sıradan veriler üzerinde küçük düzenlemeler yaparak elde edilebilir değerleri ölçmek için özel bir uygulama değildir:
 
 ```python
 from transformers import Trainer, TrainingArguments
@@ -133,66 +133,66 @@ args = TrainingArguments(output_dir="out", per_device_train_batch_size=4, num_tr
 Trainer(model=model, args=args, train_dataset=ds).train()
 ```
 
-Birkaç bin yüksek kaliteli paralel örnek birkaç yüz bin gürültülü web kazı örneğini yener.
+ birkaç bin kişi yüksek kaliteli düz örnekler üzerinde yüz bin kişi gürültülü web sayfaları üzerinde örnekler ele geçirmek  eğitim veri kalitesi üretim etkisini en büyük şekilde etkileyen faktörlerdir
 
-## Kullan
+## 实际应用(Use It)
 
-MT için 2026 üretim aşaması:
+2026 yıl 机器翻译生产技术:
 
-| Use case | Recommended starting point |
+| 用例 | 推荐起点 |
 |---------|---------------------------|
-| Any-to-any, 200 languages | `facebook/nllb-200-distilled-600M` (laptop) or `nllb-200-3.3B` (production) |
-| English-centric, high quality, 50 languages | `facebook/mbart-large-50-many-to-many-mmt` |
-| Short runs, cheap inference, English-French/German/Spanish | Helsinki-NLP / Marian models |
-| Latency-critical browser-side | ONNX-quantized Marian (~50 MB) |
-| Maximum quality, willing to pay | GPT-4 / Claude / Gemini with translation prompts |
+| 200 种语言之间任意互译 | `facebook/nllb-200-distilled-600M`（笔记本电脑）或 `nllb-200-3.3B`（生产） |
+| 以英语为中心，高质量，50 种语言 | `facebook/mbart-large-50-many-to-many-mmt` |
+| 短任务、低成本推理、英法／英德／英西互译 | Helsinki-NLP / Marian 模型 |
+| 延迟关键的浏览器端场景 | ONNX 量化 Marian（约 50 MB） |
+| 追求最高质量，愿意付费 | GPT-4 / Claude / Gemini 加翻译提示词 |
 
-LLM'ler artık 2026'dan itibaren, özellikle dil içerikleri ve uzun bağlamlarda uzman MT modellerini üstlenmektedir.
+2026 yılına kadar, LLM, özellikle dil içeriğini ve uzunluğunu öğrenmekte iyi olan özel MT modelinden daha fazla bir dilde geçti.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-mt-evaluator.md`- ...
+保存为 `outputs/skill-mt-evaluator.md`- ...
 
 ```markdown
 ---
 name: mt-evaluator
-description: Evaluate a machine translation output for shipping.
+description: 评估机器翻译（Machine translation）输出是否可以交付。
 version: 1.0.0
 phase: 5
 lesson: 11
 tags: [nlp, translation, evaluation]
 ---
 
-Given a source text and a candidate translation, output:
+给定源文本和候选译文，输出：
 
-1. Automatic score estimate. BLEU and chrF ranges you would expect. State whether a reference is available.
-2. Five-point human-verifiable check list: (a) content preservation (no hallucinations), (b) correct language, (c) register / formality match, (d) terminology consistency with glossary if provided, (e) no truncation or length explosion.
-3. One domain-specific issue to probe. E.g., for legal: named entities and statute citations. For medical: drug names and dosages. For UI: placeholder variables `{name}`.
-4. Confidence flag. "Ship" / "Ship with review" / "Do not ship". Tie to the severity of issues found in step 2.
+1. 自动评分估计：预期的 BLEU 与 chrF 范围，说明是否有参考译文。
+2. 五项可人工核验的清单：（a）保留内容、没有幻觉；（b）语言正确；（c）语域及正式程度匹配；（d）提供词汇表时术语与其一致；（e）没有截断或长度激增。
+3. 一个领域专用检查点。例如法律：命名实体和法条引用；医学：药名和剂量；UI：占位变量 `{name}`。
+4. 置信标记：“Ship”（交付）/“Ship with review”（审核后交付）/“Do not ship”（不交付），与步骤 2 发现的问题严重性对应。
 
-Refuse to ship a translation without a language-ID check on output. Refuse to evaluate without a reference unless the user explicitly opts in to reference-free scoring (COMET-QE, BLEURT-QE). Flag any content over 1000 tokens as likely needing chunked translation.
+未检查输出语言 ID 时拒绝交付译文。没有参考译文时拒绝评估，除非用户明确选择无参考评分（COMET-QE、BLEURT-QE）。指出超过 1000 词元的内容可能需要分块翻译。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**5 cümle İngilizce paragrafını Fransızcaya çevirin ve İngilizceye geri dönün `nllb-200-distilled-600M`Geri dönüş yolculuğunun orijinaline ne kadar yakın olduğunu ölçün.
-2. **Medium.** kullanarak çeviri çıkışlarında dil kimliği kontrolü gerçekleştirmek`fasttext lid.176`veya `langdetect`. MT çağrısına entegre olun, böylece hedef dışı nesiller geri dönmeden yakalanır.
-3. **Hard.**- Güzel sesli .`nllb-200-distilled-600M`5.500 çiftlik bir alan korpusunda, seçtiğinizde. BLEU'yu ince ayarlama yapmadan önce ve sonrasında uzun süren bir set üzerinde ölçün. Hangi cümle türlerinin daha iyi olup, hangileri geriye döndüğünü bildirin.
+1. **简单。**Kullan .`nllb-200-distilled-600M`Bir beş cümle İngilizce bölüm çevirir Fransızca, bir kez daha İngilizce çevirir.
+2. **中等。**Kullanım`fasttext lid.176`Ya da`langdetect`检查翻译输出的语言 ID,集成到MT 调用中,确保返回前发现错误目标语言──
+3. **困难。**Kendiliğinden seçilen alanlarda 5000'in üzerinde konuşma malzemesi`nllb-200-distilled-600M`, 留出集上测量微调前后 BLEU;; hangi cümle türünün iyileşmesi, hangi değişimi rapor etmektedir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BLEU | Translation score | N-gram precision with brevity penalty. [0, 100]. |
-| chrF | Character F-score | Character-level F-score. More sensitive for morphologically rich languages. |
-| NMT | Neural MT | Transformer encoder-decoder trained on parallel text. The 2017+ default. |
-| NLLB | No Language Left Behind | Meta's 200-language MT model family. |
-| Constrained decoding | Controlled output | Force specific tokens or n-grams to appear / not appear in the output. |
-| Hallucination | Invented content | Model output that is not supported by the source. |
+| BLEU | 翻译分数 | 带短句惩罚的 n 元词组精确率，范围 [0, 100]。 |
+| chrF | 字符 F 分数 | 字符级 F 分数，对形态丰富的语言更敏感。 |
+| 神经机器翻译（NMT） | 神经 MT | 在平行文本上训练的 Transformer 编码器–解码器，2017 年后的默认方式。 |
+| NLLB | No Language Left Behind | Meta 的 200 语言机器翻译模型家族。 |
+| 约束解码（Constrained decoding） | 可控输出 | 强制特定词元或 n 元词组出现在或不出现在输出中。 |
+| 幻觉（Hallucination） | 编造内容 | 源文不支持的模型输出。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Costa-jussà et al. (2022). No Language Left Behind: Scaling Human-Centered Machine Translation](https://arxiv.org/abs/2207.04672)NLLB makalesini.
-- [Post (2018). A Call for Clarity in Reporting BLEU Scores](https://aclanthology.org/W18-6319/)Neden ?`sacrebleu`BLEU'yu bildirmenin tek doğru yolu.
-- [Popović (2015). chrF: character n-gram F-score for automatic MT evaluation](https://aclanthology.org/W15-3049/) chrF kağıdı.
-- [Hugging Face MT guide](https://huggingface.co/docs/transformers/tasks/translation) pratik ince ayarlama yürüyüşü.
+- [Costa-jussà 等（2022）：No Language Left Behind，扩展以人为中心的机器翻译（Scaling Human-Centered Machine Translation）](https://arxiv.org/abs/2207.04672)NLB 论文。
+- [Post（2018）：呼吁清晰报告 BLEU 分数（A Call for Clarity in Reporting BLEU Scores）](https://aclanthology.org/W18-6319/)Neden ?`sacrebleu`BLEU'nun raporlama için tek doğru yolu budur.
+- [Popović（2015）：chrF，用于自动 MT 评估的字符 n 元组 F 分数（Character n-gram F-score for automatic MT evaluation）](https://aclanthology.org/W15-3049/):chrF 论文。
+- [Hugging Face 机器翻译指南](https://huggingface.co/docs/transformers/tasks/translation):实用微调讲解──

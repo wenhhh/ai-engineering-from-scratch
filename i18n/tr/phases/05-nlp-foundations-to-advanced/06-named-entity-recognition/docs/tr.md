@@ -1,23 +1,23 @@
-# Adlı Entite Tanınması
+# 命名实体识别(Adı Tanımlı Birlik)
 
-> Açıklama sınırları, yuvalar ve domen jargonları ile uğraşana kadar kolay geliyor.
+> Bu yüzden, bu konuyu daha kolay anlayabilirsiniz.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 03 (Word Embeddings)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 03（词嵌入，Word Embeddings）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-"Apple, Google'ı ABD'deki iPhone arama anlaşması için dava etti". Beş kurum: Apple (ORG), Google (ORG), iPhone (PRODUCT), arama anlaşması (belki), US (GPE). İyi bir NER sistemi hepsini doğru türlerle çıkarır. Kötü bir iPhone'u kaçırır, Apple meyvesini Apple ile karıştırır ve "US" ı PERSON olarak etiketler.
+Apple, ABD'deki iPhone arama anlaşması için Google'ı dava etti. Apple, ABD'deki iPhone'u hakarete çekmiş. Apple ise beş kişiye sahip: Apple, ORG, Google, ORG, iPhone, Ürün, arama anlaşması.
 
-NER, her yapılandırılmış çıkarma borusunun altındaki iş atıdır. Tekrarlama analizleri, uyumluluk günlükleri tarama, tıbbi kayıtların anonimleştirilmesi, arama sorgularını anlama, chatbot cevapları için yerleştirme, yasal sözleşme çıkarma. Bunu asla göremezsiniz; her zaman buna bağlısınız.
+NER her yapısal çekimdir (Strukturlandırılmış çekim) su akımının temel gücü:简历解析、合规日志扫描、病历匿名化、搜索查询理解、聊天机器人回答的依据关联 (Grounding) 、法律合同提取──
 
-Bu ders klasik yolu (kurallara dayalı, HMM, CRF) modern yolu (BiLSTM-CRF, sonra dönüştürücüler) ile yürür.
+Bu ders, geleneksel yollardan (( kurallar, HMM, CRF) modern yollara ((BiLSTM, CRF, tekrar Transformer) doğru ilerliyor.
 
-## Anlaşım
+## 概念(Konsep)
 
-**BIO tagging**(veya BILOU) birim çıkarımı bir dizi etiketleme sorunu haline getirir.`B-TYPE`(üçleme başlangıcı), `I-TYPE`(dışer bir kuruluş), veya `O`(herhangi bir kurum dışında).
+**BIO 标注（BIO tagging）**Ya da BILOU 将实体提取转化为序列标注 (sequence labeling)`B-TYPE`(实体开始)`I-TYPE`(beden içi) veya `O`(实体外部)
 
 ```
 Apple    B-ORG
@@ -34,23 +34,23 @@ US       B-GPE
 .        O
 ```
 
-Çoklu tokenli kuruluşlar zinciri: `New B-GPE`- Evet .`York I-GPE`- Evet .`City I-GPE`Biyo'yu anlayan bir model keyfi alanları çıkarır.
+Çok sözlü bir iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç iç`New B-GPE`- Evet.`York I-GPE`- Evet.`City I-GPE`❖ BIO'nun modelini anlamak istediğiniz çaptan elde edebilirsiniz.
 
-Mimarlık ilerleme:
+架构演进如下:
 
-- **Rule-based.**Regex + gazeter aramaları, bilinen kurumlarda yüksek hassasiyet, yeni kurumlarda sıfır kapsam.
-- **HMM.**Gizli Markov modeli, verilen token etiketinin emisyon olasılığı, etiket-etikete geçiş olasılığı, Viterbi dekodlaması, etiketlenmiş veriler üzerinde eğitilmiş.
-- **CRF.**Şartlı Random Alan. HMM gibi ama ayrımcı, böylece keyfi özellikleri (söz şekli, başlık, komşu kelimeler) karıştırmak için.
-- **BiLSTM-CRF.**LSTM cümleyi her iki yönde de okuyor, üstteki CRF katmanı tutarlı etiket dizilerini uyguluyor.
-- **Transformer-based.**Token sınıflandırma başlığı ile ince ayarlı BERT. En iyi doğruluk.
+- **基于规则（Rule-based）。**Doğruluk: Yeni bir varlık için tamamen kapsamlı değil.
+- **隐马尔可夫模型（Hidden Markov Model，HMM）。**建模给定标签时词元的发射概率(Emission probability),以及标签之间转移概率(Transition probability), Viterbi 解码 kullanarak,标注数据上训练──
+- **条件随机场（Conditional Random Field，CRF）。**HMM'ye benzer, ancak ayırt edici bir modelin parçasıdır, bu nedenle, sözcük biçimi, büyük yazılım, yakın sözcük gibi herhangi bir özelliği karıştırılabilir. 2026 yılına kadar, bu, düşük kaynaklı bir üretim sisteminin ana gücü olmaya devam edecek.
+- **双向 LSTM–条件随机场（BiLSTM-CRF）。**C.R.F.                                                                                                                                                                                                                                                            
+- **基于 Transformer（Transformer-based）。**加词元分类头(Token-classification head)微调 BERT,准确率最高,计算量也最大──
 
 ```figure
 ner-bio-tagging
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: BIO etiketleme yardımcıları
+### 步骤 1:BIO 标注辅助函数(BIO etiketleme yardımcıları)
 
 ```python
 def spans_to_bio(tokens, spans):
@@ -88,9 +88,9 @@ def bio_to_spans(tokens, labels):
 [(0, 1, 'ORG'), (2, 3, 'ORG'), (4, 5, 'PRODUCT')]
 ```
 
-### Adım 2: El yapımı özellikler
+### 步骤 2:手工特征(El yapımı özellikler)
 
-Klasik (neural olmayan) NER için özellikler oyundur.
+Geleneksel sinir dışı NER için, özellikler önemli bir özelliktir.
 
 ```python
 def token_features(token, prev_token, next_token):
@@ -120,9 +120,9 @@ def word_shape(word):
     return "".join(out)
 ```
 
-`word_shape("iPhone")`Devamı`xXxxxx`- Evet .`word_shape("USA-2024")`Devamı`XXX-dddd`Başlık kalıpları, gerçek isimler için yüksek sinyallidir.
+`word_shape("iPhone")`Geri dön .`xXxxxx`- Evet .`word_shape("USA-2024")`Geri dön .`XXX-dddd`◊ büyük yazma biçimi özel isimlere çok güçlü bir ipucu etkisi vardır.
 
-### Adım 3: Basit bir kural tabanlı + sözlük tabanı
+### 步骤 3:简单的规则与词典基线(Sadece kural tabanlı + sözlük tabanı)
 
 ```python
 ORG_GAZETTEER = {"Apple", "Google", "Microsoft", "OpenAI", "Meta", "Amazon", "Netflix"}
@@ -144,11 +144,11 @@ def rule_based_ner(tokens):
     return labels
 ```
 
-Üretim gazetelerinde Wikipedia ve DBpedia'dan milyonlarca giriş çıkartılmıştır.`Apple`Bu yüzden istatistik modeller kazanmış.
+Üretim Özel Ad Sözcükleri Wikipedia ve DBpedia'dan 抓取的数百万条词条条,覆盖不错,但消歧很差,例如区分公司 `Apple`Bu da bir statistiksel başarının sebebi.
 
-### 4. adım: CRF adım (sketch, full implant değil)
+### 步骤 4:CRF,示意而非完整实现 (CRF adım)
 
-50 satırdaki sıfırdan tam CRF, olasılık teorisi temelleri olmadan aydınlatıcı değildir.`sklearn-crfsuite`Bunun yerine:
+概率 teorisi temelinde, 50 行 kodu kullanarak sıfırdan tam olarak gerçekleştirmek CRF anlayışını değiştirmek için yardımcı olamıyor.`sklearn-crfsuite`- ...
 
 ```python
 import sklearn_crfsuite
@@ -178,11 +178,11 @@ X_train = [to_features(s) for s in sentences_tokenized]
 crf.fit(X_train, bio_labels_train)
 ```
 
-`c1`ve `c2`L1 ve L2 düzenlenmesi. `all_possible_transitions=True`modelin yasa dışı diziler öğrenmesine izin verir (örneğin,`I-ORG`Sonra .`O`) olasılığı düşüktür, bu nedenle bir CRF, kısıtlama yazmadan BIO tutarlılığını nasıl zorlar.
+`c1`ile`c2`分别是 L1 和 L2 正则化.`all_possible_transitions=True`让模型学会非法序列(如 `O`后接 `I-ORG`Bu nedenle, birleştirme yapılması gerekmez.
 
-### Adım 5: BiLSTM-CRF'nin ne eklediği
+### 步骤 5:BiLSTM-CRF 增加了什么(BiLSTM-CRF ne ekliyor)
 
-Özellikler öğrenilmektedir. Girişler: simge yerleştirmeler (GloVe veya fastText). LSTM soldan sağa ve sağdan sola okuyor. Konkaten gizli durumlar bir CRF çıkış katmanı üzerinden geçer. CRF hala etiket-seyrek tutarlılığını zorlar; LSTM el yapımı özellikleri öğrenilmiş özelliklerle değiştirir.
+Özellikler değiştirmek için öğrenme yoluyla elde edilmek için. Giriş sözcükler yerleştirilmek için.
 
 ```python
 import torch
@@ -203,11 +203,11 @@ class BiLSTM_CRF_Head(nn.Module):
         return emissions
 ```
 
-CRF katmanı için kullan `torchcrf.CRF`El yapımı CRF'den elde edilen kazanç ölçülebilir ama on binlerce etiketli cümle yoksa beklediğinizden daha küçüktür.
+CRF 层使用 `torchcrf.CRF`(Pip install pytorch-crf) ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊  ◊ ◊ ◊ ◊ ◊     ◊    ◊ ◊    ◊ ◊           ◊                ◊                                                                                               
 
-## Kullan
+## 实际应用(Use It)
 
-spaCy üretim derecesindeki NER'leri kutudan çıkarıyor.
+Bu nedenle, bu ürünlerin üretimi için çok fazla araç kullanılabilir.
 
 ```python
 import spacy
@@ -225,9 +225,9 @@ iPhone               ORG
 US                   GPE
 ```
 
-Not:`iPhone`etiketlenmiş`ORG`- Hayır .`PRODUCT` spaCy'nin küçük modeli zayıf ürün birimi kapsamına sahiptir.`en_core_web_lg`Transformer modeli (`en_core_web_trf`) daha iyi yapıyor.
+Dikkat et .`iPhone`Üzerine`ORG`Hayır.`PRODUCT`,spaCy 小模型对产品实体的覆盖较弱──大模型(`en_core_web_lg`)更好,Transformer 模型(`en_core_web_trf`Daha iyi olmalı.
 
-BERT tabanlı NER için Kucaklı Yüz:
+BERT'e dayalı NER'i gerçekleştirmek için:
 
 ```python
 from transformers import pipeline
@@ -243,79 +243,79 @@ print(ner("Apple sued Google over its iPhone in the US."))
  {'entity_group': 'LOC', 'word': 'US', ...}]
 ```
 
-`aggregation_strategy="simple"`Bu işlem olmadan, simge seviyesindeki etiketler elde eder ve kendinizi birleştirmek zorundasınız.
+`aggregation_strategy="simple"`B-X ∈ I-X 词元合并并将连续的B-X 词元合并并 into a跨度──不设置它, get word class tag, needs to do it by itself 词元合并──
 
-### LLM tabanlı NER (2026 seçeneği)
+### 基于LLM的NER:2026年的选择(LLM tabanlı NER)
 
-Zero-shot ve few-shot LLM NER artık birçok alanda ince ayarlanmış modellerle rekabetçi ve etiketlenmiş veriler kıt olduğunda çarpıcı olarak daha iyi.
+Şimdi,零样本(Zero-shot) 和少样本(Few-shot) LLM NER birçok alanda artık az düzenli modellerle yarışabiliyor, belirgin olarak daha iyi bir zamanıdır.
 
-- **Zero-shot prompting.**LLM'ye bir varlık türlerinin listesini ve örnek bir şemayı verin. JSON çıkışını isteyin. Kutunun dışına çalışır; doğruluk yeni alanlarda orta derecede.
-- **ZeroTuneBio-style prompting.**Görevyi aday çıkarma → anlam açıklama → yargı → tekrar kontrol edin. Çok aşamalı bir istek (tek çekim değil) biyomedikal NER'de doğruluğu önemli ölçüde yükseltir. Aynı model yasal, finansal ve bilimsel alanlarda çalışır.
-- **Dynamic prompting with RAG.**Her sonuç çağrısı için küçük bir notlu tohum seti ile en benzer etiketlenen örnekleri alın; birkaç atışlı istekleri uçan bir şekilde oluşturun. 2026 referans değerlerinde, bu, GPT-4 biyomedikal NER F1'i statik isteklere göre %11-12 oranında yükseltir.
-- **Per-entity-type decomposition.**Uzun belgelere göre, tüm varlık türlerini bir anda çıkaran tek bir çağrı, uzunluk arttıkça hatırlanmayı kaybeder. Varlık tipi başına bir çıkarma geçitini çalıştırın. Daha yüksek sonuçlama maliyeti, önemli ölçüde daha yüksek doğruluk. Bu klinik notlar ve yasal sözleşmeler için standart bir örnektir.
+- **零样本提示（Zero-shot prompting）。**LLM'ye  提供实体类型列表和模式(Schema) örnekleri, JSON­ı çıkarmak için gerekli olan ︎­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­
+- **ZeroTuneBio 式提示（ZeroTuneBio-style prompting）。**Bu nedenle, bu yöntemin bir diğer yönü de, biyolojik tıbbın NER doğruluğunu önemli ölçüde artırabilmesi için çok sayıda aşama yerine tek bir öneride bulunması gerekir.
+- **结合检索增强生成（RAG）的动态提示（Dynamic prompting）。**Her düşünce düzenlenmesinde, küçük tohum etiketleme merkezi inceleme en benzer örnek, gerçek zaman inşaat daha az örnek önerme sözcüğü. 2026 yılında, daha hareketli önerme, GPT-4 生物医学 NER  F1  11-12% arttı.
+- **按实体类型分解（Per-entity-type decomposition）。**Uzun dosyalarda, bir kez kullanıldığında tüm türleri çıkarılır, çağrı oranı uzunlukla artıp düşer.
 
-2026'dan itibaren üretim önerisi: Eğitim verileri toplamanızdan önce LLM sıfır çekim başlangıç çizgisinden başlayın.
+2026 yılına kadar üretim önerisi: Toplama eğitim verilerine kadar önce LLM 零样本基线── F1 往往已经够用,至至至无需再微调──
 
-### Klasik NER hala kazanırken
+### 传统 NER 仍然胜出的场景(Klasik NER hala kazanırken)
 
-LLM'ler mevcut olsa bile, klasik NER:
+LLM bile olsa, aşağıdaki durumlar geleneksel NER'e uygundur:
 
-- Gecikme bütçesi 50 ms'den aşağı.
-- Binlerce etiketli örnek var ve %98+ F1 gerekiyor.
-- Alanın, önceden eğitilmiş bir CRF veya BiLSTM'nin iyi transfer ettiği istikrarlı bir ontolojisi vardır.
-- Yasal kısıtlamalar, yerleşim yerinde, üreticisiz bir model gerektirir.
+- 延迟预算小于50ms──
+- Binlerce etiket örneği var ve %98+ F1 gerekiyor.
+- 领域本体(Ontology)稳定,预训练 CRF veya BiLSTM 能有效迁移──
+- 监管约束要求本地部署、非生成式模型──
 
-### - Nerede düşüyor ?
+### 失效场景 ((Kendiye düştüğünde)
 
-- **Domain shift.**CoNLL'de yasal sözleşmeler konusunda eğitimli olan NER gazeteciden daha kötü bir performans gösteriyor.
-- **Nested entities.**"Bank of America Tower" aynı zamanda bir ORG ve bir FASILITY'dir. Standart BIO üst üste dönen uzantıları temsil edemez.
-- **Long entities.**"United States Federal Deposit Insurance Corporation". Token seviyesindeki modeller bazen bunu bölüyor.`aggregation_strategy`veya işlemi sonrası.
-- **Sparse types.**Tıp NER etiketleri Drug_Brand, ADVERSE_EVENT, DOSE. Genel amaçlı modeller hiçbir fikre sahip değiller. Scispacy ve BioBERT bu noktalar için başlangıç noktasıdır.
+- **领域偏移（Domain shift）。**CoNLL'de eğitim gören NER'ler yasal anlaşmalara göre, performansları özel kelimelerden farklıdır.
+- **嵌套实体（Nested entities）。**Bank of America Tower  Aynı zamanda ORG 和 FASILITY  standart BIO 无法表示重叠跨度,需要嵌套 NER,即多轮或基于跨度的模型──
+- **长实体（Long entities）。**United States Federal Deposit Insurance Corporation. 词元级模型有时将它拆开──使用 `aggregation_strategy`Ya da son işleme.
+- **稀疏类型（Sparse types）。**医学 NER 标签如 DRUG_BRAND、ADVERSE_EVENT、DOSE,通用模型不了解──可从Scispacy 和 BioBERT 起步──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-ner-picker.md`- ...
+保存为 `outputs/skill-ner-picker.md`- ...
 
 ```markdown
 ---
 name: ner-picker
-description: Pick the right NER approach for a given extraction task.
+description: 为给定提取任务选择合适的命名实体识别（NER）方法。
 version: 1.0.0
 phase: 5
 lesson: 06
 tags: [nlp, ner, extraction]
 ---
 
-Given a task description (domain, label set, language, latency, data volume), output:
+根据任务描述（领域、标签集、语言、延迟、数据量），输出：
 
-1. Approach. Rule-based + gazetteer, CRF, BiLSTM-CRF, or transformer fine-tune.
-2. Starting model. Name it (spaCy model ID, Hugging Face checkpoint ID, or "custom, trained from scratch").
-3. Labeling strategy. BIO, BILOU, or span-based. Justify in one sentence.
-4. Evaluation. Use `seqeval`. Always report entity-level F1 (not token-level).
+1. 方法：规则加专名词典、CRF、BiLSTM-CRF 或 Transformer 微调。
+2. 起始模型：给出名称，如 spaCy 模型 ID、Hugging Face 检查点 ID，或“自定义，从零训练”。
+3. 标注策略：BIO、BILOU 或基于跨度，用一句话说明理由。
+4. 评估：使用 `seqeval`。始终报告实体级 F1，而不是词元级 F1。
 
-Refuse to recommend fine-tuning a transformer for under 500 labeled examples unless the user already has a pretrained domain model. Flag nested entities as needing span-based or multi-pass models. Require a gazetteer audit if the user mentions "production scale" and labels are unchanged from CoNLL-2003.
+标注样本少于 500 个时，拒绝推荐微调 Transformer，除非用户已有预训练领域模型。指出嵌套实体需要基于跨度或多轮模型。用户提及“生产规模”且标签仍与 CoNLL-2003 相同时，要求审计专名词典。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Uygulama`bio_to_spans`(Tüm yönleri `spans_to_bio`) ve 10 cümle ile geri dönüş tutarlılığını kontrol etmektedir.
-2. **Medium.**Bu nedenle, bu durumun üstündeki sklearn-crfsuite CRF'yi CoNLL-2003 İngilizce NER veri kümesine göre eğitmek gerekir.`seqeval`Tipik sonuç: ~84 F1.
-3. **Hard.**- Güzel sesli .`distilbert-base-cased`Bu, bir alanın özel bir NER veri kümesi (tıp, hukuki veya finansal) üzerinde yapılmıştır.
+1. **简单。** gerçekleştirmek `bio_to_spans`,即 `spans_to_bio`Bu, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir diğer yönüyle, bir yönüyle, bir yönü, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü ile, bir yönü, bir yönü ile, bir yönü, bir yönü ile, bir yönü ile, bir yönü, bir yönü, bir yönü ile, bir.
+2. **中等。**Bu nedenle, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temel olarak, bu programın temel olarak, bu programın temelinde,`seqeval`報告各实体类型 F1, tipik sonuç 84 F1─
+3. **困难。**Tıp, hukuk veya finans alanlarında özel NER verileri`distilbert-base-cased`, SpaceCy 小模型比较──记录数据泄漏──数据泄漏)
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| NER | Extract names | Label token spans with types (PERSON, ORG, GPE, DATE, ...). |
-| BIO | Tagging scheme | `B-X` begins, `I-X` continues, `O` outside. |
-| BILOU | Better BIO | Adds `L-X` (last), `U-X` (unit) for cleaner boundaries. |
-| CRF | Structured classifier | Models transitions between labels, not just emissions. Enforces valid sequences. |
-| Nested NER | Overlapping entities | One span is a different entity than a sub-span of it. BIO cannot express this. |
-| Entity-level F1 | Proper NER metric | Predicted span must match true span exactly. Token-level F1 overstates accuracy. |
+| 命名实体识别（NER） | 提取名称 | 为词元跨度标注类型，如 PERSON、ORG、GPE、DATE 等。 |
+| BIO 标注（BIO） | 标注方案 | `B-X` 表示开始，`I-X` 表示延续，`O` 表示外部。 |
+| BILOU 标注（BILOU） | 更好的 BIO | 增加 `L-X`（末尾）、`U-X`（单词元实体），使边界更清晰。 |
+| 条件随机场（CRF） | 结构化分类器 | 不只建模发射，还建模标签之间的转移，约束有效序列。 |
+| 嵌套 NER（Nested NER） | 重叠实体 | 一个跨度与其子跨度属于不同实体，BIO 无法表达。 |
+| 实体级 F1（Entity-level F1） | 正确的 NER 指标 | 预测跨度必须精确匹配真实跨度；词元级 F1 会夸大准确性。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Lample et al. (2016). Neural Architectures for Named Entity Recognition](https://arxiv.org/abs/1603.01360)BiLSTM-CRF kağıdı.
-- [Devlin et al. (2018). BERT: Pre-training of Deep Bidirectional Transformers](https://arxiv.org/abs/1810.04805) standart haline gelen token sınıflandırma modelini tanıttı.
-- [spaCy linguistic features — named entities](https://spacy.io/usage/linguistic-features#named-entities)    `Doc.ents`ve `Span`- Evet .
-- [seqeval](https://github.com/chakki-works/seqeval) doğru metrik kütüphanesi.
+- [Lample 等（2016）：命名实体识别的神经架构（Neural Architectures for Named Entity Recognition）](https://arxiv.org/abs/1603.01360)Klasik BiLSTM-CRF 论文。
+- [Devlin 等（2018）：BERT，深度双向 Transformer 预训练（Pre-training of Deep Bidirectional Transformers）](https://arxiv.org/abs/1810.04805)Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction: Introduction is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is
+- [spaCy 语言特征：命名实体（Named entities）](https://spacy.io/usage/linguistic-features#named-entities)- ...`Doc.ents`和 `Span`Çeşitli özelliklerin pratik referansı
+- [seqeval](https://github.com/chakki-works/seqeval)Doğru bir gösterge defteri, her zaman kullanıyorum.

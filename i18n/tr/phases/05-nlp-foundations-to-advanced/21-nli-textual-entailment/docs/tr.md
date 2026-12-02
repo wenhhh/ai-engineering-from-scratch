@@ -1,58 +1,58 @@
-# Doğal Dil Değerlendirme  Metin İçin Değişiklik
+# Doğal dil düşüncesi (Textual Entailment)
 
-> "t h içerir" anlamı, t'nin insan okuma sonucu olarak h doğru olduğu anlamına gelir. NLI, içerme / çelişki / tarafsızlık öngörme görevi.
+> t 含 h anlamı insanlık tarafından tamamlanmıştır  会认为 h 为真──NLI'nin görevi 含矛盾或中立──表面平淡,却是生产系统的重要支──
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 05 (Sentiment Analysis), Phase 5 · 13 (Question Answering)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 05（情感分析 Sentiment Analysis）、阶段 5 · 13（问答 Question Answering）
+**Time:** 约 60 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir özetleme yaptırdın, özetleme yaptı.
+Bir özetci oluşturduğun zaman özet oluşturdu.
 
-Bir chatbot yaptın. "Evet" cevabını verdi. Cevabın alınan pasajla desteklendiğini nereden biliyorsun?
+Çat makinesi oluşturduysan, cevap verir. Nasıl bilirsin?
 
-10.000 haber makalesini konuya göre sınıflandırmak gerekiyor.
+Konuya göre 10.000 haber yazman gerekiyor ama eğitim yok.
 
-Bu üç sorun da doğal dil çıkarımına dönüşür.`t`ve bir hipotez.`h`, `h``t`, çelişkili mi yoksa tarafsız mı (ait değil)?
+Üç soru hepsi doğal dilde bir sonucu olarak ortaya çıkarılabilir.`t`和假设 `h`- Evet .`h`Evet.`t`含、与其矛盾,还是中立(无关)?
 
-- **Hallucination check:** `t`= Kaynak belge, `h`- Bu bir halüsinasyon değil.
-- **Grounded QA:** `t`= alınmış geçiş,`h`- Bu cevaplar, sonuçlar değil.
-- **Zero-shot classification:** `t`= belge,`h`= sözlü etiket ("Bu sporla ilgili").
+- **幻觉检查（Hallucination Check）：**`t`= 源文档,`h`= 摘要主张──不含 = 幻觉──
+- **有依据的问答（Grounded QA）：**`t`= 检索段落,`h`= 生成答案──不含 = 编造──
+- **零样本分类（Zero-Shot Classification）：**`t`= 文档,`h`= 用自然语言表述的标签,例如这是关于体育的──含 = 预测标签──
 
-Bir görev, üç üretim kullanımı. Bu yüzden her RAG değerlendirme çerçevesinde NLI modeli kapuk altına gönderilir.
+Bir görev, üç üretim amacı vardır. Bu nedenle her RAG  değerlendirme çerçevesinin içinde NLI  modeli vardır.
 
-## Anlaşım
+## 概念(Konsep)
 
-![NLI: three-way classification, premise vs hypothesis](../assets/nli.svg)
+![NLI：对前提与假设关系进行三分类](../assets/nli.svg)
 
-**The three labels.**
+**三个标签（Labels）。**
 
-- **Entailment.** `t`→ `h`"Kedi çarşafta" demek "Bir kedi var".
-- **Contradiction.** `t`→`h`"Kedi çarşafta" "Kedi yok"a aykırı.
-- **Neutral.**"Kedi çarşafta" "Kedi aç" ile karşılaştırıldığında tarafsızdır.
+- **蕴含（Entailment）。**`t`→ `h`猫在子上含 只猫
+- **矛盾（Contradiction）。**`t`→`h`猫在子上与没有猫矛盾──
+- **中立（Neutral）。**İki yönü de kesin değil.
 
-**Not logical entailment.**NLI, tipik bir insan okuyucuunun kesin mantıkla değil, kesin bir mantıkla çıkarması gereken * doğal * dil sonucu. "John dog walked his dog" NLI'de "John has a dog" anlamına gelir, ancak kesin bir birinci sınıf mantık, sahipliği aksiomatleştirirseniz bunu kabul eder.
+**并非逻辑蕴含（Logical Entailment）。**NLI, normal okuyucuların neyi tahmin edeceğini belirlerken, sert bir mantık değil. NLI'de John'un bir köpek olduğu söyleniyor. Ancak, sert bir mantık sadece mülkiyet ilişkisinin resmileşmesinden sonra bu sonucu kabul ediyor.
 
-**Datasets.**
+**数据集（Datasets）。**
 
-- **SNLI**(2015). 570k insan tarafından not edilen çiftler, yer olarak görüntü başlıkları.
-- **MultiNLI**2026 yılında standart eğitim kursu.
-- **ANLI**(2019). Düşman NLI. İnsanlar mevcut modelleri kırmak için özel olarak tasarlanmış örnekler yazdı.
-- **DocNLI, ConTRoL**(202021). Belge uzunluğu tesisleri.
+- **SNLI**(2015)──570k 个人工标注句对,以图像描述为前提,领域狭窄──
+- **MultiNLI**2017: 433k 个句对,是2026 yılının standart eğitim语料
+- **ANLI**(2019)── karşıtı NLI(Düşman NLI)── İnsanlar, mevcut modellerin örneklerini yenmek için özel olarak yazılmıştır, zorluk daha yüksek──
+- **DocNLI、ConTRoL**(20202021) ・文档长度的前提,测试多跳和长距离推断──
 
-**The architecture.**Bir transformatör kodlayıcı (BERT, RoBERTa, DeBERTa) okuyor `[CLS] premise [SEP] hypothesis [SEP]`- Ne ?`[CLS]`MNLI'de çalıştırmak, tutulan referans değerleri üzerinde değerlendirmek, dağıtımdaki çiftlerde %90+ doğruluk elde etmek.
+**架构（Architecture）。**Transformer 编码器(BERT、RoBERTa、DeBERTa) 读取`[CLS] premise [SEP] hypothesis [SEP]`,将 `[CLS]`Üretimlerde, temel değerlendirmelerde, dağılım içi cümleler üzerinde %90'dan fazla doğruluk oranı elde edilebilir.
 
-**Zero-shot via NLI.**Bir belge ve aday etiketleri verildiğinde, her etiketini bir hipoteze dönüştürün ("Bu metin spor hakkında"). Her birinin içerik olasılığını hesaplayın. Maksimum seçin. Bu Hugging Face'ın arkasındaki mekanizmadır `zero-shot-classification`- Boru hattı.
+**通过 NLI 实现零样本。**                                                                                                                                                                                                                                                              `zero-shot-classification`流水线背后的机制──
 
 ```figure
 nli-router
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: önceden eğitilmiş bir NLI modeli çalıştır
+### 步骤 1:运行预训练 NLI 模型
 
 ```python
 from transformers import pipeline
@@ -71,9 +71,9 @@ print(result)
 #  {'label': 'contradiction', 'score': 0.01}]
 ```
 
-Üretim NLI için, `facebook/bart-large-mnli`ve `microsoft/deberta-v3-large-mnli`DeBERTa-v3 sıralama çizelgeleri üstündedir.
+生产 NLI'nin açık seçimi`facebook/bart-large-mnli`和 `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli`❖ DeBERTa-v3 位居排行榜前列──
 
-### Adım 2: sıfır atış sınıflandırması
+### 步骤 2:零样本分类(Zero-Shot sınıflandırması)
 
 ```python
 zs = pipeline("zero-shot-classification", model="facebook/bart-large-mnli")
@@ -87,9 +87,9 @@ print(result)
 #  'scores': [0.92, 0.05, 0.02, 0.01]}
 ```
 
-Şablon varsayılan olarak "Bu örnek yaklaşık {etiket}." olarak belirlenir.`hypothesis_template`Eğitim verileri gerekmiyor, ince ayarlamalar gerekmiyor, kasadan çıkıyor.
+默认模板是Bu örnek hakkında.`hypothesis_template`Kendini tanımlamak için eğitime gerek yok.
 
-### Adım 3: RAG için sadakat kontrolü
+### 步骤 3:RAG 忠实性检查(İmanlılık Kontrolü)
 
 ```python
 def is_faithful(answer, context, threshold=0.5):
@@ -98,81 +98,81 @@ def is_faithful(answer, context, threshold=0.5):
     return entail["score"] > threshold
 ```
 
-Bu RAGAS sadakatinin çekirdeğidir. Yaratılan cevabı atom iddialarına bölün. Her iddiayı alınan bağlamla kontrol edin.
+Bu, RAGAS'ın 忠实性的核心:将生成答案分解为原子主张 (Atomic Claims), kontrol üzerinde yapılan aşağıdaki kontrollerin her bir konuyla ilgili oranı, rapor tarafından 含的比例.
 
-### 4. adım: Elle yuvarlanan NLI sınıflandırıcısı (konseptik)
+### 步骤 4:手工实现 NLI 分类器(概念演示)
 
-Bakın .`code/main.py`Sadece stdlib oyuncak için: premise ve hipotezi leksik üst üstelik + inkâr tespit yoluyla karşılaştırılır. Transformer modelleriyle rekabetçi değil  ama görevin şeklini gösterir: iki metin içeri, üç yönlü etiket dışarı, kayb = çapraz entropi üzerinde `{entail, contradict, neutral}`- Evet .
+ Sadece standart kutuyu gerçekleştiren oyuncak örnekleri gör `code/main.py`Transformer 模型竞争, fakat görev biçimini gösterdi:输入两段文本,输出三分类标签,损失为`{entail, contradict, neutral}`Yukarıdaki geçit.
 
 ## Tuzaklar
 
-- **Hypothesis-only shortcuts.**Modeller, SNLI'de sadece hipotezden etiketleri% 60'da tahmin edebilir çünkü "hayır", "hiç kimse", "hiçbir zaman" çelişki ile ilişkilidir.
-- **Lexical overlap heuristic.**Sonraki heuristik ("her sonraklılık içerir") SNLI'yi geçer ancak HANS/ANLI'yi başarısız eder.
-- **Document-length degradation.**Tek cümle NLI modelleri, belge uzunluğu olan yerlerde 20+ F1 düşürür.
-- **Zero-shot template sensitivity.**"Bu örnek {etiket}" vs "{etiket}" vs "Teması {etiket}" doğruluğunu 10+ puan değiştirebilir. Şablonu ayarlayın.
-- **Domain mismatch.**MNLI genel İngilizce eğitimini sağlar. Hukuk, tıbbi ve bilimsel metin alanlara özel NLI modellerine ihtiyaç duyar (örneğin, SciNLI, MedNLI).
+- **仅假设捷径（Hypothesis-Only Shortcuts）。**SNLI'de, model sadece bir takvim olarak %60 doğruluk oranıyla tahmin edilebilir, çünkü nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
+- **词汇重叠启发式（Lexical Overlap Heuristic）。** her bir kısım  içerir                                                                                                                                                                                                                                                          
+- **文档长度退化（Document-Length Degradation）。**Sınıf NLI 模型在文档长度前提上 F1 下降超过20点──长上下文应使用经过 DocNLI 训练的模型──
+- **零样本模板敏感性（Template Sensitivity）。**Bu örnek {label} {label} Tabi {label} 等不同措辞可能使准确率变化超过10点──需要调优模板──
+- **领域不匹配（Domain Mismatch）。**MNLI genel İngilizce üzerinde eğitim. Hukuk, tıp ve bilim metinleri SciNLI MedNLI ve diğer alanlarda özel NLI modellerini gerektirir.
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da:
+2026 yılının teknolojisi:
 
-| Use case | Model |
+| 用例 | 模型 |
 |---------|-------|
-| General-purpose NLI | `microsoft/deberta-v3-large-mnli` |
-| Fast / edge | `cross-encoder/nli-deberta-v3-base` |
-| Zero-shot classification (lightweight) | `facebook/bart-large-mnli` |
-| Document-level NLI | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` |
-| Multilingual | `MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli` |
-| Hallucination detection in RAG | NLI layer inside RAGAS / DeepEval |
+| 通用 NLI | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` |
+| 快速 / 边缘场景 | `cross-encoder/nli-deberta-v3-base` |
+| 轻量零样本分类 | `facebook/bart-large-mnli` |
+| 文档级 NLI | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` |
+| 多语言 | `MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli` |
+| RAG 幻觉检测 | RAGAS / DeepEval 内的 NLI 层 |
 
-2026 meta-önemesi: NLI metin anlama yapıştırıcı bandıdır. "A B'yi destekliyor mu?" veya "A B'ye karşı çıkıyor mu?"
+2026 yılında genel model: NLI, metni anlama için genel bağlantı aracıdır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-nli-picker.md`- ...
+保存为 `outputs/skill-nli-picker.md`- ...
 
 ```markdown
 ---
 name: nli-picker
-description: Pick an NLI model, label template, and evaluation setup for a classification / faithfulness / zero-shot task.
+description: 为分类、忠实性或零样本任务选择 NLI 模型、标签模板和评估配置。
 version: 1.0.0
 phase: 5
 lesson: 21
 tags: [nlp, nli, zero-shot]
 ---
 
-Given a use case (faithfulness check, zero-shot classification, document-level inference), output:
+给定用例（忠实性检查、零样本分类、文档级推断），输出：
 
-1. Model. Named NLI checkpoint. Reason tied to domain, length, language.
-2. Template (if zero-shot). Verbalization pattern. Example.
-3. Threshold. Entailment cutoff for the decision rule. Reason based on calibration.
-4. Evaluation. Accuracy on held-out labeled set, hypothesis-only baseline, adversarial subset.
+1. 模型（Model）。指出具体 NLI 检查点，并结合领域、长度、语言说明理由。
+2. 模板（Template，零样本时）。标签自然语言表述模式及示例。
+3. 阈值（Threshold）。决策规则中的蕴含概率截断值，依据校准说明理由。
+4. 评估（Evaluation）。留出标注集准确率、仅假设基线、对抗子集。
 
-Refuse to ship zero-shot classification without a 100-example labeled sanity check. Refuse to use a sentence-level NLI model on document-length premises. Flag any claim that NLI solves hallucination — it reduces it; it does not eliminate it.
+没有 100 个标注样本的合理性检查，就拒绝上线零样本分类。拒绝将句级 NLI 模型用于文档长度前提。对任何“NLI 解决了幻觉”的主张提出警示：它能减少幻觉，不能消除幻觉。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`facebook/bart-large-mnli`20 el yapımı (premise, hipotez, etiket) üç sınıfı kapsayan üçlü üzerinde. Düzgünliği ölçün.
-2. **Medium.**sıfır çekim şablonunu karşılaştır `"This text is about {label}"``"The topic is {label}"`ve `"{label}"`100 AG Haber başlıklarında.
-3. **Hard.**RAG sadakat kontrolcüsü oluşturun: atomik iddia ayrıntı + iddia başına NLI. Altın bağlamlı 50 RAG oluşturulan yanıt üzerinde değerlendirin. Yanlış olumlu ve yanlış olumsuz oranları ile el etiketleri karşılaştırın.
+1. **简单。**Tüm üç sınıfı kapsadık 20 个人工构建的前提,假设,标签三元组上运行`facebook/bart-large-mnli`Bu tür bir antisexual seks programı başlatıldı.
+2. **中等。**100 AG Haber başlıkları üzerinde, 0 örnek modelleri `"This text is about {label}"`- Evet.`"The topic is {label}"`和 `"{label}"`, Raporlama doğruluğu oranı değişimi
+3. **困难。**RaG  fidyelik denetleyicisi: atomlar parçalanması, tekrar tekrar NLI'yi gerçekleştirmek için bir proje oluşturmak.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| NLI | Natural Language Inference | 3-way classification of premise-hypothesis relationship. |
-| RTE | Recognizing Textual Entailment | Older name for NLI; same task. |
-| Entailment | "t implies h" | A typical reader would conclude h is true given t. |
-| Contradiction | "t rules out h" | A typical reader would conclude h is false given t. |
-| Neutral | "undecided" | No inference from t to h either way. |
-| Zero-shot classification | NLI as classifier | Verbalize labels as hypotheses, pick max entailment. |
-| Faithfulness | Is the answer supported? | NLI over (retrieved context, generated answer). |
+| NLI | 自然语言推断（Natural Language Inference） | 对前提—假设关系进行三分类。 |
+| RTE | 文本蕴含识别（Recognizing Textual Entailment） | NLI 的旧称，任务相同。 |
+| 蕴含（Entailment） | “t 推出 h” | 给定 t，普通读者会认为 h 为真。 |
+| 矛盾（Contradiction） | “t 排除 h” | 给定 t，普通读者会认为 h 为假。 |
+| 中立（Neutral） | “未定” | 从 t 到 h 在任一方向上都无法推断。 |
+| 零样本分类（Zero-Shot Classification） | 用 NLI 分类 | 将标签表述为假设，选择最大蕴含概率。 |
+| 忠实性（Faithfulness） | 答案有支持吗？ | 对检索上下文与生成答案执行 NLI。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Bowman et al. (2015). A large annotated corpus for learning natural language inference](https://arxiv.org/abs/1508.05326) SNLI.
-- [Williams, Nangia, Bowman (2017). A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference](https://arxiv.org/abs/1704.05426) MultiNLI.
-- [Nie et al. (2019). Adversarial NLI](https://arxiv.org/abs/1910.14599) ANLI referans değerini.
-- [Yin, Hay, Roth (2019). Benchmarking Zero-shot Text Classification](https://arxiv.org/abs/1909.00161) NLI-as-classifier.
-- [He et al. (2021). DeBERTa: Decoding-enhanced BERT with Disentangled Attention](https://arxiv.org/abs/2006.03654) 2026 NLI iş atı.
+- [Bowman 等（2015）：用于学习自然语言推断的大型标注语料（A large annotated corpus for learning natural language inference）](https://arxiv.org/abs/1508.05326)- Ne?
+- [Williams、Nangia、Bowman（2017）：通过推断理解句子的广覆盖挑战语料（A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference）](https://arxiv.org/abs/1704.05426)Çoklu.
+- [Nie 等（2019）：对抗式 NLI（Adversarial NLI）](https://arxiv.org/abs/1910.14599)ANLI 基准。
+- [Yin、Hay、Roth（2019）：零样本文本分类基准评估（Benchmarking Zero-shot Text Classification）](https://arxiv.org/abs/1909.00161)NLI'yi kullanmak için:
+- [He 等（2021）：DeBERTa：采用解耦注意力的解码增强 BERT（DeBERTa: Decoding-enhanced BERT with Disentangled Attention）](https://arxiv.org/abs/2006.03654):2026 yıl NLI 主力模型──

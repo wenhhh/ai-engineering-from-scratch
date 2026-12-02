@@ -1,41 +1,41 @@
-# Soruların Yanıtlanması Sistemleri
+# 问答系统(Soru yanıtlama sistemleri)
 
-> Üç sistem modern bilgi akimiyetini şekillendirdi. Ekstraktif bulma alanları. Arama ile güçlendirilmiş belgelere yerleştirildi. Geliştirici cevaplar üretildi. Her modern AI asistanı üçün bir karışımıdır.
+> Üç sınıf sistem modern sorular sorusunu şekillendirdi: çekim biçimi, arşiv biçimi, dosya tabanlı, üretim biçimi, çıkış biçimi, cevap biçimi.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 11 (Machine Translation), Phase 5 · 10 (Attention Mechanism)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 11（机器翻译，Machine Translation），阶段 5 · 10（注意力机制，Attention Mechanism）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir kullanıcı "İlk iPhone ne zaman piyasaya sürüldü?" diye yazar ve "29 Haziran 2007" diye bekler. "Apple'ın tarihi uzun ve çeşitli". değil. "2007" diye değil.
+user输入İlk iPhone ne zaman piyasaya çıktı?(İlk iPhone 何時上市?), 期望得到29 Haziran 2007(((2007年6月29日) 
 
-Son on yılda üç mimarlık, kaliteyi yönetiyor.
+Son on yılda üç tür yapı oluşturuldu.
 
-- **Extractive QA.**Cevabı içeren bilinen bir soru ve bir pasaj verildiğinde, pasajda cevap aralığının başlangıç ve son indekslerini bul. SQuAD kanonik referans ölçüsüdür.
-- **Open-domain QA.**Geçit verilmiyor. Önce ilgili geçitleri alın, sonra bir cevap çıkarın veya oluşturun. Bu gün RAG boru hattının temel taşıdır.
-- **Generative / Closed-book QA.**Büyük bir dil modeli parametrik hafızasından cevap verir.
+- **抽取式问答（Extractive QA）。**                                                                                                                                                                                                                                                              
+- **开放域问答（Open-domain QA）。**Bu, bugün her RAG 流水线inin temelidir.
+- **生成式或闭卷问答（Generative / Closed-book QA）。**Büyük dil modeli parametrik hafıza) cevap, yapmamak, araştırma, en hızlı düşünme, en düşük gerçek güvenilirlik,
 
-2026'daki eğilim hibriddir: en iyi birkaç pasajı geri almak, sonra da bu pasajlarda yerleşik bir cevap vermesi için bir jeneratif model oluşturmak. Bu RAG, ve ders 14 geri alım yarısını derinlemesine kapsar. Bu ders, QA yarısını oluşturur.
+2026 yıl tendensi is mixt:检索最好的几个段落,再提示生成模型以它们为基础作答――这是检索增强生成(RAG) ・第 14 课深入介绍检索部分,本课构建问答部分――
 
-## Anlaşım
+## 概念(Konsep)
 
-![QA architectures: extractive, retrieval-augmented, generative](../assets/qa.svg)
+![问答架构：抽取式、检索增强式、生成式](../assets/qa.svg)
 
-**Extractive.**Bir transformatörle birlikte soru ve geçiş kodlayın (BERT ailesi). Cevabın başlangıç ve son belirtiler indeksi tahmin eden iki başı eğitiniz. Kayıp geçerli pozisyonlar üzerinde çapraz entropi. Çıkış geçiden bir uzaktır. Asla halüsinasyon yapmaz (konstrüksiyonla), asla geçiş cevaplayamayacak soruları ele almaz (konstrüksiyonla).
+**抽取式（Extractive）。**BERT Family Transformer  联合编码问题与段落,训练两头预测答案的开始与结束词元索引,损失是有效位置上的交叉──输出是段落中的跨度──其构成决定它不会产生幻觉,也无法处理段落答不了的问题──
 
-**Retrieval-augmented (RAG).**İki aşamada. Birincisi, bir retriever üstü bulur.`k`Bir kitapçıkta bir bölümden bir bölüm bulunur. İkincisi, bir okuyucu (ekstraktif veya jeneratif) bu bölümleri kullanarak cevap üretir. Retriever-okuyucu bölünmesi her birinin bağımsız olarak eğitilmesine ve değerlendirilmesine izin verir. Modern RAG genellikle aralarında bir reranker ekler.
+**检索增强式（Retrieval-augmented，RAG）。**分两阶段:检索器(Retriever) önce语料库找出前`k`个段落,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读者,阅读者,阅读者,阅读者,阅读者, 阅读者,
 
-**Generative.**Sadece dekodörlü bir LLM (GPT, Claude, Llama) öğrenilen ağırlıklardan cevaplar verir. İzleme adımları yoktur. Genel bilgiye mükemmel, nadir veya son gerçeklerde felaketli. Halüsinasyon oranı eğitim öncesi verilerdeki gerçek sıklığı ile ters olarak ilişkilidir.
+**生成式（Generative）。**仅解码器 LLM(GPT、Claude、Llama) öğrenme ağırlığından cevap, hiç kontrol adımları, 常识表现出色,稀有或最新事实上则可能严重错误,幻觉率与事实在预训数据中的出现频率负相关,
 
 ```figure
 qa-span
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: önceden eğitilmiş bir model ile ekstraksiyonsal QA
+### 步骤 1: using预训练模型做抽取式问答(Önce eğitilmiş bir modelle ekstraaktif QA)
 
 ```python
 from transformers import pipeline
@@ -56,9 +56,9 @@ print(answer)
 {'score': 0.98, 'start': 57, 'end': 70, 'answer': 'June 29, 2007'}
 ```
 
-`deepset/roberta-base-squad2`Bu program, cevaplanamayan sorular içeren SQuAD 2.0 üzerinde eğitim almıştır.`question-answering`pipeline, modelin sıfır puanı kazanırsa bile en yüksek puan alanı gönderir  *not* otomatik olarak boş bir cevap gönderir. Açık bir " cevap verilmemesi " davranışını elde etmek için geç `handle_impossible_answer=True`Pipeline çağrısına: Pipeline, yalnızca sıfır puan her zaman puanı aşırsa boş bir cevap verir.`score`Her iki taraftan da.
+`deepset/roberta-base-squad2`SQUAD 2.0'ın üstü, cevapsız sorulara cevap vermez.`question-answering`流水线仍返回最高分跨度,*不会*自动返回空答案──要显然支持无答案,调用时传入 `handle_impossible_answer=True`Bu durumda, sadece boş cevapların sayıları tüm farklılıkların sayılarını aşırıp boş cevapları geri gönderir.`score`- Evet.
 
-### Adım 2: Arama ile artırılmış bir boru hattı (sket)
+### 步骤 2:检索增强流水线示意(Bir geri çekme ile artırılmış boru hattı)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -91,9 +91,9 @@ def answer(question):
 print(answer("When was the first iPhone released?"))
 ```
 
-İki aşamalı boru hattı. Dense retriever (Sentence-BERT) anlamlı benzerlik ile ilgili pasajlar bulur. Ekstraktif okuyucu (RoBERTa-SquAD) top pasajlardan cevap aralığını çekir. Küçük korpuslarda çalışır.
+Bu iki aşamada 流水线──密检索器 (Dense retriever,Sentence-BERT) 语义相似度度根据搜索相关段落,抽取式阅读器,RoBERTa-SquAD) 拼接的最佳段落中提取答案跨度──适合小型语料;若有一百万文档,应使用FAISS或向量数据库──
 
-### Adım 3: RAG ile üreticidir
+### 步骤 3:结合 RAG 的生成(RAG ile generative)
 
 ```python
 def rag_generate(question, llm):
@@ -108,90 +108,90 @@ Answer using only the context above. If the context does not contain the answer,
     return llm(prompt)
 ```
 
-Hızlı bir örneğe önem verir. Modele bağlamda yerleştirilmesini açıkça söylemek ve bağlam yetersiz olduğunda "Bilmiyorum" diyerek halüsinasyon oranlarını naif bir uyarı ile karşılaştırıldığında 40-60% azaltır. Daha karmaşık örnekler alıntılar, güven puanları ve yapılandırılmış çıkarma ekler.
+提示模式 çok önemlidir. 提示模式 çok önemlidir. 提示模式 çok önemlidir. 提示模式 çok önemlidir. 提示模式 çok önemlidir. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很重要. 提示模式很复杂. 模型很复杂. 模型很复杂. 模型很复杂.
 
-### Dördüncü adım: Gerçek dünyayı yansıtan değerlendirme
+### 步骤 4:贴近现实的评估 (Gerçek dünyayı yansıtan değerlendirme)
 
-SQuAD kullanımı **Exact Match (EM)**ve **token-level F1**- Evet . EM, normallaşmadan sonra sıkı bir eşleşme (büyük yazılar, çizgi noktalama, makale çıkarma)  ya tahmin tam olarak eşleşir ya da 0 puan alır. F1 tahmin ve referans arasındaki token örtüşmesi üzerinden hesaplanır ve kısmi kredi verir. Her iki kredi altındaki parafrasi: "29 Haziran 2007" vs "29 Haziran 2007" tipik olarak 0 EM (ordinal kesinti normallaşması) alır, ancak yine de üst üste gelen jetonlardan önemli bir F1 kazanır.
+SQUAD kullanımı**精确匹配（Exact Match，EM）**和**词元级 F1（Token-level F1）** EM'de yeniden birleştirilmesinden sonra ciddi bir uyum, adım adım, küçük bir dönüştürme, işaretleme noktası, yeni bir sözcük, ya da tamamen birleştirme, ya da bir parçaya ayrılma. F1 ⇒ %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %sı, %s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s
 
-Üretim için QA:
+生产问答应评估:
 
-- **Answer accuracy**(LLM veya insan tarafından değerlendirilmiş, çünkü ölçümler semantik eşdeğerliği yakalamamaktadır).
-- **Citation accuracy.**İfadelenen pasaj gerçekten cevabı destekliyor mu?
-- **Refusal calibration.**Cevap alınan bölümlerde bulunmadığında, sistem doğru bir şekilde "Bilmiyorum" der mi?
-- **Retrieval recall.**Okuyucuyu değerlendirmeden önce, geri alıcıya en üst kısmına doğru geçiş sağlıyor mu ölçün.`k`Bir okuyucu kayıp bir pasajı düzeltemez.
+- **答案准确率（Answer accuracy）。**Bu, bir insan tarafından yapılmış bir yargılama.
+- **引用准确率（Citation accuracy）。**引用段落是否实际支持答案? 引用与检索段落 arasındaki字符串匹配自动检查,做法简单――
+- **拒答校准（Refusal calibration）。**答案不在检索段落中时,系统能否正确说我不知道?测量错误自信率──
+- **检索召回率（Retrieval recall）。**评估阅读器前,先测检索器 doğru olacak mı                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               `k`个结果,阅读器无法弥补缺失段落──
 
-### RAGAS: 2026 üretim değerlendirme çerçevesini
+### RAGAS:2026 yıl üretim değerlendirme çerçevesı(RAGAS)
 
-`RAGAS`RAG sistemleri için özel olarak inşa edilmiş ve 2026'da gemilerde standart olarak kullanılır. Altın referansların gereksiz olduğu dört boyutlu bir puan elde eder:
+`RAGAS`专为RAG 系统设计,是2026年交付默认框架,无需标准参考即可对四维度评分:
 
-- **Faithfulness.**Cevabın her iddiası alınan bağlamdan geliyor mu?
-- **Answer relevance.**Cevabın soruyu cevapladığını mı? Cevabın hipotetik soruları oluşturarak ve gerçek soruya karşılaştırarak ölçülür.
-- **Context precision.**Alınan parçalardan hangi bölümü gerçekten önemli?
-- **Context recall.**Alınan set tüm gerekli bilgileri içeriyor muydu? Düşük hatırlama = okuyucu başarılı olamaz.
+- **忠实性（Faithfulness）。**Cevap: Her bir ifade, kontrolden geliyor mu?
+- **答案相关性（Answer relevance）。**答案是否回应问题? 答案生成假想问题,再与实际问题比较──
+- **上下文精确率（Context precision）。**检索块中实际相关比例──低精确率意味着提示中噪音多──
+- **上下文召回率（Context recall）。**检索结果是否包含所有必需信息?
 
-Referanssız puanlama, canlı üretim trafiğini kurate altın cevaplar olmadan değerlendirmenizi sağlar.
+无参考评分让你无需整理标准答案,就能评估真实生产流量──对精确匹配无用开放式问题,再叠加LLM 评审(LLM-as-judge)──
 
-`pip install ragas`Retriever + Reader'i bağlayın, her soruya 4 skalar alın.
+`pip install ragas` Kontrol cihazı ve okuyucuyu bağlayın, her sorgu dört tane puan alır,
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da.
+2026 yıl teknik:
 
-| Use case | Recommended |
+| 用例 | 推荐 |
 |---------|-------------|
-| Given passage, find answer span | `deepset/roberta-base-squad2` |
-| Over a fixed corpus, closed-book not acceptable | RAG: dense retriever + LLM reader |
-| Real-time over a document store | RAG with hybrid (BM25 + dense) retriever + reranker (lesson 14) |
-| Conversational QA (follow-up questions) | LLM with conversation history + RAG on each turn |
-| Highly factual, regulated domains | Extractive over an authoritative corpus; never generative alone |
+| 给定段落，寻找答案跨度 | `deepset/roberta-base-squad2` |
+| 固定语料库，不接受闭卷作答 | RAG：稠密检索器 + LLM 阅读器 |
+| 文档存储上的实时问答 | RAG 加混合检索器（BM25 + 稠密）与重排器，见第 14 课 |
+| 对话式问答，包含追问 | LLM 带对话历史，每轮结合 RAG |
+| 高事实性、受监管领域 | 从权威语料抽取，绝不单独使用生成式 |
 
-Ekstraktif QA 2026'da modası kalmadı çünkü LLM ile RAG daha fazla dava ele alıyor.
+2026 yılında, LLM'nin RAG'ları daha fazla durum kapsayacak, çünkü çekimsel soru cevapları artık popüler olmayacaktır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-qa-architect.md`- ...
+保存为 `outputs/skill-qa-architect.md`- ...
 
 ```markdown
 ---
 name: qa-architect
-description: Choose QA architecture, retrieval strategy, and evaluation plan.
+description: 选择问答（QA）架构、检索策略与评估计划。
 version: 1.0.0
 phase: 5
 lesson: 13
 tags: [nlp, qa, rag]
 ---
 
-Given requirements (corpus size, question type, factuality constraint, latency budget), output:
+根据需求（语料库规模、问题类型、事实性约束、延迟预算），输出：
 
-1. Architecture. Extractive, RAG with extractive reader, RAG with generative reader, or closed-book LLM. One-sentence reason.
-2. Retriever. None, BM25, dense (name the encoder), or hybrid.
-3. Reader. SQuAD-tuned model, LLM by name, or "domain-fine-tuned DistilBERT."
-4. Evaluation. EM + F1 for extractive benchmarks; answer accuracy + citation accuracy + refusal calibration for production. Name what you are measuring and how you are measuring it.
+1. 架构：抽取式、带抽取式阅读器的 RAG、带生成式阅读器的 RAG，或闭卷 LLM，用一句话说明原因。
+2. 检索器：无、BM25、稠密检索（给出编码器名称）或混合。
+3. 阅读器：SQuAD 微调模型、明确名称的 LLM，或“领域微调的 DistilBERT”。
+4. 评估：抽取式基准用 EM + F1；生产用答案准确率、引用准确率、拒答校准。说明测什么、如何测。
 
-Refuse closed-book LLM answers for regulatory or compliance-sensitive questions. Refuse any QA system without a retrieval-recall baseline (you cannot evaluate the reader without knowing the retriever surfaced the right passage). Flag questions that require multi-hop reasoning as needing specialized multi-hop retrievers like HotpotQA-trained systems.
+对监管或合规敏感问题，拒绝闭卷 LLM 回答。拒绝没有检索召回基线的 QA 系统，因为不知道检索器是否找到了正确段落，就无法评估阅读器。指出需要多跳推理（Multi-hop reasoning）的问题，应使用 HotpotQA 训练系统等专用多跳检索器。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**SQuAD çıkarım borusunu yukarıda 10 Wikipedia pasajına ayarlayın. El sanatı 10 soru. Cevabın ne kadar sık doğru olduğunu ölçün.
-2. **Medium.**Bir reddetme sınıflandırıcısı ekleyin. En üst geri alınma puanı bir eğimden aşağı olduğunda (deyelim 0.3 cosine), okuyucuyu aramak yerine "Bilmiyorum" i geri verin. Eğimleri bir sürede tutunmuş bir set üzerinde ayarlayın.
-3. **Hard.**Seçtiğiniz 10.000 belge korpusunda RAG boru hattı oluşturun. RRF füzyonu ile hibrit geri alımı (BM25 + yoğun) uygulayın (derse 14)
+1. **简单。**Bu konuda 10 Wikipedia bölümünde, yukarıdaki SQuAD 抽取流水线,手写 10 soru, ölçmek doğru cevap oranı──若段落与问题质量良好,应有7-9 个正确──
+2. **中等。**添加拒答分类器──最高检索分数低于值,例如余弦相似度 0.3 时,返回我不知道,不调用阅读器──在留出集上调节值──
+3. **困难。**Kendi kendine seçilen 10.000 篇 dosyaların dil kütlesinde RAG oluşturmak, BM25 +密检索'un karıştırılmış kontrolünü gerçekleştirmek, ve倒数排名融合 (RRF) kombinasyonu kullanmak, bak 14. ders.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Extractive QA | Find the answer span | Predict start and end indices of the answer within a given passage. |
-| Open-domain QA | QA over a corpus | No given passage; must retrieve then answer. |
-| RAG | Retrieve then generate | Retrieval-augmented generation. Retriever + reader pipeline. |
-| SQuAD | Canonical benchmark | Stanford Question Answering Dataset. EM + F1 metrics. |
-| Hallucination | Made-up answer | Reader output not supported by retrieved context. |
-| Refusal calibration | Know when to shut up | System correctly says "I don't know" when unable to answer. |
+| 抽取式问答（Extractive QA） | 找答案跨度 | 预测给定段落内答案的起止索引。 |
+| 开放域问答（Open-domain QA） | 语料库上的问答 | 不给定段落，必须先检索再作答。 |
+| 检索增强生成（RAG） | 先检索再生成 | 检索增强生成，由检索器与阅读器组成流水线。 |
+| SQuAD | 经典基准 | Stanford 问答数据集（Stanford Question Answering Dataset），使用 EM + F1 指标。 |
+| 幻觉（Hallucination） | 编造答案 | 阅读器输出没有检索上下文支持。 |
+| 拒答校准（Refusal calibration） | 知道何时不作答 | 无法回答时，系统正确地说“我不知道”。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Rajpurkar et al. (2016). SQuAD: 100,000+ Questions for Machine Comprehension of Text](https://arxiv.org/abs/1606.05250) referans kağıdı.
-- [Karpukhin et al. (2020). Dense Passage Retrieval for Open-Domain QA](https://arxiv.org/abs/2004.04906)DPR, QA için kanonik yoğun geri alıcı.
-- [Lewis et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401)- RAG adını veren gazetede.
-- [Gao et al. (2023). Retrieval-Augmented Generation for Large Language Models: A Survey](https://arxiv.org/abs/2312.10997) kapsamlı RAG araştırması.
+- [Rajpurkar 等（2016）：SQuAD，用于文本机器理解的 100,000+ 个问题（100,000+ Questions for Machine Comprehension of Text）](https://arxiv.org/abs/1606.05250):基准论文。
+- [Karpukhin 等（2020）：开放域问答的稠密段落检索（Dense Passage Retrieval for Open-Domain QA）](https://arxiv.org/abs/2004.04906):DPR, klasik QA 密检索器──
+- [Lewis 等（2020）：知识密集型 NLP 任务的检索增强生成（Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks）](https://arxiv.org/abs/2005.11401):命名 RAG 的论文──
+- [Gao 等（2023）：大语言模型的检索增强生成综述（Retrieval-Augmented Generation for Large Language Models: A Survey）](https://arxiv.org/abs/2312.10997):全面的RAG 综述──

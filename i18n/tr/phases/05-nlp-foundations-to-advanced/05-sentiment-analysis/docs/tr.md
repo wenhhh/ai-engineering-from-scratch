@@ -1,38 +1,38 @@
-# Duygu Analisi
+# 情感分析(Sentiment Analizi)
 
-> Klasik metin sınıflandırması hakkında bilmeniz gerekenlerin çoğu burada gösterilmiştir.
+> Klasik NLP  görevleri, geleneksel metin sınıflarının sahip olması gereken bilgilerin büyük bir kısmını burada görebilirsiniz.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 2 · 14 (Naive Bayes)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 2 · 14（朴素贝叶斯，Naive Bayes）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-"Yemek çok iyi değildi". İyi mi kötü mi?
+Yemek çok iyi değildi. Yemek nasıl?
 
-Duygular basit görünüyor. Bir eleştirmen bir şeyi beğendiğini veya beğenmediğini söyledi. cümleyi etiketleyin. Kanonik NLP görevi haline gelmesinin nedeni, her kolay görünen durumun zor birini saklamasıdır. İtiraz anlamını tersine çevirir. Sarkazm onu tersine çevirir. "Hiç fena değil" iki negatif kodlanmış kelime olmasına rağmen olumlu olur. Emojis çevresindeki metinden daha fazla sinyal taşır.`tight`Müzik incelemesi vs.`tight`moda incelemesinde).
+情感判断听起来简单:评论员说喜欢或不喜欢某种东西,给句标标个标签即可──它之所以成为经典 NLP 任务,是因为每种看似简单的情况背后都藏藏着难例──否定会翻转含义,反也会使它反转──不坏虽然有两个带负面的意思,整体却正面──表情符号带带来的信号可能比周围文字还多──领域词汇也很重要:音乐评论中的词汇`tight`Zamanla birlikte`tight`Farklı bir şey.
 
-Sentiment klasik NLP için bir çalışma laboratuvarıdır. Eğer her naif temel çizginin neden belirli bir başarısızlık moduna sahip olduğunu anlarsanız, her zengin modelin neden icat edildiğini anlarsınız. Bu ders, naif Bayes temel çizgisini sıfırdan inşa eder, lojistik geri dönüşü ekler ve üretim duygusunu bir uyumluluk derecesi sorunu yapan tuzakları isimlendirir.
+情感分析, geleneksel NLP'nin pratik deney alanıdır. Her basit temelini anlamak, daha güçlü bir model geliştirmek için neden başarısız olduğunu anlamak, 情感分析'ın neden belirli bir şekilde başarısız olduğunu anlamak, 情感分析'ın neden başarısız olduğunu anlamak, 情感分析'ın neden daha güçlü bir model geliştirilmesi gerektiğini anlamak, 情感分析'ın neden başarısız olduğunu anlamak, 情感分析'ın neden başarısız olduğunu anlamak, 情感分析'ın neden standart standartlara göre işlenmesi gerektiği konusunda bir sorun oluşturduğunu belirtmek.
 
-## Anlaşım
+## 概念(Konsep)
 
-Klasik duygu iki adımlı bir tarif.
+傳統情感分析分兩步──
 
-1. **Represent.**Metni bir özellik vektörüne dönüştürün.
-2. **Classify.**Etiketlenmiş örneklere bir çizgisi model (Naive Bayes, lojistik gerileme, SVM) uygulayın.
+1. **表示（Represent）。**Bunu yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak, bu tür bir şey yaparak,
+2. **分类（Classify）。**Etiket örneğinde, örneğin basit bir model için uygun bir model olarak, basit bir model olarak, mantıksal bir dönüşüm veya destekleme için bir model olarak,
 
-Bayes'in en aptalca modelini kullanırken, her özellik etiketi göz önüne alındığında bağımsız olduğunu varsayalım.`P(word | positive)`ve `P(word | negative)`Bu nedenle, "sürekli" bağımsızlık varsayımı gülünç bir şekilde yanlış ve sonuçlar şaşırtıcı derecede güçlüdür.
+Basitçe Bayes en basit uygulanabilir modeldir. Her özellik birbirinden bağımsız olarak belirlenmiş bir etiket verildiği varsayılır.`P(word | positive)`ile`P(word | negative)`Bu basit bağımsızlık varsayımının gerçekle uyumlu olmadığı açıkça görülüyor, sonuçlar ise garip bir şekilde iyi. Sebep ise, nadir metin özellikleri ve orta ölçekli verilerle karşı karşıya kalmak, sınıflandırma makinesi, her kelimenin hangi sınıfın eğilimine daha fazla önem veriyor, daha büyük bir eğilim derecesine değil.
 
-Logistik gerileme bağımsızlık varsayımını düzeltir. Negatif ağırlıklar dahil her özellik için bir ağırlık öğrenir. `not good`Bayes'in bence bunu hiç etiketlemediği bir büyüklük için yapamaz.
+逻辑归修改了独立性假设──它为每个特征学习权重,包括负权重──`not good`Bu nedenle, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak,
 
 ```figure
 sentiment-logits
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Gerçek bir mini veri kümesi
+### 步骤 1: gerçek迷你数据集(Gerçek bir mini-data set)
 
 ```python
 POSITIVE = [
@@ -52,9 +52,9 @@ NEGATIVE = [
 ]
 ```
 
-Gerçek çalışmalarda on binlerce örnek kullanılır (IMDb, SST-2, Yelp polaritesi).
+Bu yüzden, bu yöntemin en iyi yolu, bu yöntemin en iyi yönünü ve en iyi yönünü öğrenmek.
 
-### Adım 2: Multinomal Naive Bayes sıfırdan
+### 步骤 2: from零实现多项式朴素贝叶斯(Multinomial Naive Bayes sıfırdan)
 
 ```python
 import math
@@ -90,9 +90,9 @@ def predict_nb(doc, class_priors, class_word_probs):
     return max(scores, key=scores.get)
 ```
 
-Ekleyici düzeltme (alfa=1.0) Laplace düzeltmesidir. Bu olmadan, bir sınıfta görülmeyen bir kelime olasılık sıfırdır ve log patlar. `alpha=0.01`Bu, pratikte yaygın bir durumdur.`alpha=1.0`öğretim açısından yanlış.
+加性平滑(Additive smoothing) 在 alfa=1.0 时就是拉普拉斯平滑 (Laplace smoothing) ⋅没有它,某类别中未见过的词概率为零,取对数就会出问题──实践中常用`alpha=0.01`,教学默认使用 `alpha=1.0`- Evet.
 
-### Adım 3: Lojiistik geri dönüş sıfırdan
+### 步骤 3: 零实现逻辑回归 (sırftan başlangıçta lojistik geri dönüş)
 
 ```python
 import numpy as np
@@ -121,13 +121,13 @@ def predict_lr(X, w, b):
     return (sigmoid(X @ w + b) >= 0.5).astype(int)
 ```
 
-L2 düzenlenmesi burada önemlidir. Metin özellikleri nadirdir; L2 olmadan model eğitim örneklerini ezberler.`0.01`ve sesini dinle.
+L2 düzenlenmesi (L2 düzenlenmesi) burada çok önemlidir.`0.01`開始调参。
 
-### Adım 4: Yükleme inkârı (kararlılık modu)
+### 步骤 4:处理否定这个失效情况(Handelment negation)
 
-"Yok iyi" ve "kötü" düşünün.`{not, good}`ve `{not, bad}`Bir bigram sınıflandırıcısı görüyor.`not_good`ve `not_bad`Bu, genellikle yeterli olur.
+考虑not good和not bad──词袋分类器 görüyorum `{not, good}`ile`{not, bad}`, eğitimden hangi grubu daha fazla öğrenmek için ortaya çıkacak.`not_good`和 `not_bad`Bu, öğrenme özellikleri olarak görme, genellikle yeterli.
 
-Bigramlar olmadığında işe yarayan bir çirkin ilaç:**negation scoping**. Negasyon kelimesinin ardından ön işaretler `NOT_`Bir sonraki noktalama kadar.
+Eğer ikili kelime yoksa, daha kaba ama etkili bir yöntem vardır:**否定作用域标记（Negation scoping）**──在否定词后的词元前加 `NOT_`Sonraki noktaya kadar.
 
 ```python
 NEGATION_WORDS = {"not", "no", "never", "nor", "none", "nothing", "neither"}
@@ -155,21 +155,21 @@ def apply_negation(tokens):
 ['not', 'NOT_good', 'NOT_at', 'NOT_all', '.', 'but', 'funny']
 ```
 
-Şimdi .`good`ve `NOT_good`Bu, bir grup farklı özelliklere sahip olan bir grup sınıflandırıcı tarafından karşı tarafa ağırlıklandırılabilir.
+Şimdi .`good`ile`NOT_good`Bu özellikler, sınıflandırıcıların, karşı yönde ağırlık verebildikleri için farklı özellikler içerir.
 
-### Adım 5: Önemli değerlendirme ölçümleri
+### 步骤 5: önemli değerlendirme göstergesi (important evaluation indicator)
 
-Düzgünlük, sınıfların dengesiz olması halinde yanıltıcıdır. Gerçek duygu korporası genellikle %70'den %80'e olumlu veya %70'e oranla negatifdir; sabit çoğunluk sınıflandırıcısı %80'e doğru olur ve değersizdir. Aşağıdaki her birini bildirin:
+类不平衡时,只看准确率会产生误导――真情语料通常有70~80%正面样本或70~80%负面样本;始终预测大多数类分类器可获得80%准确率,但无价值──以下各项应报告:
 
-- **Per-class precision and recall.**Sınıf başına bir çift, sınıf dengesini koruyan tek bir sayı elde etmek için onları makro ortalama yapın.
-- **Macro-F1 (primary metric for imbalanced data).**Sınıflar dengesiz olduğunda bu doğruluğu kullanmak yerine kullanın.
-- **Weighted-F1 (alternative).**Makro gibi ama sınıf frekansı ile ağırlıklı.
-- **Confusion matrix.**Herhangi bir skalar metrikte güvenmeden önce her zaman kontrol edin; modelin hangi sınıf çiftini karıştırdığını ortaya çıkarır.
-- **Per-class error samples.**Sınıf başına 5 yanlış tahmin çıkar ve oku.
+- **每类精确率与召回率（Per-class precision and recall）。**Her sınıf bir grup, makro ortalama elde edilebilir ve sınıf dengelenmesinin tek bir değeri vardır.
+- **宏平均 F1（Macro-F1，不平衡数据的主要指标）。**F1 sınıfı bölü sayısı eşitlik ortalaması.
+- **加权 F1（Weighted-F1，备选指标）。**Büyük ortalama ile benzer, ancak sınıf sıklığı oranı arttırmakla birlikte.
+- **混淆矩阵（Confusion matrix）。**報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告原始計. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告. 報告.
+- **每类错误样本（Per-class error samples）。**Her sınıf çekmek 5 yanlış tahmin ve okumak. Gerçek yanlışları okumak için hiçbir şey değiştiremez.
 
-Ağır dengesizlik (> 95-5 oranı) veriler için rapor **AUROC**ve **AUPRC**AUPRC, çoğunlukla önem verdiğiniz azınlık sınıfına karşı daha duyarlı (spam, dolandırıcılık, nadir duygu).
+ ciddi dengesizlik verileri için % 95-5'ten fazla) rapor**ROC 曲线下面积（AUROC）**和**精确率–召回率曲线下面积（AUPRC）**AUPRC, azınlığa daha duyarlı, azınlık genellikle sizin için önemli olan şeylerden biridir, örneğin çöp posta, aldatmaca, nadir duygulara.
 
-**Common bug to avoid.**Mikro-F1 yerine makro-F1 oranında dengesiz veriler raporlamak, çoğunluk sınıfının baskın olduğu için yüksek görünen bir rakam verir.
+**应避免的常见错误。**Mikro-F1'den daha yüksek bir ortalama olarak görünebilir.
 
 ```python
 def evaluate(y_true, y_pred):
@@ -183,9 +183,9 @@ def evaluate(y_true, y_pred):
     return {"tp": tp, "fp": fp, "tn": tn, "fn": fn, "precision": precision, "recall": recall, "f1": f1}
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Sikit-Learn altı satırda yapar, doğru.
+Küçük bir öğrenme, tam olarak tamamlanacak.
 
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -200,61 +200,61 @@ pipe.fit(X_train, y_train)
 print(pipe.score(X_test, y_test))
 ```
 
-Dikkat edilmesi gereken üç şey var.`stop_words=None`- Hayır.`ngram_range=(1, 2)`Bigramlar ekliyor.`not_good`Bir özellik haline gelir.`sublinear_tf=True`Bu üç işaret, SST-2'de %75 ve %85 doğruluklı bir başlangıç arasındaki farkı temsil eder.
+Dikkat et üç nokta:`stop_words=None`保留否定词;`ngram_range=(1, 2)`加入二元词组,使 `not good`成为特征(skikit-learn 用空格连接两个词);`sublinear_tf=True`抑制重复词──These three key, is exactly the difference between SST-2'nin %75'lik ve %85'lik doğruluk oranı arasındaki fark──
 
-### Transformatörün ne zaman kullanılması gerekiyor?
+### 何时使用 Transformer(Transformer için ne zaman ulaşmak)
 
-- Klasik modeller burada başarısız oluyor.
-- Uzun incelemeler, içgüdülerin değişmesi.
-- "Kamera harika ama pil berbat". Sadece transformörler veya yapılandırılmış çıkış modellerine ilişkin duyguları yönlendirmelisin.
-- İngilizce olmayan, düşük kaynaklı diller. Çok dilli BERT size sıfır çekim temelini ücretsiz olarak verir.
+- Karşılıklı bir şekilde, bu konuda bir istisna yok.
+- 文档中途情感发生变变长评论──
+- 基于方面情感分析(Aspect-based sentiment) ・・・Kamera harika ama batarya korkunçtu. (相机 çok iyi, ama bateri çok kötü。) You need to将情感归归属到具体方面, only can use Transformer 或结构化输出模型。
+- Non英语、低资源语言(Low-resource language) ・・・多语言 BERT 可直接提供零样本(Zero-shot)基线。
 
-Yukarıdaki herhangi birine ihtiyacınız varsa, 7. aşamaya geçin (transformatörler derin dalış). Aksi takdirde, Naive Bayes veya TF-IDF artı bigramlar artı inkar eleştirisi 2026 üretim başlangıç çizginizdir.
+Eğer yukarıda anlatılan bir yeteneğe ihtiyacın varsa, doğrudan aşama 7'ye atla.
 
-### Tekrarlanılabilirlik tuzağı (yeniden)
+### Yeniden tekrarlanabilirlik tuzağı)
 
-Duygu modellerini yeniden eğitmek rutin bir şey. Onları yeniden değerlendirmek değildir. Kağıtlarda bildirilen doğruluk rakamları belirli bölünmeler, belirli önceden işleme, belirli işaretleme kullanır. Yeni modelinizi aynı boru hattını kullanmadan bir temel çizgiyle karşılaştırırsanız yanıltıcı deltalar elde edeceksiniz. Kağıt numarası değil, boru hattınızdaki temel çizgiyi her zaman yenilenti yapın.
+Yeni bir eğitim duygusal modeli, normal bir işlemdir, yeniden değerlendirilmek değil. Çalışma doğruluğu oranı belirli veri ayırt etme, belirli önceden işleme ve belirli bir sözcük aracı kullanır. Yeni bir model ile temel hattı karşılaştırırken tamamen aynı akış hattı kullanmazsanız, fark değeri sizi yanıltır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/prompt-sentiment-baseline.md`- ...
+保存为 `outputs/prompt-sentiment-baseline.md`- ...
 
 ```markdown
 ---
 name: sentiment-baseline
-description: Design a sentiment analysis baseline for a new dataset.
+description: 为新数据集设计情感分析（Sentiment analysis）基线。
 phase: 5
 lesson: 05
 ---
 
-Given a dataset description (domain, language, size, label granularity, latency budget), you output:
+根据数据集描述（领域、语言、规模、标签粒度、延迟预算），输出：
 
-1. Feature extraction recipe. Specify tokenizer, n-gram range, stopword policy (usually keep), negation handling (scoped prefix or bigrams).
-2. Classifier. Naive Bayes for baseline, logistic regression for production, transformer only if the domain needs sarcasm / aspects / cross-lingual.
-3. Evaluation plan. Report precision, recall, F1, confusion matrix, and per-class error samples (not just scalars).
-4. One failure mode to monitor post-deployment. Domain drift and sarcasm are the top two.
+1. 特征提取方案：指定分词器、n 元词组范围、停用词策略（通常保留）、否定处理（作用域前缀或二元词组）。
+2. 分类器：基线用朴素贝叶斯，生产用逻辑回归；只有领域需要反讽、方面分析或跨语言能力时才用 Transformer。
+3. 评估计划：报告精确率、召回率、F1、混淆矩阵和每类错误样本，而不只是标量。
+4. 部署后应监控的一种失效情况。领域漂移（Domain drift）和反讽是最主要的两种。
 
-Refuse to recommend dropping stopwords for sentiment tasks. Refuse to report accuracy as the sole metric when classes are imbalanced (e.g., 90% positive). Flag subword-rich languages as needing FastText or transformer embeddings over word-level TF-IDF.
+拒绝为情感任务推荐移除停用词。类别不平衡（如 90% 正面）时，拒绝只报告准确率。指出子词丰富的语言需要 FastText 或 Transformer 嵌入，而不是词级 TF-IDF。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Ekle`apply_negation`Scikit-Learn borusunda bir önceden işleme adımı olarak ve küçük bir duygu verisi kümesi üzerinde F1 delta ölçülmesi.
-2. **Medium.**Sınıf ağırlığıyla lojistik gerilemeyi uygulayın (geçer `class_weight="balanced"`90-10 sınıf dengesizliği üzerinde etkisini ölçün.
-3. **Hard.**Bir sarkasma algılayıcısı oluşturmak için, duygu modelinin kalıntıları üzerine ikinci bir sınıflandırıcıyı eğit. Deneysel ayarınızı belgeleyin.
+1. **简单。**Küçük bir öğrenme akışında .`apply_negation`Daha önceden işleme adımları için, küçük duygusal veri kümesi üzerinde ölçüm F1  değişimleri
+2. **中等。**实现类别加权逻辑回归(Sınıf ağırlıklı lojistik geri dönüşü):给 little-learn 传入 `class_weight="balanced"`, veya kendiliğinden yönlendirilmiş derecede.
+3. **困难。**Duygu modelinin geri kalanında antrenman ikinci sınıflandırma makinesi, inşa etmek için bir antı tester. Kayıt deney ayarlaması.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Polarity | Positive or negative | Binary label; sometimes extended to neutral or fine-grained (5-star). |
-| Aspect-based sentiment | Per-aspect polarity | Attribute sentiment to specific entities or attributes mentioned in text. |
-| Negation scoping | Reversing nearby tokens | Prefix tokens after "not" with `NOT_` until punctuation. |
-| Laplace smoothing | Adding 1 to counts | Prevents zero-probability features in Naive Bayes. |
-| L2 regularization | Shrinking weights | Adds `lambda * sum(w^2)` to loss. Essential for sparse text features. |
+| 极性（Polarity） | 正面或负面 | 二元标签，有时扩展为中性或更细粒度标签，如五星评分。 |
+| 基于方面的情感分析（Aspect-based sentiment） | 每个方面的极性 | 将情感归属到文本提及的具体实体或属性。 |
+| 否定作用域标记（Negation scoping） | 翻转附近词元 | 给“not”之后的词元加 `NOT_` 前缀，直到标点。 |
+| 拉普拉斯平滑（Laplace smoothing） | 计数加 1 | 防止朴素贝叶斯出现零概率特征。 |
+| L2 正则化（L2 regularization） | 缩小权重 | 在损失中加入 `lambda * sum(w^2)`，对稀疏文本特征至关重要。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Pang and Lee (2008). Opinion Mining and Sentiment Analysis](https://www.cs.cornell.edu/home/llee/opinion-mining-sentiment-analysis-survey.html)Uzun, ama ilk dört bölümde her şey klasik.
-- [Wang and Manning (2012). Baselines and Bigrams: Simple, Good Sentiment and Topic Classification](https://aclanthology.org/P12-2018/)Bigram + Naive Bayes'i gösteren kağıt kısa metinle yenilmek zordur.
-- [scikit-learn text feature extraction docs](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction) referans için `CountVectorizer`- Evet .`TfidfVectorizer`, ve her düğmeye ayarlayacaksın.
+- [Pang 与 Lee（2008）：观点挖掘与情感分析（Opinion Mining and Sentiment Analysis）](https://www.cs.cornell.edu/home/llee/opinion-mining-sentiment-analysis-survey.html)Bu, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir diğer deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir de, bir deyişle, bir de, bir deyişle, bir de, bir de, bir de, bir deyişle, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, bir de, de, bir de, de, de, bir de, de, de, de, de, bir de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de, de
+- [Wang 与 Manning（2012）：基线与二元词组，简单而有效的情感和主题分类（Baselines and Bigrams: Simple, Good Sentiment and Topic Classification）](https://aclanthology.org/P12-2018/)Bu nedenle, bu konularda, bir teklifinin daha fazla kullanımı için daha fazla bilgi verilmesi gerekir.
+- [scikit-learn 文本特征提取文档](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction)- ...`CountVectorizer`- Evet.`TfidfVectorizer`及各调节参数的参考──

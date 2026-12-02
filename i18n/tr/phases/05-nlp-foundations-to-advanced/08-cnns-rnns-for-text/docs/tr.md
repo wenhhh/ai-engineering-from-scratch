@@ -1,43 +1,43 @@
-# CNN ve RNN'ler
+# Metin için CNN ve RNN (CNS ve RNN)
 
-> Değişiklikler n-gram öğrenir. Tekrarlıklar hatırlanır. İkisi de dikkatle değiştirilmiştir. İkisi de sınırlı donanımlarda hala önemlidir.
+> 卷积学习 n 元词组,循环保存记忆── ikisi de dikkatle değiştirilmiştir, ancak sınırlı bir donanım üzerinde hâlâ değer vardır──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 11 (PyTorch Intro), Phase 5 · 03 (Word Embeddings), Phase 4 · 02 (Convolutions from Scratch)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 11（PyTorch 入门，PyTorch Intro），阶段 5 · 03（词嵌入，Word Embeddings），阶段 4 · 02（从零实现卷积，Convolutions from Scratch）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-TF-IDF ve Word2Vec, kelime sırasını görmezden gelen düz vektörler üretti.`dog bites man`-`man bites dog`Bazen kelime sırası sinyal taşır.
+TF-IDF ve Word2Vec 平向量的平向量的发音忽略词序.`dog bites man`ile`man bites dog`Ama sözcükler zaman zaman sinyallerin yerini bulur.
 
-Transformatörler gelmeden önce iki mimarlık ailesi bu boşluğu doldurdu.
+Transformer ortaya çıkmadan önce iki tür yapı bu boşluğu doldurdu.
 
-**Convolutional nets for text (TextCNN).**1D sarmalamaları kelimelerinin sekanslarına uygulayın. Genişliği 3 olan bir filtre öğrenilebilir bir trigram algılayıcısıdır: üç kelimeyi kapsar ve bir puan çıkarır. Çok ölçekli desenleri algılamak için farklı genişlikler (2, 3, 4, 5) yığın. Max-pool sabit boyutlu bir temsil. Düz, paralel, hızlı.
+**文本卷积网络（TextCNN）。**Bir boyutlu bir 波器, üç kelimenin içinde bir 波器 oluşturur. Bu 波器, üç kelimenin içinde bir 组 tester oluşturur.
 
-**Recurrent nets (RNN, LSTM, GRU).**İşlem simgelerini bir seferde, bilgiyi ileriye taşıyan gizli bir durum koruyarak. Sequential, bellek taşıyan, esnek giriş uzunlukları. 2014'ten 2017'ye kadar baskın sıra modeliştirme, sonra dikkat oldu.
+**循环网络（Recurrent nets，RNN、LSTM、GRU）。**Her kez bir kelimeyi işleme, bilgiyi önüne aktarmanın gizli durumunu korumak, gizli durumunu gerçekleştirmek, hatırı var, canlı bir giriş uzunluğu desteklemek, 2014 ile 2017 yılları arasında bir dizi oluşturmak, ardından dikkat çekmek, dikkat çekmek ortaya çıkmak.
 
-Bu ders her ikisini de geliştirir, sonra dikkat çeken başarısızlığı isimlendirir.
+Bu ders, dikkat mekanizmasını sağlayan hangi başarısızlıkların gerçekleşmesini tekrar açıklar.
 
-## Anlaşım
+## 概念(Konsep)
 
-**TextCNN**Tokenler yerleştirilmiştir.`k`1D kıvrım bir filtreyi ardıcıl olarak kaydırır `k`-gramlar yerleştirilmiş, özellik haritası üreten. bu haritada global maksimum birleştirme en güçlü etkinliği seçer.
+**TextCNN**(Kim,2014) 首将词元嵌入,宽度为 `k`Bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de`k`Bu, bir dizi karakter kartı oluşturur. Bu, bir dizi karakter kartı oluşturur.
 
-Filtrenin çalışması neden önemlidir. Bir filtre öğrenilebilir bir n-gramdır. Maksimum birleştirme pozisyon değişikliğidir, bu nedenle "iyi değil" bir incelemenin başında veya ortasında aynı özelliği ateşler. Her biri 100 filtre ile üç filtre genişliği size 300 öğrenilmiş n-gram detektörü verir. Eğitim paraleldir; sıralı bağımlılık yoktur.
+Onun etkinliği şu içindir: 波器就是可学习的 n 元词组──最大池化具有位置不变性,所以不好出现在评论开头或中间,都会激活相同的特征──三种宽度、每种100个波器,便得到300个学习的 n 元词组检测器──训练可并行,没有顺序依赖──
 
-**RNN.**Her adımda .`t`, gizli durum .`h_t = f(W * x_t + U * h_{t-1} + b)`Paylaşın .`W`- Evet .`U`- Evet .`b`Zamanın içinde gizli bir durum.`T`sınıflandırma için, bir araya getirmek `h_1 ... h_T`(maksimum, ortalama veya son).
+**循环神经网络（RNN）。**Her zaman adım.`t`Gizli durum için .`h_t = f(W * x_t + U * h_{t-1} + b)`❖ 跨时间共享 `W`- Evet.`U`- Evet.`b`Zamanı.`T`Gizli durum tüm önceki özetleri oluşturur.`h_1 ... h_T`Yapılacak en büyük değer, ortalama değer veya son durum.
 
-Basit RNN'ler kaybolan eğriliklere sahiptir.**LSTM**Neyi unutmaya, neyi saklamaya ve neyi çıkaracak karar veren kapılar ekler.**GRU**LSTM'yi iki kapıya basitleştirir; daha az parametrelerle benzer şekilde çalışır.
+Normal RNN has gradience disappearing (Gelişen gradient) sorun**长短期记忆网络（LSTM）**加入门控,决定遗忘什么,储存什么,输出什么,长序列梯度更稳定.**门控循环单元（GRU）**LSTM'yi iki kapıya basitleştirmek, daha az parametreler ve daha yakın performans göstermek.
 
-**Bidirectional RNNs**RNN'nin birini ileriye, birini geriye, gizli durumları birleştirerek çalıştırın.
+**双向 RNN（Bidirectional RNN）**Bir RNN'yi, bir diğerini, bir daha tekrar tekrar kullanmak için kullanılır.
 
 ```figure
 rnn-unroll
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: PyTorch'te TextCNN
+### 步骤 1: PyTorch ile TextCNN 实现
 
 ```python
 import torch
@@ -67,9 +67,9 @@ class TextCNN(nn.Module):
         return self.fc(self.dropout(h))
 ```
 
-- Evet .`transpose(1, 2)`yeniden şekillendirilmesi`[batch, seq_len, embed_dim]`- ...`[batch, embed_dim, seq_len]`Çünkü ...`nn.Conv1d`Orta ekseni kanal olarak değerlendirir.
+`transpose(1, 2)`- Ben de .`[batch, seq_len, embed_dim]`变为 `[batch, embed_dim, seq_len]`Çünkü ...`nn.Conv1d`Orta aksel olarak görülecek.
 
-### Adım 2: LSTM sınıflandırıcısı
+### 步骤 2:LSTM 分类器(LSTM sınıflandırıcısı)
 
 ```python
 class LSTMClassifier(nn.Module):
@@ -88,11 +88,11 @@ class LSTMClassifier(nn.Module):
         return self.fc(self.dropout(pooled))
 ```
 
-Klassifleştirme için, maksimum birleştirme genellikle son gizli durumu almayı yener çünkü uzun bir dizi sonunda bilgi son durumu ele geçirmektedir.
+Son durum yerine tüm diziler için en büyük bir birikim yapılır.
 
-### Adım 3: kaybolan gradient demo (intuition)
+### 步骤 3:梯度消失演示与直觉 (Greyent demosu)
 
-Kapalı olmayan basit bir RNN uzun mesafeli bağımlılıkları öğrenemez.`A`Bir dizi içinde herhangi bir yerde ortaya çıktı.`A`Eğer 1 pozisyonunda ve dizisi 100 token uzunluğunda ise kayıptan gelen gradient tekrarlayan ağırlığın 99 katından geri akmalı. Eğer ağırlık 1'den azsa, gradient ortadan kaybolur. 1'den fazlasa patlar.
+没有门控的普通 RNN 无法学习长距离依赖――考虑一个玩具任务:预测词元 `A`Eğer bir dizi içinde herhangi bir konum ortaya çıkmış olsaydı.`A`1. pozisyonda, bir dizi 100 个词元, 损失梯度就必须向后穿越99回循环权重乘法──权重小于1,梯度消失;大于1,则爆炸──
 
 ```python
 def vanishing_gradient_sim(seq_len, recurrent_weight=0.9):
@@ -105,23 +105,23 @@ def vanishing_gradient_sim(seq_len, recurrent_weight=0.9):
 # The gradient from step 100 to step 1 is effectively zero.
 ```
 
-LSTM'ler bunu bir **cell state**Bu, sadece katılımlı etkileşimlerle ağın üzerinden geçer (gözgeçit onu çoğaltır, ancak gradientler hala "yolu" boyunca akıyor).
+LSTM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            **细胞状态（Cell state）**解決之:細胞狀態穿越網,交互主要為加法──忘門會乘性縮縮它,但梯度仍可沿這条快速通道传播──GRU daha az parametreler kullanarak benzer şeyler yapar──都能在100+ 步序列上稳定訓練──
 
-### Dördüncü adım: Neden bu yeterli değildi?
+### 步骤 4: Neden hâlâ yeterli değil?
 
-LSTM'ler ile bile üç sorun devam etti.
+LSTM'yi kullanırken hala üç sorun var.
 
-1. **Sequential bottleneck.**1000 uzunluklı bir dizide bir RNN'yi eğitmek 1000 seri ileri/geri adım gerektirir.
-2. **Fixed-size context vector in encoder-decoder setups.**Dekoder, tüm giriş üzerinde sıkıştırılmış, sadece enkoderin son gizli durumunu görür. Uzun girişler ayrıntıları kaybeder. 09 ders bunu doğrudan kapsar.
-3. **Distant-dependency accuracy ceiling.**LSTM'ler sıradan RNN'lerden daha iyi performans gösterir, ancak hala 200'den fazla aşamada belirli bilgileri yaymak için mücadele ederler.
+1. **顺序瓶颈（Sequential bottleneck）。**Uzunluk 1000'in sırası üzerinde RNN eğitimi, 1000'den fazla ön ve geri adım gerektirir, zaman ve ilerlemeyi aşamaz.
+2. **编码器–解码器中的定长上下文向量（Fixed-size context vector）。**解码器 yalnızca 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码器 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编 编     编 编               编 编    编 
+3. **远距离依赖的准确率上限（Distant-dependency accuracy ceiling）。**LSTM 胜过普通RNN,但跨越200+步步传递特定信息仍然困难──
 
-Dikkat üçünü de çözdü. Transformatörler tekrarlanmayı tamamen düşürdü.
+Dikkat bu üç sorunu çözdü, Transformer tamamen döngüyü ortadan kaldırdı.
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch'in `nn.LSTM`- Evet .`nn.GRU`ve`nn.Conv1d`Eğitim kodu standart.
+PyTorch'in `nn.LSTM`- Evet.`nn.GRU`和 `nn.Conv1d`已可用于生产,训练代码是常规写法──
 
-Yüz gemileri, giriş katmanı olarak bağladığınız önceden eğitilmiş yerleşimler:
+Öğünmüş Yüz 提供可作为输入层接入的预训嵌入:
 
 ```python
 from transformers import AutoModel
@@ -146,56 +146,56 @@ class BertCNN(nn.Module):
         return self.fc(torch.cat(pooled, dim=1))
 ```
 
-Kullanım-ne zaman-it-fits-the-restriction kontrol listesi.
+适合相应约束时使用的检查清单:
 
-- **Edge / on-device inference.**TextCNN'in GloVe yerleştirmeleri bir transformatörden 10-100 kat daha küçüktür.
-- **Streaming / online classification.**RNN bir seferde bir token işliyor; transformörlerin tam sıraya ihtiyacı var. Gerçek zamanlı gelen metin için LSTM'ler hala kazanıyor.
-- **Tiny models for baselines.**Yeni bir görev için hızlı tekrarlama.
-- **Sequence labeling with limited data.**BiLSTM-CRF (dersi 06) hala 1k-10k etiketli cümleler için üretim derecesi NER mimarisi.
+- **边缘或设备端推理（Edge / on-device inference）。**配合 GloVe 嵌入式 TextCNN 比变压器 小 10-100 倍──如果部署目标是手机,就用这个套技术──
+- **流式或在线分类（Streaming / online classification）。**RNN 一次处理一个词元,Transformer 则需要完整序列──对于实时到来的文本,LSTM 仍然胜出──
+- **小型基线模型（Tiny models for baselines）。**Yeni görevlerde hızlı bir şekilde, CPU ile bir TextCNN eğitimi 5 dakikalık.
+- **少数据序列标注（Sequence labeling with limited data）。**1k-10k 条标注句子,BiLSTM-CRF (第 06 课) hala üretim sınıfı NER yapılarıdır.
 
-Diğer her şey bir transformatöre gidiyor.
+Diğer durumlar Transformer'a teslim edildi.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/prompt-text-encoder-picker.md`- ...
+保存为 `outputs/prompt-text-encoder-picker.md`- ...
 
 ```markdown
 ---
 name: text-encoder-picker
-description: Pick a text encoder architecture for a given constraint set.
+description: 根据给定约束选择文本编码器（Text encoder）架构。
 phase: 5
 lesson: 08
 ---
 
-Given constraints (task, data volume, latency budget, deploy target, compute budget), output:
+根据约束（任务、数据量、延迟预算、部署目标、计算预算），输出：
 
-1. Encoder architecture: TextCNN, BiLSTM, BiLSTM-CRF, transformer fine-tune, or "use a pretrained transformer as a frozen encoder + small head".
-2. Embedding input: random init, GloVe / fastText frozen, or contextualized transformer embeddings.
-3. Training recipe in 5 lines: optimizer, learning rate, batch size, epochs, regularization.
-4. One monitoring signal. For RNN/CNN models: attention mechanism absence means they miss long-range deps; check per-length accuracy. For transformers: fine-tuning collapse if LR too high; check train loss.
+1. 编码器架构：TextCNN、BiLSTM、BiLSTM-CRF、Transformer 微调，或“预训练 Transformer 作为冻结编码器，加小型输出头”。
+2. 嵌入输入：随机初始化、冻结的 GloVe / fastText，或上下文化 Transformer 嵌入。
+3. 用 5 行给出训练方案：优化器、学习率、批次大小、训练轮数、正则化。
+4. 一个监控信号。对 RNN/CNN 模型，缺少注意力机制意味着会遗漏长距离依赖，应检查各序列长度的准确率。对 Transformer，学习率过高会导致微调崩溃，应检查训练损失。
 
-Refuse to recommend fine-tuning a transformer when data is under ~500 labeled examples without showing that a TextCNN / BiLSTM baseline has plateaued. Flag edge deployment as needing architecture-before-everything.
+标注样本少于约 500 个时，在未证明 TextCNN / BiLSTM 基线已进入平台期前，拒绝推荐微调 Transformer。指出边缘部署必须优先决定架构。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Bir TextCNN'i 3 sınıf oyuncak verisi kümesi üzerinde eğit (verileri icat ettin). Filtr genişliğinin (2, 3, 4) ortalama F1'den tek bir genişliğe (3) daha yüksek olduğunu kontrol edin.
-2. **Medium.**LSTM sınıflandırıcısı için maksimum, ortalama ve son durum birleştirmesini uygulayın. Küçük bir veri kümesi üzerinde karşılaştırın; birleştirmenin hangi belgeyi kazanmış olduğunu ve neden olduğunu varsayın.
-3. **Hard.**BiLSTM-CRF NER etiketini oluşturun (bütün ders 06 ve bu birleştirin). CoNLL-2003'te eğitim alın.
+1. **简单。**Tekerken bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha iyi bir boyuttan daha daha iyi bir boyuttan daha daha daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan daha fazla boyuttan art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art art
+2. **中等。**LSTM sınıflandırma için en büyük toplamlama, ortalama değer toplamlama ve son durum toplamlama, küçük veri kümesi üzerinde karşılaştırmak, hangi kazançların ve tahminlerin nedenlerini kaydetmek için.
+3. **困难。**Bu ders ile birlikte, BiLSTM-CRF NER etiketleme cihazı oluşturmak, CoNLL-2003'te üstü eğitim.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| TextCNN | CNN for text | Stack of 1D convolutions over word embeddings with global max-pool. Kim (2014). |
-| RNN | Recurrent net | Hidden state updated at each time step: `h_t = f(W x_t + U h_{t-1})`. |
-| LSTM | Gated RNN | Adds input / forget / output gates + a cell state. Trains stably through long sequences. |
-| GRU | Simpler LSTM | Two gates instead of three. Similar accuracy, fewer parameters. |
-| Bidirectional | Both directions | Forward + backward RNN concatenated. Every token sees both sides of its context. |
-| Vanishing gradient | Training signal dies | Repeated multiplication by <1 weights in plain RNNs makes early-step gradients effectively zero. |
+| 文本卷积网络（TextCNN） | 文本用 CNN | 在词嵌入上组合一维卷积并做全局最大池化，Kim（2014）。 |
+| 循环神经网络（RNN） | 循环网络 | 每个时间步更新隐藏状态：`h_t = f(W x_t + U h_{t-1})`。 |
+| 长短期记忆网络（LSTM） | 门控 RNN | 加入输入门、遗忘门、输出门及细胞状态，能在长序列上稳定训练。 |
+| 门控循环单元（GRU） | 简化 LSTM | 使用两个门而不是三个，准确率相近，参数更少。 |
+| 双向（Bidirectional） | 两个方向 | 拼接正向与反向 RNN，每个词元都能看到两侧上下文。 |
+| 梯度消失（Vanishing gradient） | 训练信号消失 | 普通 RNN 中反复乘以小于 1 的权重，使早期步骤的梯度接近零。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Kim, Y. (2014). Convolutional Neural Networks for Sentence Classification](https://arxiv.org/abs/1408.5882)TextCNN gazetesi. 8 sayfa.
-- [Hochreiter, S. and Schmidhuber, J. (1997). Long Short-Term Memory](https://www.bioinf.jku.at/publications/older/2604.pdf)- LSTM kağıdı. Beklenmedik derecede açık.
-- [Olah, C. (2015). Understanding LSTM Networks](https://colah.github.io/posts/2015-08-Understanding-LSTMs/) LSTM'leri herkese erişilebilir kılan şemalar.
+- [Kim, Y.（2014）：用于句子分类的卷积神经网络（Convolutional Neural Networks for Sentence Classification）](https://arxiv.org/abs/1408.5882):TextCNN 论文,八页,易读──
+- [Hochreiter, S. 与 Schmidhuber, J.（1997）：长短期记忆（Long Short-Term Memory）](https://www.bioinf.jku.at/publications/older/2604.pdf)Bu yüzden, bu konuda çok daha fazla bilgi almak istiyorum.
+- [Olah, C.（2015）：理解 LSTM 网络（Understanding LSTM Networks）](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)Bu resimler LSTM'nin herkesin anlayabilmesi için kullanılmıştır.

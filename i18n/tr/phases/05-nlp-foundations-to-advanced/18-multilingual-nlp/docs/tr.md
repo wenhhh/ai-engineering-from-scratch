@@ -1,61 +1,61 @@
-# Çok dilli NLP
+# 多语言自然语言处理 (Çoğu dilli NLP)
 
-> Bir model, 100+ dil, çoğu için sıfır eğitim verisi. Diller arası transfer 2020'lerin pratik mucizesidir.
+> Bir model, 100 çok dil, çoğu görev eğitimi verisi yok.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 04 (GloVe, FastText, Subword), Phase 5 · 11 (Machine Translation)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 04（GloVe、FastText、子词 Subword）、阶段 5 · 11（机器翻译 Machine Translation）
+**Time:** 约 45 分钟
 
-## Sorun
+## 问题(Problem)
 
-İngilizce milyarlarca etiketli örneğe sahiptir. Urdu binlerce. Maithili neredeyse hiç bir şey. Küresel bir kitleye hizmet eden herhangi bir pratik NLP sistemi görev-özel eğitim verileri olmayan uzun kuyruğu dillerde çalışmalıdır.
+İngilizce milyarlarca işaret örneği, Ürdünce binlerce, Maitilice neredeyse yok.
 
-Çok dilli modeller, bir modelin birden fazla dilde aynı anda eğitilmesiyle bunu çözer. Paylaşılan temsil, modelin yüksek kaynaklı dillerde öğrenilen becerileri düşük kaynaklı dillere aktarmasına olanak sağlar. İngilizce duygu analizi modelini ince ayarlayın ve bu, şaşırtıcı derecede iyi duygu tahminlerini Urdu dilinde ortaya çıkarır. Bu sıfır çekimli diller arası transfer ve NLP'nin dünyaya nasıl gönderildiğini yeniden şekillendirdi.
+Çok dilli modeller, bir çok dilde aynı anda bir model eğitimiyle bu sorunu çözmektedir. Paylaşılan ifade, modellerin yüksek kaynaklı dillerden öğrenilen yeteneklerini düşük kaynaklı dillere taşımaya devam etmelerini sağlar. İngilizce duygusal analizlerde, modeller açıktır.
 
-Bu ders, değişimlerin, kanonik modellerin ve ekiplerin çok dilli çalışmaya yeni başlamasını sağlayan tek kararın adını veriyor: transfer için bir kaynak dili seçmek.
+Bu ders, ağırlık ≠ klasik model ve çok dilli yeni bir ekip kolaylıkla hata yapma kararı: göç seçimi kaynak dili
 
-## Anlaşım
+## 概念(Konsep)
 
-![Cross-lingual transfer via shared multilingual embedding space](../assets/multilingual.svg)
+![通过共享多语言嵌入空间实现跨语言迁移](../assets/multilingual.svg)
 
-**Shared vocabulary.**Çok dilli modeller tüm hedef dillerden metin üzerine eğitilmiş bir SentencePiece veya WordPiece işaretleyicisini kullanır. Sözlük paylaşılan: aynı alt kelime birimi ilgili diller arasında aynı morfemi temsil eder. `anti-`İngilizce ve İtalyanca aynı işaret.
+**共享词表（Shared Vocabulary）。**Çok dilli modeller tüm hedef dil metinlerinde eğitim gören cümle parçaları veya WordPiece 分词器──词表是共享的:相同子词单元在相关语言中表示相同语素──英语和意大利语中`anti-`Aynı kelimeyi alacağım.
 
-**Shared representation.**Birçok dilde maskeli dil modelleme konusunda önceden eğitilmiş bir transformer, farklı dillerde semantik olarak benzer cümlelerin benzer gizli durumlar ürettiğini öğrenir. mBERT, XLM-R ve NLLB hepsi bunu gösterir.
+**共享表示（Shared Representation）。**Transformer, farklı dillerde dil anlamı ile yakın cümlelerin benzer bir gizli durum meydana gelmesini öğrenir. MBERT、XLM-R ve NLLB bu tür bir özellik ortaya çıkarmaktadır. İngilizce cat'ın yerleşimleri Fransızca chat ve İspanyolca gato'un yakınlarında toplanır.
 
-**Zero-shot transfer.**Model, bir dilde (genellikle İngilizce) etiketlenmiş verilere dayalı modelde ince ayarlama yapın. Sonuç olarak, modelin desteklediği diğer dillerde çalıştırın. Hedef dili etiketlerine ihtiyaç yoktur. Sonuçlar tipolojik olarak ilişkili dillerde güçlüdür ve uzak dillerde daha zayıfdır.
+**零样本迁移（Zero-Shot Transfer）。**Bir dilde (sık sık İngilizce olarak) işaretleme verilerine göre, modelin desteklenmesi gereken herhangi bir dilde çalışmak için, hedef dili işaretleme gerektirmez.
 
-**Few-shot fine-tuning.**Hedef dili 100-500 etiketli örnek ekleyin. Düzgünlük sınıflandırma görevleri için İngilizce temel çizginin 95-98%'ine kadar atlar. Bu, çok dilli NLP'de en ekonomik tek kaldıraçtır.
+**少样本微调（Few-Shot Fine-Tuning）。**加入 100500 个目标语言标注样本,分类任务准确率就能跃升到英语基线的9598%──这是多语言NLP中性价格最高的单项手段──
 
-## Modeller
+## Modeller)
 
-| Model | Year | Coverage | Notes |
+| 模型 | 年份 | 覆盖范围 | 说明 |
 |-------|------|----------|-------|
-| mBERT | 2018 | 104 languages | Trained on Wikipedia. First practical multilingual LM. Weak on low-resource. |
-| XLM-R | 2019 | 100 languages | Trained on CommonCrawl (much larger than Wikipedia). Sets the cross-lingual baseline. Base 270M, Large 550M. |
-| XLM-V | 2023 | 100 languages | XLM-R with 1M-token vocabulary (vs 250k). Better on low-resource. |
-| mT5 | 2020 | 101 languages | T5 architecture for multilingual generation. |
-| NLLB-200 | 2022 | 200 languages | Meta's translation model; includes 55 low-resource languages. |
-| BLOOM | 2022 | 46 languages + 13 programming | Open 176B LLM trained multilingually. |
-| Aya-23 | 2024 | 23 languages | Cohere's multilingual LLM. Strong on Arabic, Hindi, Swahili. |
+| mBERT | 2018 | 104 种语言 | 在 Wikipedia 上训练。第一个实用多语言语言模型，对低资源语言较弱。 |
+| XLM-R | 2019 | 100 种语言 | 在比 Wikipedia 大得多的 CommonCrawl 上训练，确立了跨语言基线。Base 为 270M，Large 为 550M。 |
+| XLM-V | 2023 | 100 种语言 | 词表从 250k 扩展为 1M 词元的 XLM-R，对低资源语言更好。 |
+| mT5 | 2020 | 101 种语言 | 用于多语言生成的 T5 架构。 |
+| NLLB-200 | 2022 | 200 种语言 | Meta 的翻译模型，包含 55 种低资源语言。 |
+| BLOOM | 2022 | 46 种自然语言 + 13 种编程语言 | 多语言训练的开放 176B LLM。 |
+| Aya-23 | 2024 | 23 种语言 | Cohere 的多语言 LLM，擅长阿拉伯语、印地语和斯瓦希里语。 |
 
-Kullanımsal durumlara göre seçin. Sınıflama akılda kalmış varsayım olarak XLM-R tabanıyla iyi çalışır. Doğruluk görevleri çevirime göre açık nesil için mT5 veya NLLB gerektirir. Açık bir çok dilli istek kullanan Aya-23 veya Claude ile LLM tarzında iş çiftleri.
+按用例选择──分类任务采用XLM-R-base 作为合理默认值即可──生成任务根据翻译或开放生成的需求选择 mT5 或 NLLB──LLM 风格任务可搭配 Aya-23 或 Claude,并明确使用多语言提示──
 
-## Kaynak dili kararı (2026 araştırması)
+## 源语言选择(Çevir Dil Kararı,2026年研究)
 
-Çoğu ekip, ince ayarlama kaynağı olarak İngilizce'yi varsayım olarak kullanır.
+Çoğu ekip İngilizce'yi bir biçimli dil olarak kullanmayı kabul ediyor.
 
-Dil benzerliği, transfer kalitesini ham korpus boyutundan daha iyi tahmin eder. Slavic hedefleri için, Almanca veya Rusça genellikle İngilizce'yi yener.**qWALS**Dünya Dil Yapıları Atlası özelliklerine dayanan 2026 benzerlik metrikası bunu ölçüyor. **LANGRANK**(Lin et al., ACL 2019) dil benzerliği, korpus boyutu ve genetik ilişki kombinasyonundan aday kaynak dillerini sıralayan ayrı, daha eski bir yöntemdir.
+语言相似性 原始语料库规模更能预测迁移质量──Sla夫语族目标语言,德语或俄语通常优于英语;印度语支目标语言,印地语通常优于英语──**qWALS** World Language Structure                                                                                                                                                                                                                                                            **LANGRANK**(Lin 等, ACL 2019) ⇒ bağımsız ve daha erken yöntem, dil benzerliği, dil kütle büyüklüğü ve soy ilişkileri, aday kaynak dilleri düzenlemek için.
 
-Uygulanabilir kurallar: Eğer hedef dilizin tipik olarak yakın bir kaynaklı akrabası varsa, önce onu ince ayarlamaya çalışın, sonra İngilizce ince ayarına karşılaştırın.
+实用规则: Eğer hedef dili yakın bir tür yüksek kaynaklı bir dil varsa, önce bu dili incelemeye çalışın, sonra İngilizce ile ince inceleme yapın.
 
 ```figure
 n5-crosslingual-bridge
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: sıfır çekimli diller arası sınıflandırma
+### 步骤 1:零样本跨语言分类(Zero-Shot Çarpıştığı Dil sınıflandırması)
 
 ```python
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
@@ -82,9 +82,9 @@ print(classify("मुझे यह उत्पाद पसंद है!", ["
 print(classify("J'adore ce produit !", ["positive", "negative", "neutral"]))
 ```
 
-Bir model, üç dil, aynı API. NLI'de eğitimli XLM-R verileri entailment hilesi ile sınıflandırmaya iyi aktarır.
+Bir model, üç dil, aynı API── NLI'nin sayı eğitiminin XLM-R üzerinden, 含技巧能很好地迁移到分类任务──
 
-### Adım 2: Çok Dilli Eklentime Alanı
+### 步骤 2:多语言嵌入空间(Kulti dilli yerleştirme alanı)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -106,9 +106,9 @@ for eng, other in pairs:
     print(f"  {eng!r} <-> {other!r}: cos={sim:.3f}")
 ```
 
-Çevirmeler yerleşim alanında yakındır. Farklı bir İngilizce cümlesi daha da ilerler. Bu, diller arası arama, gruplama ve benzerlik işlevini yapar.
+互译文在嵌入空间中距离接近,不同意义的英语句距离更远―― bu, 跨语言检查、聚类和相似性计算的有效性的原因――
 
-### Adım 3: Birkaç atışlı ince ayarlama stratejisi
+### 步骤 3:少样本微调策略(Çok çekilen ince ayarlama stratejisi)
 
 ```python
 from transformers import TrainingArguments, Trainer
@@ -136,88 +136,88 @@ def few_shot_finetune(base_model, base_tokenizer, examples):
     return base_model
 ```
 
-100-500 hedef dil örneği için, `num_train_epochs=5`ve `learning_rate=2e-5`Yüksek öğrenme oranları, çok dilli uyumluğun çökmesine neden olur ve sadece İngilizce bir model elde edilir.
+对于100500 个目标语言样本,`num_train_epochs=5`和 `learning_rate=2e-5`Bu, daha yüksek öğrenme oranının çok dillilerin çökmesine yol açmasına neden olur.
 
-## Gerçekten işe yarayan değerlendirme
+## Gerçekten işe yarayan değerlendirme)
 
-- **Per-language accuracy on held-out sets.**Toplantı uzun kuyruğu saklıyor.
-- **Benchmark against monolingual baseline.**Yeterince veri olan diller için, sıfırdan eğitilen tek dilli bir model bazen çok dilli olanı yener.
-- **Entity-level tests.**Çok dilli modeller genellikle Latin'den uzak metinler için zayıf bir işaretlemeye sahiptir.
-- **Cross-lingual consistency.**İki dilde aynı anlam aynı tahmin oluşturmalı.
+- **在留出集上逐语言评估准确率。**Sadece bir dolarlık değer bakmayın, bir dolarlık değer bakmayın.
+- **与单语言基线比较。**DATA-FULLY diller için, sıfır eğitimden tek dil modeli bazen çok dilli modellerden iyidir.
+- **实体级测试（Entity-Level Tests）。**测试目标语言中的命名实体──多语言模型对拉丁文字差较大的书写系统,往往分词较弱──
+- **跨语言一致性（Cross-Lingual Consistency）。**两种语言中相同含义应产生相同预测,测量中差.
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da:
+2026 yılının teknolojisi:
 
-| Task | Recommended |
+| 任务 | 推荐方案 |
 |-----|-------------|
-| Classification, 100 languages | XLM-R-base (~270M) fine-tuned |
-| Zero-shot text classification | `joeddav/xlm-roberta-large-xnli` |
-| Multilingual sentence embeddings | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
-| Translation, 200 languages | `facebook/nllb-200-distilled-600M` (see lesson 11) |
-| Generative multilingual | Claude, GPT-4, Aya-23, mT5-XXL |
-| Low-resource language NLP | XLM-V or a domain-specific fine-tune on related high-resource language |
+| 100 种语言的分类 | 微调 XLM-R-base（约 270M） |
+| 零样本文本分类 | `joeddav/xlm-roberta-large-xnli` |
+| 多语言句子嵌入 | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
+| 200 种语言翻译 | `facebook/nllb-200-distilled-600M`（见第 11 课） |
+| 多语言生成 | Claude、GPT-4、Aya-23、mT5-XXL |
+| 低资源语言 NLP | XLM-V，或在相关高资源语言上进行领域专用微调 |
 
-Eğer performans önemli ise hedef dilde ince ayarlamalar için her zaman bütçe yapın.
+Eğer değerlendirici sonuçlar varsa, daima hedef dili için bütçeyi oluşturmak için yeterli olmayacaktır.
 
-### Tokenizasyon vergisi (az kaynaklı diller için ne yanlış gider)
+### 分词税:低资源语言问题(Tokenizasyon Vergi)
 
-Çok dilli modeller tüm dillerinde tek bir işaretlemeci paylaşırlar. Bu kelime birikimi İngilizce, Fransızca, İspanyolca, Çinli, Almanca tarafından baskın bir corpus üzerinde eğitilir.
+Çok dilli modeller tüm dillerin bir sözcük paylaşmasına izin verir. Bu sözcüklerin eğitim temelleri İngilizce, Fransızca, İspanyolca, Çince ve Almanca'ya dayalıdır.
 
-- **Fertility tax.**Düşük kaynaklı dil metni İngilizce'den çok daha fazla kelime için işaretleme yapar. Bir Hint cümlesi, eşdeğer bir İngilizce cümlesinin 3-5 katına kadar işaretlere ihtiyaç duyabilir. Bu 3-5 kat bağlam pencerenizi, eğitim verimliliğini ve gecikmeyi tüketir.
-- **Variant recovery tax.**Her yazı tipi hatası, diyakritik varyansı, Unicode normallaşımının eşleşmemesi veya durum değişimi yerleşim alanında soğuk başlangıçla ilişkisiz bir dizige dönüşür.
-- **Capacity spillover tax.**Vergi 1 ve 2 bağlam pozisyonlarını, katman derinliğini ve yerleştirme boyutlarını tüketir. Gerçek mantık için kalan sistematik olarak aynı modelden yüksek kaynaklı bir dilin aldığından daha küçüktür.
+- **词元膨胀税（Fertility Tax）。**Low resource language her kelime İngilizce kelimelerinden çok daha fazla kesilmiştir. Bir cümle Hintçe dili 35 倍 kelimeler gerektiriyor.
+- **变体恢复税（Variant Recovery Tax）。**Her hata, değişim ses değişimi, birleşimsizliği veya küçük yazma değişimi olarak adlandırılan bir unicode, yerleşik alanlarda ilişkisi olmayan soğuk başlatma sırasına dönüşür.
+- **容量挤占税（Capacity Spillover Tax）。**Önceki iki tür maliyet tüketimi, alt konum, katman derinliği ve yerleşim boyutlarıdır. Aynı model, sistemik olarak yüksek kaynaklı dillerin elde ettiği kapasiteye göre daha az pratik düşünce kapasitesini bırakır.
 
-Pratik semptom: modeliniz normalde Hintçe eğitim alır, kayıp eğri doğru görünür, değerleme karmaşıklığı makul görünür ve üretim sonuçları ince yanlışdır. Morfoloji cümle ortasında çökür. Nadir eğrilikler geri kazanılamaz kalır. **You cannot data-scale your way out of a broken tokenizer.**
+实际症状是:模型在印地语中正常训练,损失曲线看似正确,评估困惑度也合理,但生产输出存在微小错误――形状结构在句中崩,罕见折曲变始终无法恢复――**分词器出了根本问题，扩大数据规模也救不了。**
 
-Yumuşaklıklar: hedef dili için iyi bir kapsamlılık olan bir tokenizer seçin (XLM-V'nin 1M-token kelime birikimi doğrudan bir düzeltme); eğitimden önce tutulan hedef metin üzerinde tokenleştirme verimliliğini kontrol edin; bayt seviyesindeki geri dönüşü kullanın (SentencePiece `byte_fallback=True`, GPT-2-style byte-level BPE) için gerçekten uzun kuyruklu senaryolar için hiçbir şey asla OOV değildir.
+缓解方法:选择充分覆盖目标语言的分词器,XLM-V'nin 1M 词元词表就是直接修复;训练前在留下的目标文本上验证词元膨胀率;对真正长尾的书写系统,使用字节级回退(Byte-Level Fallback),例如SentencePiece 的`byte_fallback=True`Ya da GPT-2 风格字节级 BPE, hiçbir şey OOV olmayacak.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-multilingual-picker.md`- ...
+保存为 `outputs/skill-multilingual-picker.md`- ...
 
 ```markdown
 ---
 name: multilingual-picker
-description: Pick source language, target model, and evaluation plan for a multilingual NLP task.
+description: 为多语言 NLP 任务选择源语言、目标模型和评估计划。
 version: 1.0.0
 phase: 5
 lesson: 18
 tags: [nlp, multilingual, cross-lingual]
 ---
 
-Given requirements (target languages, task type, available labeled data per language), output:
+给定需求（目标语言、任务类型、每种语言可用的标注数据），输出：
 
-1. Source language for fine-tuning. Default English; check LANGRANK or qWALS if target language has a typologically close high-resource language.
-2. Base model. XLM-R (classification), mT5 (generation), NLLB (translation), Aya-23 (generative LLM).
-3. Few-shot budget. Start with 100-500 target-language examples if available. Zero-shot only if labeling is infeasible.
-4. Evaluation plan. Per-language accuracy (not aggregate), cross-lingual consistency, entity-level F1 on non-Latin scripts.
+1. 微调源语言（Source Language）。默认英语；如果目标语言存在类型接近的高资源语言，检查 LANGRANK 或 qWALS。
+2. 基础模型（Base Model）。XLM-R 用于分类，mT5 用于生成，NLLB 用于翻译，Aya-23 用于生成式 LLM。
+3. 少样本预算（Few-Shot Budget）。有条件时从 100–500 个目标语言样本开始，只有标注不可行时才采用零样本。
+4. 评估计划（Evaluation Plan）。逐语言准确率而非汇总值、跨语言一致性、非拉丁文字的实体级 F1。
 
-Refuse to ship a multilingual model without per-language evaluation — aggregate metrics hide long-tail failures. Flag scripts with low tokenization coverage (Amharic, Tigrinya, many African languages) as needing a model with byte-fallback (SentencePiece with byte_fallback=True, or byte-level tokenizer like GPT-2).
+没有逐语言评估就拒绝上线多语言模型，汇总指标会掩盖长尾失败。对于分词覆盖率较低的书写系统，例如阿姆哈拉语、提格雷尼亚语和许多非洲语言，指出需要支持字节回退的模型，例如设置 byte_fallback=True 的 SentencePiece，或类似 GPT-2 的字节级分词器。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**İngilizce, Fransızca, Hintçe ve Arapça dillerinde her dilde 10 cümle üzerinde sıfır atış sınıflandırma borusunu çalıştırın. Her birinde doğruluk raporlayın. Güçlü Fransızca, onurlu Hintçe, değişken Arapça görmeniz gerekir.
-2. **Medium.**Kullanım`paraphrase-multilingual-MiniLM-L12-v2`İngilizce sorgulama, herhangi bir dilde belgeler almak.
-3. **Hard.**Bir Hint sınıflandırma görevi için İngilizce kaynak ve Hintçe kaynak ince ayarlamaları karşılaştırın. Her iki rejimde birkaç atış ince ayarlama için 500 hedef dil örneğini kullanın. Hangi kaynak daha iyi Hintçe doğruluğu ürettiğini ve ne kadar rapor edin.
+1. **简单。**İngilizce、 Fransızca、 Hintçeçe ve Arapça her 10 cümle için çalışın, her dilde doğrulama oranını rapor edin.
+2. **中等。**Kullanım`paraphrase-multilingual-MiniLM-L12-v2`, Küçük karıştırılmış dil dil dil araması kitlesinde oluşturulan跨语言检索器──英语查询,检索任意语言的文档,测量 recall@5──
+3. **困难。**Hintçe sınıflandırma görevleri için, İngilizce ve Hintçe kaynak dillerinin küçük düzenlemeleri ile karşılaştırıldığında, her iki program da 500 hedef dil örneğini kullanarak küçük düzenlemeler yapılmıştır. Hangi kaynak dillerinin Hintçe doğruluğunun daha yüksek olduğunu ve daha fazla artışla sonuçlandığını rapor eder.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Multilingual model | One model, many languages | Shared vocabulary and parameters across languages. |
-| Cross-lingual transfer | Train on one language, run on another | Fine-tune on source, evaluate on target without target-language labels. |
-| Zero-shot | No target-language labels | Transfer without fine-tuning on the target language. |
-| Few-shot | Small target labels | 100-500 target-language examples used for fine-tuning. |
-| mBERT | First multilingual LM | 104-language BERT pretrained on Wikipedia. |
-| XLM-R | Standard cross-lingual baseline | 100-language RoBERTa pretrained on CommonCrawl. |
-| NLLB | Meta's 200-language MT | No Language Left Behind. Includes 55 low-resource languages. |
+| 多语言模型（Multilingual Model） | 一个模型，多种语言 | 跨语言共享词表和参数。 |
+| 跨语言迁移（Cross-Lingual Transfer） | 在一种语言上训练，在另一种语言上运行 | 在源语言上微调，在没有目标语言标签的情况下评估目标语言。 |
+| 零样本（Zero-Shot） | 没有目标语言标签 | 不在目标语言上微调就进行迁移。 |
+| 少样本（Few-Shot） | 少量目标语言标签 | 使用 100–500 个目标语言样本微调。 |
+| mBERT | 第一个多语言语言模型 | 在 Wikipedia 上预训练、覆盖 104 种语言的 BERT。 |
+| XLM-R | 标准跨语言基线 | 在 CommonCrawl 上预训练、覆盖 100 种语言的 RoBERTa。 |
+| NLLB | Meta 的 200 语言机器翻译 | No Language Left Behind，包含 55 种低资源语言。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Conneau et al. (2019). Unsupervised Cross-lingual Representation Learning at Scale](https://arxiv.org/abs/1911.02116)- XLM-R kağıdı.
-- [Pires, Schlinger, Garrette (2019). How Multilingual is Multilingual BERT?](https://arxiv.org/abs/1906.01502) diller arası transfer araştırma hattına başlayan analiz makalesi.
-- [Costa-jussà et al. (2022). No Language Left Behind](https://arxiv.org/abs/2207.04672) NLLB-200 makalesi.
-- [Üstün et al. (2024). Aya Model: An Instruction Finetuned Open-Access Multilingual Language Model](https://arxiv.org/abs/2402.07827)Aya, Cohere'nin çok dilli LLM.
-- [Language Similarity Predicts Cross-Lingual Transfer Learning Performance (2026)](https://www.mdpi.com/2504-4990/8/3/65) QWALS / LANGRANK kaynak dili kağıdı.
+- [Conneau 等（2019）：大规模无监督跨语言表示学习（Unsupervised Cross-lingual Representation Learning at Scale）](https://arxiv.org/abs/1911.02116):XLM-R 论文。
+- [Pires、Schlinger、Garrette（2019）：多语言 BERT 有多多语言？（How Multilingual is Multilingual BERT?）](https://arxiv.org/abs/1906.01502): Opening across language migration research route's analysis paper: Açıkça görüldüğü gibi, bu süreçte de bir çok farklı diller ve diller değişmektedir.
+- [Costa-jussà 等（2022）：不让任何语言掉队（No Language Left Behind）](https://arxiv.org/abs/2207.04672):NLLB-200 论文。
+- [Üstün 等（2024）：Aya 模型：指令微调的开放多语言语言模型（Aya Model: An Instruction Finetuned Open-Access Multilingual Language Model）](https://arxiv.org/abs/2402.07827):Cohere 的多语言 LLM Aya。
+- [语言相似性预测跨语言迁移学习表现（Language Similarity Predicts Cross-Lingual Transfer Learning Performance，2026）](https://www.mdpi.com/2504-4990/8/3/65):QWALS / LANGRANK 源语言选择论文。

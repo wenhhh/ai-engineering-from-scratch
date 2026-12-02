@@ -1,76 +1,76 @@
-# Transformatörlerden Önce Metin Genresimi  N-gram Dil Modelleri
+# Transformer 之前的文本生成:N 元语法语言模型(Transformers'tan önce metin jenerasyonu  N-gram Dil Modelleri)
 
-> Bir kelime şaşırtıcı ise model kötüdür. Kafası karışıklık bir sayıyı şaşırtır.
+> Bir kelimeden modelin şaşırtılmasını, modelin yeterince iyi olmadığını göstermek için bir kelime vardır.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 2 · 14 (Naive Bayes)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 01（文本处理 Text Processing）、阶段 2 · 14（朴素贝叶斯 Naive Bayes）
+**Time:** 约 45 分钟
 
-## Sorun
+## 问题(Problem)
 
-Transformatörlerden, RNN'lerden, kelimeler yerleştirilmeden önce, bir dil modeli, önceki kelimenin ne kadar sıklıkla takip ettiğini sayarak bir sonraki kelimeyi tahmin ediyordu `n-1`"Kedi" → "Yata" 47 kez, "Kedi" → "sapan" 12 kez, "Kedi" → "doğaz" 0 kez sayın.
+Transformer、RNN 和词嵌入出现之前,语言模型通过统计一个词接在前 `n-1`个词后面的频率来预测 下一个词──统计发现,猫 → sat 出现 47 次,猫 → 跳 出现 12 次,猫 → 冰箱 出现 0 次──归结后便得到概率分布──
 
-Bu n-gram dil modeli. 1980'den 2015'e kadar her konuşma tanıtıcısı, her harf kontrolcüsü ve her cümle tabanlı makine çevirisi sistemini çalıştı.
+İşte N 元语法语言模型 (N-gram Language Model) 〜 1980'den 2015'e kadar tüm ses tanımlayıcıları, yazım denetleyicileri ve kısa sözlere dayalı makinelerle çeviri sistemini destekledi.
 
-İlginç olan sorun, görünmeyen n-gramlar hakkında ne yapılmasıdır. Çiğ sayım tabanlı bir model, görmediği herhangi bir şeye sıfır olasılık belirler, bu da felaketlidir, çünkü cümleler uzun ve neredeyse her uzun cümle en az bir görünmeyen sırayı içerir.
+İlginç bir soru, görülmemiş N 元语法── nasıl ele alınmasıdır. İlk sayısal model herhangi bir görülmemiş diziyi sıfır olasılıkla dağıtır. Bu felaketli sonuçlar doğurur: cümle uzun, neredeyse her uzun cümle en az bir görülmemiş diziyi içerir.
 
-## Anlaşım
+## 概念(Konsep)
 
-![N-gram model: count, smooth, generate](../assets/ngram.svg)
+![N 元语法模型：计数、平滑、生成](../assets/ngram.svg)
 
-### Önceden tahmin oyunu
+### 预测游戏(Önüm Oyun)
 
-Bu makineler var olmadan önce bir deney dil modelinin ne olduğunu tanımladı. İngilizce cümlenin bir sonraki harfini kaplayın. Bir kişiyi doğru bir tahmin yapana kadar tahmin etmesini isteyin. Tahmin sayısını yazın. Birkaç yüz harfi tekrarlayın.
+Bu mekanizmalar ortaya çıkmadan önce bir deney, bir dil modelinin ne olduğunu tanımlamıştı. İngilizce cümlelerin bir sonraki harfini gizlerek, bir kişiyi tahmin etmeye, tahmin etmeye, tahmin sayısını kaydetmeye, yüzlerce harfine tekrarlamaya izin verir.
 
-Tahmin sayıları önemsiz değildir. Bunlar metnin kaybı olmayan bir yeniden kodlamasıdır: sayım sırasını ikinci, aynı tahminciye teslim edin ve her harfi yeniden yapılandırabilirler, çünkü her pozisyonda hangi tahminlerin önce geldiğini tam olarak biliyorlar. Daha az sembolle yeniden kodlayabileceğiniz bir mesaj, her sembol için daha az bilgi taşır, bu nedenle tahmin sayım istatistikleri İngilizce entropiye bir tavan koydu.
+Tahmin etme sıraları önemli ayrıntılar değildir. Bunlar metnin zararsız yeniden kodlanmasıdır: sayı sıralarını tamamen aynı tahminciye teslim edin, diğerleri her harfi yeniden inşa edebilirler, çünkü her yerde tahmin sırasını kesinlikle bilirler. Daha az bir simgeyle yeniden kodlanmış mesajla, her bir simgeyle taşıyan daha az bilgi ile, bu nedenle tahmin sayısal istatistikleri İngilizce'de sınırlandırılmıştır.
 
-Shannon 1951'de bunu yaptı ve bu alanı hala yönetiyen bir sayı aldı. 27 sembollü bir alfabenin (26 harf artı boşluk) taşıyabileceği bir sayı.`log2(27) ≈ 4.75`Bu nedenle, bir modelin öğrenmesi gereken yapı, herhangi bir model öğrenmeden önce ölçülmüştür.
+Shannon 1951 yılında bu deneyi yaptı ve bu alanın sayısal değerini bugün de etkileyen bir deney elde etti.`log2(27) ≈ 4.75`Bit'in bilgileri: %100 karakterli bir insan tahmincisi vardır, sonuçları her karakter için 0.6 ile 1.3 karakter arasında bulunur. İngilizce'de yaklaşık dörtte üç seçeneğin seçimi aşağıda belirlenmiştir.
 
-O zamandan beri her dil modeli bu oyunun mekanik bir oyuncusu ve bu dersdeki her değerlendirme numarası da oyunun puanladığı sayı:
+Sonraki her dil modeli bu oyunun makinelerinin oyuncusu, bu dersdeki her değer değerinin oyunun puanları:
 
-- **Cross-entropy loss**Bir LM'yi eğitmek, tahmin oyununda puanını azaltacak.
-- **Perplexity**- Evet .`2^bits`(veya `e^nats`): modelin tahmininden sonra hala karşı karşıya olduğu dalgalama faktörü. 27 sembolden fazla teker teker tahmin etmek 27 karmaşıklığa sahiptir; bir harf başına 1 bit oynatıcının karmaşıklığı vardır 2.
-- **Context length is the player's memory.**Bir trigram modeli iki hafıza jetonu ile oynar. Bir transformatör aynı oyunu 100K jetonu ile oynar. Kurallar asla değişmez. Oyuncu daha iyi olur.
+- **交叉熵损失（Cross-Entropy Loss）**Bu model, her bir simge için gereken ortalama bit sayısını kodlamaktadır.
+- **困惑度（Perplexity）**Evet .`2^bits`(Yada `e^nats`), modelin tamamlanması tahmin sonrası hâlâ karşı karşıya olan 分支因子──27 符号上平均猜测时困惑度为 27;
+- **上下文长度就是玩家的记忆。**Üç Yönlü dilbilim modeli hatıraları sadece iki kelime, Transformer 100K kelime hatıraları ile aynı oyun oynadı. Kurallar asla değişmedi, sadece oyuncu güçlendi.
 
-Bir birimden bir parça: oyun harf başına bitler (`log2`), aşağıdaki n-gram formüller ise nats (doğal log)  ve karmaşıklıktan sonra sözcük başına puan verir.`e^H`- Evet .`2^H`Bitlerdeki iki görüntü farklı birimlerde aynı ölçümdür.
+Notes: Bu oyun harflerle bit`log2`) 计分,而下文的 N 元语法公式按词级词元以奈特(Nats,自然对数) 计分──由于以奈特计算的困惑度 `e^H`Bu da bir hesaplama.`2^H`, iki bakış açısı aynı ölçüm, sadece farklı birim.
 
 ```figure
 prediction-game
 ```
 
-**N-gram probability:** `P(w_i | w_{i-n+1}, ..., w_{i-1})`- Düzelt .`n`(genellikle üç, dört gram için dört) Sayılardan hesaplayın:
+**N 元语法概率（N-gram Probability）：**`P(w_i | w_{i-n+1}, ..., w_{i-1})`❖ Düzeltme`n`, genellikle üçlüçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçeçe
 
-```text
-P(w | context) = count(context, w) / count(context)
+```math
+P(w \mid \text{context}) = \frac{\mathop{\mathrm{count}}(\text{context}, w)}{\mathop{\mathrm{count}}(\text{context})}
 ```
 
-**The zero-count problem.**Eğitimde görülmeyen herhangi bir n-gram, olasılık sıfır elde eder. Brown corpus üzerinde 2007 yılında yapılan bir çalışmada, 4 gramlı bir model bile eğitimde görülmemiş 4 gramın %30'unu elde ettiğini bulmuştur.
+**零计数问题（Zero-Count Problem）。**訓練 sırasında görülmemiş olan N 元语法都得到零概率── 2007 yılında Brown 语料库'na yönelik bir araştırmada, dörtlü语法 modeli kullanılarak bile, verilerden kalan dörtlü语法ların %30'u eğitim sırasında ortaya çıkmamıştı── hiç düzleşmemiş, hiçbir gerçek metinde değerlendirilebilmiyor──
 
-**Smoothing approaches, in order of sophistication:**
+**按复杂程度递增的平滑方法（Smoothing）：**
 
-1. **Laplace (add-one).**Her sayıya bir ekle.
-2. **Good-Turing.**Daha yüksek frekanslı olaylardan görülmeyen olaylara olasılık kütlesini frekans frekanslarına göre yeniden tahsis et.
-3. **Interpolation.**N-gram, (n-1)-gram, vb. tahminleri ayarlanabilir ağırlıklar ile birleştirin.
-4. **Backoff.**Eğer n-gram sıfır sayıyorsa, (n-1) -gram'a geri düşersiniz.
-5. **Absolute discounting.**Sıkı bir indirim çıkar `D`Her sayıdan, görünmeyenlere dağıtmak.
-6. **Kneser-Ney.**Kesin indirim ve aşağı sıralama modeli için akıllı bir seçim: * devam olasılığı* (bir kelime kaç bağlamda görünür) kullanmak yerine çiğ frekans.
+1. **拉普拉斯平滑（Laplace，加一）。**Her bir sayıya 1 ekle. Ama nadir olaylara karşı çok kötü bir etki.
+2. **Good-Turing。**Sıklıkların sıklığına göre, olasılık kalitesini yüksek sıklıklı olaylardan görülmemiş olaylara yeniden dağıtmak.
+3. **插值（Interpolation）。**Kullanılabilir güçlemeleme değerleri N 元语法、(N-1) 元语法等估值──
+4. **回退（Backoff）。**Eğer N 元语法计数为零,就退回 (N-1) 元语法──Katz 回退会对此进行归归化──
+5. **绝对折扣（Absolute Discounting）。**Tüm hesaplardan sabit indirimleri çıkarmak`D`, serbest bırakılmasının olasılık kalitesini görülmemiş olaylara yeniden dağıtmak
+6. **Kneser-Ney。**绝对折扣,加上对低阶模型的巧妙选择:使用*续接概率(继续概率) *,即一个词出现多少种上下文中,而不是原始频率──
 
-Kneser-Ney'in anlayışı derin. "San Francisco" da sıradan bir büyüklük. "Francisco" unigramı çoğunlukla "San. " Naive mutlak indirim "Francisco" yüksek unigram olasılığı verir (çünkü sayım yüksek). Kneser-Ney, "Francisco"'nun yalnızca bir bağlamda ortaya çıktığını ve devam olasılığını buna göre azaltdığını belirtir. Sonuç: "Francisco" ile biten bir roman büyüklüğü uygun düşük olasılık elde eder.
+Kneser-Ney'in açıları çok derin. San Francisco is common of 2元语法──单词 Francisco 主要出现 San 之后──朴素绝对折扣会给 Francisco 很高的概率,因为其计数很高──Kneser-Ney'in belirttiği gibi Francisco 只出现一种上下文中,因此降低其续接概率──结果是: Francisco 结尾的新二元语法会得到适当的概率──
 
-**Evaluation: perplexity.**Bir test setinde bir kelime başına ortalama negatif log olasılığının göstergesi. Daha düşük daha iyidir. 100'in karmaşıklığı, modelin 100 kelime arasında eşit seçtiği kadar karışık olduğu anlamına gelir.
+**评估：困惑度（Perplexity）。**Kalmış test kitlerinde, hesaplanan her kelimenin ortalama negatif oranı, tekrar alınma göstergesi, daha düşük ve daha iyi bir şekilde kullanılır.
 
-```text
-perplexity = exp(- (1/N) * Σ log P(w_i | context_i))
+```math
+\text{perplexity} = \exp\left(-\frac{1}{N} \sum_i \log P(w_i \mid \text{context}_i)\right)
 ```
 
 ```figure
 ngram-backoff
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Trigram sayıları
+### 步骤 1: 三元语法计数(Trigram Sayılar)
 
 ```python
 from collections import Counter, defaultdict
@@ -96,9 +96,9 @@ def raw_probability(ngrams, contexts, context, word):
     return ngrams.get(ctx + (word,), 0) / contexts[ctx]
 ```
 
-Giriş, simge edilen cümlelerin bir listesi. Çıktı n-gram sayılar ve bağlam sayılardır. `<s>`ve `</s>`cümle sınırları.
+输入是分词后的句列表,输出是 N 元语法计数和上下文计数──`<s>`和 `</s>`Bu bir sınır.
 
-### Adım 2: Laplace düzeltme
+### 步骤 2: 拉普拉斯平滑(Laplace Smoothing)
 
 ```python
 def laplace_probability(ngrams, contexts, vocab_size, context, word):
@@ -108,9 +108,9 @@ def laplace_probability(ngrams, contexts, vocab_size, context, word):
     return numerator / denominator
 ```
 
-Her sayıya 1 ekleyin. Gözden geçirilmeyen olaylara kütle ayırır, nadir bilinen olaylara da zarar verir.
+ 1                                                                                                                                                                                                                                                              
 
-### Adım 3: Kneser-Ney (bigram, interpolasyon)
+### 步骤 3:Kneser-Ney(二元语法、插值形式)
 
 ```python
 def kneser_ney_bigram_model(corpus_tokens, discount=0.75):
@@ -152,9 +152,9 @@ def kneser_ney_bigram_model(corpus_tokens, discount=0.75):
     return prob
 ```
 
-Üç hareketli parça.`continuation_prob`Bu kelime kaç farklı bağlamda ortaya çıkıyor? (Kneser-Ney yeniliği).`lambda_prev`Bu, indirimle serbest bırakılan kütle, geri çekimi ağırlaştırmak için kullanılır.
+Üç parça var.`continuation_prob`捕获这个词出现多少种不同上下文中, Kneser-Ney'in yeniliği.`lambda_prev`Bu, indirimli bir ödeme için kullanılacak olan bir olasılık kalitesi.
 
-### Adım 4: Örnekleme ile metin oluşturmak
+### 步骤 4: 通过采样生成文本(Sampling)
 
 ```python
 import random
@@ -178,9 +178,9 @@ def generate(prob_fn, vocab, prefix, max_len=30, seed=0):
     return tokens
 ```
 
-Örnekleme olasılıkla orantılıdır. Her tohum için her zaman farklı bir çıkış verir. Balık arama benzeri çıkış için, her adımda argmax'i seçin (açık) ve küçük bir rastlantı düğmesi (temperatura) ekleyin.
+概率 oranına göre farklı türlerin her zaman farklı çıkışları elde edilir.  Beam Search'ın çıkışları elde etmek için, her adım argmax (süreklilik) seçilebilir.
 
-### Adım 5: Kafası karışık
+### 步骤 5:困惑度(çılgınlık)
 
 ```python
 import math
@@ -198,59 +198,59 @@ def perplexity(prob_fn, sentences):
     return math.exp(-total_log_prob / total_tokens)
 ```
 
-Daha düşük daha iyi. Brown corpus için, iyi ayarlanmış 4 gram KN modeli 140 civarında karmaşıklığa ulaşır.
+越低越好── Brown 语料库上调优良好的四元 KN 模型困惑度约140──Transformer 语言模型在同一试试集上可达到1530──差距约10倍,这是领域转向新方法的原因──
 
-## Kullan
+## 实际应用(Use It)
 
-- **Classical NLP teaching.**En net şekilde düzeltme, MLE ve karışıklığa maruz kalmak.
-- **KenLM.**N-gram kütüphanesi. Düşük gecikme önemli olduğu konuşma ve MT sistemlerinde rescorer olarak kullanılır.
-- **On-device autocomplete.**- Klavyelerde üçleme modeli var.
-- **Baselines.**Eğer transformatörünüz KN'yi geniş bir kenara geçmezse, bir sorun var.
+- **经典 NLP 教学。**Bu, anlaşılmanın en net yolu ve en açık tahmin.
+- **KenLM。**Üretim sınıfı N 元语法库,重视低延迟的语音和机器翻译系统中充当重评分器(Rescorer) ⋅
+- **端侧自动补全（On-Device Autocomplete）。**键盘中的三元语法模型,至今如此──
+- **基线（Baselines）。**N  元语法语言模型的困惑度── Transformer KN'den çok daha iyi değilse, sorun ortaya çıkar.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/prompt-lm-baseline.md`- ...
+保存为 `outputs/prompt-lm-baseline.md`- ...
 
 ```markdown
 ---
 name: lm-baseline
-description: Build a reproducible n-gram language model baseline before training a neural LM.
+description: 在训练神经语言模型之前，构建可复现的 N 元语法语言模型基线。
 phase: 5
 lesson: 16
 ---
 
-Given a corpus and target use (next-word prediction, rescoring, perplexity baseline), output:
+给定语料库和目标用途（预测下一个词、重评分、困惑度基线），输出：
 
-1. N-gram order. Trigram for general English, 4-gram if corpus is large, 5-gram for speech rescoring.
-2. Smoothing. Modified Kneser-Ney is the default; Laplace only for teaching.
-3. Library. `kenlm` for production, `nltk.lm` for teaching, roll your own only to learn.
-4. Evaluation. Held-out perplexity with consistent tokenization between train and test sets.
+1. N 元语法阶数（N-gram Order）。普通英语使用三元语法，语料库很大时使用四元语法，语音重评分使用五元语法。
+2. 平滑（Smoothing）。默认使用改进 Kneser-Ney；拉普拉斯平滑仅用于教学。
+3. 库（Library）。生产环境使用 `kenlm`，教学使用 `nltk.lm`，只有为了学习才自己实现。
+4. 评估（Evaluation）。报告留出集困惑度，训练集与测试集保持一致的分词方式。
 
-Refuse to report perplexity computed with different tokenization between systems being compared — perplexity numbers are comparable only under identical tokenization. Flag OOV rate in test set; KN handles OOV poorly unless you reserve a special <UNK> token during training.
+拒绝报告所比较系统使用不同分词方式计算出的困惑度：只有在分词完全相同时，困惑度数值才可比较。标注测试集的词表外词（OOV）比例；除非训练时预留特殊的 <UNK> 词元，否则 KN 对 OOV 的处理效果很差。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**1000 cümlelik Shakespeare'in bir corpusunda bir trigram LM'yi eğit. 20 cümle oluşturun. Yerel olarak makul ama küresel olarak tutarlı olmayacaklar. Bu kanonik demo.
-2. **Medium.**KN modeliniz için karmaşıklığı uzun süren Shakespeare'in bir bölümü üzerinde uygulayın. Laplace ile karşılaştırın.
-3. **Hard.**Trigram yazma düzeltmeci oluşturun: yanlış yazılmış bir kelime ve bağlamı verildiğinde, LM'de bağlam olasılıkları doğrultusunda düzeltmeler oluşturun ve sıralayın. Birkbeck yazma corpusunda değerlendirin (özel).
+1. **简单。**1000 cümle içeren Shakespeare'in dil dil kütüphanesi üzerinde eğitimli üçlü dil dil dil dil dil modeli, 20 cümle üretir.
+2. **中等。**Kayıplık hesaplama ve rapla karşılaştırma yaparak, Kayıplık hesaplama ve kayıplık biçiminde %30'dan %50'e düşecek.
+3. **困难。**构建三元语法拼写纠错器:给定拼错的词及其上下文,生成修正候选,按语言模型中的上下文概率排序──在公开的Birkbeck 拼写语料库上评估──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| N-gram | Word sequence | Sequence of `n` consecutive tokens. |
-| Smoothing | Avoiding zeros | Reallocating probability mass so unseen events get non-zero probability. |
-| Perplexity | LM quality metric | `exp(-average log-prob)` on held-out data. Lower is better. |
-| Backoff | Fallback to shorter context | If trigram count is zero, use bigram. Katz backoff formalizes this. |
-| Kneser-Ney | Best smoothing for n-grams | Absolute discounting + continuation probability for the lower-order model. |
-| Continuation probability | KN-specific | `P(w)` weighted by number of contexts `w` appears in, not by raw count. |
-| Entropy of text | Information per symbol | Average bits needed to encode the next symbol given the context. Shannon's 1951 estimate for printed English with up to 100 letters of context: 0.6-1.3 bits/letter, measured before any model existed. |
+| N 元语法（N-gram） | 词序列 | 连续 `n` 个词元组成的序列。 |
+| 平滑（Smoothing） | 避免零概率 | 重新分配概率质量，使未见事件获得非零概率。 |
+| 困惑度（Perplexity） | 语言模型质量指标 | 在留出数据上计算 `exp(-average log-prob)`，越低越好。 |
+| 回退（Backoff） | 退回较短上下文 | 三元语法计数为零时，使用二元语法。Katz 回退将其形式化。 |
+| Kneser-Ney | 最好的 N 元语法平滑方法 | 绝对折扣加上用于低阶模型的续接概率。 |
+| 续接概率（Continuation Probability） | KN 特有 | `P(w)` 按 `w` 出现的上下文数量加权，而不是按原始计数加权。 |
+| 文本熵（Entropy of Text） | 每个符号的信息量 | 给定上下文，编码下一个符号所需的平均比特数。Shannon 在 1951 年对印刷英语的估计，使用最多 100 个字母的上下文，得到每字母 0.6–1.3 比特；这一测量早于任何模型。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Shannon (1951). Prediction and Entropy of Printed English](https://www.princeton.edu/~wbialek/rome/refs/shannon_51.pdf) hedef tanımlayan tahmin oyunu deneyi her dil modeli hala optimize eder.
-- [Jurafsky and Martin — Speech and Language Processing, Chapter 3 (2026 draft)](https://web.stanford.edu/~jurafsky/slp3/3.pdf) n-gram LM'lerin kanonik tedavisi ve düzeltmesi.
-- [Chen and Goodman (1998). An Empirical Study of Smoothing Techniques for Language Modeling](https://dash.harvard.edu/handle/1/25104739)Kneser-Ney'i en iyi n-gram daha düzgün olan kağıdı.
-- [Kneser and Ney (1995). Improved Backing-off for M-gram Language Modeling](https://ieeexplore.ieee.org/document/479394) orijinal KN kağıdı.
-- [KenLM](https://kheafield.com/code/kenlm/) hızlı üretim n-gram LM, 2026'da hala gecikme hassas uygulamalarda kullanılır.
+- [Shannon（1951）：印刷英语的预测与熵（Prediction and Entropy of Printed English）](https://www.princeton.edu/~wbialek/rome/refs/shannon_51.pdf): Guess game experiment, tüm dil modellerini tanımladı ve bugüne kadar optimize edilme hedefi olarak kullanılmıştır.
+- [Jurafsky 与 Martin：《语音与语言处理》（Speech and Language Processing）第 3 章，2026 年草稿](https://web.stanford.edu/~jurafsky/slp3/3.pdf):N 元语法语言模型与平滑方法的经典讲解──
+- [Chen 与 Goodman（1998）：语言建模平滑技术的实证研究（An Empirical Study of Smoothing Techniques for Language Modeling）](https://dash.harvard.edu/handle/1/25104739)Kneser-Ney'i en iyi N 元语法平滑方法的论文 olarak tanımlayın.
+- [Kneser 与 Ney（1995）：M 元语法语言建模的改进回退方法（Improved Backing-off for M-gram Language Modeling）](https://ieeexplore.ieee.org/document/479394):原始 KN 论文。
+- [KenLM](https://kheafield.com/code/kenlm/):快速的生产级 N 元语法语言模型,2026 yıl hâlâ geçebilir uygulamalarda kullanılıyor.

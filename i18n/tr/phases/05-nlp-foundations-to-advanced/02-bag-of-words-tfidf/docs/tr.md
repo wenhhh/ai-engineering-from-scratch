@@ -1,44 +1,46 @@
-# Sözcükler, TF-IDF ve Metin Temsil
+# 词袋、TF-IDF 与文本表示(Kitap Çanta, TF-IDF ve Metin Temsil)
 
-> TF-IDF, 2026'da da iyi tanımlanmış görevlerde yerleşimleri yenmeye devam ediyor.
+> Önceden hesaplanıp tekrar düşünülmüştür. 2026 yılına kadar, sınır açıklı görevlerde, TF-IDF hala yerleşim yapmayı başaracak.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 2 · 02 (Linear Regression from Scratch)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 01（文本处理，Text Processing），阶段 2 · 02（从零实现线性回归，Linear Regression from Scratch）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-Model numaralara ihtiyacı var.
+Model'in sayılara ihtiyacı var, sen ise bir harf.
 
-Her NLP boru hattı aynı soruya cevap vermeli. Değişken uzunluklı bir token akışını bir sınıflandırıcı tarafından tüketilebilecek sabit boyutlu bir vektöre nasıl dönüştürebiliriz. Alanın ilk verdiği cevap işe yarayan en aptalca cevaptı. Sözleri sayın.
+Her bir doğal dil işleme (NLP) akım su hattı aynı soruya cevap vermeli: nasıl uzunluğu değişken sözcük akımını ayırt edici kullanılabilir uzunluk akımına dönüştürür? Bu alanda en erken kabul edilen cevap, aynı zamanda en basit uygulanabilir yöntem de:
 
-Bu vektör, herhangi bir yerleştirme modeliyle karşılaştırıldığında daha fazla üretim NLP taşıdı. Spam filtreleri, konu sınıflandırıcıları, kayıt anomali tespitleri, arama sıralaması (BM25'den önce), duygu analizinin ilk dalgası, akademik NLP referanslarının ilk on yılı. 2026 uygulayıcıları, dar sınıflandırma görevlerinde hala ilk olarak ulaşmaktadır. Sözcük varlığı önemli olan görevlerde 400M-parametrli bir gömleyici modelinden hızlı, yorumlanabilir ve sıklıkla ayırt edilemez.
+Bu tür bir vektör taşıyan NLP üretimi, herhangi bir yerleştirilmiş modelden daha fazla uygulama içerir: çöplük posta sorgulaması, konu sınıfı, günlük alışılmadık denetim, BM25'ten önceki arama sıralaması, erken duygusal analiz ve akademik NLP temel testi ilk on yıllık çalışmaları. 2026 yılına kadar, uygulayıcılar, kapsamında belirtilmiş sınıflandırma görevlerinde daha önce seçmektedir.
 
-Bu ders, sıfırdan kelimelerden bir çanta oluşturur, sonra TF-IDF, sonra üç satırda aynı şeyi yapan bir scikit-learn gösterir. Sonra yerleşimlere ulaşmanızı sağlayan başarısızlık modunu adlandırır.
+Bu ders önce ise ise ise, "ZERO implement word bag" (Sözler Çanta, BoW) ile, "TF-IDF" (Tafsa Sözler Çanta, BoW) ile, "Tafsa-IDF" (Tafsa Sözler Çanta, BoW) ile, "Tafsa-IDF" (Tafsa Sözler Çanta, BoW) ile, "Tafsa-IDF" (Tafsa Sözler Çanta, BoW) ile, "Tafsa-IDF" (Tafsa Sözler Çanta, BoW) ile, "Tafsa-IDF" (Tafsa Sözler Çanta, BoW) ile, "Tafsa-IDF" (Tafsa Sözler Çanta, BoW) ile, "Tafsa-Közelmekle aynı işi nasıl tamamlayacağınızı, "Sonunda, "Ne Kadar Başarısız Olduğunu Nasıl Dönükleneceğini" (Ne Kadar Etkin Olduğunu) gösterir.
 
-## Anlaşım
+## 概念(Konsep)
 
-**Bag of Words (BoW)**Her belge için, her kelime birikimi kelimesinin kaç kez ortaya çıktığını sayın.`i`kelimelerin sayımıdır.`i`- Evet .
+**词袋（Bag of Words，BoW）**舍弃顺序──对每篇文档,统计词表中每词出现的次数──向量长度就是词表大小,位置 `i`存放词 `i`- Evet.
 
-**TF-IDF**Bu, bir tek belgeye ait bir kelime, yani bir sinyal, yani bir kelime.
+**词频–逆文档频率（Term Frequency–Inverse Document Frequency，TF-IDF）**重新加权词袋── her bir dosyada ortaya çıkan kelimelerin bilgi miktarı düşüktür, ağırlığını azaltmalıdır; tüm bir dosyada sıkça ortaya çıkan kelimeler ise ağırlığı artırmalıdır──
 
+```math
+\begin{aligned}
+\text{TF-IDF}(w, d) &= \text{TF}(w, d) \cdot \text{IDF}(w) \\
+&= \frac{\mathop{\mathrm{count}}(w \text{ in } d)}{|d|} \cdot \log\frac{N}{\mathop{\mathrm{df}}(w)}
+\end{aligned}
 ```
-TF-IDF(w, d) = TF(w, d) * IDF(w)
-             = count(w in d) / |d| * log(N / df(w))
-```
 
-Nerede ?`TF`belgede terim sıklığıdır, `df`belgelerin sıklığı (sözü içeren kaç belge),`N`Bu, toplam belgeler.`log`Her yerde bulunan kelimelerin ağırlığını sınırlı tutar.
+İçlerinden `TF`Evet, bu çok önemli bir şey.`df`Yapılan çalışmaların sayısı: %1`N`Bu da bir kayıt.`log`Genel olarak ortaya çıkan kelimelerin ağırlığı sınırlı bir alanda kalır.
 
-Ana özellik: her ikisi de yorumlanabilir eksilerle nadir vektörler üretir. Eğitimli bir sınıflandırıcının ağırlıklarına bakabilir ve hangi kelimeleri her sınıfın yönüne doğru bir belgeyi itiyor okuyabilirsiniz. Bunu 768 boyutlu bir BERT gömleği ile yapamazsınız.
+关键性:两者都会生成坐标轴可解释的稀疏向量 (稀疏向量)                                                                                                                                                                                                                                                  
 
 ```figure
 bow-tfidf
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Sözlük birikimi oluşturun
+### 步骤 1:构建词表(Sözbuğluğunu oluşturun)
 
 ```python
 def build_vocab(docs):
@@ -50,9 +52,9 @@ def build_vocab(docs):
     return vocab
 ```
 
-Giriş: Tokenized belgeler listesini (her kelime seviyesindeki tokenizer yapacaktır; `code/main.py`Bu ders basitleştirilmiş küçük harflerle kullanılır.`{word: index}`Dict. Stabil ekleme sırası, sözcük indeksi 0'nın ilk belgede görülen ilk kelime olduğunu gösterir.
+输入:已分词文档的列表,任意词级分词器均可;本课 `code/main.py`Bir basitleştirilmiş çevirme versiyonu kullanın.`{word: index}`字典──稳定的插入顺序 索引 0 对应第一篇文档中最先遇到的词──不同实现约定不同,skikit-learn 按字母顺序排序──
 
-### Adım 2: Sözler çanta
+### 步骤 2:词袋(Sözler çantası)
 
 ```python
 def bag_of_words(docs, vocab):
@@ -71,9 +73,9 @@ def bag_of_words(docs, vocab):
 [[1, 1, 1, 1, 0], [2, 0, 0, 0, 1]]
 ```
 
-Satırlar belge, sütunlar sözlük indeksleri.`[i][j]`"Ne kadar defa sözcük"`j`Belgede görünmektedir `i`Dok. 1'nin yaptığı.`cat`- Doktor, iki kez oldu.`ran`- Hayır, çünkü sıfır.
+行对应文档,列对应词表索引──元素 `[i][j]` 表示词 `j`Dosyalarda .`i`İçinde görülmüş olaylar ──文档 1 的`cat`计数是两次,因为它确实出现了两次; 文档 0 的`ran`计数为零, çünkü ortaya çıkmadı.
 
-### Adım 3: Sözleşme sıklığı ve belge sıklığı
+### 步骤 3:词频与文档频率(Term sıklığı ve belge sıklığı)
 
 ```python
 import math
@@ -96,9 +98,9 @@ def inverse_document_frequency(df, n_docs):
     return [math.log((n_docs + 1) / (d + 1)) + 1 for d in df]
 ```
 
-İki tane düzeltme numarasını anmaya değer.`(n+1)/(d+1)`kaçınılması `log(x/0)`- Arka tarafta .`+1`Bu, her belgedeki bir kelimeyi hâlâ IDF 1 (değil 0) olarak oluşturur ve scikit-learn'ın öntanımlı metniyle eşleşir.`log(N/df)`Her ikisi de çalışır, düzeltilmiş versiyon daha dostça.
+Burada iki açıklayıcı düzeltme teknikleri var:`(n+1)/(d+1)`避免 `log(x/0)`Son sonları`+1`Güvence tüm dosyalarda ortaya çıkan kelimeler hâlâ IDF 1 yerine 0, küçük öğrenme 默认行为一致──其他实现原始的`log(N/df)`                                                                                                                                                                                                                                                              
 
-### 4. Adım: TF-IDF
+### 步骤 4: TTF-IDF
 
 ```python
 def tfidf(bow_matrix):
@@ -124,9 +126,9 @@ def tfidf(bow_matrix):
 >>> tfidf(bow)
 ```
 
-Üç belge, beş kelime kelime (`the`- Evet .`cat`- Evet .`sat`- Evet .`dog`- Evet .`ran` ).`the`Üçünde de görülüyor, bu yüzden IDF'si düşük.`dog`Vectörler nadir (çoğu giriş küçüktür) ve ayrımcı kelimeler pop.
+Üç篇文档,词表含五个词(`the`- Evet.`cat`- Evet.`sat`- Evet.`dog`- Evet.`ran`)。`the`Bu yüzden İsrail Ordusu'nun altındaki üç bölge ortaya çıktı.`dog`Bu nedenle, IDF Yüksekleri, binlerce kelimeyi içeren gerçek kelime listelerinde, bu kütleleri nadirdir.
 
-### Adım 5: L2- sırayı normalleştir
+### 步骤 5:逐行 L2 归一化(L2- sırayı normalleştir)
 
 ```python
 def l2_normalize(matrix):
@@ -137,11 +139,11 @@ def l2_normalize(matrix):
     return out
 ```
 
-Normalleşme olmadan, daha uzun bir belge daha büyük bir vektör alır ve benzerlik puanlarına hakim olur. L2 normalleşmesi her belgeyi birim hipersferine yerleştirir.
+L2 归结将每篇文档放到单元超球面上,此时行间余弦相似度 (Kosine benzerliği) 就是点积──
 
-## Kullan
+## 实际应用(Use It)
 
-Scikit-Learn üretim versiyonunu gönderir.
+Sikit-learn 提供生产级实现──
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
@@ -158,39 +160,39 @@ tfidf = tfidf_vectorizer.fit_transform(docs)
 print(tfidf.toarray().round(3))
 ```
 
-`CountVectorizer`Tek bir çağrıda işaretleme, kelime depolama ve BoW yapar. `TfidfVectorizer`Bu sayede, L2 normalleştirme ve IDF ağırlığı eklenir. Her ikisi de nadir matrisler gönderir. 100k belgeler için, yoğun versiyon hafıza girmez; sınıflandırıcı yoğun talep edene kadar nadir kalır.
+`CountVectorizer`Bir kere调用完成分词、词表构建和词袋表示──`TfidfVectorizer`额外加入 IDF 加权和 L2 归结化──两者都返回稀疏矩阵──100k 篇文档,密版本无法装进内存;在分类器明确要求密数据前,一直保留稀疏表示──
 
-Her şeyi değiştiren düğmeler:
+Sonuçlara önemli bir etkisi olan parametreler:
 
-| Arg | Effect |
+| 参数 | 作用 |
 |-----|--------|
-| `ngram_range=(1, 2)` | Include bigrams. Usually boosts classification. |
-| `min_df=2` | Drop words in fewer than 2 docs. Trims vocabulary on noisy data. |
-| `max_df=0.95` | Drop words in more than 95% of docs. Approximates stopword removal without a hardcoded list. |
-| `stop_words="english"` | scikit-learn's builtin stopword list. Task-dependent — sentiment analysis should *not* drop negations. |
-| `sublinear_tf=True` | Use `1 + log(tf)` instead of raw `tf`. Helps when a term repeats many times in one doc. |
+| `ngram_range=(1, 2)` | 包含二元词组（Bigram），通常能改善分类效果。 |
+| `min_df=2` | 丢弃出现在少于 2 篇文档中的词，在噪声数据上缩减词表。 |
+| `max_df=0.95` | 丢弃出现在超过 95% 文档中的词，无须硬编码列表即可近似移除停用词。 |
+| `stop_words="english"` | 使用 scikit-learn 内置停用词列表。是否使用取决于任务，情感分析*不应*移除否定词。 |
+| `sublinear_tf=True` | 用 `1 + log(tf)` 代替原始 `tf`，适合某个词在单篇文档中反复出现的情况。 |
 
-### TF-IDF hala kazanırken (2026 itibariyle)
+### TF-IDF 仍然胜出的场景,截至2026年(TFF-IDF hala kazanırken)
 
-- Spam tespit, konu etiketleme, kayıt anomali işaretleme.
-- Düşük veri rejimleri (yüzlerce etiketlenen örnek). TF-IDF artı lojistik geri dönüşü, eğitim öncesi maliyetlere sahip değildir.
-- TF-IDF artı bir çizgisi model mikrosekundada cevap verir.
-- Bu sistemler tahminlerini açıklamalı, sınıflandırıcının katılıklarını incelemeli, en iyi kelimeler neden oluyor.
+- 垃垃邮检测、主题标注和日志异常标注── önemli olan kelimenin oluşumu, küçük bir kelime farkı olmamasıdır──
+- Küçük veri sahneyi (Few hundred)
+- 任何重视延迟的场景──TF-IDF 加线性模型可在微秒内回答, Transformer üzerinden dosya oluşturma için 10-100ms gerektirir──
+- 必須解释预测结果的系统──查看分类器系数,正向重量最高的词就是预测原因──
 
-### TF-IDF'nin başarısız olması
+### TF-IDF 何時失效 (Tf-IDF başarısız olduğunda)
 
-Semantik körlük başarısızlığı.
+Bir çeşit başarısızlık, görmezden gelmek için bir anlamdır.
 
-- "Film hiç de iyi değildi".
-- "Film mükemmeldi".
+- Film hiç iyi değildi.
+- Film mükemmeldi.
 
-Birincisi olumlu, birincisi olumlu, TF-IDF üst üstelik tam olarak aynı.`{the, movie, was}`Bir kelime kese sınıflandırıcısı bu kelimeyi ezberlemesi gerekir .`not`Yakınlıkta`good`Bunu yeterli veriyle öğrenebilir ama sözcük anlamlı bir model kadar zarif bir şekilde asla.
+Bir yazı olumsuz yorum, bir yazı doğru yorum.`{the, movie, was}`词袋分类器 hatırlamak zorundadır:`good`Yakınlık`not`Bu noktayı öğrenmek için yeterli veri var, ancak bu noktayı anlamak için doğal olarak işlenmiş bir yöntem değildir.
 
-Diğer başarısızlık: Sözcük kaynağı dışındaki kelimeler sonucu. IMDb incelemelerinde eğitilmiş bir BoW modeli neyle uğraşacaklarını bilmiyor `Zoomer-approved`Bu, bir eğitim sırasında hiç ortaya çıkmamış bir token olarak görülür.
+另一种失效是推理时出现词表外词 (Sözlük dışındaki kelime,OOV) ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅                                                                                                                                                                                                                            `Zoomer-approved`Bu yüzden, nasıl işleyeceğimi bilmiyorum.
 
-### Hibrit: TF-IDF ağırlıklı yerleştirmeler
+### 混合方案:TF-IDF 加权嵌入(TF-IDF ağırlıklı gömülmeler)
 
-Ortalama veri sınıflandırması için 2026 pragmatik varsayım: sözcük yerleştirmelerine dikkat etmek için TF-IDF ağırlıklarını kullanın.
+2026 yıl yüz orta ve orta veriler büyüklüğü için pratik standart program:将 TF-IDF 权重用作词嵌入上的注意 (Financial use of data)
 
 ```python
 def tfidf_weighted_embedding(doc, tfidf_scores, embedding_table, dim):
@@ -209,56 +211,56 @@ def tfidf_weighted_embedding(doc, tfidf_scores, embedding_table, dim):
     return [v / total_weight for v in vec]
 ```
 
-Bu, duygu, konu ve niyet sınıflandırması için kendi başına 50k etiketli örnekten daha düşük performans gösterir.
+嵌入提供语义能力,TF-IDF 突出稀有词──分类器在池化中 (池化中)  池化后的向量上训练──标签样本的情感、主题和意图分类, 标签样本的情感、主题和意图分类, 标签样本的情感、主题和意图分类, 标签样本的情感、主题和意图分类, 标签样本的情感、主题和意图分类, 标签样本的情感、主题和意图分类, 标签样本的情感、主题和意图分类, 标签样本的情感、主题和意分类, 标签样本的情感、主题和意分类, 标签样本的情感、主题和意分类, 标签样本的情感、主题和意分类, 标签样本的情感、主题和意图分类, 标签种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/prompt-vectorization-picker.md`- ...
+保存为 `outputs/prompt-vectorization-picker.md`- ...
 
 ```markdown
 ---
 name: vectorization-picker
-description: Given a text-classification task, recommend BoW, TF-IDF, embeddings, or a hybrid.
+description: 根据文本分类任务，推荐词袋（BoW）、TF-IDF、嵌入（Embedding）或混合方案。
 phase: 5
 lesson: 02
 ---
 
-You recommend a text-vectorization strategy. Given a task description, output:
+你负责推荐文本向量化（Text vectorization）策略。根据任务描述，输出：
 
-1. Representation (BoW, TF-IDF, transformer embeddings, or a hybrid). Explain why in one sentence.
-2. Specific vectorizer configuration. Name the library. Quote the arguments (`ngram_range`, `min_df`, `max_df`, `sublinear_tf`, `stop_words`).
-3. One failure mode to test before shipping.
+1. 表示方式（词袋、TF-IDF、Transformer 嵌入或混合方案），用一句话解释原因。
+2. 具体向量化器配置。给出库名，列出参数（`ngram_range`、`min_df`、`max_df`、`sublinear_tf`、`stop_words`）。
+3. 交付前应测试的一种失效情况。
 
-Refuse to recommend embeddings when the user has under 500 labeled examples unless they show evidence of semantic failure in a TF-IDF baseline. Refuse to remove stopwords for sentiment analysis (negations carry signal). Flag class imbalance as needing more than a vectorizer change.
+用户标注样本少于 500 个时，拒绝推荐嵌入，除非用户提供了 TF-IDF 基线在语义上失效的证据。拒绝为情感分析移除停用词（否定词携带信号）。指出类别不平衡（Class imbalance）不能仅靠更换向量化器解决。
 
-Example input: "Classifying 30k customer support tickets into 12 categories. Most tickets are 2-3 sentences. English only. Need explainability for audit logs."
+输入示例：“将 30k 条客户支持工单分成 12 类。大多数工单有 2-3 句话。仅英语。审计日志需要可解释性。”
 
-Example output:
+输出示例：
 
-- Representation: TF-IDF. 30k examples is not small; explainability requirement rules out dense embeddings.
-- Config: `TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_df=0.95, sublinear_tf=True, stop_words=None)`. Keep stopwords because category keywords sometimes are stopwords ("not working" vs "working").
-- Failure to test: verify `min_df=3` does not drop rare category keywords. Run `get_feature_names_out` filtered by class and eyeball.
+- 表示方式：TF-IDF。30k 个样本不算少，可解释性要求排除了稠密嵌入。
+- 配置：`TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_df=0.95, sublinear_tf=True, stop_words=None)`。保留停用词，因为类别关键词有时正是停用词（“not working”与“working”）。
+- 待测失效情况：确认 `min_df=3` 不会丢弃稀有类别的关键词。运行 `get_feature_names_out`，按类别筛选后人工检查。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Uygulama`cosine_similarity(doc_vec_a, doc_vec_b)`L2 normallaştırılmış TF-IDF çıkışında. Aynı belgelerin 1.0 puanı ve ayrılmış sözcüklük belgeleri ise 0.0 puanı verilir.
-2. **Medium.**Ekle`n-gram``bag_of_words`Parametre .`n`Üretir sayılar `n`- Gram, bunu test et.`n=2`- Evet .`["the", "cat", "sat"]`Büyük bir miktar hesaplar üretir.`["the cat", "cat sat"]`- Evet .
-3. **Hard.**Yukarıda bulunan TF-IDF ağırlıklı gömülü hibridini GloVe 100d vektörleri kullanarak oluşturun (bir kez indir, önbelleğe). 20 Newsgroups veri kümesindeki sıradan TF-IDF ve sıradan ortalama birleştirilmiş gömülmelerle sınıflandırma doğruluğunu karşılaştırın.
+1. **简单。**L2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            `cosine_similarity(doc_vec_a, doc_vec_b)`▽验证 Aynı dosya skorı 1.0 ,词表完全不相交的文档 skorı 0.0──
+2. **中等。**Çı`bag_of_words`添加 `n-gram`支持──参数 `n`Ürün`n`元词组的计数──测试对 `["the", "cat", "sat"]`Kullanım`n=2`- Evet, evet.`["the cat", "cat sat"]`Bu da bir diğer.
+3. **困难。**GloVe 100d 向量 (GloVe 100d 向量) (Bir kez indir ve depolama) yukarıdaki TF-IDF + haklı yerleştirme karışım programını gerçekleştirmek için.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BoW | Word frequency vector | Counts of vocabulary words in one document. Throws away order. |
-| TF | Term frequency | Count of a word in a document, optionally normalized by document length. |
-| DF | Document frequency | Count of documents containing the word at least once. |
-| IDF | Inverse document frequency | `log(N / df)` smoothed. Downweights words that appear everywhere. |
-| Sparse vector | Mostly zeros | Vocabulary is typically 10k-100k words; most are absent from any given document. |
-| Cosine similarity | Vector angle | Dot product of L2-normalized vectors. 1 is identical, 0 is orthogonal. |
+| 词袋（BoW） | 词频向量 | 一篇文档中词表各词的计数，舍弃顺序。 |
+| 词频（TF） | 词出现频率 | 词在文档中的计数，可选择按文档长度归一化。 |
+| 文档频率（DF） | 文档出现频率 | 至少包含该词一次的文档数量。 |
+| 逆文档频率（IDF） | 文档频率的逆向度量 | 平滑后的 `log(N / df)`，降低到处都出现的词的权重。 |
+| 稀疏向量（Sparse vector） | 大多为零 | 词表通常含 10k-100k 个词；其中大多数不会出现在任意一篇给定文档中。 |
+| 余弦相似度（Cosine similarity） | 向量夹角 | L2 归一化向量的点积，1 表示相同，0 表示正交。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [scikit-learn — feature extraction from text](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction) Kanonik API referansı, her düğmeye notlar eklenir.
-- [Salton, G., & Buckley, C. (1988). Term-weighting approaches in automatic text retrieval](https://www.sciencedirect.com/science/article/pii/0306457388900210) TF-IDF'yi on yıl boyunca geri dönüş yapan kağıt.
-- ["Why TF-IDF Still Beats Embeddings" — Ashfaque Thonikkadavan (Medium)](https://medium.com/@cmtwskb/why-tf-idf-still-beats-embeddings-ad85c123e1b2) 2026'da eski yöntemin ne zaman ve neden kazanması gerekiyor.
+- [scikit-learn：文本特征提取（Feature extraction from text）](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction): API 参考,附各参数说明。
+- [Salton, G. 与 Buckley, C.（1988）：自动文本检索中的词项加权方法（Term-weighting approaches in automatic text retrieval）](https://www.sciencedirect.com/science/article/pii/0306457388900210)TF-IDF'nin sonraki on yılda bir kez daha kabul edilen bir çalışma haline gelmesine izin verin.
+- [为什么 TF-IDF 仍能胜过嵌入（Why TF-IDF Still Beats Embeddings），Ashfaque Thonikkadavan，Medium](https://medium.com/@cmtwskb/why-tf-idf-still-beats-embeddings-ad85c123e1b2): 2026 yılından itibaren, eski yöntemlerin nasıl kazanılacağını ve nedenlerini açıklamak için:

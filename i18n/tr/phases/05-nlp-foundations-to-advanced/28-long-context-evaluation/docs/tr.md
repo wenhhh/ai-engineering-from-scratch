@@ -1,60 +1,60 @@
-# Uzun bağlamlı değerlendirme  NIAH, RULER, LongBench, MRCR
+# 长上下文评估(Uzun bağlam değerlendirme):NIAH、RULER、LongBench、MRCR
 
-> Gemini 3 Pro 10M bağlamlı token reklam eder. 1M tokenlerde, 8 iğne MRCR 26,3%'e düşer. Reklamlanmış ≠ kullanılabilir. Uzun bağlam değerlendirmesi gönderdiğiniz modelin gerçek kapasitesini söyler.
+> Gemini 3 Pro 标称 10M 词元上下文, ancak 1M 词元下,8 针 MRCR % 26.3 oranında düştü.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 13 (Question Answering), Phase 5 · 23 (Chunking Strategies)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 13（问答 Question Answering）、阶段 5 · 23（分块策略 Chunking Strategies）
+**Time:** 约 60 分钟
 
-## Sorun
+## 问题(Problem)
 
-200 sayfalık bir sözleşme var. Model 1M jeton bağlamını iddia ediyor. Sözleşmeyi yapıştırıp "Küntüleme hükümleri nedir?" diye sorarsınız. Model 'ye cevap verir, ancak kapak sayfasından cevap verir çünkü sona erme hükümleri modelin gerçekte katıldığı yerin arkasında 120k jeton derinliklerinde yer alır.
+Model, 200 sayfalık bir sözleşme var, model, 1M 词元上下文を支持している.
 
-Bu 2026'da bağlam-ücretlilik boşluğu. Spec sayfalarında 1M veya 10M diyor. Gerçekte bunun %60-70'i kullanılabilir ve "kullanılabilir" göreve bağlı.
+Bu, 2026 yılındaki üst seviye kapasite farkıdır.
 
-- **Retrieval (single needle in haystack):**Sınır modellerinde reklam edilen maksimum seviyeye kadar mükemmel.
-- **Multi-hop / aggregation:**Çoğu modelde keskin bir şekilde ~ 128k'den fazla derecede azalır.
-- **Reasoning over dispersed facts:**Başarısız olan ilk görev.
+- **检索（大海捞针，单针）：**Ön kenar model en uzunluğu belirten önce mükemmellik yaklaşır.
+- **多跳 / 聚合：**Çoğu model yaklaşık 128k'den fazla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+- **分散事实上的推理：**En başta başarısız olan görev.
 
-Uzun bağlam değerlendirme bu ekseleri ölçer. Bu ders referans değerlerini, her birinin aslında ölçtüğünü ve alanınız için özel bir iğne testi nasıl oluşturulacağını belirler.
+Bu ders, her bir temelin neyi ölçtüğünü ve kendi alanınız için nasıl kendi kendini tanımladığını açıklar.
 
-## Anlaşım
+## 概念(Konsep)
 
-![NIAH baseline, RULER multi-task, LongBench holistic](../assets/long-context-eval.svg)
+![NIAH 基线、RULER 多任务与 LongBench 综合评估](../assets/long-context-eval.svg)
 
-**Needle-in-a-Haystack (NIAH, 2023).**Bir gerçeği ("magi kelime ananasdır") uzun bir bağlamda kontrol altına alınmış bir derinlikte yerleştirin. Modelin onu geri almasını isteyin.
+**大海捞针（Needle-in-a-Haystack，NIAH，2023）。**Bir gerçeği, örneğin 魔法文字は,长上下文中可控深度に置く,模型を探求させ,深度と長さの組み合わせを横断させ,                                                                                                                                                                                                                                          
 
-**RULER (Nvidia, 2024).**13 görev türü 4 kategoride: geri alım (tek / çok anahtar / çok değer), çok atış izleme (değişkin izleme), birleştirme (orta kelime frekansı), QA. Yapılandırılabilir bağlam uzunluğu (4k ila 128k +). NIAH'yi doymayan ancak çok atışta başarısız olan modeller ortaya çıkar. 2024 sürümünde, 32k + bağlamını iddia eden 17 modelin sadece yarısı 32k+ kalitesini korudu.
+**RULER（Nvidia，2024）。**Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvı: Çıvıvı: Çıvıvı: Çıvıvı: Çıvıvı: Çıvıvı: Çıvıvı: Çıvıvıvı: Çıvıvı: Çıvıvı: Çıvıvıvı: Çıvıvı: Çıvıvıvı: Çıvıvı: Çıvıvı: Çıvıvı: Çıvvıvı: Çvvvvvı: Çvvvvvvvvı: Çvvvvvvvvı: Çvvvvvvvvvvvı: Çvvvvvvvvvvı: Çvvvvvvvvvvı: Çvvvvvvvvvvvvvvvvı: Çvvvvvvvvvvvvvvvvvvı: Çvvvvvvvvvvvvvvvvvvvvvvı: Çvvvvvvvvvvvvvvvvvvvv
 
-**LongBench v2 (2024).**503 çoklu seçim sorusu, 8k-2M kelime bağlamları, altı görev kategorisi: tek belgeli QA, çoklu belgeli QA, uzun bağlamlı öğrenme, uzun diyalog, kod repo, uzun yapılandırılmış veriler.
+**LongBench v2（2024）。**503 道多项选择题,上下文为 8k2M个词,六类任务:单文档问答、多文档问答、长上下文习、长对话、代码仓库、长结构化数据──它是评估真实长上下文行为的生产基准──
 
-**MRCR (Multi-Round Coreference Resolution).**Çok yönlü bir ölçekle, 8 iğne, 24 iğne, 100 iğne çeşitleri.
+**MRCR（多轮共指消解，Multi-Round Coreference Resolution）。**Büyük çaplı bir çok rotasyon, 8 ip, 24 ip ve 100 ip değişikliği, dikkat çekme öncesi modelin aynı anda ne kadar çok gerçeği ele alabileceğini ortaya koyuyor.
 
-**NoLiMa.**İğne ve sorgu kelimenin birbiriyle örtüşmemektedir.
+**NoLiMa。**非词汇针(Non-Lexical Needle)。目标事实与查询没有字面重叠,检索需要一步语义推理,比NIAH 更难──
 
-**HELMET.**Birçok belgeyi bir araya getirir, herkese bir soru sorar, seçici bir dikkatini test eder.
+**HELMET。**拼接多篇文档, herhangi bir soru sormak,测试选择性注意力──
 
-**BABILong.**İşe yaramaz saman kütleleri içinde ABI mantık zincirlerini yerleştirir.
+**BABILong。**Bu yüzden, bu konuda bir şey yapmamalıyız.
 
-### Neyi rapor edelim
+### 实际应报告什么 (Gerçekten ne rapor edeceğimi)
 
-- **Advertised context window.**- Özellik sayfa numarası.
-- **Effective retrieval length.**NIAH, belirli bir eşiğinde geçiyor (örneğin, %90).
-- **Effective reasoning length.**Bu eşiğinde çoklu atlama veya toplama geçişi.
-- **Degradation curve.**Dürüstlük vs. bağlam uzunluğu, görev türüne göre çizilmiştir.
+- **标称上下文窗口（Advertised Context Window）。**规格表上的数字──
+- **有效检索长度（Effective Retrieval Length）。**NIAH, belirli bir değerde, örneğin %90'da,
+- **有效推理长度（Effective Reasoning Length）。**Çok atlama veya toplama görevleri aynı değer altında hala geçerken uzunluğu.
+- **退化曲线（Degradation Curve）。**Görev tipi çizim doğruluk oranı aşağıdaki uzunluk değişim eğilimi ile birlikte
 
-İki sayı, bir hesaplama ve bir hesaplama. Genellikle açıklanan pencereye göre yüzde 25-50'lik hesaplama.
+规格表应给两个数字:检索有效长度和推理有效长度――; 推理有效长度 genellikle sadece 2550% olarak adlandırılan pencerenin ︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-
 
 ```figure
 gx-niah-decay
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Alanınız için özel bir NIAH
+### 步骤 1: NIAH alanı için
 
-Bakın .`code/main.py`- Skelet:
+参见 `code/main.py`Temel yapı aşağıda:
 
 ```python
 def build_haystack(filler_text, needle, depth_ratio, total_tokens):
@@ -84,9 +84,9 @@ def score_niah(model, haystack, question, expected):
     return 1 if expected.lower() in answer.lower() else 0
 ```
 
-Tarama`depth_ratio`∈ {0, 0.25, 0.5, 0.75, 1.0} × `total_tokens`∈ {1k, 4k, 16k, 64k}. ısı haritasını çiz. Bu hedef modeliniz için NIAH kartı.
+Çıkış`depth_ratio`∈ {0, 0.25, 0.5, 0.75, 1.0} × `total_tokens`∈ {1k, 4k, 16k, 64k}, 热力图, this is the target model of NIAH 评估卡──
 
-### Adım 2: Çoklu iğneli bir variant
+### 步骤 2:多针变体(Multi-Iğne)
 
 ```python
 def build_multi_needle(filler, needles, total_tokens):
@@ -99,18 +99,18 @@ def build_multi_needle(filler, needles, total_tokens):
     return " ".join(chunks)
 ```
 
-"Üç sihirli kelime nedir?" gibi sorular için üç kelimeyi de öğrenmek gerekir.
+三魔术词是什么这样的问题要求找全三个──单针成功并不能预测多针成功──
 
-### Adım 3: Çoklu hop değişken izleme (RULER tarzı)
+### 步骤 3:多跳变量追踪(RULER 风格)
 
 ```python
 haystack = """X1 = 42. ... (filler) ... X2 = X1 + 10. ... (filler) ... X3 = X2 * 2."""
 question = "What is X3?"
 ```
 
-Cevap üç görev zincirlenmesi gerektirir. 128k'da sınır modelleri genellikle burada %50-70% doğruluğa düşer.
+Cevap: Üç değerlendirme adımıyla birleştirilmelidir.
 
-### Adım 4: LongBench v2'i yığın üzerinde
+### Çevre 4: LongBench v2 üzerinde çalışın
 
 ```python
 from datasets import load_dataset
@@ -126,79 +126,79 @@ def eval_model_on_longbench(model, subset="single-doc-qa"):
     return correct / len(tasks)
 ```
 
-Toplam puanlar büyük görev düzeyinde farkları gizler.
+Rapor sınıfı doğruluk oranı, büyük görev düzeyleri farkını örtüyor.
 
 ## Tuzaklar
 
-- **NIAH-only evaluation.**1M tokenle NIAH'yi geçmek, multi-hop hakkında hiçbir şey söylemez.
-- **Uniform depth sampling.**Birçok uygulamada sadece test derinliği = 0.5. Test derinliği = 0, 0.25, 0.5, 0.75, 1.0  "ortalarda kaybolan" etki gerçek.
-- **Lexical overlap with filler.**İğne, dolgu ile anahtar kelimeleri paylaşırsa, geri almak önemsiz hale gelir.
-- **Ignoring latency.**1M-token istekleri 30-120 saniye sürer.
-- **Vendor-self-reported numbers.**OpenAI, Google, Anthropic hepsi kendi puanlarını yayınlar. Her zaman kullanım durumunuzda bağımsız olarak tekrar çalıştırın.
+- **仅 NIAH 评估。**NIAH'dan geçen 1M 词元, cannot explain多跳能力──始终运行 RULER 或自定义多跳测──
+- **深度采样不充分。**许多实现只测试 depth=0.5──应测试 depth=0、0.25、0.5、0.75、1.0,因为中间迷失(Lost in the Middle)确实存在──
+- **与填充文本的词汇重叠。**目標事實與填寫文本共享关键词 当,检索变得简单──使用 NoLiMa 风格的无重叠目标事实──
+- **忽略延迟。**1M 词元提示的预填充(Prefill) 30120 秒必要──准确率 dışında, ayrıca ölçmek gerekir首词元延迟(Time-to-First-Token)。
+- **供应商自报分数。**OpenAI, Google, Antropik, kendi oranlarını yayınlıyor.
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da:
+2026 yılının teknolojisi:
 
-| Situation | Benchmark |
+| 场景 | 基准 |
 |-----------|-----------|
-| Quick sanity check | Custom NIAH at 3 depths × 3 lengths |
-| Model selection for production | RULER (13 tasks) at your target length |
-| Real-world QA quality | LongBench v2 single-doc-QA subset |
-| Multi-hop reasoning | BABILong or custom variable-tracing |
-| Conversational / dialogue | MRCR 8-needle at your target length |
-| Model upgrade regression | Fixed in-house NIAH + RULER harness, run on every new model |
+| 快速合理性检查 | 自定义 NIAH，3 个深度 × 3 个长度 |
+| 生产模型选择 | 目标长度上的 RULER（13 项任务） |
+| 真实问答质量 | LongBench v2 单文档问答子集 |
+| 多跳推理 | BABILong 或自定义变量追踪 |
+| 对话 | 目标长度上的 MRCR 8 针 |
+| 模型升级回归 | 固定内部 NIAH + RULER 测试工具，每个新模型都运行 |
 
-Üretim için basamak kural: NIAH + 1 akıl yürütme görevini istediğiniz uzunlukta yapana kadar bağlam penceresine asla güvenmeyin.
+Üretim deneyimi: NIAH'yi beklenen uzunlukta tamamlamak için bir tane daha düşünme görev testi yapmadan önce, güvenmeyin.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-long-context-eval.md`- ...
+保存为 `outputs/skill-long-context-eval.md`- ...
 
 ```markdown
 ---
 name: long-context-eval
-description: Design a long-context evaluation battery for a given model and use case.
+description: 为给定模型和用例设计长上下文评估组合。
 version: 1.0.0
 phase: 5
 lesson: 28
 tags: [nlp, long-context, evaluation]
 ---
 
-Given a target model, target context length, and use case, output:
+给定目标模型、目标上下文长度和用例，输出：
 
-1. Tests. NIAH depth × length grid; RULER multi-hop; custom domain task.
-2. Sampling. Depths 0, 0.25, 0.5, 0.75, 1.0 at each length.
-3. Metrics. Retrieval pass rate; reasoning pass rate; time-to-first-token; cost-per-query.
-4. Cutoff. Effective retrieval length (90% pass) and effective reasoning length (70% pass). Report both.
-5. Regression. Fixed harness, rerun on every model upgrade, surface deltas.
+1. 测试（Tests）。NIAH 深度 × 长度网格、RULER 多跳、自定义领域任务。
+2. 采样（Sampling）。每个长度都测试深度 0、0.25、0.5、0.75、1.0。
+3. 指标（Metrics）。检索通过率、推理通过率、首词元延迟、每次查询成本。
+4. 截止点（Cutoff）。有效检索长度（90% 通过）和有效推理长度（70% 通过），两者都报告。
+5. 回归（Regression）。固定测试工具，每次模型升级重跑，展示差值。
 
-Refuse to trust a context window from the model card alone. Refuse NIAH-only evaluation for any multi-hop workload. Refuse vendor self-reported long-context scores as independent evidence.
+拒绝仅凭模型卡信任上下文窗口。对任何多跳工作负载拒绝仅做 NIAH 评估。拒绝把供应商自报的长上下文分数当作独立证据。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**NIAH'yi 3 derinlik (0.25, 0.5, 0.75) × 3 uzunluk (1k, 4k, 16k) ile inşa edin.
-2. **Medium.**3 iğne varyasyonunu ekleyin. Her uzunlukta 3'ün hepsini ölçün. Aynı uzunlukta tek iğne geçiş oranına karşılaştırın.
-3. **Hard.**64k dolguya gömülü değişken izleme görevini (X1 → X2 → X3, 3 hop ile) oluşturun. 3 sınır modeli boyunca doğruluğu ölçün. Model başına etkili bir mantık uzunluğu rapor edin.
+1. **简单。**构建 3 个深度(0.25、0.5、0.75) × 3 个长度(1k、4k、16k) NIAH,任意模型运行中,将通过率绘成3×3热力图──
+2. **中等。**加入 3针变体, ölçmek her uzunluk altında tüm 3针'in göstergesini, aynı uzunlukta tek bir针 geçiş oranı karşılaştırmak
+3. **困难。**构建包含 3 跳、X1 → X2 → X3 变量追踪任务,嵌入 64k 填写文本──在三个前沿模型上测量准确率,报告各模型的有效推理长度──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| NIAH | Needle in haystack | Plant a fact in filler, ask the model to retrieve it. |
-| RULER | NIAH on steroids | 13 task types across retrieval / multi-hop / aggregation / QA. |
-| Effective context | The real capacity | Length at which accuracy still holds above threshold. |
-| Lost in the middle | Depth bias | Models under-attend to content in the middle of long inputs. |
-| Multi-needle | Many facts at once | Multiple plants; tests attention juggling, not retrieval alone. |
-| MRCR | Multi-round coref | 8, 24, or 100-needle coreference; exposes attention saturation. |
-| NoLiMa | Non-lexical needle | Needle and query share no literal tokens; requires reasoning. |
+| NIAH | 大海捞针（Needle in a Haystack） | 在填充文本植入事实，让模型检索它。 |
+| RULER | 强化版 NIAH | 检索、多跳、聚合、问答四类共 13 种任务。 |
+| 有效上下文（Effective Context） | 实际容量 | 准确率仍高于阈值时的长度。 |
+| 中间迷失（Lost in the Middle） | 深度偏差 | 模型对长输入中部内容关注不足。 |
+| 多针（Multi-Needle） | 同时处理多个事实 | 植入多个目标，测试注意力分配，而不只是检索。 |
+| MRCR | 多轮共指消解 | 8、24 或 100 针共指，揭示注意力饱和。 |
+| NoLiMa | 非词汇针（Non-Lexical Needle） | 目标与查询没有字面词元重叠，需要推理。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Kamradt (2023). Needle in a Haystack analysis](https://github.com/gkamradt/LLMTest_NeedleInAHaystack)- Asıl NIAH repo.
-- [Hsieh et al. (2024). RULER: What's the Real Context Size of Your Long-Context LMs?](https://arxiv.org/abs/2404.06654) çok görevli referans değerini.
-- [Bai et al. (2024). LongBench v2](https://arxiv.org/abs/2412.15204) gerçek dünya uzun bağlam değerlendirme.
-- [Modarressi et al. (2024). NoLiMa: Non-lexical needles](https://arxiv.org/abs/2404.06666) daha sert iğneler.
-- [Kuratov et al. (2024). BABILong](https://arxiv.org/abs/2406.10149) Haystack'ta akıl yürütme.
-- [Liu et al. (2024). Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172) derinlik ayrımcılığı kağıdı.
+- [Kamradt（2023）：大海捞针分析（Needle in a Haystack Analysis）](https://github.com/gkamradt/LLMTest_NeedleInAHaystack):原始 NIAH 仓库。
+- [Hsieh 等（2024）：RULER：长上下文语言模型的真实上下文有多大？（What's the Real Context Size of Your Long-Context LMs?）](https://arxiv.org/abs/2404.06654):多任务基准──
+- [Bai 等（2024）：LongBench v2](https://arxiv.org/abs/2412.15204)Bu yüzden, bu durumun bir sonucu olarak ortaya çıkması gerekiyor.
+- [Modarressi 等（2024）：NoLiMa：非词汇针（Non-Lexical Needles）](https://arxiv.org/abs/2404.06666)Daha zor bir görev.
+- [Kuratov 等（2024）：BABILong](https://arxiv.org/abs/2406.10149)Büyük denizde bir düşünce.
+- [Liu 等（2024）：中间迷失：语言模型如何使用长上下文（Lost in the Middle: How Language Models Use Long Contexts）](https://arxiv.org/abs/2307.03172):深度偏差论文──

@@ -1,41 +1,41 @@
-# Sırayla Sırayla Modeller
+# 序列到序列模型(Sequence-to-Sequence Models)
 
-> İki RNN tercüman numarası yapıyor.
+> İki RNN 尝试充当翻译器──它们遇到的瓶,正是引起注意力机制的出现──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 08 (CNNs + RNNs for Text), Phase 3 · 11 (PyTorch Intro)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 08（用于文本的 CNN 与 RNN，CNNs + RNNs for Text），阶段 3 · 11（PyTorch 入门，PyTorch Intro）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-Sınıflandırma, değişken uzunluklı bir diziyi tek bir etiketle haritası yapar. Çevirme, değişken uzunluklı bir diziyi başka değişken uzunluklı bir diziye haritası yapar. Giriş ve çıkış, uzunluk paritesi garantisi olmadan farklı kelime kitaplarında, muhtemelen farklı dillerde yaşar.
+分类把变长序列映射为单标,翻译则把变长序列映射为另一个变长序列──输入和输出使用不同词表,可能属于不同语言,长度也不保证相同──
 
-Seq2seq mimarisi (Sutskever, Vinyals, Le, 2014) bunu kasıtlı bir basit bir tarifle çözdü. İki RNN. Biri kaynak cümleyi okuyor ve sabit boyutlu bir bağlam vektörü üretir. Diğeri bu vektörü okuyor ve hedef cümle tokeni tokeni oluşturur. Ders 08, farklı bir şekilde yapıştırılmış olarak yazdığınız aynı kod.
+序列到序列(Sequence-to-sequence,seq2seq) yapı(Sutskever、Vinyals、Le,2014) bunu bir basit şablonla çözmüştür: iki RNN, bir read取源句并生成定长上下文向量, diğer bir read取该向量,逐词元生成目标句──就是第 08 课写的代码,只是组合方式不同──
 
-Bu iki nedenden ötürü çalışmaya değer. Birincisi, bağlam vektör boğazı NLP'de en pedağolojik açıdan yararlı başarısızlıktır. Dikkat ve transformatörlerin iyi olduğu her şeyi motive eder. İkincisi, eğitim tarifi (öğretmen zorlaması, planlı örnekleme, sonucu üzerinde ışın araştırması) LLM'ler dahil olmak üzere tüm modern nesil sistemlerine hala uygulanır.
+Birinci, NLP'de en çok öğretim değerinin bulunmadığı başarısızlık örnekleri, dikkat ve Transformer neden bu şeyleri başarıyor açıklayabilir. İkinci olarak, eğitim programındaki öğretmen zorunluluğu (Öğretmen zorlaması) 、 planlı örnekleme (planned sampling), ve düşünce zamanının bir parçası arama (Beam search), LLM'nin içindeki modern üretim sistemlerini de dahil etmek için hala uygundur.
 
-## Anlaşım
+## 概念(Konsep)
 
-**Encoder.**Kaynak cümlesini okuyan bir RNN. Son gizli durumunda**context vector** tüm girişlerin sabit boyutlu bir özet. Kaynaktan başka bir şey kaybetme.
+**编码器（Encoder）。**RNN'in son gizli durumu**上下文向量（Context vector）**Teorik olarak, kaynak metninin orijinal biçiminden başka, bilgi hiçbir kayıp görmemelidir.
 
-**Decoder.**Diğer bir RNN bağlam vektöründen başlatılır. Her adımda daha önce üretilen token'ı giriş olarak alır ve hedef sözlük üzerinde bir dağılım üretir.`<EOS>`Token üretilir veya maksimum uzunluk vurulur.
+**解码器（Decoder）。**Ünlü metin veimiresinin başlangıcındaki diğer RNN kullanın. Her adım önce üretilen kelimenin içeriye girmesi, hedef kelimenin üzerinde dağılımı, örneği veya argmax kullanın.`<EOS>`Ya da en büyük uzunluğu elde edebilirsiniz.
 
-**Training:**Her dekoder adımında çapraz entropi kaybı, sırada toplamda.
+**训练（Training）：**Her çözümü bir adım hesaplamak için, bir dizi aramaya ve sonra iki ağ için zaman standartı yaparak, zaman boyunca geri yayılma.
 
-**Teacher forcing.**Eğitim sırasında, dekodörün girişleri adım adım `t`konumdaki * temel gerçeklik* simgesi`t-1`Bu eğitimleri istikrarlandırır; bu olmadan erken hatalar kaskadaya düşer ve model asla öğrenmez.**exposure bias**- Evet .
+**教师强制（Teacher forcing）。**訓練時,解码器在步骤 `t`Yerin girişidir.`t-1`Bu, eğitimin sabit olmasını sağlar; yoksa erken hatalar seviyesinde yayılır, model öğrenemez.**暴露偏差（Exposure bias）**- Evet.
 
-**The bottleneck.**Kodlayıcı, kaynak hakkında öğrendiği her şeyi bu tek bağlam vektörüne sıkıştırmalı. Uzun cümleler ayrıntıları kaybeder. Nadir kelimeler bulanıklaşır. Yeniden düzenleme (chat noir vs. siyah kedi) hesaplama değil, ezberlenmelidir.
+**瓶颈（The bottleneck）。**编码器 from source文本学到的一切,都必须压入一个上下文向量──长句丢失细节,稀有词变模糊,词序调整(chat noir与黑猫) yalnızca bellek üzerine kurulmalı, değil hesaplamak。
 
-Dikkat (dokuzuncu ders) bunu çözüyor. * her * kodlayıcıyı saklı durumlara bakmak için izin veriyor.
+Dikkatli olmamıza izin verin. Bu sorunun çözülmesi için sadece son bir çözüm değil, kodlayıcıların* her* gizli durumunu görmeye çalışın.
 
 ```figure
 lstm-gates
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Kodlayıcı
+### 步骤 1:编码器(Bir kodlayıcı)
 
 ```python
 import torch
@@ -54,9 +54,9 @@ class Encoder(nn.Module):
         return outputs, hidden
 ```
 
-`outputs`şekli var .`[batch, seq_len, hidden_dim]` giriş pozisyonu başına bir gizli durum. `hidden`şekli var .`[1, batch, hidden_dim]` son adım. Ders 08 "sınıflandırma için çıkışları topluyoruz". Burada son gizli durumu bağlam vektörü olarak tuturuz ve adımlardaki çıkışları görmezden geliriz.
+`outputs`形状为 `[batch, seq_len, hidden_dim]`Her giriş pozisyonu gizli bir durumdur.`hidden`形状为 `[1, batch, hidden_dim]`, için son adım. ⇒ Section 8 课说分类时对输出做池化, burada son gizli durumu üst aşağı yönlü olarak korur, aşamalı olarak dışarı çıkışı ⇒
 
-### İkinci adım: Bir dekodör
+### 步骤 2:解码器(Bir dekodör)
 
 ```python
 class Decoder(nn.Module):
@@ -73,9 +73,9 @@ class Decoder(nn.Module):
         return logits, hidden
 ```
 
-Decooder bir adım adım olarak adlandırılır. Giriş: tek bir token ve mevcut gizli durum. Çıktı: sözlük kaynağı logitleri bir sonraki token ve güncellenmiş gizli durum.
+解码器每次调用推进一步──输入是一批单词元及当前隐藏状态,输出是下一个词元的词表 logits 和更新后的隐藏状态──
 
-### Adım 3: Öğretmen zorla eğitim döngüsü
+### 步骤 3:带教师强制的训练循环 (öğretim döngüsü öğretmen zorla)
 
 ```python
 def train_batch(encoder, decoder, src, tgt, bos_id, optimizer, teacher_forcing_ratio=0.9):
@@ -101,9 +101,9 @@ def train_batch(encoder, decoder, src, tgt, bos_id, optimizer, teacher_forcing_r
     return loss.item() / tgt_len
 ```
 
-İki düğme isim vermeye değer.`ignore_index=0`Yükleme tokenlerinde kayıp atlar.`teacher_forcing_ratio`Bu, gerçek simgeyi her adımda modelin tahminine karşı kullanma olasılığının birincil değeri.
+两个参数值说明――`ignore_index=0`跳过填充词元的损失;`teacher_forcing_ratio`Bu, 1.0, yani tam öğretmen zorunluluğu ile başlayan her adım gerçek kelimeler yerine model tahminlerinin olasılığıdır.
 
-### Adım 4: İfade döngüsü (cinsel açgözlülük)
+### 4 adım: Açgözlülük, açgözlülük
 
 ```python
 @torch.no_grad()
@@ -122,24 +122,24 @@ def greedy_decode(encoder, decoder, src, bos_id, eos_id, max_len=50):
     return torch.cat(output_ids, dim=1)
 ```
 
-Açgözlü kodlama her adımda en büyük olasılıkla belirtiyi seçer.**Beam search**- Üstünü tutar.`k`Parsiyel dizi canlı ve en yüksek puan alan tamamlayıcıyı seçer.
+贪心解码 (Greedy decoding) 贪心解码 (Greedy decoding) 贪心解码 (Greedy decoding) 贪心解码 (Greedy decoding) 贪心解码 (Greedy decoding) 贪心解码 (Greedy decoding) 贪心解码 (Greedy decoding) 贪心解码 (Greedy decoding) 贪心解码) 贪心解码 (Greedy decoding) 贪心解码 (Greedy decoding) 贪心解码 (Greedy decoding) 贪心解码) 贪心解码 (Greedy decoding) 贪心解码 (Greedy decoding) 贪心解码) 贪心解码 (Greedy decoding) 贪心解码) 贪心的选择率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率率**束搜索（Beam search）**Önceki yazı`k`个部分序列,最后再选择最高的完整序列──常用束宽为 3-5──
 
-### Adım 5: Boş boğazı, gösterildi
+### 步骤 5:演示瓶(Şeşe boynuzu, gösterildi)
 
-Modelleri oyuncak kopyası görevinde eğit: Kaynak `[a, b, c, d, e]`, hedef`[a, b, c, d, e]`- Seans uzunluğunu artırın.
+Oyuncak kopyalama görevinde eğitim modeli:`[a, b, c, d, e]`Amacın da bu.`[a, b, c, d, e]`❖ Aradan artan dizi uzunluğu, gözlem doğruluğu oranı
 
 ```
-seq_len=5   copy accuracy: 98%
-seq_len=10  copy accuracy: 91%
-seq_len=20  copy accuracy: 62%
-seq_len=40  copy accuracy: 23%
+seq_len=5   复制准确率: 98%
+seq_len=10  复制准确率: 91%
+seq_len=20  复制准确率: 62%
+seq_len=40  复制准确率: 23%
 ```
 
-Tek bir GRU gizli durumu, 40 token girisini kayıpsız bir şekilde hatırlayamaz. Bilgi her kodlama adımında orada, ancak dekodör yalnızca son durumu görür. Dikkat bunu doğrudan düzeltir.
+单个GRU 隐藏状态无法无损记住40个词元的输入――信息在编码器的每一步存在,但解码器只看到最后的状态――注意直接解决这个点――
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch ' un varlığı .`nn.Transformer`ve `nn.LSTM`-Sek2sek şablonları tabanlı.`transformers`kütüphane gemileri milyarlarca token üzerinde eğitilmiş tam kodlayıcı-dekoder modelleri (BART, T5, mBART, NLLB).
+PyTorch 提供基于 `nn.Transformer`和 `nn.LSTM`模板──Hugging Face 的 `transformers`Kütüp, BART、T5、mBART、NLLB gibi milyarlarca kelime üzerinde eğitim alan tam bir kodlayıcı 解码器 modeli sunar.
 
 ```python
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
@@ -152,66 +152,66 @@ out = model.generate(**src, max_new_tokens=50, num_beams=4)
 print(tok.decode(out[0], skip_special_tokens=True))
 ```
 
-Modern kodlayıcı-dekodörler transformatörler için RNN'leri düşürdü. Yüksek düzeyde şekil (kodlayıcı, dekodör, generate-token-by-token) 2014 seq2seq kağıdı ile aynıdır. Her blok içindeki mekanizma farklıdır.
+现代编码器解码器用变压器 取代RNN──高层结构,即编码器、解码器、逐词元生成, 2014 seq2seq 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论文 论 论文 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论 论
 
-### RNN tabanlı seq2seq'e ne zaman ulaşmak gerekiyor?
+### 何時仍使用基于RNN 的 seq2seq (RNN tabanlı seq2seq için ne zaman hala ulaşmak)
 
-Yeni projeler için neredeyse hiç.
+Yeni projeler neredeyse seçilmez, özel istisnalar şunları içerir:
 
-- Akışlı çeviriler, bir kez bir token'ı kullanırken sınırlı hafıza ile.
-- Transformer belleği maliyetinin yasak olduğu cihaz içi metin üretimi.
-- Kodlayıcı-dekoder boğazını anlamak, neden transformatörler kazanmış olduğunu anlamanın en hızlı yolu.
+- İçinde bir içişimin içinde bir sözcük için bir kelime kullanın.
+- Transformer 内存成本承受不可能な设备端文本生成──
+- Öğrenmek, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak, anlamamak,
 
-### Ekspozisyon önyargısı ve azaltmaları
+### 暴露偏差及其缓解办法 (Bışarılanma önyargısı ve onun azaltılması)
 
-- **Scheduled sampling.**Eğitim sırasında öğretmen zorlama oranı, böylece model kendi hatalarından kurtulmayı öğrenir.
-- **Minimum risk training.**Cümle seviyesindeki BLEU puanına göre çalış, token seviyesindeki çapraz entropi yerine.
-- **Reinforcement learning fine-tuning.**Sequence jeneratörünü modern LLM RLHF'de kullanılan bir metrikle ödüllendirin.
+- **计划采样（Scheduled sampling）。**訓練中漸漸降低教員強制比例,模型學會自自錯中復原させよう。
+- **最小风险训练（Minimum risk training）。**句级 BLEU 分数而非词元级交叉训练, daha yakın gerçek hedefe.
+- **强化学习微调（Reinforcement learning fine-tuning）。**Ödülü gösterme dizisi üreticisi,现代 LLM 的人类反强化学习(RLHF) kullanacaktır.
 
-Üçü de hala transformatör tabanlı jenerasyona uygundur.
+Üç çeşit yöntem de Transformer tabanlı üretim için uygundur.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/prompt-seq2seq-design.md`- ...
+保存为 `outputs/prompt-seq2seq-design.md`- ...
 
 ```markdown
 ---
 name: seq2seq-design
-description: Design a sequence-to-sequence pipeline for a given task.
+description: 为给定任务设计序列到序列（Sequence-to-sequence）流水线。
 phase: 5
 lesson: 09
 ---
 
-Given a task (translation, summarization, paraphrase, question rewrite), output:
+根据任务（翻译、摘要、释义改写、问题改写），输出：
 
-1. Architecture. Pretrained transformer encoder-decoder (BART, T5, mBART, NLLB) is the default. RNN-based seq2seq only for specific constraints.
-2. Starting checkpoint. Name it (`facebook/bart-base`, `google/flan-t5-base`, `facebook/nllb-200-distilled-600M`). Match the checkpoint to task and language coverage.
-3. Decoding strategy. Greedy for deterministic output, beam search (width 4-5) for quality, sampling with temperature for diversity. One sentence justification.
-4. One failure mode to verify before shipping. Exposure bias manifests as generation drift on longer outputs; sample 20 outputs at the 90th-percentile length and eyeball.
+1. 架构：默认使用预训练 Transformer 编码器–解码器（BART、T5、mBART、NLLB），仅在特定约束下选 RNN seq2seq。
+2. 起始检查点：给出名称（`facebook/bart-base`、`google/flan-t5-base`、`facebook/nllb-200-distilled-600M`），与任务和语言覆盖匹配。
+3. 解码策略：确定性输出用贪心，质量优先用束搜索（束宽 4-5），多样性优先用带温度的采样，用一句话解释。
+4. 交付前应验证的一种失效情况：暴露偏差表现为较长输出的生成漂移，抽取 20 个长度位于第 90 百分位的输出，人工检查。
 
-Refuse to recommend training a seq2seq from scratch for under a million parallel examples. Flag any pipeline that uses greedy decoding for user-facing content as fragile (greedy repeats and loops).
+平行样本不足一百万时，拒绝推荐从零训练 seq2seq。对使用贪心解码生成用户可见内容的流水线，指出其脆弱性，因为贪心会重复、陷入循环。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Oyuncak kopyası görevini uygulayın. Hedef kaynağa eşit olduğu giriş-çıktı çiftlerinde GRU seq2seq eğit. 5, 10, 20 uzunluklarında doğruluk ölçün.
-2. **Medium.**3 . Küçük paralel bir korpus üzerinde BLEU ölçerek açgözlülük karşılığını alın.
-3. **Hard.**- Güzel sesli .`facebook/bart-base`10k çift parafrase verisi kümesi üzerinde. ince ayarlanmış modelin ışın-4 çıkışını, tutulan girişlerde bulunan temel modelin çıkışına karşılaştırın. BLEU raporunu yapın ve 10 kalite örneği seçin.
+1. **简单。**实现玩具复制任务,在目标等源的输入输出对上训练 GRU seq2seq,测量长度 5、10、20 时的准确率,复现瓶──
+2. **中等。**添加束宽为 3 的束搜索解码──在小型平行语料上测量 BLEU,与贪心比较──记录束搜索在哪些位置胜出,通常是最后几个词,以及哪里没有差异──
+3. **困难。**10k'lık bir değişim verisi`facebook/bart-base`◊ Bireyin girişine, küçük modelleye ve temel modelleye karşılaştırma 4'ün çıkışına, rapor BLEU, 10 个定性例を選択します。
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Encoder | Input RNN | Reads source. Produces per-step hidden states and a final context vector. |
-| Decoder | Output RNN | Initialized from context vector. Generates target tokens one at a time. |
-| Context vector | The summary | Final encoder hidden state. Fixed size. The bottleneck attention solves. |
-| Teacher forcing | Use true tokens | Feed the ground-truth previous token at training time. Stabilizes learning. |
-| Exposure bias | Train/test gap | Model trained on true tokens never practiced recovering from its own mistakes. |
-| Beam search | Better decoding | Keep top-k partial sequences alive at each step instead of committing greedily. |
+| 编码器（Encoder） | 输入 RNN | 读取源，生成逐步隐藏状态及最终上下文向量。 |
+| 解码器（Decoder） | 输出 RNN | 从上下文向量初始化，逐个生成目标词元。 |
+| 上下文向量（Context vector） | 摘要 | 编码器最终隐藏状态，大小固定，正是注意力解决的瓶颈。 |
+| 教师强制（Teacher forcing） | 使用真实词元 | 训练时输入真实的前一词元，使学习稳定。 |
+| 暴露偏差（Exposure bias） | 训练与测试差距 | 用真实词元训练的模型从未练习如何从自身错误中恢复。 |
+| 束搜索（Beam search） | 更好的解码 | 每步保留前 k 个部分序列，而非贪心地直接选定。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Sutskever, Vinyals, Le (2014). Sequence to Sequence Learning with Neural Networks](https://arxiv.org/abs/1409.3215)- Orijinal bir sonraki makale.
-- [Cho et al. (2014). Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation](https://arxiv.org/abs/1406.1078) GRU ve kodlayıcı-dekoder çerçevesini tanıttı.
-- [Bahdanau, Cho, Bengio (2014). Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473)Bu dersden hemen sonra okuyun.
-- [PyTorch NLP from Scratch tutorial](https://pytorch.org/tutorials/intermediate/seq2seq_translation_tutorial.html) yapılandırılabilir seq2seq + dikkat kodu.
+- [Sutskever、Vinyals、Le（2014）：使用神经网络进行序列到序列学习（Sequence to Sequence Learning with Neural Networks）](https://arxiv.org/abs/1409.3215)Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri Çeviri: Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Ç Ç Ç Ç Çeviri Çeviri Ç Ç Çeviri Çeviri Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç
+- [Cho 等（2014）：使用 RNN 编码器–解码器学习短语表示以进行统计机器翻译（Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation）](https://arxiv.org/abs/1406.1078): Giriş GRU ve kodlayıcı 解码器框架──
+- [Bahdanau、Cho、Bengio（2014）：联合学习对齐与翻译的神经机器翻译（Neural Machine Translation by Jointly Learning to Align and Translate）](https://arxiv.org/abs/1409.0473)Bu yüzden, bu konuda bir şey yapmamalıyız.
+- [PyTorch 从零实现 NLP 教程（NLP from Scratch）](https://pytorch.org/tutorials/intermediate/seq2seq_translation_tutorial.html): Can construct seq2seq 加注意力代码──
