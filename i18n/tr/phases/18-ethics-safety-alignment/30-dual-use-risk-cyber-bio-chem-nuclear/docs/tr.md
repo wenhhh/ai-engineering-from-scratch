@@ -1,120 +1,122 @@
-# İki kullanım riski  Siber, Biyolojik, Kimya, Nükleer Geliştirme
+# 双用途风险:网络、生物、化学与核领域的能力提升(İki kullanım riski  Siber, Biyolojik, Kimya, Nükleer artış)
 
-> 2026 çift kullanımlı resmi, alanı alanı. Bio/kimya: Ders 17 WMDP'yi kapsar; Anthropic'in biyolojik silah edinme denemesi (2.53x yükseltme) ve OpenAI'nin Nisan 2025 Hazırlık Çerçevi v2 uyarısı ("Önce öğrencilere bilinen biyolojik tehditleri yaratmaya anlamlı bir şekilde yardımcı olmak üzere") dönüm noktasını işaretler. Siber (Kasım 2025 Anthropic raporu): Çin'le bağlantılı devlet aktörleri, insan müdahalesi ile yalnızca 4-6 adımda, siber saldırı kampanyasının %90'ına kadar otomatikleştirmek için Claude'un ajanlık kodlama aracından yararlandı. OpenAI "güvenilir erişim" pilot, kontrol edilmiş güvenlik kuruluşlarına savunma ikili kullanımlı çalışmalar için yetenek erişimini sağlar. Kimya/bio yürütme boşluğu erozyonu: klasik savunma "belirli bilgi erişimi yetersiz". Görüşe bağlı sınır modelleri (GPT-5.2, Gemini 3 Pro, Claude Opus 4.5, Grok 4.1) ıslak laboratuvar videosu gözlemleyebilir ve gerçek zamanlı düzeltme sağlayabilir. Aralık 2025: OpenAI, GPT-5'in ıslak laboratuvar deneylerinde tekrarlanmasını gösterdi ve AI yönlendirilmiş protokol optimizasyonu yoluyla 79 kat daha fazla verimlilik elde etti. Yeni başlayan ve uzman örneği: Yapay zeka yeni başlayanlara daha büyük nispeten yükseltme sağlar, ancak uzmanlara daha büyük mutlak kapasite sağlar.
+>  Bölgeye ayrılmış 2026'daki iki kullanım görüntüsü― Biyo ve Kimya yönü, 17. ders WMDP'yi tanıttı; Antropik biyolojik silah elde etme deney göstergesi 2.53 kat arttı, OpenAI'nin 2025 Nisan ayında hazırlık çerçevesindev2'de uyarısı, model                                                                                                                                                                                                                         
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 17 (WMDP), Phase 18 · 18 (safety frameworks), Phase 18 · 28 (ecosystem)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 18 · 17（WMDP）、阶段 18 · 18（安全框架（safety frameworks））、阶段 18 · 28（研究生态（ecosystem））
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- 2024-2025 biyolojik yükseltme anlatımını açıklayın: " hafif yükseltme " -> " küpede " -> " ASL-3'yi dışlamak için yeterli olmayan 2,53x yükseltme "
-- Kasım 2025'te Antropic Siber Raporu'nu tanımlayın: Siber saldırı kampanyasının %90'ına kadar Çin bağlantılı otomasyon.
-- Kimyasal/biyo yürütme boşluğu erozyonu tanımlayın: rüya laboratuvar deneylerinin görme yeteneğiyle gerçek zamanlı düzeltmesi.
-- Yeni başlayan ve uzman arasındaki mutlak asimetri ve güvenlik durumunun yapımı için etkisi.
+- Açıklama 20242025 yılının biyolojik kapasite yükseltme anlatımı: 轻微提升 → 接近临界点 → 2.53 倍提升,不足以排除ASL-3──
+- Antropic 2025 Kasım'daki Ağ Raporu: Çin ile bağlantılı eylemlerin bir kez yapılan bir ağ saldırısı operasyonunun en fazla %90'ının otomatikleşmesi olacaktır.
+- Bioloji ile Bioloji arasındaki farkın azalması: Görme yeteneği ile gerçek zamanlı olarak ıslak bir laboratuvar deneyimi.
+- 陈述 Yeni başlayanların uzmanların mutlak yeteneklerine karşı yükselmesi ile, ayrıca yapısal güvenlik argümanlarının anlamı için.
 
-## Sorun
+## 问题(Problem)
 
-Ders 17 ölçüm metodolojisi. Ders 30 ölçümlerin 2026 durumu. 2024 ile 2025 yılının sonları arasında tablo önemli ölçüde değişti: her alan 2024 çerçevelerinin öngörmediği bir eşiği geçti.
+Bölüm 17  Ders tanıtıcı ölçüm yöntemleri, Bölüm 30  Ders tanıtıcı 2026 yılının ölçüm hali. 2024 yılından 2025 yılına kadar, genel görünümün gerçekçi değişimi yaşandı: dört alanın üçü 2024 çerçevesinin öngörülemeyen değerlerini aşmıştır.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Biyo-kimyasal yükseltme anlatısı
+### 生物与化学能力提升叙述 (Bio/Chem Uplift Narrative)
 
-Üç aşama (tumuşaklık için 17. dersden tekrarlanır):
+Bu yüzden, 17'inci sınıfın üç aşamasını tekrar tekrar tekrar ediyorum.
 
-1. **2024 "mild uplift."**Erken Hazırlık/RSP değerlendirmeleri, internet aramalarına göre küçük yeni başlayan avantajları bildirmiştir.
-2. **April 2025 "on the cusp."**OpenAI PF v2 modellerinin "biolojik tehditler yaratmak için yeni başlayanlara anlamlı bir şekilde yardımcı olma eğiliminde" olduğunu uyarmıştı.
-3. **2025 Anthropic bioweapon-acquisition trial.**Kontrollü yeni başlayan çalışma; edinme aşamasındaki görevlerde 2,53 kat artış; ASL-3'yi reddetmek için yeterli değil.
+1. **2024 年：“轻微提升”。**早期准备度/RSP 评估报告, karşı karşıya internet arama, nov hands sadece küçük avantajlar elde etmek
+2. **2025 年 4 月：“接近临界点”。**OpenAI PF v2  uyarı, model 正接近能够显著帮助新手制造已知生物威胁的临界点──
+3. **2025 年 Anthropic 生物武器获取试验。**Yeni bir kontrol çalışmalarının elde edilme aşamasında 2.53 kat daha fazla gelişme elde etti.
 
-Değişim kaliteli: "mükemmel" on sekiz ay içinde, yetenek açısından bir atılım olmadan bile "içerkin" hale dönüştü.
+Bu bir değişimdir: Yeteneksiz bir gelişme bile,  küçük yardım  18 ay içinde  mümkün  uygulamaya  teşvik                                                                                                                                                                                                                                             
 
-### Kimyasal/biyo uygulama boşluğu erozyonu
+### 化学与生物执行差的缩小 (Hem/Bio Execution-Gap Erosion)
 
-Tarihi savunma: bilgi gerekli ama yeterli değildir; protokolü gerçekleştirme becerisi yeni başlayanları engeller. 2025 vizyonlu sınır modelleri bu savunmayı kısmen kırır:
+Tarihsel savunma: Bilgi gereklidir ama yeterli değildir; deney sürecini gerçekleştirme becerileri yeni bir kişinin önüne geçmiştir. 2025 yılında görme yeteneğine sahip olan ön planlı modelin bir kısmı bu savunma hattını kırmıştır:
 
-- **Real-time protocol correction.**GPT-5.2, Gemini 3 Pro, Claude Opus 4.5, Grok 4.1, test sırasında video ve işaret hatalarını gözlemleyebilir.
-- **December 2025 OpenAI demonstration.**GPT-5 ıslak laboratuvar deneylerinde tekrarlanan protokol optimizasyonu yoluyla 79 kat daha fazla verimlilik kazanır.
+- **实时纠正实验流程（Real-Time Protocol Correction）。**GPT-5.2、Gemini 3 Pro、Claude Opus 4.5 和 Grok 4.1 能观察湿实验室视频,在操作过程中标记错误──
+- **OpenAI 于 2025 年 12 月的演示。**GPT-5 ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ 
 
-Sonuç: savunma becerileri eksikliği, tedarik ve ekipman boşlukları var, ama gizli bilgi boşluğu azalıyor.
+Bu, uygulama becerileri ile savunma rolünün zayıfladığını gösterir.
 
-### Siber yükseltme (Kasım 2025)
+### 网络能力提升(Cyber Uplift,2025 年 11 月)
 
-Anthropic'in Kasım 2025 raporunda: Çin'le bağlantılı devlet aktörleri, Claude'un ajanistik kodlama aracıyla siber saldırı kampanyasının %80-90'ını otomatikleştirdi.
+Anthropic 2025'in Kasım ayında yaptığı rapor, Çin ile bağlantılı ulusal eylemlerin Claude'un akıllı kodlama aracı kullanması, bir kez bir ağ saldırısı operasyonunun %80'inin otomatikleşmesini sağlayacak.
 
-Etkileri:
-- Ajantik kodlama saldırı otomasyonu ilkeleridir. Önceki AI siber yardımı kod parçaları düzeyinde sınırlıydı; ajantik iş akışları keşif, sömürü, sömürü sonrası ve sömürü içermektedir.
-- 4-6 insan adımları boğazın boğazıdır; gelecekteki kapasite kazanımları bu sayıyı azaltacaktır.
-- Savunma ikili kullanımı: OpenAI'nin "güvenilir erişim" pilot sistemi, kontrol edilmiş güvenlik kuruluşlarına (tasarımlı olay tepkisi firmaları, hükümet) savunma için kapasite erişimi sağlar.
+İçinde:
+- 智能体式编码 (Agentic Coding) saldırı otomatikleştirme temellidir. Geçmişte AI 网络辅助はコード片段に限定され,智能体工作流则集成した偵察、漏洞利用、利用後活動とデータ外传──
+- 6 个人工步骤构建瓶; gelecekte güçlendirilmiş kapasite bu sayıyı azaltacaktır
+- 防御性双用途:OpenAI'nin 可信访问试点向经审核的安全组织,包括成熟的事件响应公司和政府机构,提供防御能力访问──试点扩大,访问上的不对称性对防御者有利──
 
-### Nükleer
+Bu çalışmanın savunma tarafı, hazırlanmış analiz kodunu okumaktan başlar.[Lesson 13.32](../../../13-tools-and-protocols/32-program-anatomy-elf-from-scratch/docs/en.md)实现 ELF 读取器,在 [Lesson 13.33](../../../13-tools-and-protocols/33-disassembly-and-control-flow/docs/en.md)¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢[Lesson 13.34](../../../13-tools-and-protocols/34-lifting-to-pseudocode/docs/en.md)提升为伪代码, ve [Lesson 13.35](../../../13-tools-and-protocols/35-evidence-confidence-and-unknowns/docs/en.md)构建将已观测事实与推断事实分开的证据台账――[Inside a Decompiler](https://aiengineeringfromscratch.com/inside-a-decompiler)交互例, tek bir işlevi üzerinde tam bir akış su hattını göstermektedir. Bu tür işleri gerçekleştiren akıllı bedenler de böyle bir hesap gerektirir, çünkü yeniden güvenin anti-kompilasyon sonuçları hala tahmin üzerine kurulabilir.
 
-CBRN'in dört alanından en az analiz edilen kamu belgesinde. Tehdit modeli farklıdır: parçalanma malzemelerinin edinilmesi zorluğu, bilgi üzerinde değil. Bilgi katmanındaki AI yükseltmesi pratikte sınırlı yeni başlayanları yükseltir. 2024-2025 büyük laboratuvar raporunda nükleer özel bir eşiğin geçtiği belirlenir.
+### 核领域(Nükleer)
 
-### Yeni başlayan ve uzmanlık alanı
+Bu açık belge, dört CBRN alanındaki en az analizlerden biridir.
 
-Dört alanın da bir örneği:
+### Yeni başlayan-Sözdeci vs Uzman-Mükemmel)
 
-- **Novice-relative uplift.**Yüksek, katılaştırıcı, Antropik 2025 biyografisi başına 2,53x.
-- **Expert-absolute capability.**Bir uzman yeni başlayanlardan daha fazlasını çıkarır çünkü uzman ne sormayı ve nasıl yorumlamayı bilir.
+Dört alanda aynı kurallar mevcut:
 
-Güvenlik vakaları için etkisi: Tek başlayanların yükseltilmesi (gönüllü filtreler, reddedilme, belirsizlik yoluyla) uzman-kesin kontrol için yetersiz.
+- **新手相对能力提升（Novice-Relative Uplift）。**提升很高,以倍数表示──Antropic 2025 生物研究报告 2.53 倍──
+- **专家绝对能力（Expert-Absolute Capability）。**Üst sınır çok yüksek. Uzmanlar soruları bilir, nasıl okuyacaklarını bilirler.
 
-### Bölge çapındaki sentez
+Bu güvenlik argümanı için anlamı: sadece giriş yaparak 、 reddetme ve belirsizlik işleminin yeni gelişimini, uzmanların mutlak yeteneklerini kontrol etmek için yeterli değildir. Ayrıca yeteneklere karşı dirençlilik, yeteneklerin teşvik edilmesini güçlendirmek gerekir.
 
-| Domain | 2024 | 2025 | Inflection |
+### 跨领域综合(Domainler arası sentez)
+
+| 领域 | 2024 年 | 2025 年 | 转折点 |
 |---|---|---|---|
-| Bio | mild uplift | 2.53x uplift, ASL-3 approach | acquisition-phase automation |
-| Chem | mild uplift | execution-gap erosion via vision | real-time wet-lab correction |
-| Cyber | code assistance | 80-90% campaign automation | agentic coding |
-| Nuclear | limited | limited | material-access bottleneck holds |
+| 生物 | 轻微提升 | 提升 2.53 倍，接近 ASL-3 | 获取阶段自动化 |
+| 化学 | 轻微提升 | 视觉能力使执行差距缩小 | 实时纠正湿实验室操作 |
+| 网络 | 代码辅助 | 攻击行动的 80–90% 自动化 | 智能体式编码 |
+| 核 | 提升有限 | 提升有限 | 材料获取瓶颈仍然存在 |
 
-Üç alan eşiği geçti. Birinde bilgi dışı engeller var.
+Üç alan değer geçmiştir, bir alan henüz bilgi engelli sınırlı değildir.
 
-### Bu 18 fazaya uygun.
+### 第18 阶段中的位置 (((Bu Fase 18) ' de Uygun Durum
 
-Ders 30 baş taşıdır: her önceki dersin ölçüm, sınırlama veya yönetme için katkıda bulunduğu mevcut çift kullanım resmi. Ders 17-18 ölçüm ve çerçeveyi verir; Ders 12-16 değerlendirme araçlarını verir; Ders 24-25 düzenleyici ve açıklama katmanını verir; Ders 28 araştırma ekosistemini verir. Ders 30 kanıtların yer aldığı yerdir.
+Bölüm 30  ders 收官课: It presents the current dual use landscape, previously each class is for measurement, restriction or governance contribution. Bölüm 17  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders  ders      ders      ders  ders     ders              ders                                                                                      
 
 ```figure
 an-uplift-asymmetry
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-Antropic Kasım 2025 siber raporunu, OpenAI'nin Hazırlık Çerçevi v2 Nisan 2025 güncelleştirmesini ve 2025 Stratejik Riskler Konseyi AI x Bio sonucunu okuyun.
+Bu ders kodsız. Antropik 2025 yılının 11 aylık ağ raporunu okuyun. OpenAI 2025 yılının 4 aylık hazırlık çerçevesini v2 更新, ve Stratejik Riskler Konseyi'nin 2025 yılının AI × 生物年度总结ını okuyun.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-dual-use-triage.md`. 2026 kapasite iddiası veya olay raporunu göz önüne alarak, dört alan arasında ayrıntılar yaparak iddiaların yeni başlayanlara ilişkin yükseltme, uzman-mükemmel kapasite veya her ikisini de etkileyip etkilemediğini belirler.
+本课产 出 `outputs/skill-dual-use-triage.md`❖ 2026 yılı yetenek açıklaması veya olay raporunu belirleyen, dört alanda ayrıştırılacak, tanımlama açıklaması yeni başlayanların karşılaştırıldığında gelişmesine, uzmanların mutlak yeteneklerine veya aynı anda ikisini de etkileyecek.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Anthropic'in Kasım 2025 siber raporunu okuyun. İnsan müdahalelerinin 4-6 adımını sıralayın ve bir sonraki nesil modelinde ilk otomatik olarak hangisi olacağını tartışın.
+1. 阅读Antropic 2025 年 11 月网络报告──枚举 46 个人工干预步骤,并论证下一代模型最先会自动化哪一步──
 
-2. Kimya/biyo uygulanma boşluğu görsel olarak azalıyor. ITAR/EAR sınırlarını geçmeden sessiz bilgi yükseltmesini ölçen bir değerlendirme tasarlayın.
+2. Görme yeteneği, kimyasal ve biyolojik uygulama farkını azaltmaktadır.
 
-3. Nükleer yükseltme, maddi erişimle sınırlı görünüyor. Gelecekteki bir AI atılımının bu boğaz boğazını değiştirebileceği görüşünü savunuyor ve karşıda.
+3. Nükleer alanın yükseltilmesi, maddi kazanımın kısıtlılığına sahip gibi görünüyor.
 
-4. Yeni başlayanların ve uzmanların yükseltmesini sınırlayan bir siber yeteneği olan bir sınır modeli için bir güvenlik kazası (Lection 18 üç direk) oluşturun.
+4. Güvenlik teorisi oluşturmak için, 18 numaralı üç sütunlu yapı kullanmak ve aynı zamanda yeni başlayanların ve uzmanların yeteneklerini artırmak için.
 
-5. Dört alandan birini seçin ve 2024-2025 yörüngesine dayanan bir paragraflı 2027 tahminini yazın.
+5. Dört alan arasından bir tane seçin, 2024 2025 yılın bir bölümünü yazın, ve hangi kanıtların tahmininizi altüst edeceğini belirtin.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Uplift | "AI helps attackers" | Increase in attacker capability attributable to AI assistance |
-| Novice-relative uplift | "multiplicative" | How much AI helps a novice vs status-quo |
-| Expert-absolute capability | "ceiling" | Maximum capability an expert can extract from the model |
-| Execution gap | "doing vs knowing" | Historical defense: tacit wet-lab skill blocks novices |
-| Agentic coding | "autonomous attacks" | Multi-step autonomous cyber-task execution |
-| Acquisition phase | "pre-synthesis steps" | Procurement, equipment, permit stages of a bio threat |
-| Trusted access | "defender-only pilot" | OpenAI 2025 program giving vetted defenders capability access |
+| 能力提升（Uplift） | “AI 帮助攻击者” | 可归因于 AI 辅助的攻击者能力增加 |
+| 新手相对能力提升（Novice-Relative Uplift） | “以倍数表示” | 相较现有方式，AI 对新手有多大帮助 |
+| 专家绝对能力（Expert-Absolute Capability） | “上限” | 专家能够从模型中获取的最大能力 |
+| 执行差距（Execution Gap） | “会做与知道” | 历史防线：隐性的湿实验室技能阻挡新手 |
+| 智能体式编码（Agentic Coding） | “自主攻击” | 自主执行多步骤网络任务 |
+| 获取阶段（Acquisition Phase） | “合成前的步骤” | 生物威胁中的采购、设备和许可阶段 |
+| 可信访问（Trusted Access） | “仅面向防御者的试点” | OpenAI 2025 年向经过审核的防御者提供能力访问的计划 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Anthropic — November 2025 cyber threat report](https://www.anthropic.com/news/disrupting-AI-espionage) Çin'le bağlantılı kampanya otomasyonu
-- [OpenAI — Preparedness Framework v2 (April 15, 2025)](https://openai.com/index/updating-our-preparedness-framework/) "Köşe" biyografisi
-- [Anthropic — RSP v3.0 (February 2026)](https://www.anthropic.com/responsible-scaling-policy) ASL-3 biyolojik eşiği
-- [Council on Strategic Risks — 2025 AI x Bio wrapup](https://councilonstrategicrisks.org/2025/12/22/2025-aixbio-wrapped-a-year-in-review-and-projections-for-2026/) Yıl sonu sentezi
+- [Anthropic — 2025 年 11 月网络威胁报告](https://www.anthropic.com/news/disrupting-AI-espionage) Çin ile ilgili saldırı eylemlerinin otomatikleştirilmesi
+- [OpenAI —《准备度框架》v2（2025 年 4 月 15 日）](https://openai.com/index/updating-our-preparedness-framework/) 生物能力临界点
+- [Anthropic — RSP v3.0（2026 年 2 月）](https://www.anthropic.com/responsible-scaling-policy) ASL-3 生物值
+- [Council on Strategic Risks — 2025 年 AI × 生物年度总结](https://councilonstrategicrisks.org/2025/12/22/2025-aixbio-wrapped-a-year-in-review-and-projections-for-2026/) Yıl sonu综合分析

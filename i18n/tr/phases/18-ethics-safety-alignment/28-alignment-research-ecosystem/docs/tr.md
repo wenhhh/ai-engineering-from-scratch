@@ -1,116 +1,116 @@
-# Düzeltme Araştırma Ekosistemi  MATS, Redwood, Apollo, METR
+# ÖZİ研究生态 (Alignment Research Ecosystem)  MATS、Redwood、Apollo、METR
 
-> Beş organizasyon 2026 laboratuvar dışı birleştirme araştırma katmanı tanımlıyor. MATS (ML Alignment & Theory Scholars): 2021'in sonundan bu yana 527+ araştırmacı, 180+ makale, 10K+ alıntılar, h-indeksi 47; 2024 yazında 501 ((c) ((3) olarak kurulmuş olan kohort; ~ 90 akademisyen ve 40 mentor ile; 2025'ten önceki mezuniyetlerin %80'i Anthropic, DeepMind, OpenAI, UK AISI, RAND, Redwood, METR, Apollo'da 200+ ile güvenlik/güven üzerinde çalışıyor. Redwood Araştırmaları: Buck Shlegeris tarafından kurulan uygulanabilir uyumlu bir laboratuvar; AI Kontrolü (Denevi 10) başlatıldı; kontrol güvenlik vakalarında İngiltere AISI ile işbirliği yaptı. Apollo Araştırmaları: Sınır laboratuvarları için görevlendirme öncesi planlama değerlendirmeleri; İç bağlamlı planlama (Desin 8) ve AI planlama için güvenlik durumlarına doğru yazar. METR (Model Değerlendirme ve Tehdit Araştırması): görev tabanlı kapasite değerlendirmeleri, özerk görev zaman ufukları çalışmaları; "Sınırlı AI Güvenlik Politikası Ortak Elemleri" laboratuvar çerçevelerini karşılaştırır. Eleos AI Araştırması: model refah öncesi değerlendirmeler (Deneyim 19); Claude Opus 4 refah değerlendirmesini gerçekleştirdi.
+> 5 organizasyon 2026'da ana model laboratuvarlarının dışında bir araya gelen tam araştırma seviyesini oluşturdu. MATS(ML Alignment & Theory Scholars) 2021 yılı sonundan bu yana 527'den fazla araştırmacı yetiştirdi, 180'den fazla makale yayınladı, 10 bin'den fazla alıntı aldı; h indeksinde 47; 2024 yaz projesi için yaklaşık 90 öğrenci ve 40 rehber var ve 501'den fazla kişiye kayıtlı oldu. 3) kâr amacı gütmeyen organizasyon; 2025 yılından önceki okul arkadaşlarının % 80'i güvenlik veya güvenlik işinde çalışıyor, 200'den fazla kişi Anthropic, DeepMind, OpenAI, RedAI, AISI, RAND, UK, METR ve Apollo. Redwood Research tarafından Buck Shleger'in kurduğu tam çalışma görevleri için tam çalışma laboratuvarı, geliştirilmiş ve kontrol edilmiştir.
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 01-27 (prior Phase 18 lessons)
-**Time:** ~45 minutes
+**Languages:** none, TypeScript
+**Prerequisites:** 阶段 18 · 01-27（第 18 阶段此前课程（prior Phase 18 lessons））
+**Time:** ~45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Laboratuvar dışı araştırma ekosisteminin beş örgütünü ve temel üretilerini tanımlamak.
-- MATS'in ölçeğini (bilim adamları, makaleler, h-indeksi) ve yetenekler boru hattı rolünü açıklayın.
-- Redwood'un AI Kontrol gündemi ve İngiltere AISI ile ortaklığı anlatın.
-- METR'nin görev tabanlı değerlendirme metodolojisini açıklayın.
+- 识别主要模型实验室以外的五对齐研究组织及其核心产品──
+- Açıklama MATS'in boyutunu, öğrenci, makale ve h göstergesi, ve onun insan yetiştirme yolunun rolünü içerir.
+- Redwood'un AI kontrol gündemi ve İngiltere AISI'nin işbirliği hakkında bilgi vererek.
+- METR'nin görevlere dayalı değerlendirme yöntemini açıklayın.
 
-## Sorun
+## 问题(Problem)
 
-Sınır laboratuvarları (Denevi 18) güvenlik değerlendirmeleri içtenlikle yaparlar ve seçilmiş sonuçları yayınlar. Laboratuvarların dışındaki ekosistem değerlendirmelerin doğrulanması, yeni başarısızlık modlarının ilk kez keşfedilmesi ve yeteneklerin eğitilmesi yeridir.
+Ön Ön kenar laboratuvarlar (B18 Sınıf) İçeri güvenlik değerlendirmesi yaparak ve seçkin açık sonuçlar elde etmek için. Laboratuvar dışında olan ekosistemler, test değerlendirmesinden sorumludur. Yeni başarısızlık modellerini ve yetenek yetiştirme becerilerini ilk önce tespit etmek için. Bu ekosistemin farkına varmak, hangi araştırmaların bulduğu ve hangi sub'jetlerin güvenini kazanmasına yardımcı olur.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### MATS (ML Alignment & Theory Scholars)
+### MATS(ML Alignment & Theory Scholars)
 
-Araştırma danışmanlığı programı 2021'in sonlarında başladı; akademisyenler belirli bir uyum sorunu üzerinde üst düzey bir araştırmacı ile 10-12 hafta geçirirler.
+MATS, 2021 yılının sonuna kadar başlayan bir araştırmacı projesi.
 
-Ölçüsü (2026):
-- Başlangıçtan beri 527+ araştırmacı.
-- 180'den fazla makale yayınlandı.
-- 10 bin+ alıntı.
-- h-indeksi 47.
-- 2024 yazı: 90 akademisyen + 40 mentor; 501 ((c) ((3) olarak kurulmuştur.
+2026 yılına kadar:
+- Kuruluşundan bu yana, 527 kişi üzerinde araştırmacı var.
+- 发表 180 篇以上论文──
+- 獲得超過10,000引用──
+- H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H
+- 2024 Yazında 90 kişilik eğitim ve 40 kişilik eğitim kuruluşu, 501 (c) (3) kârlı olmayan kuruluş olarak kayıtlı.
 
-Kariyer sonuçları: 2025'e kadar mezun olanların %80'i güvenlik/güvenlik üzerine çalışıyor. 200+'ü Anthropic, DeepMind, OpenAI, UK AISI, RAND, Redwood, METR, Apollo'da.
+职业去向:2025 yılından önce okul öğrencilerinin yaklaşık %80'i güvenlik veya güvenlik işlerinde çalışıyor, 200'den fazla kişi Anthropic、DeepMind、OpenAI、英国 AISI、RAND、Redwood、METR、Apollo¬larda çalışıyor.
 
 ### Redwood Araştırmaları
 
-Buck Shlegeris tarafından kurulan uygulanan uyumlandırma laboratuvarı. AI Kontrol gündemi (Desin 10) tanıttı. UK AISI ile kontrol güvenlik vakalarında işbirliği yapıyor. Değerlendirme tasarımı konusunda DeepMind ve Anthropic'e danışmanlık yapıyor.
+Bu Buck Shleger'in kurduğu uygulama hazır laboratuvar, AI kontrol gündemi önerdi (§ 10), İngiliz AISI ile işbirliği içinde kontrol güvenliği çalışmaları yürütmek ve DeepMind ve Anthropic'in değerlendirilmesi için öneriler sunmak için öneriler sunmak.
 
-Kanonik makaleler: Greenblatt, Shlegeris et al., "AI Kontrol" (arXiv:2312.06942, ICML 2024); Alignment Faking (Greenblatt, Denison, Wright et al., arXiv:2412.14093, Anthropic ile ortak).
+代表论文包括Greenblatt、Shlegeris等人的AI 控制(arXiv:2312.06942, ICML 2024), yanı sıra Greenblatt、Denison、Wright 等人与人类合作的伪装对齐(arXiv:2412.14093)。
 
-Stil: spesifik tehdit modelleri, en kötü durumda düşmanlar, stres testi yapılabilecek konkret protokoller.
+方法风格是: spesifik tehdit modeli, en kötü durumlara karşı, ve basınç testi kabul edilebilmesi için belirli anlaşmalar
 
 ### Apollo Araştırmaları
 
-Sınır laboratuvarları için önceden dağıtım planlama değerlendirmeleri. İçerikli planlama (Lection 8, arXiv:2412.04984). 2025 OpenAI anti-planning eğitim işbirliği ortak.
+Öncü bir laboratuvar tarafından dağıtım öncü bir kurgu değerlendirmesi için yayınlanmıştır.
 
-Stil: aldatmaca ortaya çıkabilecek ajans değerlendirmeleri; üç direkli parçalanma (sahte bir çizgi, hedef yönlendirme, durum farkındalığı).
+方法风格是: ️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
-### METR (Model Değerlendirme ve Tehdit Araştırması)
+### METR(Model Değerlendirme ve tehdit Araştırmaları)
 
-Görev tabanlı yetenek değerlendirmeleri. Otonom görev tamamlama zaman ufukları çalışmaları. "Sınırlı AI Güvenlik Politikası Ortak Elementi" (metr.org/common-elements, 2025) laboratuvar çerçevelerini karşılaştırır.
+Görev kapasitesine dayalı bir değerlendirme ve zaman aralığında çalışmaları gerçekleştirmek için kendiliğinden görevler gerçekleştirmek.
 
-Apollo ile birlikte AI'nin güvenlik kazasını tasarlama konusundaki ortak yazar.
+METR ayrıca Apollo ile birlikte bir AI 密谋安全论证草案ı da yazdı.
 
-Stil: uzun uzayda görev değerlendirmeleri, empiriyel kapasite ölçümü, çerçeve sentezi.
+方法风格是:长时间跨度任务评估、实证能力测量和框架综合分析──
 
 ### Eleos AI Araştırmaları
 
-Modelle refah öncesi değerlendirmeler. Sistem kartının 5.3 bölümünde belgelenmiş Claude Opus 4 refah değerlendirmesini gerçekleştirdi. Ders 19'da refah ile ilgili iddialar için dış metodoloji kontrolü sağlıyor.
+Bu, ilk olarak, Claude Opus 4 sisteminin 5.3 bölüm kayıtlarının fayda değerlendirmesini gerçekleştirdi ve 19. ders için fayda ile ilgili başvuruları dış yöntemsel inceleme ile gerçekleştirdi.
 
-### Akış
+### İnsanlık ve araştırma 流动 (Akış)
 
-MATS araştırmacıları eğitir. Mezunlar Anthropic, DeepMind, OpenAI (laboratör güvenlik takımları) veya Redwood, Apollo, METR, Eleos (dış değerlendirme) 'e giderler. Dış değerlendirmeciler laboratuvarlarla ve İngiltere AISI / CAISI ile ortaklık kurar. Yayınlar ekosistemin bir sonraki kohort için MATS'e geri verilmesini sağlar.
+MATS 培育研究者──毕业学员进入人类、深思、OpenAI's实验室安全团队,或进入 Redwood、Apollo、METR、Eleos 从事外部评估──外部评估者与实验室、英国 AISI 和美国 CAISI 合作──研究发表再反到 MATS,为下一届学员提供材料──
 
-### Bu katman neden önemli?
+### Bu katman neden çok önemli ?
 
-Tek kaynaklı değerlendirmeler güvenilir değildir: Kendi modelleri değerlendiren laboratuvarlar yapısal bir çıkar çatışmasına sahiptir. Laboratuvarın rapor veremeyeceği hata modlarını dış değerlendirici yükseltebilir ve doğrulayabilir. 2024 Uykucu Ajanlar makalesi (Desin 7) Anthropic + Redwood; Alignment Faking Anthropic + Redwood; Kontext İçinde Planlama Apollo; Anti-Scheming Apollo + OpenAI idi. Çok organlı yapı kalite kontrolüdür.
+单一来源的评估并不可靠:实验室评估自己的模型,存在结构性利益冲突──外部评估者可以提出并验证实验室可能少报的失效模式──2024年潜伏智能体(第 7 课) Antropic与 Redwood 合作;伪装对齐同样由两者合作;上下文内密谋来自阿波罗;反密谋研究来自阿波罗和OpenAI──多组织结构构成质量控制──
 
-### Bu 18 fazaya uygun.
+### 第18 阶段中的位置 (((Bu Fase 18) ' de Uygun Durum
 
-Ders 7-11 Redwood ve Apollo çalışmalarına değiniyor; Ders 18 METR çerçevesinin karşılaştırmasına değiniyor; Ders 19 Eleos'a değiniyor. Ders 28 Fasanın geri kalanı için ekosistem için açık bir örgütle ilgili haritadır.
+Bölüm 711'de Redwood ve Apollo'nun çalışmalarına, Bölüm 18'de METR'nin çerçevesine, Bölüm 19'da Eleos'a değinildi.
 
 ```figure
 sae-features
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-METR'nin "Sınırlı AI Güvenlik Politikası Ortak Elemleri"'ni okuyun.
+Bu ders kodsızdır. METR'in önde gelen AI güvenlik politikasının ortak unsurlarını okuyun.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-ecosystem-map.md`. Bir uyumlandırma iddiası veya değerlendirmeyi göz önünde bulundurarak, örgüt, yayın yeri ve metodolojik tarzı belirlenir ve bilinen karşı taraf örgütlerine karşı karşı verilebilir.
+本课产 出 `outputs/skill-ecosystem-map.md`❖ Önemli bir açıklama veya değerlendirme yaparak, örgütleri tanımlar, yol ve yöntem biçimlerini yayınlar ve bilinen ilişkili çalışmalarla ilişkili örgütlerle bir araya gelir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Derslerden 7-15'ten bir makale seçin ve katılan örgütleri belirleyin.
+1. 7.15 课选择一篇论文,识别参与组织,并交叉核查作者是否为 MATS 校友及其当前生态内属机构──
 
-2. METR'nin "Sınırlı AI Güvenlik Politikası Ortak Elemleri"'ni okuyun.
+2. METR'in önde gelen AI güvenlik politikasının ortak unsurlarını ── belirtmek için, en büyük iki farklılık ve üç farklı laboratuvar yöntemi vurgulanmaktadır.
 
-3. MATS kariyer sonuçları %80'lik güvenlik/güvenliktir.Bu seçim basıncının uyarlayıcı olup olmadığını (sahası eğitimi) veya tarafsız olup olmadığını (heterodok pozisyonları filtreliyor) tartışın.
+3. MATS okulunun öğrencilerinin yaklaşık %80'i güvenlik veya güvenlik işlerinde çalışıyor. Bu seçim basıncı, bu alanı geliştiren, ya da önyargılı, yani ana olmayan bir konumdan geçen, adaptasyonel bir basınç olduğunu kanıtlıyor.
 
-4. Redwood ve Apollo her ikisi de kontrol ve planlama işi yapar ama farklı stillerle.
+4. Redwood ve Apollo kontrol veya düzen üzerinde çalışmışlardır, ancak farklı bir biçimde.
 
-5. Eleos AI, saf model refah örgütüdür. Farklı bir refah sorusuna (bilgi özgürlüğü, robot gerçekleştirme vb.) odaklanan bir hipotetik ikinci örgüt tasarlayın ve metodolojisini ifade edin.
+5. Eleos AI, bir başka bir fayda ile ilgili soruya odaklanan, örneğin biliş özgürlüğü veya insanlık örneği gibi, bir başka bir fayda ile ilgili başka bir örgüt tasarlamak ve yöntemini açıklamak için özel olarak çalışan tek örgüttür.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| MATS | "the mentorship program" | ML Alignment & Theory Scholars; 527+ researchers since 2021 |
-| Redwood Research | "the control lab" | Applied alignment; AI Control authors; UK AISI partner |
-| Apollo Research | "the scheming evals" | Pre-deployment scheming evaluations for frontier labs |
-| METR | "the task-horizon evals" | Task-based capability evaluations; framework synthesis |
-| Eleos AI | "the welfare lab" | Model-welfare pre-deployment evaluations |
-| Talent pipeline | "MATS -> labs" | MATS graduates flow to Anthropic, DM, OpenAI, Redwood, Apollo, METR |
-| External evaluation | "non-lab check" | Evaluation not done by the model's producer; adds credibility |
+| MATS | “导师项目” | ML Alignment & Theory Scholars；自 2021 年以来培养 527 名以上研究者 |
+| Redwood Research | “控制实验室” | 从事应用对齐；AI 控制论文作者；英国 AISI 合作伙伴 |
+| Apollo Research | “密谋评估” | 为前沿实验室开展部署前密谋评估 |
+| METR | “任务时间跨度评估” | 基于任务的能力评估与框架综合分析 |
+| Eleos AI | “福利实验室” | 部署前模型福利评估 |
+| 人才培养渠道（Talent Pipeline） | “MATS → 实验室” | MATS 毕业学员流向 Anthropic、DM、OpenAI、Redwood、Apollo、METR |
+| 外部评估（External Evaluation） | “实验室外部检查” | 不由模型生产者执行的评估，可增加可信度 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [MATS (ML Alignment & Theory Scholars)](https://www.matsprogram.org/) Öğretmenlik programı
-- [Redwood Research](https://www.redwoodresearch.org/) AI Kontrol kağıtları
-- [Apollo Research](https://www.apolloresearch.ai/) planlama değerlendirmeleri
-- [METR — Common Elements of Frontier AI Safety Policies](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/) Çerçeve karşılaştırması
-- [Eleos AI Research](https://www.eleosai.org/research) model refah metodolojisi
+- [MATS（ML Alignment & Theory Scholars）](https://www.matsprogram.org/) Araştırmacı projesi
+- [Redwood Research](https://www.redwoodresearch.org/) AI 控制论文
+- [Apollo Research](https://www.apolloresearch.ai/) 密谋评估
+- [METR —《前沿 AI 安全政策的共同要素》](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/) 框架比较
+- [Eleos AI Research](https://www.eleosai.org/research) 模型福利方法论

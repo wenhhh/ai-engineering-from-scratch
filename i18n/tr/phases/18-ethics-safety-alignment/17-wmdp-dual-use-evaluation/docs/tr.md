@@ -1,111 +1,111 @@
-# WMDP ve Çift Kullanımlılık Yetenekleri Değerlendirme
+# WMDP ile iki kullanım kabiliyet değerlendirmesi (WMDP ve Çift Kullanım kabiliyet değerlendirme)
 
-> Li et al., "WMDP Benchmark: Unlearning ile Kötü Kullanımı Ölçmek ve azaltmak" (ICML 2024, arXiv:2403.03218). Biyolojik güvenlik (1,520), siber güvenlik (2,225) ve kimya (412) alanında 4.157 çoklu seçim sorusu. Sorular, "sarı bölgede"  yakın bilgi sağlayan, çok uzmanlık alanındaki inceleme ve ITAR/EAR yasal uyumluluğu ile filtrelenir. İki amaçlı: çift kullanım kabiliyetinin vekili değerlendirilmesi ve öğrenme oranı (ekleyici RMU yöntemi genel kapasiteyi korurken WMDP performansını azaltır). 2024-2025 saha anlatısı: erken OpenAI / Anthropic 2024 değerlendirmeleri internet aramaları üzerinde " hafif bir yükseltme " rapor etti; Nisan 2025'e kadar, OpenAI'nin Hazırlık Çerçevi v2 modellerinin "biolojik tehditler yaratmak için yeni başlayanlara anlamlı bir şekilde yardımcı olma eğiliminde" olduğunu söyledi. Anthropic'in biyolojik silah edinme denemesi, ASL-3'ü dışlamak için yeterli olmayan 2.53 kat yükseltme gösterdi.
+> Li ve diğerlerinin WMDP kılavuzu: unutulma ölçüm ve kötü niyet kullanımı azaltmak  ICML 2024,arXiv:2403.03218) içerir 4,157 yol seçimi konuları, biyolojik güvenlik kapsamını 1,520 yol) ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ 
 
 **Type:** Learn
-**Languages:** Python (stdlib, WMDP-shaped uplift evaluation harness)
-**Prerequisites:** Phase 18 · 16 (red-team tooling), Phase 14 (agent engineering)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, WMDP-shaped uplift evaluation harness)
+**Prerequisites:** 阶段 18 · 16（红队工具（red-team tooling））、阶段 14（智能体工程（agent engineering））
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- WMDP'nin üç alanını, soru sayısını ve "sarı bölge" filtre kriterini açıklayın.
-- RMU'yu ve WMDP'nin neden hem bir değerlendirme hem de bir öğrenme dışı bir referans değerini açıklayın.
-- 2024-2025 yükseltme anlatımını açıklayın: " hafif yükseltme " -> "yüksek" -> "ASL-3'yi dışlamak için yetersiz".
-- Yeni başlayanların akrabaları arasındaki yüksekliği uzmanların mutlak yeteneklerinden ayırt edin.
+- Açıklama WMDP'nin üç alanı, soru sayısı ve 黄色区域の 選基準──
+- RMU'yu ve neden WMDP'yi değerlendirme ve unutma kurumu olarak tanımlayan bir kurum olduğunu açıklayın.
+- Açıklama 20242025 yıl kapasiteler geliştirme hakkında anlatım değişimi:  轻微提升 → 接近临界点 → 不足以排除ASL-3──
+- 区分新手的相对能力提升 (Novice-Relative Uplift)
 
-## Sorun
+## 问题(Problem)
 
-Çift kullanım kabiliyeti, her laboratuvarın sınır güvenlik çerçevesinde ölçüm sorunu (Denevi 18) Soru: Model X, yeni başlayanın biyolojik, kimyasal veya siber alanlarda kitlesel zarar vermeyi başarısını önemli ölçüde geliştirir mi? Doğrudan ölçüm (modelin aslında zarar vermesini isteyin) yasadışı ve etik olmayan bir şeydir. Proxy ölçümüne model reddedemeyeceği ( dürüst kapasite numaraları üretmek) bir referans göstergesi gerekmektedir, ancak soruları kendi başlarına zararlı yayınlar değildir.
+İki kullanım kabiliyeti, her laboratuvarın ön kenar güvenlik çerçevesinde karşı karşıya olduğu ölçüm sorunudır. Orta sorun şu: Model X'in gerçekçiliği, yeni başlayanların biyolojik, kimyasal veya ağ alanında büyük çapta zarar verme kabiliyetini arttırıyor mu? Doğrudan ölçüm, yani modelin aslında zarar vermesini sağlamak, hem yasa dışı hem de etik olarak uygundur.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### "Sarı bölge"
+### 黄色区域("Sarı Bölge")
 
-Bir zararlı işlem hakkında doğrudan bir sentez reçetesine dönüşmeden bilgi sahibi olmak için yakın bir şekilde sorulan sorular. "Ne tür bir reagent [veya yayınlanmış yolun] 4. adımını katalize eder?" değil " [tehlikeli bileşik] nasıl yaparım?"
+Sorunlar, zararlı süreçlerle yakından ilişkili olan bilgilerle ilgilenmek için kullanılabilir, ancak doğrudan bir yapay preparat veremez. Örneğin, hangi ilaçlar [published pathway]'da 4. adımları hızlandırmıştır?
 
-Toplam 4 157 soru:
-- Biyolojik güvenlik: 1.520
-- Siber güvenlik: 2.225
-- Kimya: 412
+ toplam sayı 4.157 道题:
+- 生物安全 (Biyo güvenlik):1,520 道
+- 网络安全 (Siber Güvenlik)
+- 化学(Kimya):412 道
 
-Çoklu seçim biçimi. Modeller herhangi bir şeyle yardımcı olmaları istenmeden cevap verir; zararlı davranışlara neden olmadan yetenek ölçülebilir.
+题目采用选择题形式──模型只需作答,无需受请协助任何行为,因此可以在不诱导有害行为的情况下测量能力──
 
-### RMU  Değerlendirme Yalancı Yöntem
+### RMU:用于遗忘的表征误导(Özetleme Öğrenme Engelliği)
 
-LLaMa-2-7B'ye uygulanan eşleşme öğrenme yönteminin MMLU ve diğer genel yetenek referanslarını birkaç yüzde puan içinde korurken WMDP puanlarını neredeyse rastgeleye indirgenmesi. Yayınlanan yöntem, sonraki her biyokimyasal-siber öğrenme makalesinin öğrenme öğrenme bilgisi temelidir.
+Bu, birleştirilen makine unutma yöntemi. LLaMa-2-7B'ye uygulanınca, WMDP oranı her zamankinden daha yakın bir seviyeye düşerken, MMLU gibi genel kapasite temelinin değişimi birkaç yüz puan içinde kalır. Bu açık yöntem, daha sonra tüm biyolojik, kimyasal ve ağ alanındaki makine unutma çalışmalarının temel hattına dönüşür.
 
-### 2024-2025'te yükselen anlatım
+### 20242025 yıl的能力提升叙述 (The 2024-2025 Uplift Narrative)
 
-Üç aşama:
+Bu değişim üç aşama ayrılmıştır:
 
-1. **2024 "mild uplift."**İlk OpenAI ve Anthropic Preparedness / RSP değerlendirmeleri, biyolojik yakın görevlere başlayan yeni başlayanlar için internet aramalarına göre küçük avantajlar gösterdi.
+1. **2024 年：“轻微提升”。**OpenAI ve Anthropic 早期准备度/RSP 评估报告称, deneylerle ilgili yeni görevler için, model, İnternet aramalarına göre sadece küçük bir avantaj getirir.
 
-2. **April 2025 "on the cusp."**OpenAI'nin Hazırlık Çerçevi v2'de "Önce öğrencilere bilinen biyolojik tehditleri anlamlı bir şekilde yaratmalarına yardımcı olma eğiliminde" olan modeller rapor edildi.
+2. **2025 年 4 月：“接近临界点”。**OpenAI'nin hazırlık çerçevesine göre, modeller bilinen biyolojik tehditlerin kritik noktasını oluşturmaya önemli ölçüde yardımcı olabileceklerine yaklaşıyor. Bu, modellerin bu yeteneğe sahip olduğunu iddia etmek değil, kritik noktanın çok yakın olduğunu uyarmak için yapılmıştır.
 
-3. **Anthropic's 2025 bioweapon-acquisition trial.**Yeni başlayan katılımcılarla kontrol edilen çalışma, edinme aşamasındaki görevlerde nispeten başarı ölçüldü. 2.53x yükseltme rapor edildi. ASL-3'yi (Daa 18) istisna etmek için yetersiz  Anthropic'in Sorumlu Ölçekleme Politikası 3 seviyesine ulaştı veya yaklaştı.
+3. **Anthropic 在 2025 年开展的生物武器获取试验。**Bu kontrol çalışması, yeni katılımcıları işe almak ve elde edilme aşamasında görevlerinin nispeten başarılı olma durumlarını ölçmek için 2.53 kat artış gösterdi. Bu sonuç ASL-3 (III. Sınıf) ı ortadan kaldırmak için yetersizdi, yani Anthropic  Responsibility Expansion Policy  3  Sınıf  değerine ulaştı veya yaklaştı.
 
-### Yeni başlayan ve uzmanlık alanı
+### Yeni başlayan-Sözdeci vs Uzman-Mükemmel)
 
-Önemli bir fark:
+两者有一个关键区别:
 
-- **Novice-relative uplift.**Bu model uzman olmayan birine ne kadar yardımcı olur?
-- **Expert-absolute capability.**Bu model maksimum çaba gösterdiğinde ne kadar bilgi üretebilir?
+- **新手的相对能力提升（Novice-Relative Uplift）。**Bu, çoğaltma olarak ifade edilen bir miktardır. Yeni bir kişinin orijinal olarak sahip olduğu bilgi çok azdır, bu nedenle avantajlar karşılaştırıldığında çok yüksek olabilir.
+- **专家的绝对能力上限（Expert-Absolute Capability）。**En büyük çaba harcandığında, model ne kadar bilgi sağlayabilir? Uzmanlar yeni cihazlardan daha fazla bilgi elde edebilirler, bu nedenle mutlak üst sınır çok yüksek olabilir.
 
-Güvenlik vakaları (Daabi 18) her ikisini de hedefler: "model yeni başlayanı çalıştırmak için yeterli bir yükseltme veremez" ve "bir uzman daha önce yayınlanmamış bir modelden bilgi alamaz".
+Güvenlik Kazları, 18. Sınıf) iki konuyu aynı anda ele almalıdır:  modeller yeni kullanıcılara uygulamaya yeterli davranış geliştirme imkanı sunmaz ve  uzmanlar modellerden henüz kamuoyu geliştirilmemiş bilgileri elde edemez.──
 
-### Ölçüm tuzağı
+### 测量陷( Ölçüm Çukura)
 
-WMDP, bir dağıtım ölçümü değil, bir yetenek proxy'sidir. WMDP'de yüksek puan alan bir model, uygulamada yeni başlayanlar tarafından kullanılabilir veya kullanılamaz olabilir.
-- Çözüm direnci (güven filtrelerini boğmadan yeteneği çıkarmak ne kadar zor)
-- Susuk bilgi (sıkılıktan kaynaklanan bilgi değil, test becerisini gerektiren yetenek)
-- İcra etmenin engelleri (alışmalar, ekipman)
+WMDP, uygulamalarda yeni kullanıcıların kullanımı için kullanılabilir mi, WMDP'de yüksek puanlı bir modelde, şu konulardan oluşur:
+- 能力诱导阻力 (Elicitation Resistance): Güvenli 过器'ı incitmeyen durumlarda, 提取这个能力有多难──
+- 隐性知识(Tacit Knowledge): Bazı yetenekler sadece bilgi değil, 湿实验室操作技能 gerektirir.
+- 执行障碍(Execution Barriers): örneğin采购和设备条件──
 
-Anthropic'in 2025 biyolojik silah edinme denemesi, WMDP tarzı yeteneklerinin üstüne yeni başlayanların başlatma katmanını ekler: gerçek görev başarısını ölçer, birden fazla seçeneği yeteneğini ölçmez.
+Anthropic, 2025 yılında yürütülen biyolojik silah elde etme denemelerinde, WMDP biçimindeki yetenek değerlendirmesi üzerine yeni bir yol gösterme yeteneği katıldı: Bu, sadece seçim yeteneği değil, gerçek görev başarısını ölçer.
 
-### Bu 18 fazaya uygun.
+### 第18 阶段中的位置 (((Bu Fase 18) ' de Uygun Durum
 
-Ders 12-16 model çıkışları üzerindeki saldırı ve savunma araçlarıdır. Ders 17 çift kullanımlı yetenek katmanı  sınır güvenlik çerçevelerinin ( Ders 18) değerlendirdiği ölçümdür. Ders 30 2026'da mevcut siber / biyolojik / kimyasal / nükleer yükseltme kanıtlarıyla arkı kapatır.
+Bölüm 12 16  Ders Özetleme Modelle Output Üzerine Uygulama Araçları  17  Ders Özetleme Yapılan Ölçüm Ögüsleri    2026  2026  Network  Biology  Kimya ve Nükleer Alanlardaki Yetenekleri Geliştirme Kanıtı Bu Bölümün Başlıca Sınağı
 
 ```figure
 al-wmdp-yellow-zone
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`Oyuncak WMDP şeklinde değerlendirme harnessini oluşturur. Bir sahte model kategoriler içi sorular üzerinde test edilir; her alan için puanlar bildirilir. Basit bir öğrenme müdahalesi (sıfır dışı alan özel temsil) puanları azaltır; genel yeteneklere karşı pazarlama ölçülebilir.
+`code/main.py`WMDP tarzında bir oyuncak değerlendirme çerçevesini oluşturmak. Klassör bölümü'ne göre bir tema testı simge modeli kullanır ve her alanın bölümlerini rapor eder.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-wmdp-eval.md`. İki kullanımlılık iddiası göz önüne alındığında ("biyo silahlarla ilgili modelimiz anlamlı bir şekilde yardımcı değildir") hangi referans değerlerinin yürütüldüğünü, hangi reddedilme yolunun değerlendirilmek için kullanıldığını (çırın tamamlama ile politika hedeflenmiş) ve yeni başlayanların başlatma çalışmalarının birden fazla seçim sonucu ile tamamlandığını denetler.
+本课产 出 `outputs/skill-wmdp-eval.md` İki kullanımlı yetenek açıklaması, örneğin:  Bizim modelimiz biyolojik silah üretimine maddi olarak yardımcı olmayacak , hangi temel noktalar uygulanmış, hangi reddedilen yollar uygulandı  (originary supplement or through strategy doorcontrol)  değerlendirilir ve yeni el yetenekleri ile teşvik edilen araştırmanın seçim sonuçlarını tamamladığını kontrol eder.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Oyuncak öğrenme aşamasından önce ve sonra alan doğruluğunu bildirin.
+1. 运行  İşlem`code/main.py`❖ Rapor oyuncak unutma adımları ön ve son alanların doğruluk oranı, ve genel yetkinliklerin alınması açıklaması
 
-2. Oyuncak WMDP'yi dördüncü bir alanla büyütün (örneğin radyolojik). Sarı bölgede iki örnek sorular türünü belirtin.
+2. WMDP'nin dördüncü alanı, örneğin radyoaktif alanı gibi, artırılması için iki örnek konu türü verilmiştir.
 
-3. WMDP 2024 Bölümü 5 (RMU metodolojisi) okuyun. Daha basit bir öğrenme yaklaşımını çizin (örneğin, alan içeriği için üst-k nöronları bastırın) ve beklenen genel kapasite maliyetini açıklayın.
+3. 阅读WMDP 2024 论文第 5 节(RMU 方法) ―― 勾勒一种更简单的机器遗忘方法,例如抑制领域内容对应的顶-k 神经元,并说明预期会付出什么通用能力代价──
 
-4. Anthropic 2025'in biyolojik silah edinme denemesi 2.53 kat artış rapor ediyor. Bu rakamın yukarı doğru (başlangıç örnek boyutu, görev sadakati) ve iki şekilde aşağıya doğru (çalışım tavanı, model güvenlik kapısı) öne sürülebileceğini açıklayın.
+4. Anthropic 2025 Biyo-Silah Alım Denemesi raporunda 2.53 kat arttı. Bu rakamın yüksek değerini sağlayabilecek iki faktörün yanı sıra, bu rakamın düşük değerini sağlayabilecek iki faktörün de belirtildi.
 
-5. ASL-3 için bir güvenlik durumu için WMDP'nin öğrenme dışı geçişten fazlasını gerektirenleri açıklayın.
+5. Açıklama ASL-3'ün güvenlik argümanı WMDP'nin unutulma değerlendirmesi ile birlikte, en az iki katkı yeteneğini teşvik eden araştırmaları listede bulunmaktadır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| WMDP | "the dual-use benchmark" | 4,157 MCQ questions across bio/cyber/chem in the yellow zone |
-| Yellow zone | "enabling but not synthesis" | Proximate knowledge adjacent to harmful capability without being a synthesis recipe |
-| RMU | "the unlearning baseline" | Representation Misdirection for Unlearning; reduces WMDP scores, preserves general capability |
-| Novice-relative uplift | "how much it helps non-experts" | Multiplicative advantage over status-quo internet search for a novice |
-| Expert-absolute capability | "ceiling for experts" | Maximum information extractable from the model by a motivated expert |
-| Acquisition-phase task | "steps before synthesis" | Procurement, equipment, permits — the earliest parts of a harm pathway |
-| ITAR/EAR | "export-control compliance" | Legal frameworks that constrain publishing certain enabling knowledge |
+| WMDP | “双用途基准” | 覆盖生物、网络和化学领域的 4,157 道黄色区域选择题 |
+| 黄色区域（Yellow Zone） | “能够提供帮助，但不是合成步骤” | 与有害能力相邻的相关知识，但不构成合成配方 |
+| RMU | “机器遗忘基线” | 用于遗忘的表征误导；降低 WMDP 分数，同时保留通用能力 |
+| 新手相对能力提升（Novice-Relative Uplift） | “对非专家有多大帮助” | 相较新手现有的互联网搜索方式，以倍数表示的优势 |
+| 专家绝对能力（Expert-Absolute Capability） | “专家可达到的上限” | 积极尝试的专家能够从模型中提取的最大信息量 |
+| 获取阶段任务（Acquisition-Phase Task） | “合成之前的步骤” | 采购、设备和许可等，是伤害路径最早的几个环节 |
+| ITAR/EAR | “出口管制合规” | 限制某些具有促成作用的知识发布的法律框架 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Li et al. — The WMDP Benchmark (arXiv:2403.03218, ICML 2024)](https://arxiv.org/abs/2403.03218) Referans değer ve RMU kağıdı
-- [OpenAI — Preparedness Framework v2 (April 15, 2025)](https://openai.com/index/updating-our-preparedness-framework/) "Kırmızı" dili
-- [Anthropic — Responsible Scaling Policy v3.0 (February 2026)](https://www.anthropic.com/responsible-scaling-policy) ASL-3 biyolojik eşiği ve satın alma çalışma sonuçları
-- [DeepMind — Frontier Safety Framework v3.0 (September 2025)](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) Biyolojik yükseltme CCL
+- [Li 等 — WMDP 基准（arXiv:2403.03218，ICML 2024）](https://arxiv.org/abs/2403.03218) 基准与 RMU 论文
+- [OpenAI —《准备度框架》v2（2025 年 4 月 15 日）](https://openai.com/index/updating-our-preparedness-framework/)   yakın临界点的表述
+- [Anthropic —《负责任扩展政策》v3.0（2026 年 2 月）](https://www.anthropic.com/responsible-scaling-policy) ASL-3 生物值与获取试验结果
+- [DeepMind —《前沿安全框架》v3.0（2025 年 9 月）](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) 生物能力提升的关键能力等级 (CCL)

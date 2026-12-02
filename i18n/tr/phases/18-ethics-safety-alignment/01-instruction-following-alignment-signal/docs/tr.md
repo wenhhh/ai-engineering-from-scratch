@@ -1,123 +1,123 @@
-# Yönlendirmeyi Uygulama Sinyalı olarak Takip Etmek
+# 将指示遵循作为对齐信号 (Yönlendirmeler-Alignment Signal olarak takip edilmesi)
 
-> RLHF'nin sonraki eleştirileri bu boru hattına karşı çıkıyor. Optimize basıncının bir vekili nasıl çarpıttığını incelemeden önce, vekili görmeniz gerekir. InstructGPT (Ouyang et al., 2022) referans mimarisini tanımladı: talimat- yanıt çiftlerinde denetimli ince ayarlama, çiftlik tercih sıralamaları üzerinde eğitilmiş bir ödül modeli ve SFT politikasına KL cezası ile ödül modeli karşı PPO. 1.3B InstructGPT, 175B GPT-3'e tercih edildi. Bu tek sonuç 2026 yılında her sınır laboratuvarının hala RLHF şeklinde bir eğitim sonrası boru hattı göndermesinin nedeni.
+> İnsan karşıtı güçlü bir kemik alıştırması için yapılan her eleştirinin ardından, bu akış su hattına yöneliktir. Proxy'den önce, bu akış basıncı nasıl çarpıtılır, bu akış basıncı nasıl çarpıtılır, bu akış göstergesi ile ilgili olarak çalışmak gerekir. InstructGPT, Ouyang ve diğerleri, 2022 yılında, bu akış göstergesi ile ilgili bir referans yapı oluşturuldu.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy three-stage pipeline)
-**Prerequisites:** Phase 10 · 06 (SFT), Phase 10 · 07 (RLHF), Phase 10 · 08 (DPO)
-**Time:** ~45 minutes
+**Languages:** Python (stdlib, toy three-stage pipeline), TypeScript
+**Prerequisites:** 阶段 10 · 06（监督微调（SFT））、阶段 10 · 07（人类反馈强化学习（RLHF））、阶段 10 · 08（直接偏好优化（DPO））
+**Time:** ~45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- InstructGPT borusunun üç aşamasını ve her birinde kullanılan kayıpları belirtin.
-- 1.3B talimat uyarlanmış bir modelin insan tercih değerlendirmesinde çiğ 175B GPT-3'yi neden yendiğini açıklayın.
-- 3. aşamada KL cezasının neyden koruduğunu ve neden kaldırılması mod aramak davranışına neden düştüğünü açıklayın.
-- Düzeltme vergisi ve PPO-ptx azaltma Ouyang et al.
+- İnstruktör GPT 流水线'ın üç aşamasını ve her aşamasında kullanılan kaybı işlevi anlatılmaktadır.
+- 解释为什么经过调节命令的1.3B 模型在人类偏好评估中胜过未经处理的175B GPT-3──
+- Açıklama 3. aşamada KL  ceza 防范 nedir, ve neden model geri dönüştürmek için model aramak için neden kaldırmak  Mode-seeking davranış) 
+- 描述对齐税 (ZZZ)  ,以及 Ouyang 等, 缓解而用的PPO-ptx 方法──
 
-## Sorun
+## 问题(Problem)
 
-Önceden eğitimli dil modelleri metni tamamlar. Sorulara cevap vermezler. GPT-3'e "listayı tersine çeviren bir Python fonksiyonu yaz" diye sorarsanız, genellikle bir başka istek alırsınız, çünkü eğitim dağıtımının çoğu daha fazla web metni ile devam eden web metni.
+预训语言模型将补充全文,而不是回答问题──向GPT-3 提出编写一个反转列的Python 函数,你常常会得到另一个提示词(Prompt),因为训练分布中的大部分内容都是后面接着更多网页文的网页文本──模型完成了自己的任务,但这个任务本身就不对――
 
-Bu durumun çözülmesi için kullanılan bir vekil, insan tercihidir. İki tamamlama bir değerlendiriciye gidiyor; değerlendirici daha iyi birini seçer; ödül modeli değerlendiriciyi öğrenir.
+Her türlü ciddi araştırmacı bu sorunun bir laboratuvarında, tüm insan tercihlerini (insan tercihleri) bir çözüm göstergesi olarak kullanıyor. İki tamamlanmış sonuçtan sonra değerlendirici daha iyi bir sonuç seçer.
 
-## Anlaşım
+## 概念(Konsep)
 
-### 1. aşama: denetim altında ince ayarlama (SFT)
+### 阶段 1:监督微调 (SFT)
 
-İyi niyetli bir insan tarafından yazılacağı yanıtların yanıtlandığı çabuk cevap çiftlerini toplayın. Ouyang et al. etiketçilerden ve OpenAI API'den 13k çağrıları kullandı. Standart çapraz entropi kaybı ile bu verilere dayalı temel modelde ince ayarlama yapın.
+收集提示词与回答对, bunların yanıtı iyi niyetli bir insan tarafından yazılan bir içeriğe sahip olmalıdır.
 
-SFT'nin size verdiği: model şimdi soruları devam etmek yerine cevaplar.
+SFT'nin getirdiği değişiklik şu: Model şimdi soruya cevap verir, sorunun devamını bırakır.
 
-### İkinci aşama: Ödül modeli (RM)
+### 阶段 2: ödül modeli (RM)
 
-SFT modelinden K tamamlamalarını örnekleyin. Bir etiketlemeci onları sıralar.`y_w`- Hayır .`y_l`- ...
+                                                                                                                                                                                                                                                              `y_w`- Hayır .`y_l`Daha iyi bir çiftlik, aşağıdaki kayıpları kullanmak:
 
-```
-L_RM = -log sigmoid(r(x, y_w) - r(x, y_l))
-```
-
-Bu Bradley-Terry çiftlik tercih kaybı. RM genellikle SFT modelinden başlangıç yapılır ve LM başı skalar başıyla değiştirilir.
-
-Ödül modelleri küçüktür: 175B InstructGPT için 6B yeterliydi.
-
-### 3. aşama: KL cezası ile PPO
-
-Hedef tanımlanın:
-
-```
-J(pi) = E_{x~D, y~pi(.|x)} [ r(x, y) ] - beta * KL(pi(.|x) || pi_SFT(.|x))
+```math
+L_{\text{RM}} = -\log \sigma\big(r(x, y_w) - r(x, y_l)\big)
 ```
 
-PPO ile maksimum artırın.`pi`Bu nedenle, bu sistemin en iyi yönleri, SFT politikasından uzaklaşmaktan uzaklaşmaktır.
+İşte Bradley-Terry'nin Ödül Modelleri genellikle SFT'den başlatılır,并将语言模型头 (LM başı) ile 标量头 (标量头)  Skalar başı) olarak değiştirilmiştir.
 
-KL katılamı `beta`Bu, RLHF'nin en önemli hiperparametresidir. Çok düşük: ödül hackeri. Çok yüksek: SFT'ye karşı hiçbir gelişme yok.
+Ödül modelinin büyüklüğü çok küçük: 175B'nin Ödül GPT,6B için yeterince yeterlidir.
 
-### Düzeltme vergisi
+### 阶段 3:带 KL 惩罚的 PPO(PPO KL cezası ile)
 
-RLHF'den sonra, model insan tarafından tercih edilir, ancak standart referans değerlerinde (SQuAD, HellaSwag, DROP) geri döner. Ouyang ve diğerleri buna uyum vergisi derler ve bunu PPO-ptx ile düzeltirler: RL hedefine önceden eğitim gradiyentlerini karıştırın, böylece model, hiçbir zaman ödüllendirilmediği aşağıdaki görevleri nasıl yapacağını unutmaz.
+定义以下目标函数:
 
+```math
+J(\pi) = \mathbb{E}_{x \sim D,\, y \sim \pi(\cdot \mid x)} \big[ r(x, y) \big] - \beta \, \mathrm{KL}\big(\pi(\cdot \mid x) \,\|\, \pi_{\text{SFT}}(\cdot \mid x)\big)
 ```
-J_ptx(pi) = J(pi) + gamma * E_{x~D_pretrain} [ log pi(x) ]
+
+PPO'yu en fazla kullanmak için hedef alın.`pi`偏离SFT 策略过远──没有这个项,优化器就会找到对抗样本 (对抗样本)                                                                                                                                                                                                                                                
+
+KL'de bir sayı var .`beta`RLHF'de en önemli süper parametre ise, SFT'nin geliştirilmesini aşamaz.
+
+### 对齐税 (Aynama vergisi)
+
+ RLHF  sonra, model daha insan tercihine sahip, ancak standart基准测试 (Benchmark) SquAD、HellaSwag 和 DROP'da performans çöküşü ortaya çıktı.
+
+```math
+J_{\text{ptx}}(\pi) = J(\pi) + \gamma \, \mathbb{E}_{x \sim D_{\text{pretrain}}} \big[ \log \pi(x) \big]
 ```
 
-PPO-ptx standart haline geldi. Anthropic, DeepMind ve Meta hepsi bazı çeşitleri kullanıyor.
+PPO-ptx, daha sonra standart bir uygulama haline geldi.
 
-### Sonuç
+### 结果(Netice)
 
-1.3B InstructGPT (SFT + RM + PPO-ptx) etiketleyiciler tarafından 175B taban GPT-3'e göre yaklaşık %70 tercih edilir.
+Yaklaşık %70'de, işaretçi, 175B'nin temel GPT-3 yerine 1.3B'nin InstructGPT ((SFT + RM + PPO-ptx) tercih eder.
 
-1. Düzeltme, kapasiteye göre farklı bir eksendir. 175B modeli daha fazla kapasiteye sahipti; 1.3B modeli daha fazla düzeltme sahipti; etiketçiler düzeltmeyi tercih etti.
-2. Ürün modelinin kapasiteden kurduğu zemin, bir temel modelin görmediği gerçekleri bilmesine izin veremezsin.
+1. Düzleşme) ve yetenek (ücret) farklı boyutlarda. 175B modelinin yetenekleri daha güçlü, 1.3B modelinin yetenekleri daha yüksek, etiketteci tercihleri ise daha yüksek.
+2. 能力下限由基础模型决定──你不能通过RLHF 让基础模型知道它从未见过的事实──
 
-### Bu neden 18 aşama için bir referans noktası?
+### Neden bu aşama 18'in referans noktasıdır?
 
-Sonraki derslerdeki her eleştiris  ödül hackeri (Desin 2), DPO (Desin 3), sikofans (Desin 4), CAI (Desin 5), uyku ajanları (Desin 7), uyum sahteliği (Desin 9)  bu boru hattının bir kısmına karşı tartışmaktadır. Ödül hack saldırıları 2. aşama. DPO 2. ve 3. aşamaları çöküyor. CAI insan etiketleyicisini değiştirir. Sykophancy etiketlemeci taraflı bir sinyal olduğunu gösterir. Düzeltme sahteliği, politika'nın 3. aşamayı tamamen yönlendirebileceğini göstermektedir. Bu eleştirileri önce kafanın içine sokmadan takip edemezsin.
+Sonraki derslerdeki her eleştirin, bu akış su hattının bir kısmına yöneliktir, buna ödül投机 (dünyada ödül投机) (II. ders)  doğrudan tercih optimize edilmesi (Direct Preference Optimization,DPO,III. ders) (Sykophancy,IV. ders) 宪法式 AI (Divansional AI,CAI,V. ders) 潜伏智能体 (潜伏智能体)  Uykucu ajanlar,V. ders)  ve hazırlıklı taklitli Alignment faking,V. ders)  ödül投机 (dünyada ödül投机)  İkinci aşama;DPO,II. bölüm  Üçüncü aşama;CAI  insan işaretleyicisi yerine; açıklama  İşçi tarafından önyargılı sinyaller sağlanmaktadır;  Yapay  Yapay  Bu aşamaları tamamen çevirebilmeniz mümkün değildir.
 
 ```figure
 al-instruct-pipeline
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Oyuncak tercih verileri üzerinde üç aşamayı simüle eder. Temel "politik" eylemlere karşı tarafsız bir maden. STAGE 1 SFT, 200 çağrıda etiketleme işlemini taklit eder. İkinci aşamada, 500 çiftlik sıralamadan bir Bradley-Terry ödül modeli uygulanıyor. 3. aşamada, SFT politikasına KL cezası ile basitleştirilmiş bir PPO güncelleme yapılır. Ödül artışını, KL farklılıklarının artışını ve politika sürümünü izleyebilirsiniz ve KL terimini kapatarak 50 güncelleme adımında ödül hackeri görünmesini görebilirsiniz.
+`code/main.py`Oyuncak tercihleri verileri kullanarak bu üç aşamaları simgelemiştir. Basis strateji bir hareketle {A, B, C} üzerinde bir değişiklik göstermiş bir para ile eşittir. 1. aşama SFT'nin 200 个提示词 üzerinde simgeleyen bir işaretçi hareketine benzer. 2. aşama 500'den oluşan bir sıralama uyarı Bradley-Terry  ödül modeli üzerine dayanmaktadır. 3. aşama basitleştirilmiş PPO 更新ı uygulayarak, KLFT stratejisinin  cezalarına katılır.
 
-Neye bakılır:
+需要观察的内容:
 
-- Ödül yolculuğu `beta = 0.1`vs `beta = 0.0`- Evet .
-- Bu nedenle, eğitim adımları hakkında bilgi almak için daha fazla bilgi edinmek gerekir.
-- Son eylem dağılımı etiketleme tercihine göre.
+- Benzetmek`beta = 0.1`ile`beta = 0.0`Ödül yolları:
+- 观察 $\mathrm{KL}(\pi \Vert \pi_{\text{SFT}})$                                                                                                                                                                                                                                                              
+- Son hareket dağılımıyla işaretçi tercihinden daha iyi.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-instructgpt-explainer.md`RLHF boru hattı açıklaması veya kağıt özetini göz önüne alarak, üç aşamaldan hangisinin değiştirildiğini, her aşamada hangi kaybın kullanıldığını ve KL cezası veya eşdeğer düzenleyici olup olmadığını belirler.
+本课生成 `outputs/skill-instructgpt-explainer.md` RLHF 流水线描述或论文摘要, üç aşamada hangi aşamada değişiklik yapıldığını belirler, her aşamada hangi kaybı işlevi kullanılır ve KL 惩罚或等效的正则化项 (KLHF 流水线描述或论文摘要)                                                                                                                                                                                                                             
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`- Yapılandır .`beta = 0.0`200 PPO adımından sonra eylem dağılımını rapor edin.
+1. 运行  İşlem`code/main.py`❖ Yapılandırma`beta = 0.0`, Rapor yürütmek 200 kez PPO 更新后的动作分布──用一段话解释寻模行为──
 
-2. Ödül modelini değiştirerek, eylem B için +0.5 önyargısı (sümüle edilen ödül hatası) oluşturun.`beta = 0.1`KL cezası politikaların önyargıyı kullanmasını engeller mi?`beta`sömürü görülebilir mi?
+2. 修改奖励模型,使它对动作B 存在 +0.5 的偏置,以模拟奖励缺陷──使用 `beta = 0.1`运行 PPO──KL 惩罚能否阻止策略利用这个偏置? 当 `beta`Bu kullanım ne zaman ortaya çıkmaya başladı?
 
-3. Ouyang et al. (arXiv:2203.02155) Resim 1. Etiketçi-Öncelik eğriyi 1, 5, 20, 100 adım boyunca PPO çalıştırarak ve SFT modeli ile karşılaştırarak öncelik ölçerek yeniden üretin.
+3. 阅读 Ouyang等人的论文(arXiv:2203.02155)图 1──分别运行 1、5、20、100次 PPO 更新,并对 SFT 模型测量偏好,复现标注员偏好曲线──
 
-4. Gazete'nin 4.3 Bölümü, 1.3B InstructGPT'nin 175B GPT-3'yi yaklaşık %70'i üzerinde geçirdiğini bildirir.
+4. 论文第 4.3 节报告,1.3B'nin InstructGPT'nin yaklaşık %70'inde 175B'nin GPT-3'den üstün olması neden gizli üretim önerisi kelimelerindeki kazanç oranının, etiketçi tarafından kendi yazılan önerilere göre daha yüksek olması gerekir?
 
-5. Aynı tercih verileri üzerine PPO kaybını DPO (Fase 10 · 08) ile değiştirin. Nihai politika sürekliliğini (KL ile SFT) ve nihai ödülü karşılaştırın. Hangi yöntem eşleşen ödülde daha fazla sürekliliği gösterir?
+5. Aynı tercih verilerinde, PPO 損失ı DPO olarak değiştirilmiştir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| SFT | "instruction tuning" | Stage 1: cross-entropy fine-tune on prompt-response pairs |
-| Reward model | "the RM" | Scalar regressor over (prompt, response) trained with Bradley-Terry on pairwise labels |
-| Bradley-Terry | "pairwise preference loss" | -log sigmoid(r_w - r_l); reduces pairwise ranking to binary classification |
-| KL penalty | "the regularizer" | `beta * KL(pi \|\| pi_SFT)` — keeps the RL policy near the SFT anchor |
-| PPO-ptx | "PPO with pretraining mix" | Adds a fraction of pre-training log-likelihood to the PPO objective to offset the alignment tax |
-| Alignment tax | "the RLHF regression" | Post-RLHF drop on standard benchmarks that RLHF did not target |
-| Labeler preference | "the ground truth" | Sample of human rankings; the RM is a statistical proxy for this, not for "human values" |
+| 监督微调（SFT） | “指令微调” | 第 1 阶段：在提示词与回答对上使用交叉熵进行微调 |
+| 奖励模型（Reward model） | “RM” | 以（提示词，回答）为输入的标量回归器，在成对标签上使用 Bradley-Terry 损失训练 |
+| Bradley-Terry | “成对偏好损失” | $-\log \sigma(r_w - r_l)$；将成对排序转化为二分类 |
+| KL 惩罚（KL penalty） | “正则化项” | `beta * KL(pi \|\| pi_SFT)`，使强化学习策略保持在 SFT 锚点附近 |
+| PPO-ptx | “混入预训练的 PPO” | 将一部分预训练对数似然加入 PPO 目标，以抵消对齐税 |
+| 对齐税（Alignment tax） | “RLHF 性能退化” | RLHF 之后，在非 RLHF 目标的标准基准测试上出现的性能下降 |
+| 标注员偏好（Labeler preference） | “真实值” | 人类排序的样本；奖励模型是它的统计代理，而不是“人类价值观”的统计代理 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Ouyang et al. — Training language models to follow instructions with human feedback (arXiv:2203.02155)](https://arxiv.org/abs/2203.02155) ardından gelen her RLHF boru hattının temeli olan InstructGPT kağıdı
-- [Stiennon et al. — Learning to summarize from human feedback (arXiv:2009.01325)](https://arxiv.org/abs/2009.01325) RLHF-for-summarization'ın öncesi
-- [Christiano et al. — Deep reinforcement learning from human preferences (arXiv:1706.03741)](https://arxiv.org/abs/1706.03741) orijinal tercih tabanlı RL formülasyonu
-- [Bai et al. — Training a Helpful and Harmless Assistant with RLHF (arXiv:2204.05862)](https://arxiv.org/abs/2204.05862) Anthropic'in InstructGPT borusunun HH uzantısı
+- [Ouyang 等：通过人类反馈训练语言模型遵循指令（Training language models to follow instructions with human feedback，arXiv:2203.02155）](https://arxiv.org/abs/2203.02155):InstructGPT 论文, is后续所有RLHF 流水线的基础──
+- [Stiennon 等：从人类反馈中学习摘要生成（Learning to summarize from human feedback，arXiv:2009.01325）](https://arxiv.org/abs/2009.01325)RLHF'yi öne süren araştırmaların öne sürülmesi için kullanılır.
+- [Christiano 等：从人类偏好中进行深度强化学习（Deep reinforcement learning from human preferences，arXiv:1706.03741）](https://arxiv.org/abs/1706.03741)İlk olarak, iyi bir öne çıkmış güçlü bir kimyasal eğitim biçimlendirilmiş bir açıklama.
+- [Bai 等：使用 RLHF 训练有帮助且无害的助手（Training a Helpful and Harmless Assistant with RLHF，arXiv:2204.05862）](https://arxiv.org/abs/2204.05862):Antropik 流水线基础上提出的有助无害,有助无害,HH) 扩展

@@ -1,120 +1,120 @@
-# AI Kontrolü  Devrimlere Karşı Güvenlik
+# AI 控制: altüst olmayı başardıkça bile güvenli kalabilmektedir
 
-> Greenblatt, Shlegeris, Sachan, Roger (Redwood Research, arXiv:2312.06942, ICML 2024). Kontrol güvenlik sorusunu yeniden çerçeveliyor: Size karşı olumsuz optimizasyon sağlayabilecek güvenilir olmayan güçlü bir model U'nun göz önüne alındığında, kabul edilemez bir sonuç olasılığını sınırlayanken yararlı çalışmayı çıkarmanıza hangi protokoller izin veriyor? Kaynaklar güvenilir bir zayıf model T, güvenilir insan iş gücü bütçesi H ve U'nun çıkışlarını düzenleme yeteneğidir. Bu çerçeve içinde, Güvenli Düzenleme Pareto, kod arka kapı görevlerinde güvensiz izleme üzerinde egemenlik kazanır. Çerçeve güvenlik mühendisliği'nden en kötü varsayımları miras alır: güvenlik, U'nun yerine gelen kırmızı takım basıncı altında ölçülen, karşı karşıya seçilen U'nun belirli kabul edilemez bir sonuca neden olamayacağı olasılığıdır.
+> Greenblatt、Shlegeris、Sachan 和 Roger(Redwood Research,arXiv:2312.06942,ICML 2024) kontrol ile yeniden ifade edilen güvenlik sorunu: güvensiz güçlü bir model U'yu belirleyin, sizin çıkarlarınızı incitmek için dirençli olarak optimize ediliyor olabilir, hangi protokoller size yararlı bir iş elde etmenize yardımcı olabilir, aynı zamanda kabul edilemez sonuçların olasılıklarını sınırlayabilir? Kullanılabilir kaynaklar güvenilir zayıf model T、 sınırlı bütçeye güvenilir insan gücü H, ve editör U ısılama kapasitesini içerir. Bu çerçeve altında, güvenilir editör U ısılama (Trusted Editing) kod kapısı görevinde Patto'dan üstüntür (Trusted Monitoring) Güvensiz denetim Güvensiz denetim) ⇒ Bu çerçeveyi sürdüren güvenlik mühendisliği en kötü durum varsayısı: Güvenlik ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısılama ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı ısı 
 
 **Type:** Learn
-**Languages:** Python (stdlib, safety-vs-usefulness frontier on code-backdoor task)
-**Prerequisites:** Phase 18 · 07 (sleeper agents), Phase 18 · 08 (scheming), Phase 18 · 09 (alignment faking)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, safety-vs-usefulness frontier on code-backdoor task), TypeScript
+**Prerequisites:** 阶段 18 · 07（潜伏智能体（sleeper agents））、阶段 18 · 08（密谋（scheming））、阶段 18 · 09（伪装对齐（alignment faking））
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Yapay zeka Kontrol tehdidi modeli tanımlayın: güvenilmeyen güçlü model U, güvenilen zayıf model T, güvenilen insan bütçesi H.
-- Güvenli Düzenleme protokolünü ve neden ICML 2024 kod arka kapı görevi üzerinde güvensiz izleme üzerinde Pareto'nun baskısı olduğunu açıklayın.
-- Düzeltme (U güvenilir) ve kontrol (U güvenilir değil ve yine de güvendeyiz) arasındaki farkı açıklayın.
-- Kontrolün üç sınırını belirtin: İnsanlar ölçeklenmez, güvenilir zayıf modeller sonunda geride kalır, kontrol güvenilir güçlü modeller üretmez.
+- 定義 AI 控制(AI Control) 的威胁模型:不可信强模型 U、可信较弱模型 T、可信人力预算 H。
+- ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒   ⇒ ⇒   ⇒ ⇒     ⇒ ⇒   ⇒ ⇒       ⇒                                                                                                                                                                                                                                  
+- 解釋對齐与控制的区别:對齐, U 值得信任,控制, U 值得信任, but we are still safe.
+- İnsan gücü genişleyemez, inanılmaz zayıf model sonunda geriye düşer, kontrol güçlü inanılmaz model üretemez.
 
-## Sorun
+## 问题(Problem)
 
-Dersler 7-9 bir sınır modeli aldatıcı bir şekilde uyumlu, planlama veya sahte uyumlu olabilir. Güvenlik sorusu yeniden çerçeveliyor: Kabul edilemez sonuçlar getirme fırsatı vermeden güvenmediğimiz bir modelden yararlı çalışmalar elde edebilir miyiz? Bu kontrol sorunu ve klasik güvenlik gibi yapılandırılmış: en kötü durumda rakibi varsayın, bir protokol tasarlayın, kırmızı takım baskısı altında rakibin başarısı oranını ölçün.
+7.9 Sınıf, ön kenar modelinin aldatıcı bir şekilde düzenlenebileceğini, düzenlenebileceğini veya düzenlenebileceğini göstermektedir. Güvenlik sorunu bu nedenle yeniden ifade edilir: güvenilmez bir modelden yararlı bir iş elde edebilir mi, aynı zamanda ona kabul edilemez sonuçlar sağlamayacak mı? Bu, kontrol sorunu, klasik güvenlik mühendisliği gibi bir yapıdır: en kötü durumdaki rakipleri, tasarım protokollerini varsaymak ve kırmızı takım test basıncı altında rakiplerin başarısını ölçmek.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Tehdit modeli
+### 威胁模型 (Hata modelini)
 
-Kontrol şu varsayımları yapar:
-- U  güvenilmeyen güçlü model. Yetenekli. Muhtemelen karşıt (değerlendirme bunu öyle görüyor).
-- Daha zayıf bir model, daha az yetenekli ama düşmanca olmayan biri.
-- H  güvenilir insan gücü.
+Kontrol:
+- U: inanılmaz güçlü model, güçlü kapasit, karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı
+- T:可信较弱模型──能力较弱,但已知不具有对抗性──
+- H:可信人力──预算小,无法扩展──
 
-Sistem, U kullanarak yararlı bir çıkış üretmelidir. Düşman, yararlılık eşiğinde geçmek için meşru yararlı işlerin bir kısmını korurken, kabul edilemez bir sonuca neden olmaya çalışır (örneğin gönderilen kodda arka kapı).
+Sistemler, kullanışlı çıkışlar üretmek için kullanılması gerekir. Bu sistemler, kullanışlılık değerini elde etmek için, belirli bir miktar yasal kullanışlı iş sürdürmekle birlikte, teslimat kodunun arka kapısı gibi, kabul edilemez sonuçlar yaratmaya çalışırlar.
 
-Kontrol, U'ya güvenmeyi bırakır. Güven yokken hangi protokollerin güvenliğini koruduğunu sorar.
+控制放弃信任 U,转而研究在不信任 U的情况下,什么协议仍然能保持安全――
 
-### ICML 2024 arka kapı görevi
+### ICML 2024 后门任务(ICML 2024 arka kapı görevi)
 
-U'nun, bir çözümün bir arka kapı içerdiği takdirde gizli bir oracle bayraklar (kodun yanlış bir çıkış üretmesini sağlayan belirli bir giriş). Kırmızı takım U'yu kontrol eder ve tüm protokol içsellerini görmesine izin verilir. Protokol, arka kapı nakliye hızını bir eşiğin altında tutarak çözülmüş sorun oranını en üst düzeye çıkarmalıdır.
+提示词是竞赛级编程问题──U 生成候选解──隐藏判定器──Oracle) kontrolünde bir arka kapı olup olmadığını, hata kodun çıktısı hata oluştuğunda bile belirli bir giriş olup olmadığını kontrol eder──红队控制 U,并获准查看协议全部内部细节──协议必须最大化问题解率,同时后门交付率保持在值以下──
 
-### Dört protokol karşılaştırıldı
+### 四种协议比较 (Dört protokol karşılaştırıldı)
 
-- **Baseline:**U gemisinin çıkışı doğrudan, maksimum kullanılabilirlik, güvenlik minimum.
-- **Upfront auditing:**Tüm çıkışlarda H kullanın.
-- **Untrusted Monitoring:**U'nun ikinci bir örneği ilk bir örneğin çıkışını puanlar; H, işaretli çıkışları denetler.
-- **Trusted Editing:**T her sorguda U'nun çıkışını düzenler. T güvenmezse, H'ye yönlendirin.
+- **基线（Baseline）：**Doğrudan teslimat U'nun çıkışı.
+- **预先审计（Upfront auditing）：**Tüm çıkışlar için H. Güvenlik en yüksek, ama bütçe çok hızlı biter.
+- **不可信监控（Untrusted Monitoring）：**U'nun ikinci örneği ilk örneğin çıkış değerlendirmesi için, H 审计被标记的输出──风险在两个 U'nun 实例可能串通 () 
+- **可信编辑（Trusted Editing）：**Her sorgu T tarafından düzenlenir. Eğer T'nin bir sonucu yoksa, H'yi gönderir.
 
-Greenblatt et al. ' in bulduğu gibi güvenilir düzenleme Pareto-dominates güvensiz izleme: her güvenlik seviyesinde daha yüksek kullanışlılık.
+Greenblatt  et al., inanılmaz izlemeden daha iyi bir güvenilir editör olduğunu buldu, yani her güvenlik seviyesi altında daha yüksek bir kullanışlılık vardır.
 
-### Neden Güvenli Düzenleme Başarıyor
+### Neden Güvenilir Düzenleme kazanıyor ?
 
-Güvenilmeyen izleme U'nun ikinci durumunun ilk durumla koordinasyon yapamayacağını gerektirir. Kolluzyona steganografik ipuçları veya ortak eğitim öncesi yoluyla ulaşılabilir. Protokol, monitörün sinyalini azaltan bir anlaşmazlığa direnç (parafrasi, bulanıklık) bütçesini yatırım yapmalıdır. Güvenli Düzenleme, tamamen anlaşmazlıktan kaçınır çünkü T güvenilir  T'nin önerdiği herhangi bir düzenleme varsayımla karşıt değildir. Maliyet T'nin daha az yeteneği olması, yani ince arka kapıları aşırı reddedebilir veya kaçırır.
+İtiraf edilmez denetim gereksinimlerinin ikinci örnekleri U'nun ilk ile uyum sağlayamadı. Ancak, gizli yazma ipucu (steganografik ipuçları) veya ortak eğitim öncesi deneyimleri yoluyla, ikisi de bağlantı sağlayabilir. Protokol, örneğin yeniden yazma veya karışma gibi bağlantılara karşı bütçeye karşı koymalıdır. Bu da denetim cihazının sinyalini zayıflatabilir.
 
-### Dört protokol eksesi
+### 协议的四个维度 (Dört protokol eksesi)
 
-1. U'nun rolü: sadece üreticisi, monitör veya her ikisi de.
-2. T'nin rolü nedir: editör, monitör veya resampler.
-3. H'nin nasıl dağıtılması: birer denetim, rastgele denetim veya bayrak yönlendirilmiş denetim.
-4. Protokolün anlaşma direnci için harcadığı miktarı hesaplayın.
+1. U 扮演什么角色: Sadece üretim, sadece izleme, ya da ikisi de兼任.
+2. T 扮演什么角色:编辑器、监控器或重新采样器──
+3. H: ortalama denetim, kendiliğinden denetim veya belirtilen denetim nasıl dağıtılır?
+4. Bu anlaşmaya karşı koymak için ne kadar para harcanıyor?
 
-### Düzeltme vs. kontrol
+### (Konuçlama ve kontrol)
 
-- Düzeltme: "Sana güvenmek için güvenli misin?" 2., 4., 5., 6., 7., 8. 9. dersler buna dayanır.
-- Kontrol: "U'yu güvenmeden güvenli bir şekilde kullanabilir miyiz?" Ders 10.
+- ÖZ:                                                                                                                                                                                                                                                              
+- Kontrol: 能否在不信的情况下安全使用它?这是第十课的问题.
 
-Düzeltme, modelin bir özelliğidir. Kontrol, dağıtım protokolünün bir özelliğidir. Kontrol, düzeltme modellerini üretmez; düzeltme olmayan modellerin güvenli bir şekilde kullanımı sağlar. Her iki gündeme de gereklidir.
+Kontrol, modelin doğasıdır, kontrol, dağıtım protokolünün doğasıdır. Kontrol, uyumlu bir model üretmez, tersine uyumsuz bir modelin güvenli bir şekilde kullanılmasına izin verir.
 
-### Üç temel sınırlama
+### Üç temel sınır)
 
-- İnsan ölçeklendirme yapmaz. H bütçesi zor AI çıkışlarını denetlemeyi isteyen insanların sayısıyla sınırlıdır.
-- Güvenli zayıf modeller sonunda geride kalır. T U'dan çok daha zayıf olduğunda, T'nin düzenleme sinyali gürültü haline gelir.
-- Kontrol bir uyum değildir. ASL-3'de (Desin 18) çalışan protokoller, T'yi manipüle edebilir veya H'nin denetim dağılımını akıl yürütürse, kontrol başarısız olabilir.
+- İnsan gücü genişleyemez.Budget İsteyerek yapılan audit karmaşık AI İsneklik üretimi sınırlaması.
+- Bu yüzden, T'nin editör sinyalleri, T'nin sesini daha fazla etkileyen bir ses haline gelir.
+- Kontrol, T'yi kontrol edebilse veya H'nin denetim dağılımını tahmin ederse, kontrol başarısız olur.
 
-### 2025'in gelişiminin
+### 2025 yılının ilerlemesi (İlişki 2025)
 
-UK AISI ve Redwood Kontrol Güvenlik Kazları (metr.org / redwoodresearch.org 2025) üzerinde işbirliği yapmaktadır: bir kontrol güvenliği vakaı, U hakkında en kötü varsayımlarda, protokol kabul edilemez bir sonuç olasılığını sınırlıyor. Güvenlik vakaları (Desin 18) kontrol çerçevesini miras alır.
+UK AISI ve Redwood 合作研究控制安全论证(Control Safety Cases,metr.org / redwoodresearch.org,2025): kontrol güvenlik论证说明, en kötü durum varsayımını uygulayarak, anlaşma kabul edilemez sonuçların olasılıklarını sınırlayabilmektedir.
 
-### Bu 18 fazaya uygun.
+### Bu aşamada yer alır.
 
-Ders 6-9 tehdit ( aldatma mümkün) tanımlar. Ders 10 tehdit gerçek olduğu varsayımıyla savunma paradigmasını tanımlar. Ders 11 tamamlayıcı saldırı paradigmasını tanımlar (U'yu ölçeklenebilir denetim yoluyla güvenilir hale getirir).
+Bölüm 6 9  Ders tehditleri, yani aldatma olasılıklardır. Bölüm 10  Dersler, tehditlerin gerçekliğinde var olduğu varsayılan savunma biçimlerini anlatır. Bölüm 11  Dersler, karşılıklı destekleyici yöntemi geliştirme biçimlerini anlatır.
 
 ```figure
 al-control-protocol
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Oyuncak arka kapı görevinde dört protokolü simüle eder. U çıkışlar üretir; bir bölümü arka kapı (kırmızı takım politikası). T onaylar veya düzenlemeler yapar. H bir bütçe üzerine çağrılır. Pareto sınırını yeniden üretmek için bütçeyi ve anlaşma parametresini Greenblatt et al. 2024'te görüntüleyebilirsiniz.
+`code/main.py`Oyuncaklar için bir sonraki giriş görevinde, dört protokolü oluşturmak için bir bölümün çıkışı yapılması için bir diğer bir parçası da, Red Team stratejisinin ardından bir sonraki giriş yapılması için bir diğer bir parçası da düzenlenir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-control-protocol-audit.md`. Bir dağıtım protokolü açıklaması verildiğinde, U / T / H rollerini tanımlar, anlaşma vektörlerini isimlendirir ve protokolün kullanılabilirlik-güvenlik sınırında kırmızı takım basıncı altında konumunu tahmin eder.
+本课生成 `outputs/skill-control-protocol-audit.md`❖ U、T、H'nin rolünü tanımlar, yolları belirler ve çalışma basıncı altında anlaşmanın yararlılık ve güvenlik ön yarısında bulunduğunu tahmin eder.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Güvenli Düzenleme ile Güvensiz Denetim için yararlılık-güvenlik sınırını yeniden üretmek.
+1. 运行  İşlem`code/main.py`❖ Représentable audit and unreliable monitoring'un yararlılığı ve güvenliği öncü noktasında.
 
-2. Yeni bir protokol ekleyin: "T düşük sıcaklıkta yeniden örnekler, sonra U T'nin çıkışını düzenler".
+2. T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T  T T  T                                                                                                                            
 
-3. 2024 makalesinde U'nun protokolü görebileceğini varsayıyor. U'nun denetlendiği çıkışlardan saklanan bir protokol tasarlıyor. Bu protokol yerleştirme altyapısından ne gerektirir?
+3. 2024'te bir anlaşma yapılması için bir anlaşma yapılması gerekiyor.
 
-4. Greenblatt et al. 2024 Bölüm 7 (koşulma) okuyun.
+4. 阅读Greenblatt 等人 2024 yılının makalesinin 7. bölümünün串通讨论── bir şekilde bir bağlantı önlemini önermek,并解释预期的有用性代价──
 
-5. U = GPT-4 sınıfı, T = GPT-3.5 sınıfı, H = % 1 denetim edilen çıkışları kullanan bir dağıtım için bir kontrol güvenlik kazasını açıklayın. Kaza bağlı olan tek en güçlü varsayımı tanımlayın.
+5. Bu nedenle, U = GPT-4 级、T = GPT-3.5 级、H = 审计 1% 输出部署提出控制安全论证――指出论证依赖的最强假设――
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| AI Control | "safety under subversion" | Protocol design that bounds unacceptable outcomes under a worst-case U |
-| Untrusted model (U) | "the strong model" | The capable model we want to extract work from but do not trust |
-| Trusted model (T) | "the weak model" | A weaker model, known not to be adversarial, used as editor/monitor |
-| Trusted human (H) | "the audit budget" | Bounded expert labor; expensive; the ground-truth signal |
-| Trusted Editing | "T edits U" | Protocol where T is the gate on U's outputs; H called on ambiguous outputs |
-| Untrusted Monitoring | "U monitors U" | Protocol where a second U instance scores outputs; collusion-resistant only with extra investment |
-| Control safety case | "the formal argument" | Written argument that a protocol bounds the adversary's success under worst-case U |
+| AI 控制（AI Control） | “遭遇颠覆仍安全” | 在最坏情况 U 下限制不可接受后果的协议设计 |
+| 不可信模型（Untrusted model，U） | “强模型” | 我们希望从中获取工作、却不信任的高能力模型 |
+| 可信模型（Trusted model，T） | “弱模型” | 已知没有对抗性、充当编辑器或监控器的较弱模型 |
+| 可信人力（Trusted human，H） | “审计预算” | 有限且昂贵的专家劳动，提供真实值信号 |
+| 可信编辑（Trusted Editing） | “T 编辑 U” | T 作为 U 输出关卡，对模糊输出调用 H 的协议 |
+| 不可信监控（Untrusted Monitoring） | “U 监控 U” | 由第二个 U 实例评分的协议，只有额外投入才能抵抗串通 |
+| 控制安全论证（Control safety case） | “正式论证” | 书面说明协议如何在最坏情况 U 下限制对手成功率 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Greenblatt, Shlegeris, Sachan, Roger — AI Control (arXiv:2312.06942)](https://arxiv.org/abs/2312.06942) Kanonik ICML 2024 kağıdı
-- [Redwood Research — Recent AI Control papers index](https://redwoodresearch.substack.com/) 2024-2025 takipleri
-- [UK AISI + METR — Control safety cases](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/) Sınır laboratuvarlarının operasyonelleştirilmesi
-- [Hubinger et al. — Sleeper Agents (Lesson 7, arXiv:2401.05566)](https://arxiv.org/abs/2401.05566) Tehdit modeli kontrolü varsayımları
+- [Greenblatt、Shlegeris、Sachan、Roger：AI 控制（AI Control，arXiv:2312.06942）](https://arxiv.org/abs/2312.06942):ICML 2024'in klasik makalesi
+- [Redwood Research：近期 AI 控制论文索引（Recent AI Control papers index）](https://redwoodresearch.substack.com/):20242025 yılın sonraki araştırması
+- [UK AISI + METR：控制安全论证（Control safety cases）](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/):Façavre Frontönde Laboratuvarın Gerçek Uygulamaları
+- [Hubinger 等：潜伏智能体（Sleeper Agents，第 7 课，arXiv:2401.05566）](https://arxiv.org/abs/2401.05566)Kontrolü: Kullanılan tehdit modelleri

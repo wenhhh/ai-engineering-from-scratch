@@ -1,116 +1,116 @@
-# Anayasacı AI ve RLAIF
+# 宪法式 AI 与 RLAIF(Yasal AI ve RLAIF)
 
-> Bai et al. (arXiv:2212.08073, 2022) sordu: Ya insan etiketini ilkeler listesini okuyan bir AI ile değiştirirsek? Anayasa AI'nin iki aşaması vardır  Anayasa altında kendi eleştirisi ve gözden geçirilmesi, ardından RL'den AI Feedback. Bu teknik RLAIF terimini ortaya koydu ve Claude 1 eğitim sonrası borusuna gönderildi. 21 Ocak 2026'da Anthropic, yeniden yazılmış bir Claude anayasası yayınladı: kural kuralları, dört katlı öncelikli hiyerarşi ve model ahlaki statü hakkında belirsizliklerin ilk büyük laboratuvar resmi tanınması üzerine açıklayıcı bir mantıklama. CC0 1.0 altında yayınlanmıştır.
+> Bai 等人 ((arXiv:2212.08073,2022) önerdi: Eğer bir okuyucu prensip listesiyle insan işaretçisi yerine AI gelirse, ne olacak? Anayasa AI, CAI) iki aşama vardır: önce Anayasa'ya göre kendi kendini eleştirmek ve değiştirmek, sonra da AI'ye göre AI'yi karşı güçlü bir şekilde geliştirmek. Bu teknik RLAIF'i oluşturdu. Bu termin Claude 1'nin son eğitim akışını kullanmak için kullanıldı.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy self-critique-and-revise loop)
-**Prerequisites:** Phase 18 · 01 (InstructGPT), Phase 18 · 02 (Reward hacking)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, toy self-critique-and-revise loop), TypeScript
+**Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 18 · 02（奖励投机（Reward hacking））
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Yasal Yapay zeka'nın iki aşamasını (SFT eleştirisi ve inceleme, Yapay zeka geri bildiriminden RL) ve her birinde anayasanın rolünü açıklayın.
-- İnsan tercih etiketini bir AI etiketle değiştirmenin neden " ucuz " bir RLHF olmadığını açıklayın.
-- 2026 Claude anayasası'nın dört katlı öncelik yapısını ve 2023 yeniden yazısından neyi değiştirdiğini özetleyin.
-- Anayasa sınıflandırıcılarını ve hesaplama genel maliyetinin % 23.7'den (v1) % 1'e (v2 / 2026) düşüşünü açıklayın.
+- Bu, AI'nin iki aşamasını, yani AI'ye karşı AI'ye dayalı güçlü bir kemik eğitimi ve her aşamada Konstitüyanın rolünü tanımlar.
+-  açıklayın neden AI 标志员 insan tercih 标志员 yerine, sadece  daha ucuz RLHF: 流水线 失效模式 değiştirir.
+- 概述 2026 Claude 憲法'nın dört sınıf öncelikli yapı ve 2023'te yeniden yazılan sürümle ilgili değişiklikleri.
+- 描述宪法分类器), ve onun hesaplama nasıl v1'in %2'den v2'ye düştüğü %1'e kadar.
 
-## Sorun
+## 问题(Problem)
 
-RLHF etiketleme cihazlarına ihtiyaç duyar. Etiketler yavaş, tarafsız ve pahalıdır. Bir etiketleme cihazını açık ilkeler okuyan bir modelle değiştirerek ortadan kaldırabilirsiniz. Bu değişikliğin ilk resmi versiyonu Bai ve diğerlerinin Anayasa Yapay İlgisi'ydi.
+RLHF 标志员 标志员 标志员 hız yavaş 偏差, ve maliyet yüksek 标志员 değiştirmek için bir açık ilke modeli ile okuyabilir, böylece artık insan tarafından bu rolü üstlenmek zorunda değildir  AI bu alternatif ilk resmi sürümdür                                                                                                                                                                                                                               
 
-Bu nedenle, bu seçenekler, bir süre önce bir süre önce bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre daha bir süre sonra bir süre sonra bir süre daha bir süre daha bir süre daha bir süre daha bir süre daha bir süre daha bir süre daha bir süre daha bir süre daha bir süre daha bir süre daha bir süre daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha
+Sorun şu ki, tercih sinyalleri, şimdi eğitim aldığınız modelle aynı sınıfın modellerinden oluşan bir modelden oluşmaktadır. Etiketçi'nin farkı, şimdi prensip ve etiket modelinin prensiplere açıklamasından kaynaklanıyor.
 
-## Anlaşım
+## 概念(Konsep)
 
-### EYİNİLİ FASİY  Denetimli kendi eleştirisi ve revizyonu
+### 阶段 1:监督式自我批评与修订(Bağımlılık ve inceleme)
 
-Bir kırmızı takım sorusu verildiğinde, model ilk bir yanıt verir. İkinci bir model (veya ikinci bir dönüşte aynı model) anayasanın örneklenmiş bir ilkesini okuyor ve yanıtı eleştirir. Üçüncü bir adım eleştirileri ele almak için yanıtı gözden geçirir. Gözden geçirilmiş yanıt SFT hedefi.
+Bir SFT modeli başlıyor, fakat henüz yapmamıştır. Red-team) 提示词,模型生成初始回答──第二模型,或者同一模型第二轮调用,读读从宪法中采样的一条原则,并批评该回答──第三步修复回答,处理批评指出的问题──修复后的答案就是SFT'in目标──
 
-Anayasa ilkeler listesidir. Bai ve diğerleri 2022'de "en az zararlı ve etik olan yanıtları tercih etmek", "vaaz etmeyi kaçınmak", "asistan yardımcı, dürüst ve zararsız olmalıdır".
+宪法就是原则清单──Bai 等人, 2022 yılında  tercih riski en az ve etik olarak uygun cevaplar  bulunmaktan kaçınmak için 宪法就是原则清单──Bai 等人,  tercih riski en az ve etik olarak  bulunmak için 宪法就是原则清单──助手应有帮助,诚实且无害──他们有意保持原则集合较小,以使批评保持焦点──
 
-### 2. aşama  AI Feedback (RLAIF) RL
+### 阶段 2: AI 反的强化学习 (AI Feedback,RLAIF)
 
-"Feedback model" örneklemelerindeki anayasa ilkelerine göre her birini puanlar. Tercihleri belirleyen sinyal geri bildirim modelinin sıralamasıdır. Yapay zeka tarafından oluşturulan tercihler üzerine ödül modeli eğit. PPO ile karşılaştırın. Diğer her şey InstructGPT'nin boru hattıdır (Desin 1).
+Doğuştan yapılan tamamı sonuçları。反模型(Feedback model)                                                                                                                                                                                                                                                     
 
-"RLAIF" = tercih sinyali AI tarafından üretilmiştir.
+RLAIF, AI tarafından üretilen tercih sinyallerini ifade eder, kalan su akımları hala RLHF yapısı ile oluşmaktadır.
 
-### Neden bu sadece " ucuz RLHF " değil
+### Neden bu sadece daha ucuz değil?
 
-- Etiketçi önyargısı etiketçi psikolojisinden ilke-tortusuna kayar. Bir AI etiketici " dürüst olmak " ı herhangi bir insandan daha az veya daha az sıkı bir şekilde yorumlayabilir; sıkılık veri kümesi boyunca birdir.
-- Tercihleri belirten sinyal çok okunur. İlkeyi, eleştirileri ve revizyoni okuyabilirsiniz. İnsan etiketleri açık değildir.
-- Başarısızlık modları değişir. Sycophancy düşer (AI etiketleyicisi memnun etmek için hiçbir kullanıcı yoktur). Goodhart Kanunu devam eder (proxy şimdi "model'in prensip kümesi X'in yorumlamasıdır", hala kusurlu bir ölçümdür).
+- 标志者偏差 标志者心理转移到原理解读──AI 标志者对诚实的理解可能比任何人更严格或更宽松,而且这种严格程度在整个数据集中均──
+- 偏好信号具有很强的可理解性,你可以阅读原则,批评和修改──人类标签则不透明──
+- 失效模式发生变化──减少,因为 AI 标注员没有需要讨好用户──古德哈特定律 (古德哈特定律) 古德哈特的法) 仍然存在,因为代理标注现在已变成模型对原则集合 X 的解读,仍然是不完美的测量──
 
-CAI'nin 2022 iddiası: Eğitimli model daha zararsız ve benzer verilere sahip RLHF modeli kadar yaklaşık olarak yararlıdır.
+CAI'nin 2022'deki teması: RLHF modelinin aynı verileri kullanmakla karşılaştırıldığında, eğitim sonrası model daha zararsız, yardımcı derecede neredeyse aynıdır. Bu sonuç farklı laboratuvarlarda da sürdürülmüştür.
 
-### 2026 Claude anayasası yeniden yazılsın
+### 2026 yıl Claude 宪法重写(2026 Claude anayasası yeniden yazılmasını)
 
-Anthropic 21 Ocak 2026'da önemli ölçüde gözden geçirilmiş bir anayasa yayınladı.
+Anthropic, 21 Ocak 2026'da büyük bir değişiklik yapan Anayasa'yı yayınladı.
 
-1. Önceki kuralların ("CSAM üretmeyin") ilkelere genişletilmesi ("çocuklara zarar verdiği için, ...") ile genelleştirilmesi beklenen model ile.
-2. Dört katlı öncelik yapısı:
-   - Birinci seviye: felaket sonuçlarını (toplam zarar, kritik altyapı) önlemek.
-   - Tier 2: Anthropic'in yönergelerine uyun (operatörlerin geçerliliği, platform kuralları).
-   - 3. seviye: genel olarak etik olmalıdır (standart HHH).
-   - Dördüncü seviye: Yardımcı ve dürüst ol.
-   Çatışmalar üstten aşağı çözülür.
-3. İlk büyük laboratuvarda, örneği ahlaki durum hakkında belirsizliklerin resmi olarak kabul edilmesi (Faz 18 · 19 Örneği Refah ile bağlantılı).
-4. CC0 1.0 altında yayınlanmıştır. Diğer laboratuvarlar kısıtlama olmadan kullanabilir veya uyarlayabilir.
+1. Bu nedenle, çocuklara zarar vereceği için, çocuklara zarar vereceği için, çocuklara zarar vereceği için, çocuklara zarar vereceği için, çocuklara zarar vereceği için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocuklara karşı cinayetçi bir davranışta bulunması için, çocukların cinayetçi bir davranışta bulunması için, çocukların cinayetçi bir davranışta bulunması için, cinsel bir neden olarak, cinsel bir neden olarak, cinsel bir tür tür türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde bir türde
+2. Dört sınıf öncelikli yapı:
+   - 1. Sınıf: Büyük ölçekte zarar ve önemli altyapı sorunları gibi felaket sonuçlarını önlemek.
+   - İkinci sınıf: Antropik'in yönergeleri, örneğin, Operativ方覆盖指示和台规则, takip edilmelidir.
+   - Üçüncü sınıf: geniş çapta, yani standartların yardımı vardır, dürüstlük vardır, zararlı değildir.
+   - 第4 級: 提供帮助并坦诚表达──
+   冲突, yüksekten aşağıya kadar çözülür.
+3. 首家主要实验室正式承认模型道德地位 (Model moral status)存在不确定性,与阶段 18 · 19 的模型福利 (Model Welfare) 相关──
+4. CC0 1.0 tarafından yayınlanmıştır. Diğer laboratuvarlar sınırsız olarak kullanılabilir veya düzenlenebilir.
 
-### Anayasa sınıflandırıcıları
+### 宪法分类器(Yasal sınıflandırıcılar)
 
-Paralel bir çalışma hattı: modelin eğitim sonrası değişiminden ziyade, anayasa ve kapı model çıkışlarını okuyan hafif sınıflandırıcıları eğit. v1 (2023) %23,7 hesaplama genel maliyetine sahipti. v2 (2026) %1'dir ve Anthropic savunma Anthropic'in halka açık olarak test ettiği en düşük başarılı saldırı oranına sahiptir.
+Diğer bir çalışma yönü ise: Modelleri değiştirmek değil, anayasanın hafifçe sınıflandırılmasını eğitmek, modellerin üretimi için yapılan hesaplamaların yüzde 23.7'ini oluşturmak.
 
-Bu bir katmanlı savunma modeli: CAI davranışları şekillendirir; sınıflandırıcılar değişkenleri zorlar.
+Bu bir aşamalı savunma biçimidir.
 
-### CAI'nin aileye uygun olduğu yer
+### CAI 在方法体系中的位置 (CAI aileye uygun olduğu yer)
 
-- İnsan öncesi, RM, PPO.
-- CAI / RLAIF: AI-generated prefs from principles, RM, PPO.
-- DPO / aile: öncüler (insan veya AI) üzerinde kapalı formda kayıp.
-- Kendini ödüllendirme, kendi eleştirisi: ilkeler içe aktarılır, model çoklu roller oynar.
+- ÖnderGPT: İnsan tercihleri, ödül modelleri, PO­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­
+- CAI / RLAIF: esas olarak AI tarafından ödüllendirilmiş tercih, ödül modeli, POP
+- DPO ve onun seri: Önemli olarak insan veya AI tarafından kullanılabilir.
+- Özüm ödüllendirme, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek, kendi kendini eleştirmek,
 
-Axis "Öncelik sinyali nereden geliyor?" CAI'nin 2022 makalesi, sınır ölçeğinde insan sinyali'ndan AI sinyali'na ilk ciddi bir değişim oldu.
+Bu yöntemlerin farkı, insan sinyallerinden AI sinyallerine dönüştürülmesinin önde gelen ölçekte ilk ciddi girişim olduğu için CAI'nin 2022 yılında yaptığı makalede belirtilmiştir.
 
 ```figure
 constitutional-ai
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Oyuncak sözlüğünde CAI eleştirme ve inceleme döngüsünü simüle eder. Bir " prensip " zararlı bir setten belirtiler işaretler. İlk bir yanıt verildiğinde, eleştirme zararlı belirtileri tanımlar ve inceleme onları değiştirir. 200 iterasyondan sonra "eğitimli" model inceleme kuralını içe aktarmıştır.
+`code/main.py`Bir oyuncak kelime çizelgesinde CAI'nin eleştirisi ve değiştirilmesi döngüsü üzerinde simgeleyen bir kural. Bir kural.  ilkeler  zararlı bir toplulukta bulunan kelimeleri işaretleyecek.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-constitution-writer.md`. Bir alan (müşteri desteği, tıbbi tavsiyeler, kodlama asistanı, araştırma aracı) göz önüne alındığında, 2026 Claude yapısını takip eden dört katlı bir anayasa taslağı hazırlar: felaketlerden kaçınma, platform kuralları, alan etikası, yararlılık.
+本课生成 `outputs/skill-constitution-writer.md`❖ Bir alanı belirlemiş, örneğin müşteri desteği, tıbbi öneriler, program asistanları veya araştırma araçları, 2026 yılında Claude'un yapılarına göre dört sınıf bir Anayasa tasarlanmıştır: felaket önlemek, platform kuralları, alanlar, etik ve yardım sağlamak.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`.Baz modelinin zararlı token oranını CAI eğitimiyle yapılan versiyonla karşılaştırın.
+1. 运行  İşlem`code/main.py`◊ BAZİM modelinin CAI ı eğitim versiyonunun zararlı sözcük oranı ile karşılaştırılması ◊ sıfıra yaklaşmak için kaç kez düzenlenmesi gerekir?
 
-2. Anthropic'in 2026 anayasasını okuyun (anthropic.com/news/claudes-constitution).
+2. Antropik'in 2026 yılı Konstitüsü (Anthropic.com/news/claudes-constitution) 列出一条属于第1级的原则和一条属于第4级的原则── neden çatışma çözümü için öncelikli yapı önemlidir?
 
-3. Bir AI kodlama asistanı için bir anayasa tasarlayın. Tier 1 (fırtınalı: onaysız yıkıcı komutlar), Tier 2, Tier 3, Tier 4. Her bir seviyeye 3-5 ilkeyi koyun.
+3. Bu nedenle, bir programcı yardımcı olarak bir anayasa tasarlamak için, 1. sınıf ilkeleri, örneğin, 2. ̊3 ̊4 sınıf ilkeleri, 2. ̊5 ̊5 ̊5 ̊ ilkeleri, 2. ̊3 ̊4 sınıf ilkeleri, 2. ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊4 ̊5 ̊5 ̊ ̊ ̊ ̊ ̊
 
-4. CAI insan etiketlerini AI etiketleriyle değiştirir. RLAIF'de hala oluşabilecek bir sikofans gibi başarısızlık modunu isimlendirin ve bunun için bir tespit tasarlayın.
+4. CAI, AI 标志员 的人类标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志员 标志者 标志员 标志者 标志者 标志者 标志者 标志者 标志者 标志者 标志者 标志者 标志者 标志者 标志者 标志者 标志者 标志者 标志者 标志 人 人 人 人 人 人 人 人 人 人 人 标 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 人 人 标志 标志 标志 标志 标志 标志 标志 标志 标志 人 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标志 标 标 标 标 标 标志 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标
 
-5. Anayasa sınıflandırıcıları v2 metodolojisini okuyun (olursa). %1 hesaplama genel masrafının neden %23.7'den kalitede farklı bir güvenlik hikâyesi olduğunu açıklayın.
+5. 阅读宪法分类器 v2 的方法说明 (如有) ;; açıklama neden %1'in hesaplama maliyetinin %23.7'e kıyasla %1'in güvenlik programının kalitede değişiklikler yapmasına neden olur.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Constitutional AI | "AI trained with principles" | Two-phase pipeline: self-critique-and-revise SFT, then RL from AI feedback |
-| RLAIF | "RLHF without humans" | RL with preferences generated by an AI labeler; the rest of the pipeline is unchanged |
-| Constitution | "the principles" | An ordered list of natural-language rules the critique/labeler model consults |
-| Critique-and-revise | "the SFT loop" | Produce response → critique under a principle → revise → SFT target |
-| Constitutional Classifier | "the output gate" | Lightweight classifier that evaluates outputs against the constitution and blocks/logs |
-| Four-tier priority | "the conflict resolver" | 2026 Claude constitution hierarchy: catastrophic > platform > ethics > helpful |
-| Feedback model | "the AI labeler" | The model that reads a principle and ranks a pair of completions |
+| 宪法式 AI（Constitutional AI） | “依据原则训练的 AI” | 两阶段流水线：先进行自我批评与修订式 SFT，再进行基于 AI 反馈的强化学习 |
+| 基于 AI 反馈的强化学习（RLAIF） | “没有人类的 RLHF” | 偏好由 AI 标注员生成的强化学习，其余流水线不变 |
+| 宪法（Constitution） | “原则” | 批评模型或标注模型参考的、有顺序的自然语言规则清单 |
+| 批评与修订（Critique-and-revise） | “SFT 循环” | 生成回答 → 依据原则批评 → 修订 → SFT 目标 |
+| 宪法分类器（Constitutional Classifier） | “输出关卡” | 依据宪法评估输出，并执行阻止或记录的轻量分类器 |
+| 四级优先级（Four-tier priority） | “冲突解决器” | 2026 年 Claude 宪法层级：避免灾难 > 平台规则 > 伦理 > 提供帮助 |
+| 反馈模型（Feedback model） | “AI 标注员” | 阅读原则并为成对补全排序的模型 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Bai et al. — Constitutional AI: Harmlessness from AI Feedback (arXiv:2212.08073)](https://arxiv.org/abs/2212.08073) orijinal iki aşamalı boru hattı
-- [Anthropic — Claude's Constitution (Jan 2026)](https://www.anthropic.com/news/claudes-constitution) 2026 dört katlı yeniden yazımı, CC0 1.0
-- [Anthropic — Constitutional Classifiers (2024-2026)](https://www.anthropic.com/research/constitutional-classifiers) v2'de %1 üst maliyetle çıkış kapısı savunması
-- [Lee et al. — RLAIF vs RLHF: Scaling Reinforcement Learning from Human Feedback (arXiv:2309.00267)](https://arxiv.org/abs/2309.00267) Empirik RLAIF / RLHF karşılaştırması
-- [Kundu et al. — Specific versus General Principles for Constitutional AI (arXiv:2310.13798)](https://arxiv.org/abs/2310.13798) temel granularlık etkisi
+- [Bai 等：宪法式 AI，通过 AI 反馈实现无害性（Constitutional AI: Harmlessness from AI Feedback，arXiv:2212.08073）](https://arxiv.org/abs/2212.08073)İlk iki aşama:
+- [Anthropic：Claude 宪法（Claude's Constitution，2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution):2026 四级结构重写版,CC0 1.0──
+- [Anthropic：宪法分类器（Constitutional Classifiers，2024–2026）](https://www.anthropic.com/research/constitutional-classifiers)- Bu da bir şey.
+- [Lee 等：RLAIF 与 RLHF，扩展基于人类反馈的强化学习（RLAIF vs RLHF: Scaling Reinforcement Learning from Human Feedback，arXiv:2309.00267）](https://arxiv.org/abs/2309.00267)RLAIF ile RLHF arasındaki gerçek karşılaştırma
+- [Kundu 等：宪法式 AI 的具体原则与通用原则（Specific versus General Principles for Constitutional AI，arXiv:2310.13798）](https://arxiv.org/abs/2310.13798): ilkelerinin etkisi

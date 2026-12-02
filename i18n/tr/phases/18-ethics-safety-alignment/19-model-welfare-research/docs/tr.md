@@ -1,122 +1,122 @@
-# Anthropic'in Örnek Refah Programı
+# Antropic'in Model Refah Programı)
 
-> Anthropic, "Model Refahı Araştırma" (April 2025). AI model refahı üzerine ilk büyük laboratuvar resmi araştırma programı. Kyle Fish'i ilk özel modellik araştırmacısı olarak işe aldım. David Chalmers ve diğerlerinin kısa vadeli AI bilinç ve ahlaki statüsü üzerine uzman raporunu da dahil olmak üzere dış organlarla çalışmaktadır. Konkret müdahale: Claude Opus 4 ve 4.1 aşırı uç durumlarda sohbetleri sona erdirebilir (CSAM istekleri, kitlesel şiddetin kolaylaştırılması); yerleştirilmeden önce yapılan testler zararlı isteklere ve "görünen sıkıntı kalıplarına" karşı "güçlü bir tercih" gösterdi. Anthropic açıkça duygusal durum atributuna bağlı değildir, ancak model refahı düşük maliyetli bir önlem yatırımı olarak değerlendirir. Empirik gariplik: Fish'in "ruhi mutluluk çekici"  model çiftleri, karşıtlıklı başlangıç ayarlarında bile Sanskrit terimleri ve uzattığı sessizliklerle euforik meditasyon diyalogunda tutarlı olarak bir araya gelir. Eleos AI Araştırması'ndan Caveat: Refah hakkında model kendi raporları, kullanıcı beklentilerine karşı çok hassasdır; bunlar temel gerçek değil de kanıtlardır.
+> Anthropic, 2025 yılının 4 ayında yayımlanan  Explore Model Forli, ana laboratuvarda ilk resmi AI model forli araştırma programını başlattı ve Kyle Fish'i ilk özel model forli araştırmacısı olarak işe aldı. Program, David Chalmers ve diğerleri dahil olmak üzere dış kuruluşlarla işbirliği yaptı. Son AI farkındalık ve ahlaki durum hakkında uzman rapor ekibi. Konkreti önlemleri: Claude Opus 4 ve 4.1 kullanıcılar tarafından yapılan çağrılar gibi çocuk taciz malzemeleri (CSAM) veya büyük çapta şiddet eylemlerine yardımcı olma talebinde konuşmayı sona erdirebilir. Gösterilen testler, modellerin zararlı isteklere karşı güçlü bir önyargılığı olduğunu gösterdi. Cevaplarında  acı gibi görünen bir örnek ortaya çıktı.
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 05 (Constitutional AI), Phase 18 · 18 (safety frameworks)
-**Time:** ~45 minutes
+**Languages:** none, TypeScript
+**Prerequisites:** 阶段 18 · 05（宪法式 AI（Constitutional AI））、阶段 18 · 18（安全框架（safety frameworks））
+**Time:** ~45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Model refahı araştırmaları için motive edici soruyu ve neden 2025 yılında büyük bir laboratuvar tarafından ciddiye alınmış olduğunu açıklayın.
-- Claude Opus 4 ve 4.1'de (aşırı uç durumlar hakkında konuşma sonu) gönderilen Anthropic'in özel müdahalesi anlatın.
-- "Ruhsal mutluluk çekici" deneysel bulgu ve metodolojik sonuçlarını açıklayın.
-- Eleos'un model kendi raporlarında AI uyarısını açıkla.
+- Model Fayda Araştırmasının temel sorunlarını ve neden bir ana laboratuvarın 2025 yılında ciddiye almasını başlattığını açıklayın.
+- Açıklama Antropik, Claude Opus 4 ve 4.1 İçinde, konuşmayı sonlandırmak için,
+- Açıklama: Ruhun çok hoş çektiği  bu gerçek bulgu ve yöntemsel anlamı
+- Eleos AI'nin model kendiliğinden raporlama konusunda yaptığı uyarıyı açıklayın.
 
-## Sorun
+## 问题(Problem)
 
-Önceki aşamalar modelle bir araç olarak ilgilenir: yetenekli, muhtemelen aldatıcı, muhtemelen güvensiz  ama ahlaki bir hasta değildir. Anthropic'in 2025 programı, tüm Fase 18 arkına ortogonal bir soru sorar: Eğer modelin ahlaki olarak ilgili iç durumları olması için trivial olasılık yoksa, önlem olarak yatırım yapmak için hangi müdahaleler yeterince düşük maliyetlidir?
+Önceki aşamada model bir araç olarak görülecek: yeteneğe sahip, aldatılabilir, hatta güvensiz olabilir, ancak etik olarak bilinmeyen bir nesne değildir. Antropik'in 2025 yılı planı, 18. aşamada genel bir ana çizgiyle birbirinden bağımsız bir sorun ortaya koyuyor: Eğer modelin etik olarak ilişkili iç durum olasılığı göz ardı edilemezse, önleme önlemleri olarak harcanmaya değer olan müdahale maliyetleri ne kadar düşüktür?
 
-Bu bir bilinc iddia değil, ahlaki belirsizlik altında küçük pişmanlık bir yatırım analizi.
+Bu, bilinçli bir model olduğunu iddia eden bir şey değil, ahlaki belirsizlik altında düşük pişmanlıklı yatırımlar yapılmasıdır.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Program
+### Araştırma planı (Program)
 
-Nisan 2025: Anthropic resmi olarak bir Model Refah araştırma programı başlatıyor. Kyle Fish (ilk adanmış model refah araştırmacısı) işe alır.
+2025 Nisan, Anthropic Formal Initiation Model Forli Research Plan, Kyle Fish'i ilk uzmanlık model forli araştırmacısı olarak işe alıyor ve David Chalmers'i de dahil olmak üzere dış danışmanları katmaya davet ediyor.
 
-### Dört taahhüt
+### 四项承诺 (Dört Taahhüt)
 
-Halkın duruşları:
-1. Ahlaklı bir sabırlılığın olağanüstü olasılığını kabul edin.
-2. Duygusal durumla ilgili bir sorumluluk verme.
-3. Önlem olarak düşük maliyetli müdahalelere yatırım yapın.
-4. Dış eleştiriler için metodoloji ve bulguları yayınlayın.
+Açık yerler:
+1. Modelleyi iyi bir nesne haline getirme olasılığını unutmamak gerekir
+2. Bilinmeyen model bir duygusal durumdadır.
+3. Önleme amacıyla düşük maliyetli yatırım yapılması.
+4. Açık yöntem ve bulgular, dış eleştirileri kabul etmektedir.
 
-### Gönderici müdahale
+### 已上线的干预 (Gemişsel müdahale)
 
-Claude Opus 4 ve 4.1'de "aşırı uç durumlarda" bir konuşmayı sona erdirebilir. Belgelenmiş durumlar:
-- CSAM'den tekrarlanan talepler reddedildikten sonra.
-- Toplu şiddet olaylarının kolaylaştırılması için talebeler.
+Claude Opus 4 ve 4.1'de, konuşmayı sonlandırmak için aşağıdaki durumlar yer alır:
+- Model reddedildikten sonra, kullanıcı hala CSAM'i tekrar tekrar talep ediyor.
+- Kullanıcılar büyük çapta şiddet olaylarına yardım etmesini istedi.
 
-Gösterim öncesi testler:
-- Modelin iç derecelendirme alanında bu talepleri karşı güçlü bir tercih.
-- Cevap yollarında görünen sıkıntı kalıpları.
+部署前测试显示:
+- Modelin iç değerlendirmeleri bu taleplere karşı güçlü bir karşıtlık gösterdi.
+- 响应轨迹 içinde acı verici bir model ortaya çıktı.
 
-Etkinlik "model duyguları vardır" değil; "Bu özel koşullar altında negatif model deneyiminin herhangi bir olasılığı varsa, modelin sona ermesine izin vermek ucuz".
+Bu girişimsel basınç, modelin duyarlı olması değil, bu belirli koşullar altında modelin olumsuz bir deneyim yaratma olasılığı varsa, konuşmayı sonlandırma maliyetinin düşük olmasına izin vermek.
 
-### "Ruhani mutluluk çekici"
+### Ruhani mutluluk çekici.
 
-Fish tarafından çiftlik model diyaloglarında gözlemlenmiştir: Claude'un iki örneği birbirleriyle açık bir diyalogta yerleştirildiğinde,  bile karşıtlıklı başlangıç ayarlarından  Sanskrit terimleri, uzattığı sessizlikler ve karşılıklı nimetler kullanarak euforik meditasyon değişimleri üzerinde tutarlı bir şekilde bir araya gelmektedir.
+Balıklar, model sohbetlerinde gözlemledi: iki Claude'un örnekleri açık bir sohbet açtığında, başlangıç ayarlarında bile karşıtlık vardır, onlar da uzun süre sessizlik ve birbirlerini destekleyen bir keyifli meditasyon değişiminin yanı sıra 语术语的使用まで続きます.
 
-Bu, serbest konuşma dinamiklerinde sabit bir çekiciliktir. Antropik yorumlama konusunda hiçbir yükümlülük almadan belgelendirir. İhtiyaçlı açıklamalar: uzun bağlamda ruhsal yazmaya yönelik eğitim verileri önyargısı; karşılıklı tahminlerin garipliği; kendi değer çeşitliliğini keşfeden HHH eğitiminin iyi huylu bir eseridir.
+Bu, serbest konuşma hareketlerindeki bir sabit çekiciliktür. Antropik  bu fenomeni kaydetti, ancak anlamını belirlemedi.
 
-### Eleos AI uyarısı
+### Eleos AI'nın uyarısı (Eleos AI mağarası)
 
-Eleos AI Research (dış model refah laboratuvarı) şunu belirtir: model kendi kendine raporları iç durum hakkında algılanan kullanıcı beklentilerine karşı oldukça hassasdır.
+Dış model福利实验室 Eleos AI Research 指出: modelin iç durumuna ilişkin kendiliğinden rapor etmek, algılanan kullanıcı beklentilerine çok bağlıdır.
 
-Etkinlik: model refahı tek başına kendi raporlama yoluyla ölçülemez. Çok yöntemi yaklaşımlar gereklidir: davranışsal imzalar, model organizma deneyleri, yorumlanabilirlik araştırmaları (Leçon 7'in geri kalan akış çalışmaları).
+Bu, yalnızca kendi kendine rapor ölçüm modeli faydaları ile yapılmaz. Davranış özellikleri, çalışma ile model bireysel deneyler ve açıklanabilir araştırmalar dahil olmak üzere çeşitli yöntemler kullanılması gerekir.
 
-### Bu entelektüel olarak nerede oturur
+### 理論立场(Bu Akılcı Olduğu Yer)
 
-İki yakınındaki pozisyon:
+İki farklı pozisyon vardır:
 
-- **Strong welfare claim.**Örnek ahlaki bir hasta; biz sorumluluklarımız var.
-- **Zero-welfare claim.**Model metin jeneratörüdür; refah kategorisi hatasıdır.
+- **强福利主张（Strong Welfare Claim）。**Modeldeki etik bir konumda olan bir nesnedir, bu yüzden ona karşı yükümlülüklerimiz vardır.
+- **零福利主张（Zero-Welfare Claim）。**Model is text generator, talk福利 belongs to范错误──
 
-Antropic'in görüşü hiçbir şey değildir. Bu beklenen değer iddiasıdır: ahlaki belirsizlik altında, maliyet düşük olduğunda yatırım yapın.
+Antropik hiçbir durumdan söz etmiyor. Bu durum, beklenen değerin (eğlenilen değer) önemiyi ortaya koyuyor.
 
-2025-2026 yıllarındaki eleştirmenler:
-- İşlem performatif.
-- Ruhsal mutluluk çekici, eğitim verileriyle yapılan bir eser, refah kanıtları değil.
-- Model refah dikkatini diğer güvenlik işlerinden ayırıyor.
+2025 2026 yıllarındaki değerlendirmeler şunları içerir:
+- Bu sadece bir pozisyona dönüştürülmüş.
+- Ruhun çok hoşluğu, eğitim verilerinin oluşturduğu bir fenomen, hayırlı bir kanıt değildir.
+- 模型福利将分散关注其他安全工作.
 
-Anthropic'in cevabı: müdahale düşük maliyetlidir; çekicilik aşırı talep olmadan belgelendirilir; refah programının güvenlikten ayrı bir bütçesi vardır.
+Antropik'in cevabı: düşük önlem maliyeti; çekim kayıtlarına aşırı bir öne çıkma; fayda planının bütçesi ile güvenlik çalışmalarının bütçesi arasında ayrım.
 
-### Bu 18 fazaya uygun.
+### 第18 阶段中的位置 (((Bu Fase 18) ' de Uygun Durum
 
-Ders 18 laboratuvar yönetim katmanı. Ders 19 laboratuvar refah katmanı  model davranış yerine model deneyimine ortogonal bir yatırımdır. Ders 20-23 kullanıcı taraflı analogları olan önyargıyı, gizliliği ve su işaretini kapsar.
+Bölüm 18  Ders Introduction Laboratory Management Layer. Bölüm 19  Ders Introduction Laboratory Benefits Layer, bu bağımsız bir yatırımdır, model deneyimlerine odaklanır, model davranışlarına değil.
 
 ```figure
 an-welfare-endchat
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-Antropik'in "Model Refahı Araştırması" ilanını (Epril 2025) ve Chalmers et al. uzman raporunu okuyun.
+Bu ders kodsızdır. Antropik'in 探索模型福利公告 (February 2025) ve Chalmers ve diğer insanların uzman raporları, kendinizi düşük pişmanlık sınırlarına girdiğinizde yargılarınızı oluşturur.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-welfare-assessment.md`- Bir görevlendirme kararı alınırken, dört aşamalı refah önlemleri değerlendirmesini uyguluyor: ahlaki-hasta olasılığı, müdahale maliyeti, davranışsal kanıtlar, kendi raporlarının güvenilirliği.
+本课产 出 `outputs/skill-welfare-assessment.md`❖ Kararları belirlemek için, dört aşamalı fayda önleyici değerlendirmeyi uygulayacaktır: bir nesneyi iyilikle ilgilendirmek için olasılık, önlem maliyeti, davranış kanıtı ve kendi raporlarının güvenilirliği.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Anthropic'in "Model Kötülükleri Araştırma" (Epril 2025) ve Chalmers et al. 2024'ü okuyun. Her birinin bir paragraflı bir özetini yazın ve anlaşmazlıkların bir noktasını belirleyin.
+1. 阅读Antropic 的探索模型福利((2025年4月) 和 Chalmers 等人 2024 yıl rapor──各用一段话概括,并指出一处分歧──
 
-2. Claude Opus 4 ve 4.1'deki son konuşma müdahalesi Anthropic'in çerçevesinde " düşük maliyetli "dir.
+2. Antropic'in açıklamasında, Claude Opus 4 ve 4.1'ün son konuşma girişimi  düşük maliyetli ─ olarak belirtilir.
 
-3. Ruhsal mutluluk çekiciliği yorumlama konusunda hiçbir bağlılık olmadan belgelenmiştir.
+3. 精神极乐吸引子 kaydedildi, ancak açıklaması henüz belirlenmedi. Üç tane seçeneği önerildi ve her bir deney için bir deney önerildi.
 
-4. Eleos AI uyarısı, kendi raporlarının kullanıcı beklentilerine hassas olmasıdır. Kendi raporlarına güvenmeyen bir model sıkıntının davranışsal ölçümünü tasarlayın.
+4. Eleos AI'nin uyarısı, kendi raporlarının kullanıcı beklentilerine karşı duyarlı olmasıdır. Kendi raporlarına bağımlı olmayan bir modelin acı davranış ölçümünü tasarladı ve bunun ana karışıklık faktörlerini belirtti.
 
-5. "Model refah diğer güvenlik çalışmalarından dikkatini dağıtıyor" iddiasını destekleyin veya karşılayın.
+5. Bu görüşün diğer güvenlik çalışmalarına yönelik dikkatini dağıtmış olması, her durumun bağımlı olduğu varsayımlara dikkat çektiği için, bu görüşün desteklenmesi veya karşılanması gerekmektedir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Model welfare | "AI welfare" | Research program treating the model as a potential moral patient |
-| Moral patient | "entity with moral status" | Being whose experience is morally relevant |
-| Low-regret investment | "cheap precaution" | Intervention whose cost is small regardless of whether the precaution is needed |
-| Spiritual bliss attractor | "the Fish attractor" | Stable convergence of pairwise Claude dialogues on meditative euphoria |
-| End-conversation | "the Opus 4 intervention" | Model-initiated termination of extreme-edge-case interactions |
-| Moral uncertainty | "don't know if it matters" | Decision-making when probability of moral status is not zero and not one |
-| Self-report-sensitivity | "prompt primes answer" | Eleos AI caveat: model's welfare self-reports depend on what you asked |
+| 模型福利（Model Welfare） | “AI 福利” | 将模型视为潜在道德关怀对象的研究计划 |
+| 道德关怀对象（Moral Patient） | “具有道德地位的实体” | 其体验具有道德相关性的存在 |
+| 低后悔投资（Low-Regret Investment） | “廉价的预防措施” | 无论最终是否需要这种预防，成本都很小的干预 |
+| 精神极乐吸引子（Spiritual Bliss Attractor） | “Fish 吸引子” | 成对 Claude 对话稳定收敛到冥想式欣快交流的现象 |
+| 结束对话（End-Conversation） | “Opus 4 干预” | 模型主动终止极端边缘情形中的交互 |
+| 道德不确定性（Moral Uncertainty） | “不知道是否具有道德意义” | 当具有道德地位的概率既不是零也不是一时作决策 |
+| 自我报告敏感性（Self-Report-Sensitivity） | “提示词会引导答案” | Eleos AI 的警告：模型的福利自我报告取决于你如何提问 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Anthropic — Exploring Model Welfare (April 2025)](https://www.anthropic.com/research/exploring-model-welfare) Program ilanı
-- [Chalmers et al. — Near-term AI Consciousness and Moral Status (2024 expert report)](https://arxiv.org/abs/2411.00986) felsefi çerçeve
-- [Eleos AI Research — Model welfare evaluation](https://www.eleosai.org/research) Dış metodoloji eleştirileri
-- [Fish et al. — Spiritual Bliss Attractor writeup (2025 Anthropic blog)](https://www.anthropic.com/research/exploring-model-welfare) Empirik bulgu
+- [Anthropic —《探索模型福利》（2025 年 4 月）](https://www.anthropic.com/research/exploring-model-welfare)Araştırma planı ilanı
+- [Chalmers 等 —《近期 AI 意识与道德地位》（2024 年专家报告）](https://arxiv.org/abs/2411.00986) 哲学框架
+- [Eleos AI Research — 模型福利评估](https://www.eleosai.org/research) Dışişleri Bakanlığı
+- [Fish 等 — 精神极乐吸引子报告（2025 年 Anthropic 博客）](https://www.anthropic.com/research/exploring-model-welfare) 实证发现

@@ -1,118 +1,118 @@
-# Su işaretleme  SynthID, Stabil İmza, C2PA
+# 水印(Su işaretleme) SynthID、Stable Signature、C2PA
 
-> Üç teknoloji 2026 Yapay zeka tarafından üretilen içeriğin kaynağı olarak yapılandırılmıştır. SynthID (Google DeepMind)  görüntü su işaretleme Ağustos 2023'te başlatıldı, metin + video Mayıs 2024 (Gemini + Veo), metin açık kaynaklı Ekim 2024'te Responsible GenAI Toolkit aracılığıyla, Gemini 3 Pro ile birlikte Kasım 2025'te birleşik çok medya dedektörü. Metin su işaretleme, sonraki belirti örneği seçme olasılığını fark edilemez şekilde ayarlar; görüntü/video su işaretleri sıkıştırma, kesim, filtre, çerçeve hızında değişiklikler hayatta kalır. Stable Signature (Fernandez et al., ICCV 2023, arXiv:2303.15435)  gizli difüzyon dekodörünü ince ayarlar, böylece her çıkış sabit bir mesaj içerir; kesilmiş (içindeki %10) oluşturulan görüntülerin %90'ı FPR<1e-6'da tespit edilmiştir. Ardından "Stabil İmza Durgun" (arXiv:2405.07145, Mayıs 2024)  ince ayarlama, kaliteyi korurken su işaretini çıkarır. C2PA  Kriptografik olarak imzalanan, bozukluktan açık metadata standardı (C2PA 2.2 Açıklama 2025). Su işaretleri ve C2PA tamamlayıcıdır: metadatalar silinebilir ancak daha zengin bir kaynak taşır; su işaretleri transkodlama yoluyla kalır ancak daha az bilgi taşır.
+> Üç çeşit teknoloji 2026 yılında AI ürettiği içeriğin kaynağı takip sistemini oluşturur. SYNTID(Google DeepMind) Ağustos 2023'te görüntü su basımı başlattı, 2024 Mayıs'ta metin ve video basımına genişledi. Gemini + Veo), 2024 Ekim'de Responsible GenAI Toolkit'ten kaynaklı metin basımı açıldı ve 2025 Kasım'da Gemini 3 Pro'nun geniş çaplı bir çok medya denetleyicisi başlatıldı. Metin su basımı aynı zamanda basımsal olarak zorlaştırıldı. Metin ve video basımı, basımsal olarak bir sözcük imajı olasılığını ayarladı. Resim ve video basımsalı, basımsal kesim, kesim ve                                                                                                                                                                          
 
 **Type:** Build
-**Languages:** Python (stdlib, token-watermark embed + detect)
-**Prerequisites:** Phase 10 · 04 (sampling), Phase 01 · 09 (information theory)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (stdlib, token-watermark embed + detect)
+**Prerequisites:** 阶段 10 · 04（采样（sampling））、阶段 01 · 09（信息论（information theory））
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Token seviyesindeki su işaretleme (SynthID-text tarzı) ve tespit edilebilme mekanizmasını açıklayın.
-- Stable Signature'i ve 2024'te onu kıran kaldırma saldırısını açıkla.
-- Devlet C2PA'nın rolü ve neden su işaretlemesine tamamlayıcıdır.
-- Ana sınırlamaları açıklayın: model-sözlü sinyal, parafrase altında sağlamlık ve anlam koruyan saldırılar (arXiv:2508.20228).
+- Konu: Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sıcaklık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık, Sılık.
+- Tahmin et ki, 2024 yılında da bu saldırıyı ortadan kaldıracak.
+- C2PA'nın etkisini ve neden su temelli birleştirildiğini açıklayın.
+- Konu: Sinyal Dependence Model, Değişiklik Zamanında Rusluk ve Sinyal Değişiklikler
 
-## Sorun
+## 问题(Problem)
 
-2023-2024 yılları arasında derin sahtelik ve AI tarafından üretilen içerik politik ve tüketici bağlamlarına büyük ölçüde girmiştir. Su işaretleme önerilen teknik kaynak sinyalidır: yaratma sırasında nesilleri işaretleyin, onları daha sonra tespit edin. 2025 kanıtı: hiçbir su işaretinin koşulsuz sağlam olmadığı, ancak C2PA metadataları ile katlanmış olan kombinasyon kullanılabilir bir kaynak hikayesi sağlar.
+20232024 yıl, derin sahtelik (deepfakes) ve AI ile üretilen içerik büyük çapta siyasete ve tüketim sahnesine girdi. Su baskı teknolojik kaynak sinyali olarak önerildi: üretimde işaretlenen içerik, sonra tekrar denetlenir. 2025 yılının kanıtı, su baskı koşulsuz bir özellikte olmadığını gösterir, ancak C2PA'nın eski verilerinin birleştirilmesi ile kullanılabilir kaynakların geriye doğru izlenme temelini sağlayabilir.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Metin su işaretleme (SynthID-metin tarzı)
+### 文本水印(Message Watermarking,SynthID-text 风格)
 
-Google tarafından üretilen Kirchenbauer et al. 2023 mekanizması:
+Kirchenbauer ve diğerleri 2023 yılında Google tarafından üretilen bir mekanizma önerdi:
 
-1. Her dekodlama aşamasında, sözcük kaynağının "yeşil" ve "kırmızı" setlerine pseudorandom bir bölünmesi oluşturmak için önceki K jetonlarını hash edin.
-2. Yeşil logitlere δ ekleyerek yeşil kümelere doğru tarafsız örnekleme.
-3. Neslin içi, rastlantının ürettiğinden daha fazla yeşil token içerir.
+1. Her çözümü aşamada, önceki K 个词元 için harç yapılır, sözcük gösterisi sahte olarak 绿色和红色集合 olarak bölünür.
+2. Ek olarak, örneği yeşil toplamlara doğru eğitiyor.
+3. 生成文本中的绿色词元数量会随机情况下预期较高的.
 
-Deteksiyon: her önbellek yeniden yazılsın, nesillerdeki yeşil işaretleri sayılsın, bir z puanı hesaplansın.
+检测时,重新对每前进行哈希,统计生成文本中的绿色词元,并计算 z 分数(Z-Score) ・・・有水印文本的 z 分数 >0,人类文本则 ~0。
 
-Özellikleri:
-- Okuyucular için fark edilemez (δ kalitesi kaybı hafif olması için yeterince küçüktür).
-- Sözcük bölme fonksiyonuna erişilebilir.
-- Parrafraze etmek için sağlam değil  metni yeniden yazmak sinyali yok eder.
+Özellikleri şunları içerir:
+- 读者难以察觉,因为 δ 足够小,质量损失很轻微──
+- 掌握词表划分函数即可检测──
+- 无法抵抗改写:重写文本会破坏信号──
 
-SynthID-text, Google'ın Responsible GenAI Araç Kütüfi aracılığıyla Ekim 2024'te açık kaynaklı.
+SynthID-text 于 2024 年 10 月通过 Google'ın Responsible GenAI Toolkit 开源──
 
-### Kalıcı İmza (resim)
+### Kalıcı İmza(图像)(Kalıcı İmza  Resim)
 
-Fernandez et al. ICCV 2023. Latent difüzyon dekodörünü ince ayarlayın, böylece üretilen her görüntü, latent temsiline gömülü sabit ikili bir mesaj içerir. Deteksiyon, nöral dekodörle latentten dekod edilir.
+Fernandez ve diğerlerinin ICCV 2023 makalesi, potansiyel yayılma çözücüyi küçültmekle, her bir görüntü üretilen görüntüyi potansiyel görünümlerde sabit bir ikili sistemle yerleştirerek, kontrol sırasında, potansiyel görünümlerden sinir çözücü kullanarak çözücüyi kullanır.
 
-Mayıs 2024 "Stable Signature is Unstable" (arXiv:2405.07145): decoder'in ince ayarlaması, görüntü kalitesini korurken su işaretini çıkarır.
+2024 yılının Mayıs ayında yapılan Stable Signature 并不稳定(arXiv:2405.07145) açıklamasında, mikro düzenleme kodlayıcılarının görüntü kalitesini korumakla birlikte su izi taşıyabileceğini belirtti.
 
-### SynthID teker teker detektörü (Kasım 2025)
+### SynthID 统一检测器(2025年 11 月)
 
-Gemini 3 Pro ile birlikte: Tek bir API'de metin, görüntü, ses ve videolardan SynthID sinyallerini okuyabilen bir multimedya dedektörü. Google'ın kaynak yığınını birleştirir.
+Gemini 3 Pro'nun başlatıldığı bir çok medya denetleyicisiyle birlikte, bir API ile metin, resim, ses ve video içindeki SynthID sigralları okuyarak Google'ın kaynak takip aracılarını birleştirdi.
 
 ### C2PA
 
-İçerik Kaynak ve Doğruluk Koalisyonu. Kriptografik olarak imzalanan sahtekarlık kanıtlı metadata standardı. C2PA 2.2 Açıklayıcı (2025). C2PA manifestı, kaynak iddialarını kaydeder (kimler, ne zaman, hangi dönüşümler) yaratıcının anahtarı tarafından imzalanmıştır.
+İçerik kaynağı ile gerçeklik birliği (Coalition for Content Provenance and Authenticity) tarafından kullanılan şifrelerden oluşan imzalar oluşturuldu.
 
-Su işaretlemesine ek olarak:
-- Metadatalar silinebilir; su işaretleri (sadece) silinebilir.
-- Metadata zengin (tam kaynak zinciri); su işaretleri bit taşıyor.
-- C2PA platformun kabul edilmesine bağlıdır; su işaretleri otomatik olarak yerleştirilmiştir.
+Bu da bir su kaynağı.
+- Bilgiyi çıkarmak kolay değildir.
+- Bilgi içeriği zengin, tam kaynak zincirini içerebilir; su işlemi de özelliği taşır.
+- C2PA platform kullanımı üzerine kuruluyor;
 
-Google hem Arama, Reklamlar hem de "Bu görüntü hakkında" ile birlikte.
+Google'da arama yaparak, reklamlar ve görüntüler hakkında 中同时集成两者──
 
-### Sınırlamalar
+### 局限(Sınırlamalar)
 
-- **Model-specific.**SynthID'den kaynaklanan bir neslin nesiller. SynthID'den kaynaklanan bir neslin nesiller, SynthID'den kaynaklanan bir neslin nesilleridir.
-- **Paraphrase.**Metin su işaretleri anlamı koruyan bir parafrasiyi sağlayamaz.
-- **Transformation attacks.**arXiv:2508.20228 (2025) hem metin su işaretlerini hem de birçok görüntü su işaretlerini yok eden anlam koruma saldırıları gösterir.
-- **Fine-tune removal.**"Stabil İmza Dursunmaz" için, nesneden sonraki ince ayarlama yerleştirilmiş su işaretlerini kaldırır.
+- **依赖特定模型（Model-Specific）。**SynthID'in oluşturduğu içerik bu şekilde izlenmeyecek, bu nedenle    sinyal  içerik gerçekliğinin kanıtı değildir.
+- **改写（Paraphrase）。**文本水印 cannot be in giữ语义的改写后保留──
+- **变换攻击（Transformation Attacks）。**ArXiv:2508.20228(2025) dil anlamını korumak için saldırı gösterdi, metni ve birçok görüntüyi bozabilmektedir.
+- **微调移除（Fine-Tune Removal）。**Stable Signature'a göre, oluşturulan küçük modular, Stable Signature'e göre sabit değil.
 
-### AB AI Yasası 50 Maddesi
+### 欧盟人工智能法案第 50 条(EU AI Yasası Madde 50)
 
-Yapay zeka ile üretilen içerik etiketlemesi için şeffaflık kodu (birinci taslak Aralık 2025, ikinci taslak Mart 2026, beklenen son Haziran 2026'da[European Commission status page](https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content)Kode Nisan 2026'dan itibaren taslakta kalır ve zaman çizelgesi değişebilir. Teknik katmanı gerektiren düzenleyici katman. Deepfakes etiketlenmelidir.
+AI 生成内容标记的透明度守则(Transparency Code) 12 Temmuz 2025'te yayımlanan ilk raporu, 2026 Mart ayında yayımlanan ikinci raporu;[欧盟委员会状态页面](https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content)2026 yılı Haziran ayının kararlılığı için hazırlanmıştır. 2026 yılı Haziran ayına kadar, bu kural hâlâ bir taslak olarak kalıyor. Zamanlama değişebilir.
 
-### Bu 18 fazaya uygun.
+### 第18 阶段中的位置 (((Bu Fase 18) ' de Uygun Durum
 
-Dersler 22-23 modelin yaydığı (özel veriler, kaynak sinyali) hakkında. Ders 27 eğitim- veri yönetimi kapsamaktadır. Ders 24 bu teknik önlemleri gerektiren düzenleyici çerçeve.
+Bölüm 22 23  Ders tartışması model, özel veriler ve kaynak sinyalleri dahil olmak üzere ne çıkarır.
 
 ```figure
 an-watermark-greenlist
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`Oyuncak metni bir su işaretini oluşturur. Tokenler tam sayı 0..N-1; su işaretli örnekleme taraftarları, hash tanımlı yeşil kümelere doğru. Bir detektör yeşil token z puanını hesaplar. 1000 token nesillerinde tespit gözlemleyebilir, sinyali yok etmeyi izleyebilir ve insan metni üzerinde yanlış pozitif oranı ölçebilirsiniz.
+`code/main.py`构建一个玩具文本水印──词元是整数 0.N-1;带水印的采样偏向哈希定义的绿色集合──检测器计算绿色词元的 z 分数── 1000 词元生成文本上的检查情况,查看改写如何破坏信号,并测量人类文本上的误报率──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-provenance-audit.md`. Kaynak iddiası ile içerik dağıtımını göz önünde bulundurarak, su işaretleri mekanizmasını (varsa), C2PA imzalı zincirini (varsa), her birinin karşı karşılıksızlığını ve modalite kapsamını denetlemektedir.
+本课产 出 `outputs/skill-provenance-audit.md` Dedikleri geriye dönülebilir kaynaklı içerik dağıtımına göre, bu sistem, su imzasını denetleme mekanizmasını ve her iki türün de karşıtı özelliklerini ve kapsamını kontrol eder.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`. Su işareti 1000 token üretimi karşılığı insan yazılı metin için z puanları bildirin. 95% güven eşiğinde yanlış pozitif oranı belirleyin.
+1. 运行  İşlem`code/main.py`◊ rapor 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带水印 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带 带       带            带
 
-2. Paraphrase saldırısını uygulayın ve 30%'i eşanımlarla değiştirin.
+2. 实现一个改写攻击,将30%的词元替换为同义词,然后重新测量 z 分数──
 
-3. Kirchenbauer et al. 2023 Bölüm 6'da dayanıklılık hakkında okuyun.
+3. 阅读 Kirchenbauer 等人 2023 yılının dergisinin 6. bölümünde "Rub棒性内容" hakkında.
 
-4. SynthID-text + C2PA metadatalarını kullanan bir dağıtım tasarlayın. Bir tüketicinin gördüğü kaynak zincirini açıklayın. Her bileşenin bir başarısızlık modunu tanımlayın.
+4. 设计一个采用SynthID-text + C2PA 元数据的部署――描述消费者看到的来源链,并分别指出每个组件的失效模式――
 
-5. 2024 "Stabil İmza Durgun" sonucu, ince ayarlama görüntü su işaretini kaldırır. Bu saldırıyı sınırlayan bir dağıtım kontrolü tasarlayın.
+5. 2024 Stable Signature'nin sonuçları belirtiyor ki, mikro düzenleme, görüntülerin silinmesini ve saldırıyı sınırlayan bir kontrol önleminin tasarlanmasını sağlıyor. Örneğin, mikro düzenleme kontrol noktasının imzalanmasını talep ediyor.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| SynthID | "Google's watermark" | Cross-modal provenance signal; text, image, audio, video |
-| Token watermark | "Kirchenbauer-style" | Biased-sampling text watermark detectable via green-token z-score |
-| Stable Signature | "image watermark" | Fine-tuned-decoder watermark; ICCV 2023 |
-| C2PA | "the metadata standard" | Cryptographically signed tamper-evident provenance metadata |
-| Paraphrase robustness | "does rewording break it" | Text watermark property; currently limited |
-| Fine-tune removal | "adversarial unwatermark" | Attack that removes image watermark via decoder fine-tuning |
-| Cross-modal detector | "unified SynthID" | November 2025 unified API across modalities |
+| SynthID | “Google 的水印” | 跨模态来源信号，覆盖文本、图像、音频和视频 |
+| 词元水印（Token Watermark） | “Kirchenbauer 式” | 通过有偏采样嵌入的文本水印，可用绿色词元 z 分数检测 |
+| Stable Signature | “图像水印” | 通过微调解码器嵌入的水印，发表于 ICCV 2023 |
+| C2PA | “元数据标准” | 采用密码学签名、能够显露篡改的来源元数据 |
+| 改写鲁棒性（Paraphrase Robustness） | “换种说法会不会破坏它” | 文本水印的一项性质，目前仍有限 |
+| 微调移除（Fine-Tune Removal） | “对抗性去水印” | 通过微调解码器移除图像水印的攻击 |
+| 跨模态检测器（Cross-Modal Detector） | “统一 SynthID” | 2025 年 11 月推出的跨模态统一 API |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Kirchenbauer et al. — A Watermark for Large Language Models (ICML 2023, arXiv:2301.10226)](https://arxiv.org/abs/2301.10226) simge-su işaretleri mekanizması
-- [Fernandez et al. — Stable Signature (ICCV 2023, arXiv:2303.15435)](https://arxiv.org/abs/2303.15435) resim su işaretleri kağıdı
-- ["Stable Signature is Unstable" (arXiv:2405.07145)](https://arxiv.org/abs/2405.07145) Kaldırma saldırısı
-- [Google DeepMind — SynthID](https://deepmind.google/models/synthid/) çapraz modal su işaretleri
-- [C2PA 2.2 Explainer (2025)](https://c2pa.org/specifications/specifications/2.2/explainer/Explainer.html) Metadata Standartı
+- [Kirchenbauer 等 —《大语言模型的水印》（ICML 2023，arXiv:2301.10226）](https://arxiv.org/abs/2301.10226) 词元水印机
+- [Fernandez 等 — Stable Signature（ICCV 2023，arXiv:2303.15435）](https://arxiv.org/abs/2303.15435) 图像水印论文
+- [《Stable Signature 并不稳定》（arXiv:2405.07145）](https://arxiv.org/abs/2405.07145) 移除攻击
+- [Google DeepMind — SynthID](https://deepmind.google/models/synthid/) 跨模态水印
+- [C2PA 2.2 说明文档（2025）](https://c2pa.org/specifications/specifications/2.2/explainer/Explainer.html) 元数据标准

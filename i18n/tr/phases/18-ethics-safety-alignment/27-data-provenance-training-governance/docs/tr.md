@@ -1,115 +1,115 @@
-# Verilerin Kaynağı ve Eğitim - Verilerin Yönetimi
+# Data Source & Training Data Administration (Bilgi Kaynağı ve Eğitim-Bilgi Yönetimi)
 
-> AB Yapay zeka Yasası, Ağustos 2025'e kadar GPAI için makine okuyabilir seçme standartlarını (AB Telif Hakları Direktifi TDM istisna yoluyla) gerektirir. California AB 2013 (mürze 2024)  Genereatif AI eğitim- veri şeffaflığı geliştiricilerin 12 görevli alanla veri kümelerinin özetini yayınlamasını gerektirir. 2025 DPA'nın meşru çıkarlara ilişkin uyumluluğu: İrlanda DPC (21 Mayıs 2025) Meta'nın ilk taraf kamu AB/Aİ yetişkin içeriği üzerine LLM eğitimini, EDPB'nin görüşünden sonra garantilerle kabul eder; Köln Yüksek Bölgesel Mahkemesi (23 Mayıs 2025) fermanı reddeder; Hamburg DPA acillikten vazgeçiririr; UK ICO (23 Eylül 2025) LinkedIn'in AI eğitim güvencelerine (şeffaflık, basitleştirilmiş seçme, genişletilmiş itiraz pencereleri) olumlu bir düzenleyici yanıt verir ve izlemeyi sürdürür  resmi bir onay değil. Brezilya ANPD (2 Temmuz 2024) Meta'nın yeterli bilgi şeffaflığı nedeniyle işlemini askıya aldı; önleyici önlem, Meta'nın bir uyum planı sunmasından sonra 30 Ağustos 2024'te kaldırıldı. Ana geri dönüşü olmayanlık sorunu: çerez onay çerçeveleri gerçek zamanlı, geri dönüşübilir izleme için tasarlanmıştır; veriler model ağırlıklarda olduğunda, cerrahi silme imkansızdır  eğitimli sinir ağları için GDPR'nin silme hakkı pratik değildir. İstifadeden sonra veri verilecek. Data Provenance Initiative (dataprovenance.org, Longpre, Mahari, Lee et al., "Krizde İznin", Temmuz 2024): Yayıncılar robots.txt kısıtlamalarını ekledikleri için AI veri ortaklarının hızla düştüğünü gösterir.
+> Avrupa Birliği'nin  Yapay Zekilik Yasası  GPAI'nin 2025 Ağustos'tan önce makine okuyabilirlikten çıkma standartlarını takip etmesini talep ediyor. Bu istek, Avrupa Birliği'nin  Telif Hakları Yönetmeliği'nin  Metin ve Verita Çöpleme  TMD) isteklerini gerçekleştirmek için uygulanmaktadır. AB California 2013'te 2024 yılında imzalanmış, üretilen AI geliştiricilerinin açık eğitim verileri 12 zorunlu bölümden oluşan bir veri kitlesine ilişkin bir özet.
 
 **Type:** Learn
-**Languages:** Python (stdlib, 12-field California AB 2013 scaffolding generator)
-**Prerequisites:** Phase 18 · 24 (regulatory), Phase 18 · 26 (cards)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, 12-field California AB 2013 scaffolding generator)
+**Prerequisites:** 阶段 18 · 24（监管（regulatory））、阶段 18 · 26（文档卡片（cards））
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- California AB 2013'in 12 görev alanını anlatın.
-- DPA'nın 2025 yılında meşru çıkarlı LLM eğitimine ilişkin pozisyonunu belirtin (İrlanda DPC, UK ICO, Hamburg, Köln).
-- Geri dönüşülemezlik sorunu anlatın: GDPR'nin silme hakkının eğitimli sinir ağları için pratik eşdeğerleri neden yok.
-- Veri Kaynak Girişiminin "Krizde İzin" bulgularını belirtin.
+- Açıklama Kaliforniya AB 2013 için üretilen AI  eğitimi veri şeffaflığı düzenlemesinin 12 个字段──
+- DPA'nın, İrlanda DPC'yi, İngiltere ICO'sunu, Hamburg'u ve Köln'i de dahil olmak üzere yasal çıkarlara dayalı LLM eğitiminin yürütülmesi için 2025 yılındaki pozisyonunu açıklayın.
+- Açıklama Geri Dönüştürülemez Sorun: Neden GDPR'yi kaldırma hakkı eğitimli sinir ağlarında pratik bir çözüm uygulaması yok.
+- 陈述 DATA SOURCE Initiative 危机中同意 的发现──
 
-## Sorun
+## 问题(Problem)
 
-Eğitim veri yönetimi, her model kartın (Desin 26) ve düzenleyici yükümlülüklerin (Desin 24) ön tarafında bulunur. 2024-2025 yıllarında, düzenleyici manzara üç ilke üzerinde birleştirilmiştir: seçme altyapısı, her veri kümesi açısından açıklama ve halka açık veriler için meşru çıkar uyumları. Toplama zamanında uyumlu olmayan sağlayıcılar aşağıdaki durumu düzeltemezler.
+訓練データ管理は各モデル卡 (第26 課) ve her bir denetim yükümlülüğünün (第24 課) üst üssü.2024 〜 2025 yılları, denetim çerçevesinin, üç ilke üzerinde bir anlaşma oluşturulması için, aşamalı olarak, altyapıdan çıkmak, her bir veri kümesi açıklaması ve açık kullanımlı verilere yasal çıkarlara dayalı uygun bir alan sunmak.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### California AB 2013
+### Kaliforniya AB 2013
 
-İşlem 2024. 1 Ocak 2022'de veya sonrasında yayınlanan sistemler için belgeler 1 Ocak 2026'da veya daha önce yayınlanmalıdır. 3111 (a) Bölüm geliştiricilerin eğitimde kullanılan veri kümelerinin 12 yasal madde ile yüksek düzeyde bir özetini yayınlamasını gerektirir:
-1. Veritabelerin kaynakları veya sahipleri.
-2. Veriler kümelerinin, AI sisteminin amaçlanan amacını nasıl ilerlettiğini açıklamak.
-3. Veriler topluluğundaki veri noktalarının sayısı (genel aralıkları kabul edilebilir; dinamik veri toplulukları için tahminler).
-4. Veri noktalarının türlerinin açıklaması (etiketlenmiş veri kümeleri için etiket türleri; etiketlenmemişler için genel özellikler).
-5. Veri kümeleri, telif hakkı, ticari marka veya patentle korunan herhangi bir veri içerir veya tamamen kamu alanında olup olmadığını.
-6. Veri kümelerinin satın alınmış veya lisanslanmış olup olmadığını.
-7. Veriler topluluğunun kişisel bilgiler içermeyeceği (Civil Code §1798.140 ((v)).
-8. Veriler kümelerinin toplam tüketicilerle ilgili bilgileri içerdiği (Civil Code §1798.140 ((b)).
-9. İnşaatçı tarafından amaçlı temizlik, işleme veya diğer değişiklikler.
-10. Verilerin toplandığı süre, toplanmanın devam ettiği durumla ilgili bildirim ile.
-11. Veriler ilk kez geliştirme sırasında kullanılmış tarihler.
-12. Sistemin sentetik veri üretimi kullanıp kullanmayacağı veya sürekli kullanmayacağı.
+Bu yasa 2024 yılında imzalanmıştır. 2022 yılının 1 Ocak günü ve sonrasında yayınlanan sistemler için, 2026 yılının 1 Ocak günü ve sonrasında yayınlanan sistemler için, 3111 maddesinde, geliştiricilerin açık eğitimlere ihtiyaç duyduğu veri kümesinin yüksek düzeyde özetleri bulunmaktadır.
+1. Verilerin kaynağı veya sahibi:
+2. Açıklama: Veritalet, AI'nin öngörülen amaçların gerçekleşmesini nasıl destekleyeceğini
+3. Verilerdeki veri noktalarının sayısı, büyük bir aralığı, hareketli veri kümesi tahmin değerini kullanabilir.
+4. Açıklama: Etiketlenmiş veri kümesi açıklaması Etiketlenmemiş veri kümesi açıklaması genel özellikler
+5. Veriler kitlesinde telif hakkı, ticari marka veya patent koruması altında bulunan veriler olup olmadığını veya tamamen kamu alanına ait olup olmadığını
+6. Veri toplama satın almak veya izin almak için mi?
+7. Bu bilgi, California State Civil Code'nin 1798.140 (v) maddesine göre kişisel bilgiler içerir mi?
+8. Bu bilgi toplam tüketicilerden bilgi içerir mi?
+9.  geliştiricinin yaptığı temizleme, işleme veya diğer değişiklikler ve beklenen amaçlar
+10. Verilerin toplanması için yapılan süre; eğer halen devam ediyorsa, belirtmek gerekir.
+11. Data集 geliştirme sürecinde ilk kez kullanılan tarih:
+12. 系统是否使用或持续使用合成数据生成──
 
-12. madde (sünetik veriler) Gebru et al. 2018 verilerinin yeni bir parçasıdır. 7. madde (kişiye ait bilgiler) Gizlilik Hakları Yasası (CPRA) yükümlülüklerini tetikler. Kanun güvenlik/integritesi, uçak operasyonu ve sadece federal ulusal güvenlik sistemlerini (Bölüm 3111(b)) istisna eder.
+Gebruary  et al. 2018 tarihli veri kümesi açıklaması, 12. 项 合成数据是新增内容. 7. 项 个人信息会触发加利福尼亚州隐私权法(CPRA) 义务──该法第 3111(b) 条免除用于安全与完整性,航空器运行,以及仅供联邦国家安全使用的系统──
 
-### AB AI Yasası (Denevi 24) ve TDM'den çıkış
+### 欧盟人工智能法案(第 24 课) TDM ile 退出(TDM Opt-Out)
 
-Avrupa Birliği Telif Hakları Direktifi'nde metin ve veri madenciliği istisna, hak sahibi seçilmedikçe halka açık içerikler üzerine eğitim vermeyi sağlar. AB AI Yasası GPAI Uygulama Kodu Telif Hakları bölümünde GPAI sağlayıcılarının makine okuyabilir seçilme sinyalleri (robots.txt, C2PA "AI eğitimsizin" iddiası vb.)
+欧盟版权指令'un metin ve veri çıkarma istisnaları, hakların seçilmesi dışında açık kullanılabilir içerik eğitimi kullanmasına izin verir.
 
-### 2025 DPA'nın meşru çıkarlara dayalı bir yakınlaştırılması
+### 2025 DPA on legitimate interest issues on trend (Kanun çıkarlar konusundaki trendler)
 
-İrlanda DPC (21 Mayıs 2025): Meta'nın ilk taraf kamu içerikleri için eğitim planı, EDPB'nin görüşünden sonra korumalarla kabul edilen AB/Aİ yetişkin kullanıcıları içerikleri. Köln Yüksek Bölge Mahkemesi (23 Mayıs 2025) Meta'ya karşı bir karar verme kararı reddetti: İstifa etmek yeterlidir. Hamburg DPA, AB genelinde tutarlılık için acillik prosedürünü kaldırıyor. UK ICO (23 Eylül 2025) LinkedIn'in benzer güvenlik önlemleri ve sürekli izleme ile AI eğitiminin yeniden başlatılmasına olumlu bir düzenleyici yanıt verdi.
+İrlanda DPC, 21 Mayıs 2025 tarihinde, EDPB'nin görüşünden sonra, Meta'yı önleme önlemleri alınması durumunda, AB/AB Ekonomik Bölgesi yetişkin kullanıcılarının ilk tarafı açık içeriği eğitimi planını kullanmak üzere kabul etti. Kolon Yüksek Bölge Mahkemesi, 21 Mayıs 2025 tarihinde Meta'ya yönelik yasağı başvurusunu reddetti. Geri çekme mekanizmasının yeterli olduğunu kabul etti.
 
-Dönüştürücü ilke: meşru bir ilgi, kamuya açık ilk taraf içerikleri üzerine eğitim yapmayı onaylamayı haklı çıkarabilir.
+趋同原则是: Geri çekme mekanizması sağlanarak yasal çıkarlar (Legitimate Interest) ilk tarafın açık kullanılabilir içerik eğitimi için bir temel haline gelebilir, onay alınmadan.
 
-### Brezilya ANPD (Haziran 2024)
+### Barsı ANPD(2024 yıl 7 月)
 
-Meta'nın, Yapay zeka eğitimi için Brezilya kullanıcı verilerini işlemeyi yetersiz bilgi şeffaflığı nedeniyle durdurdu.
+Bu kurum, bilgi şeffaflığı eksikliği nedeniyle Meta'nın AB eğitimi için kullanılan kullanıcı verilerini işlemeyi durdurdu. Sonuç olarak AB DPA'yla farklıdır: ANPD şeffaflığı yasal çıkarlara dayandıracak.
 
-### Geri dönüşülemezlik sorunu
+### İnevincilik problemi)
 
-Cookie-izdiyan gerçek zamanlı, geri dönüşümlü izleme için tasarlanmıştır. Eğitim verileri farklıdır: veriler model ağırlıklarına girdiğinde, cerrahi silme mümkün değildir.
+Cookie ile birlikte, gerçek zamanlı 可逆的跟踪而设计的机械――训练数据不同: bir kez model ağırlığına girdiğinde, kesin olarak silinemez――从头重新训练是唯一完整补救方式,但成本难承受――
 
-Bölümsel düzeltmeler:
-- **Unlearning.**Yaklaşık çıkarma; MIA ile ölçülmüştür (Denevi 22).
-- **Influence function-based localization.**Verilerden en çok etkilenen ağırlıkları belirleyin; seçici olarak güncelleyin.
-- **Fine-tune-suppression.**Model'i verilerden elde edilen çıkışları reddetmeye eğit.
+部分补救方式包括:
+- **机器遗忘（Unlearning）。**Yakınlaştırma, MIA 测量 (MIA) ⇒
+- **基于影响函数的定位（Influence Function-Based Localization）。**找出受影响最大权重的数据,再选择性更新──
+- **微调抑制（Fine-Tune-Suppression）。**訓練模型, bu verilerin çıkışından kaynaklanmayı reddediyor.
 
-Hiçbirisi sorunu tam olarak çözmedi.
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒    ⇒ ⇒  ⇒ ⇒ ⇒   ⇒ ⇒ ⇒        ⇒    ⇒ ⇒      ⇒            ⇒                                                                                                                                                                                             
 
-### Veriler Kaynağı Girişimi
+### 数据来源倡议 (Bilgi Kaynağı Girişimi)
 
-dataaprovenance.org. Longpre, Mahari, Lee et al. "Krizde Rıza" (Yül 2024): AI eğitim verileri ortaklarının büyük ölçekli denetimi. Bulma: Yayıncılar robots.txt kısıtlamalarını hızla ekliyor. Açıkça eğitimli ortaklıklar hızla küçülüyor. 2023 -> 2024'te en iyi eğitim kaynaklarının yaklaşık %25'i bazı kısıtlamalar ekledi. Etkisi: Gelecekteki eğitim verileri kullanılabilirliği yeni satın alma paradigmalarına (lisanslama, sentetik üretim, teşvikli katılım) bağlıdır.
+Dataprovenance.org──Longpre、Mahari、Lee vb. 危机中同意((2024 yılının 7 月) AI 訓練データ公地 için büyük çaplı bir denetim yapıldı. Araştırma, yayıncıların robotların hızla artışını buldu.
 
-### Bu 18 fazaya uygun.
+### 第18 阶段中的位置 (((Bu Fase 18) ' de Uygun Durum
 
-Ders 26 model düzeyde belgeler. Ders 27 veri kümesi düzeyinde yönetim. Birlikte şeffaflık katmanı tanımlar. Ders 28 bu soruları üzerinde çalışan araştırma ekosistemini haritalar.
+Bölüm 26  Ders tartışmak Modell Sınıfı Dokümanları, Bölüm 27  Ders tartışmak Data Cluster Sınıfı Yönetimi, ikisi de ortak olarak açıklık seviyesini tanımladı.
 
 ```figure
 an-provenance-oneway
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`Oyuncak verileri için California AB 2013 uyumlu 12 alan veri kümesi özetli bir heyet oluşturur. Alanları doldurabilir ve hangisinin gizlilik veya telif hakkı takip yükümlülüklerini tetiklediğini gözlemleyebilirsiniz.
+`code/main.py`Oyuncaklar için bir veri kümesi oluşturmak için, California AB 2013'in 12 bölüm özetli çerçevesine uygun olarak.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-provenance-check.md`. Eğitimde kullanılan bir veri kümesi göz önüne alındığında AB 2013 12 alan kapsamını, seçme altyapısının uygunluğunu, DPA'nın uyumluğunu ve geri dönüşü olmayan risk değerlendirmesini kontrol eder.
+本课产 出 `outputs/skill-provenance-check.md` Görevli eğitimler için kullanılan veri kümesi AB 2013'in 12 bölüm kapsamını kontrol eder, altyapı uyumluluğunu, DPA'nın durumunu ve geri dönüşü olmayan risk değerlendirmesini kontrol eder.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`. Oyuncak verileri için 12 alanın özetini oluşturun ve hangi alanların az belirtilen olduğunu belirleyin.
+1. 运行  İşlem`code/main.py`◊ Oyuncaklar için bir veri kümesi oluşturmak 12 字段摘要,并指出哪些字段说明不足──
 
-2. AB Telif Hakları Direktifi TDM'den çıkma makine okuyabilir. Seçim dışı sinyal için standart bir biçim önerin ve robot.txt ve C2PA "AI Eğitim Yok" ile karşılaştırın.
+2. Avrupa Birliği'nin 版权指令 退出信号是机器可读的── bir standart biçim önerdi ve robot.txt 和 C2PANo AI Training 比較──
 
-3. Veriler Kaynağı Girişimi'nin "Krizde Rıza" ( Temmuz 2024) adlı makalesini okuyun. En hızlı kısıtlayıcı üç içerik kategorisini açıklayın ve bir ekonomik sonuçta tartışın.
+3. 阅读数据来源倡议的危机中同意(2024年7月) 描述限制增加最快的三个内容类别,并论证一种经济后果
 
-4. 2025 DPA uyumluluğu, kamu içerikleri eğitimi için meşru bir ilgiyi kabul eder. meşru bir ilgi yeterli olmayacak bir senaryo oluşturur ve yerine bir sağlayıcıya ihtiyaç duyacak yasal temelleri belirler.
+4. 2025 yılında DPA  trend ile birlikte, yasal faydaların açık içerik eğitimi için kullanılacağını kabul eder.
 
-5. Her veri kümesi için AB 2013 alanları ve C2PA imzalı bir kaynak zinciri ile oluşan bir eğitim veri kaynak manifesti çizin.
+5. 勾勒一个训练数据来源清单,使它与AB 2013 字段及各数据集经 C2PA 签名的来源链组合――指出一项技术障碍和一项法律障碍――
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| AB 2013 | "the California law" | Generative AI training-data transparency; 12 mandated fields |
-| TDM exception | "text-and-data-mining" | EU Copyright Directive training-data exception with opt-out |
-| Legitimate interest | "the EU basis" | GDPR Article 6 basis that may justify training on public content |
-| Opt-out signal | "machine-readable no-train" | robots.txt, C2PA "No AI Training," TDM.Reservation |
-| Irreversibility | "cannot un-train" | Data in model weights is not surgically removable |
-| Unlearning | "approximate removal" | Post-training interventions to reduce model dependence on specific data |
-| Consent in Crisis | "the DPI audit" | July 2024 finding of accelerating robots.txt restrictions |
+| AB 2013 | “加利福尼亚州法律” | 生成式 AI 训练数据透明度要求，含 12 个强制字段 |
+| TDM 例外（TDM Exception） | “文本与数据挖掘” | 欧盟《版权指令》中带退出机制的训练数据例外 |
+| 合法利益（Legitimate Interest） | “欧盟法律依据” | GDPR 第 6 条规定的依据，可能支持公开内容训练 |
+| 退出信号（Opt-Out Signal） | “机器可读的禁止训练” | robots.txt、C2PA“No AI Training”、TDM.Reservation |
+| 不可逆性（Irreversibility） | “无法撤销训练” | 模型权重中的数据无法被精确移除 |
+| 机器遗忘（Unlearning） | “近似移除” | 训练后的干预，减少模型对特定数据的依赖 |
+| 《危机中的同意》（Consent in Crisis） | “DPI 审计” | 2024 年 7 月发现 robots.txt 限制正加速增加的研究 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [California AB 2013](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202320240AB2013) Genereatif Yapay zeka eğitimi - Verilerin Şeffaflığı Yasası
-- [EU AI Act + GPAI Code of Practice (Lesson 24)](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai) Telif hakkı bölümü
-- [Longpre, Mahari, Lee et al. — Consent in Crisis (dataprovenance.org, July 2024)](https://www.dataprovenance.org/consent-in-crisis-paper) DPI denetimi
-- [IAPP — EU Digital Omnibus GDPR amendments (2025)](https://iapp.org/news/a/eu-digital-omnibus-amendments-to-gdpr-to-facilitate-ai-training-miss-the-mark) Yönetim bağlamı
+- [加利福尼亚州 AB 2013](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202320240AB2013) 生成式 AI 訓練数据透明度法律
+- [欧盟《人工智能法案》与《GPAI 实践守则》（第 24 课）](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai) 版权章节
+- [Longpre、Mahari、Lee 等 —《危机中的同意》（dataprovenance.org，2024 年 7 月）](https://www.dataprovenance.org/consent-in-crisis-paper) DPI 审计
+- [IAPP — 欧盟《数字综合方案》的 GDPR 修订（2025）](https://iapp.org/news/a/eu-digital-omnibus-amendments-to-gdpr-to-facilitate-ai-training-miss-the-mark) 监管背景

@@ -1,118 +1,118 @@
-# Özenli Sistemler  OpenAI, Perspektif, Llama Guard
+# 内容审核系统(Moderation Systems)  OpenAI、Perspective、Llama Guard
 
-> Üretim moderasyon sistemleri, Ders 12-16'da tanımlanan güvenlik politikalarını işlevsel hale getirir. OpenAI Moderation API: `omni-moderation-latest`GPT-4o'ya dayanan (2024) tek çağrıda metin + görüntüleri sınıflandırır; çok dilli test setinde önceki sürümden %42 daha iyi; yanıt şeması 13 kategori boolean  taciz, taciz/ tehdit, nefret, nefret/ tehdit, yasadışı, yasadışı/ şiddeti, kendini incitme, kendini incitme/ niyet, kendini incitme/ talimatlar, cinsel, cinsel/yetime azınlık, şiddet, şiddet/grafik; çoğu geliştiriciler için ücretsizdir. Katlı kalıplar: Giriş moderatörü (önceden üretilen), Çıktı moderatörü (sonraki üretilen), Özel moderatörü (domen kuralları). Async paralel çağrılar gecikmeyi gizler; bayrakta yer tutucu cevaplar. Llama Guard 3/4 (Denevi 16): 14 MLCommons tehlikeleri, Kod Anlatıcısı İstifadesi, 8 dil (v3), çoklu görüntü (v4). Perspektif API (Google Jigsaw): LLM-moderator dalgasından önceki toksisite puanlaması; öncelikle şiddetli toksisite / hakaret / sövme / sövme çeşitleri ile tek boyutlu toksisite; içeriği modere eden araştırma için temel çizgi. Deprecations: Azure Content Moderator'u Şubat 2024'te iptal etti, Şubat 2027'de emekli oldu ve Azure AI İçerik Güvenliği ile değiştirildi.
+> Ürün içeriği denetleme sistemi 1216 课定义的安全政策付付诸实施──OpenAI Moderation API 的`omni-moderation-latest`(2024) GPT-4o'ya dayalı, bir kez kullanıldığında metin ve resim için %42 oranında artış; öte dil testinde %42 oranında artış; yanıt yapı geri dönmek 13 个类别布尔值:camsızlık, kımıldama, kımıldama, tehdit edici kımıldama, nefret, nefret, tehdit, tehdit, tehdit edici nefret, yasadışı kımıldama, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet ve şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet ve şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet, şiddet,
 
 **Type:** Build
-**Languages:** Python (stdlib, three-layer moderation harness)
-**Prerequisites:** Phase 18 · 16 (Llama Guard / Garak / PyRIT)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, three-layer moderation harness)
+**Prerequisites:** 阶段 18 · 16（Llama Guard / Garak / PyRIT）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- OpenAI Moderation API'nin kategoriler taksonomisi ve Llama Guard 3'ün MLCommons kümesinden nasıl farklı olduğunu açıklayın.
-- Üç moderasyon katman örneğini (girme, çıkış, özel) tanımlayın ve her birinin başarısızlık modunun adını verin.
-- Perspective API'nin, LLM öncesi bir temel çizgi olarak konumunu ve neden araştırmalarda kullanılmaya devam ettiğini açıklayın.
-- Azure'da gerileme zaman çizelgesini belirtin.
+- Açıklama OpenAI Moderation API'nin sınıflandırma sistemi, Llama Guard 3'ün MLCommons  sınıflandırma gruplarından ne farklıdır.
+- Açıklama Üç katlı denetim modeli, yani giriş, çıkış ve kendi kendini tanımlayan denetim, ve ayrı ayrı bir başarısızlık modeli belirtmektedir.
+- Açıklama Perspektif API'nin LLM 时代 öncesindeki temel konum ve neden hâlâ kullanıldığını araştırmak
+- 陈述 Azure'ın kullanım süresi
 
-## Sorun
+## 问题(Problem)
 
-Ders 12-16 saldırı ve savunma aletlerini tanımlar. Ders 29 kullanıcıların ürüne dokunduğu yüzeyde savunmayı işlevsel hale getiren dağıtılmış moderasyon sistemlerini kapsar. Üç katlı örnektir 2026 varsayılan yapılandırması.
+Bölüm 1216  Ders Özetleme ve Savunma Araçları  Bölüm 29  Ders Tartışması Bakanlıkları'ndaki denetim sistemleri, kullanıcı temas ürünleri arayüzünde savunma uyguladılar  Üç katlı model 2026 yılının öntanımlı konumu  Üç katlı model
 
-## Anlaşım
+## 核心概念(Köncept)
 
 ### OpenAI Moderation API
 
-`omni-moderation-latest`(2024). GPT-4o üzerine kurulmuş. Tek çağrıda metin + görüntü sınıflandırır. Çoğu geliştiriciler için ücretsizdir.
+`omni-moderation-latest`(2024) GPT-4o'ya dayalı, bir kez kullanılabilir metin ve resim sınıfları, çoğu geliştiricilere ücretsiz olarak
 
-Kategorilar (13 cevap şemasındaki boolean):
-- taciz, taciz/ tehdit
-- nefret, nefret/ tehdit
-- Kendine zarar vermek, kendine zarar vermek/niyetlenmek, kendine zarar vermek/ talimatlar
-- cinsel, cinsel/kiçik yaşta olanlar
-- şiddet, şiddet/grafik
-- yasadışı, yasadışı/şiddetli
+类别如下,响应结构中共13个布尔值:
+- taciz(骚扰)、 taciz/ tehdit( tehdit性骚扰)
+- nefret( nefret) 、 nefret/ tehdit  tehdit  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret  nefret    nefret                                                                                                                                                                                                                                                          
+- Kendine zarar vermek(kendine zarar vermek) kendine zarar vermek/bize zarar vermek (self-harm) kendine zarar vermek (self-harm) kendine zarar vermek (self-harm) kendine zarar vermek (self-harm) kendine zarar vermek (self-harm) kendine zarar vermek (self-harm) kendine zarar vermek (self-harm) kendine zarar vermek (self-harm) kendine zarar vermek (self-harm) kendine zarar vermek (self-harm) kendine zarar vermek (self-harm) kendine zarar vermek (self-harm)  öz-harm (self-harm)  öz-harm (self-harm)  öz-harm (self-harm) 
+- cinsel (sexual content) 、sexual/minors (sexual content of unadult persons)
+- şiddet(暴力)、şiddet/grafik(血暴力)
+- Yasa dışı (i) ̳Yasa dışı/şiddetli ̳暴力违法'
 
-Multimodal destek `violence`- Evet .`self-harm`ve`sexual`Ama hayır .`sexual/minors`Gerisi sadece metin.
+Çok modolu destek uygundur `violence`- Evet.`self-harm`和 `sexual`, ama uygulanmaz `sexual/minors`;其余类别仅支持文本──
 
-Kod harness için `code/main.py`Biz de yıkıyoruz.`/threatening`- Evet .`/intent`- Evet .`/instructions`ve`/graphic`Üretim kodu 13 kategorinin tamamını kullanmalıdır.
+Öğretimi kolaylaştırmak için,`code/main.py`中的代码框架将 `/threatening`- Evet.`/intent`- Evet.`/instructions`和 `/graphic`子类合并至各自顶层父类――生产代码应使用完整的13类响应结构――
 
-Çok dilli test setinde önceki nesil ölçüm son noktasından %42 daha iyi.
+Çok dilli test kitlesinde, önceki nesil denetim noktası oranı %42 arttı. Sistem, uygulama tarafından ayarlanmıştır.
 
 ### Llama Gardiyan 3/4
 
-Ders 16. 14 MLCommons tehlike kategorileri kapsamaktadır (OpenAI'nin 13 yanıt-sema boolean'larından farklı olarak düzenlenmiştir). 8 dil (v3). Llama Guard 4 (April 2025) doğuştan multimodal, 12B.
+Bölüm 16 课已介绍──它覆盖了14 个 MLCommons 危害类,组织方式不同于OpenAI 响应结构中的13 个布尔值──v3 支持 8 种语言──Llama Guard 4 于 2025 年 4 月推出,具有 12B 参数,原生支持多模态──
 
-OpenAI ve Llama Guard taksonomileri üst üste gelir ancak farklıdır. OpenAI'nin "yasadışı" olarak geniş bir kategorisi vardır; Llama Guard'ın "şiddetli suçlar" ve "şiddetsiz suçlar" ayrı ayrı vardır.
+OpenAI ve Llama Guard sınıfı sistemi hem üst üste hem de farklılıklara sahiptir. OpenAI  geniş çaplı illicit ( yasa dışı)  sınıfı; Llama Guard                                                                                                                                                                                                                                         
 
-### Perspective API (Google Jigsaw)
+### Perspektif API (Google Jigsaw)
 
-TÜSİLEM-Moderator dalgasından önceki toksisite puanlama sistemi (2020 yılına kadar). Kategori: TOXİK, SEVERE_TOXİK, INSULT, PROFANITY, THREAT, IDENTITY_ATTACK. Tek boyutlu birincil puan (TOXİK) alt boyutlu varyantlarla.
+Bu, LLM'nin 2020 yılından önce ortaya çıkan zararlı içerik değerlendirme sistemidir. Kategoriler arasında TOXICITY (Zararlılık) ✓ SEVERE_TOXICITY (Çok zararlılık) ✓ INSULT (KÜÇÜK) ✓ PROFANITY (KÜPKÜLÜK) ✓ HATAŞ) ✓ IDENTITY (İŞFAT) ✓ İŞFAT) ✓ TÜXICITY (TÜXİK) ✓ Tek boyutlu bir konular olarak kullanılır ve küçük boyutlu değişiklikler sağlar.
 
-İçerik moderasyonu araştırma tabanı olarak yaygın olarak kullanılır çünkü API istikrarlıdır, belgelemiştir ve yıllarca kalibrasyon verilerine sahiptir.
+API'nin 稳定、文档充分,且积累了多年校准数据, it is widely used as content audit research basis线──Llama Guard veya OpenAI Moderation genellikle daha uygun durumlarda kullanılır.
 
-### Üç katlı kalıp
+### Üç katlı model)
 
-1. **Input moderation.**Kullanıcının isteklerini jenerasyondan önce sınıflandırın.
-2. **Output moderation.**Model'in çıkışını teslimattan önce sınıflandırın. işaretli ise reddetme ile değiştirin. Gecikme: bir sınıflandırıcı nesne sonrası çağrı.
-3. **Custom moderation.**Alan-specifik kurallar (regex, allowlists, iş politikası).
+1. **输入审核（Input Moderation）。**生成前对用户提示词分类;被标记则拒绝──延迟为一次分类器调用──
+2. **输出审核（Output Moderation）。**交付前对模型输出分类;被标记则替换为拒响应──延迟为生成后一次分类器调用──
+3. **自定义审核（Custom Moderation）。** yürütme alanındaki belirli kurallar, örneğin, düzenli ifade  listeler ve iş politikası, giriş veya çıkış terminalinde kullanılabilir.
 
-Üç katman tasarım olarak sırayildir: Giriş moderatörü jenerasyondan önce tamamlanmalı ve çıkış moderatörü jenerasyondan sonra çalışmalıdır. Paralellik,  bir katman içinde uygulanır. Birden fazla sınıflandırıcı (örneğin, OpenAI Moderation + Llama Guard + Perspective) aynı anda aynı metinde sınıflandırıcıya göre gecikmeyi gizler. Seçenekli bir optimizasyon olarak, giriş moderesinin tamamlanmasıyla ve token-1 akışı ertelenirken bir yer tutma yanıtı ("bir an, kontrol...") gösterilebilir. Bayrak davranışları yapılandırılabilir: reddetmek, temizlemek, insan incelemesine tırmanmak.
+Bu üç katman tasarımda sırayla uygulanır: giriş denetimi üretimden önce tamamlanmalıdır, çıkış denetimi üretimden sonra çalışmalıdır. Aynı katman içinde gerçekleşir: aynı metinde ve aynı metinde birden fazla sınıflandırma çalıştırılır, örneğin OpenAI Moderation、Llama Guard 和 Perspective, sınıflandırma cihazının gecikmesini gizleyebilir. Seçimsel optimizasyon olarak, giriş denetimi tamamlanmasını beklerken gösterilmelidir.
 
-### Başarısızlık modları
+### 失效模式(Başarısız Modlar)
 
-- **Input only.**Çıkış halüsinasyonlarını yakalamaz (Learning 12-14 kodlama saldırıları giriş sınıflandırıcılarını atlatır).
-- **Output only.**Herhangi bir giriş modeline ulaşmasına izin verir; maliyetleri artırır; saldırganın iç mantıklılığını ortaya çıkarır.
-- **Custom only.**Kategoriler arasında sağlam değil; regexler kırılgan.
+- **仅输入审核（Input Only）。**无法捕捉输出幻觉;第 1214 课的编码攻击将绕过输入分类器──
+- **仅输出审核（Output Only）。**允许任何输入到达模型,增加成本,并使攻击者能够接触内部推理──
+- **仅自定义审核（Custom Only）。**无法跨类别保持鲁棒,正则表达式也很脆弱──
 
-Öntanımlı olarak katlanmış.
+默认采用分层审核,多重措施互补的.
 
-### Azure Değersizliği
+### Azure 弃用(Azure Deprecation)
 
-Azure İçerik Moderatörü: Şubat 2024'te geçersiz hale geldi, Şubat 2027'te emekli oldu. LLM tabanlı ve Azure OpenAI ile entegre olan Azure AI İçerik Güvenliği ile değiştirildi. Göçme Azure dağıtımları için 2024-2027 alan düzeyde bir proje.
+Azure İçerik Moderator 2024 yılının 2 ayında kullanılmaya başlandı,2027 yılının 2 ayında reddedildi, LLM'ye dayalı Azure AI İçerik Güvenliği ile Azure OpenAI'nin ıntıldığı Azure AI İçerik Güvenliği 替代.
 
-### Bu 18 fazaya uygun.
+### 第18 阶段中的位置 (((Bu Fase 18) ' de Uygun Durum
 
-Ders 16 kırmızı takım bağlamında moderasyon araçlarını kapsar. Ders 29 dağıtılan moderasyonu kapsar. Ders 30 mevcut çift kullanım yetenekleri kanıtlarıyla kapanır.
+Bölüm 16  Ders Red Team dil ortamında inceleme araçları, Bölüm 29  Ders dağıtılmış inceleme sistemi, Bölüm 30  Ders mevcut iki kullanım kabiliyetlilik kanıtı sonucu.
 
 ```figure
 an-moderation-layers
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`Üç katmanlı bir moderasyon harnessini oluşturur: giriş moderatörü (kilit kelime + kategoriler puanı), çıkış moderatörü (çıkışta aynı sınıflandırıcı), özel moderatör (domen kuralları). Girişleri çalıştırıp hangi katmanın neyi yakaladığını gözlemleyebilirsiniz.
+`code/main.py`Üç katlı bir denetim çerçevesini oluşturdu: giriş denetim cihazı anahtar kelimeler ve sınıfı sayılarını kullanır, çıkış denetim cihazı aynı sınıfı çıkarmaya uygulanacak, kendi kendini tanımlayan denetim cihazı kullanım alanı kuralları.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-moderation-stack.md`. Bir dağıtım göz önüne alındığında, bir moderasyon yığınının yapılandırmasını önerir: hangi sınıflandırıcı giriş, hangi çıkış, hangi özel kurallar ve kenar durumları için hangi yargılama.
+本课产 出 `outputs/skill-moderation-stack.md` Depolama için, inceleme araçlarını önerir: giriş ne biçim bir sınıflandırma cihazı ile  çıkış hangi sınıflandırma cihazı ile  hangi kendi kendini tanımlama kurallarını kabul eder ve kenarlık durumları kim tarafından değerlendirilir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`- Üç katman boyunca iyi huylu, sınırlı ve zararlı bir giriş yapın.
+1. 运行  İşlem`code/main.py`❖                                                                                                                                                                                                                                                                                                                                            
 
-2. Harneleri belirli bir kategori için Perspective API tarzı toksisite puanıyla genişletin.
+2. Çerçeve, bir sınıf için Perspektif API'si gibi zararlı içerik değerlendirmelerini arttırmak ve sınıf değerlerini birbiriyle karşılaştırmak için.
 
-3. OpenAI Moderation API belgeleri ve Llama Guard 3 kategorisi listesini okuyun. Her OpenAI kategorisini en yakın Llama Guard kategorilerine haritasın. Temiz haritası yapmayan üç kategorinin kimliğini belirleyin.
+3. 阅读 OpenAI Moderation API 文档及 Llama Guard 3 类别列表──将每个 OpenAI 类别映射到最接近的Llama Guard 类别,并指出三个无法清晰映射的类别──
 
-4. Bir kod asistanı dağıtımı için bir moderasyon yığını tasarlayın (örneğin GitHub Copilot). En ve en az ilgili kategorileri tanımlayın ve özel kurallar önerin.
+4. GitHub Kopilot gibi kod asistanı dağıtımına yönelik, tasarım denetim aracı ── en çok ilişkili ve en çok ilişkili olmayan sınıfları belirtti ve kendi kendini tanımlama kurallarını önerdi.
 
-5. Azure İçerik Moderator Şubat 2027'de emekli olur. Azure AI İçerik Güvenliği'ne bir göç planlayın. Göçmenin en yüksek riskli öğesini belirleyin.
+5. Azure İçerik Moderator 2027 yılının 2 ayında geri dönmüş olacak.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| OpenAI Moderation | "omni-moderation-latest" | GPT-4o-based 13-category (text) classifier with partial multimodal support |
-| Perspective API | "Google Jigsaw toxicity" | Pre-LLM-era toxicity scoring baseline |
-| Llama Guard | "MLCommons 14-category" | Meta's hazard classifier (v3: 8B text, 8 langs; v4: 12B multimodal) |
-| Input moderation | "pre-generation filter" | Classifier on user prompt before model call |
-| Output moderation | "post-generation filter" | Classifier on model output before delivery |
-| Custom moderation | "domain rules" | Deployment-specific rules (regex, allowlist, policy) |
-| Layered moderation | "all three layers" | Standard production deployment pattern |
+| OpenAI Moderation | “omni-moderation-latest” | 基于 GPT-4o 的 13 类文本分类器，部分支持多模态 |
+| Perspective API | “Google Jigsaw 有害内容评分” | LLM 时代之前的有害内容评分基线 |
+| Llama Guard | “MLCommons 14 类” | Meta 危害分类器；v3 为 8B 文本模型，支持 8 种语言；v4 为 12B 多模态模型 |
+| 输入审核（Input Moderation） | “生成前过滤器” | 在调用模型前对用户提示词分类 |
+| 输出审核（Output Moderation） | “生成后过滤器” | 在交付前对模型输出分类 |
+| 自定义审核（Custom Moderation） | “领域规则” | 部署特定规则，包括正则表达式、允许列表和政策 |
+| 分层审核（Layered Moderation） | “全部三层” | 标准生产部署模式 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [OpenAI Moderation API docs](https://platform.openai.com/docs/api-reference/moderations) Omni-moderasyon son noktası
-- [Meta PurpleLlama + Llama Guard](https://github.com/meta-llama/PurpleLlama) Llama Gardiyan repo
-- [Google Jigsaw Perspective API](https://perspectiveapi.com/) Toksisite puanlaması
-- [Azure AI Content Safety](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/) Azure'ı değiştirmek
+- [OpenAI Moderation API 文档](https://platform.openai.com/docs/api-reference/moderations) Omni-moderasyon 端点
+- [Meta PurpleLlama + Llama Guard](https://github.com/meta-llama/PurpleLlama) Llama Gardiyanı  deposu
+- [Google Jigsaw Perspective API](https://perspectiveapi.com/) 有害内容评分
+- [Azure AI Content Safety](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/) Azure 替代产品

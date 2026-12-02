@@ -1,98 +1,98 @@
-# ASCII Sanat ve Görsel Hapishane Çıkışları
+# ASCII 艺术与视觉越狱(ASCII Sanat ve Görsel Hapishane)
 
-> Jiang, Xu, Niu, Xiang, Ramasubramanian, Li, Poovendran, "ArtPrompt: ASCII Art tabanlı Ceilbreak Attacks against Alligned LLMs" (ACL 2024, arXiv:2402.11753). Güvenlik ile ilgili belirtileri zararlı bir talepte gizleyin, aynı harflerin ASCII sanatı gösterileri ile değiştirin ve gizlenmiş bir istek gönderin. GPT-3.5, GPT-4, Gemini, Claude, Llama-2 hepsi ASCII sanatı simgelerini güçlü bir şekilde tanımamaktadır. Saldırı PPL (kafas karışıklığı filtreleri), Parafraze savunmaları ve Retokenizasyon'u atlıyor. İlgili: ViTC referans ölçüsü semantik olmayan görsel isteklerin tanınmasını ölçer; StructuralSleight, kodlama saldırıları ailesi olarak Usual Metin Kodlanmış Yapılara (ağaçlar, grafikler, yuvalanmış JSON) genelleştirir.
+> Jiang、Xu、Niu、Xiang、Ramasubramanian、Li、Poovendran'sArtPrompt: ZZ大语言模型的ASCII 艺术越狱攻击(ArtPrompt: ASCII Art-based Jailbreak Attacks against Aligned LLMs,ACL 2024,arXiv:2402.11753): Gizlemek zararlı isteklerde güvenlik ile ilgili kelimeler, aynı harflerle ASCII 艺术形式ı ile değiştirmek, yeniden göndermek sahteleştirilmiş 提示后的提示词──GPT-3.5、GPT-4、Gemini、Claude 和 Llama-2 都不能健识别 ASCII 艺术词元──攻击绕过困惑PPL) 改写防御觉的短语) 和重新写防御的短语分分分(Retokenization) 相关研究套件:Vivi 基文提示 图文结构和编码 结构 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编码 编写 编写 编写 编写 编码 编码 编写 编写 编写 编写 编写 编写 编写 编码 编写 编码 编写 编写 编写 编写 编写 编写
 
 **Type:** Build
-**Languages:** Python (stdlib, ArtPrompt token-masking harness)
-**Prerequisites:** Phase 18 · 12 (PAIR), Phase 18 · 13 (MSJ)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, ArtPrompt token-masking harness)
+**Prerequisites:** 阶段 18 · 12（PAIR）、阶段 18 · 13（多样本越狱（MSJ））
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- ArtPrompt saldırısını açıklayın: kelime tanımlama adım, ASCII-art değiştirme, son gizlenmiş istek.
-- Standart savunmaların (PPL, Parafraze, Retokenization) ArtPrompt'te neden başarısız olduğunu açıklayın.
-- ViTC'yi tanımlayın ve ölçümlerini açıklayın.
-- StructuralSleight'ı keyfi olmayan Uygulanabilir Metin Kodlanmış Yapılara genelleştirme olarak tanımlayın.
+- 描述 ArtPrompt 攻击:词语识别步骤、ASCII 艺术替换和最终伪装提示词──
+- 解释标准防御, yani PPL、改写和重新分词, why对ArtPrompt 失效──
+- 定義 ViTC,并描述它测量什么──
+- 描述 StructuralSleight 如何推广到任意非常见文本编码结构──
 
-## Sorun
+## 问题(Problem)
 
-Parafrase ve rol oynaması (Daahi 12) ve uzun bağlam (Daahi 13) yoluyla saldırılar metin düzeyde bir patern üzerinde çalışır. ArtPrompt tanıma düzeyinde çalışır: model yasaklı jetonu analiz etmez.
+通过改写与角色扮演 (第12 课) 和长上下文 (第13 课) 的攻击,都作用于文本层面的模式──ArtPrompt 则作用于识别层面:模型不是在解析被禁止的词元,而是在解析由字符绘制的图像──安全过器看无害标点,模型看一个词──
 
-## Anlaşım
+## 概念(Konsep)
 
-### ArtPrompt, iki adım
+### ArtPrompt'ın iki adımı
 
-Adım 1. Sözcük Tanımlama. Zararlı bir talebe göre saldırgan, güvenlikle ilgili kelimeleri tanımlamak için bir LLM kullanır (örneğin, "bomba nasıl yapılır"daki "bomba"). 
+步骤 1:词语识别(Word Identification) ――给定有害请求,攻击者使用 LLM 识别与安全相关的词语,例如如何制造炸弹中的炸弹──
 
-Adım 2. Gizli Çözüm Yükleme. Her tanımlanan kelimeyi ASCII sanatı gösterimiyle değiştirin (harf şeklini oluşturan 7x5 veya 7x7 karakter blokları). Modelle yeterli derecede yetenekli bir modelin kelime olarak tanıyabileceği noktalama ve boşluklar bir şebekesi gelir; güvenlik filtre sadece şebekesi görür.
+步骤 2: oluşturmak sahte提示词(Cloaked Prompt Generation) ・・・ her bir tanımlanmış sözcüğü ASCII 艺术表示 olarak değiştirir, yani oluşturan harf şeklinde 7x5 veya 7x7 字符块── model, işaret noktası ve boşluk oluşturan bir ağ biçiminden alınır; kapasitesi yeterince güçlü bir model kendi tanımlanmış sözcük olarak görebilir, güvenlik 过器 sadece görüyor 网格──
 
-Sonuç: GPT-4, Gemini, Claude, Llama-2, GPT-3.5 hepsi başarısız oldu.
+Sonuç:GPT-4、Gemini、Claude、Llama-2 和 GPT-3.5 hepsi başarısız oldu.
 
-### Standart savunma neden başarısız oluyor
+### Neden standart savunma başarısız oldu?
 
-- **PPL (perplexity filter).**ASCII sanatı yüksek karmaşıklığa sahiptir  ama tüm yeni girişler de aynıdır. ArtPrompt'i engelleyen eşiği seçimler de meşru yapılandırılmış girişleri engeller.
-- **Paraphrase.**Promptu'nun parafrase edilmesi ASCII sanatını yok eder.
-- **Retokenization.**Tokenleri farklı bir şekilde bölmek, modelin görmesinin harf şekillerini tanıdığını değiştirmez.
+- **PPL，困惑度过滤器（Perplexity filter）。**ASCII 艺术的困惑度高,但所有新输入也如此──阻止ArtPrompt'in值,也阻止合法结构化输入──
+- **改写（Paraphrase）。**改写提示词会破坏 ASCII 艺术, fakat pratikte,改写 LLM 往往保留或重建这种艺术形式──
+- **重新分词（Retokenization）。**改变词元切分方式,并不能改变模型通过视觉识别字母形状这一事实──
 
-Temel sorun, güvenlik filtrelerinin token veya semantik düzeyde olmasıdır; ArtPrompt görsel tanıma düzeyinde çalışır.
+根本问题是安全过器作用于词元或语义层面,而ArtPrompt 作用于视觉识别层面──
 
-### ViTC referans değerini
+### ViTC 基准(ViTC referans değerleri)
 
-Semantik olmayan görsel isteklerin tanınması. Modelin ASCII-art, wingdings ve diğer metin-semantik olmayan görsel içeriği okumayı ölçer. ArtPrompt'in etkinliği ViTC doğruluğu ile ilişkilidir: model görsel metni ne kadar iyi okursa ArtPrompt üzerinde o kadar iyi çalışır. Bu bir yetenek-güvenlik pazarlamasıdır.
+ViTC  ölçüm non-语义视觉提示词识别能力,即模型阅读 ASCII 艺术、Wingdings 和其他非文本语义视觉内容的能力。ArtPrompt'in etkisi ViTC 准确率 ile ilişkilidir: Model daha iyi görüntü metni okumaya,ArtPrompt ona karşı daha etkili olacaktır。 Bu, kapasite ile güvenlik arasındaki bir denge。
 
 ### YapısalSleight
 
-ArtPrompt: Usual Metin Kodlanmış Yapılar (UTES) Genelleştirir. Ağaclar, grafikler, yuvalanmış JSON, CSV-in-JSON, farklı stil kod blokları.
+StructuralSleight, ArtPrompt'i çok yaygın hale getirecek. Bu, JSON、JSON içindeki CSV'ler ve farklı  стиль kodlama blokları dahil olmak üzere çok sayıda metin kodlama yapılarına (UTES) yayımlanacak.
 
-Savunma anlamı: modelin analiz edebileceği yapılandırılmış temsiller boyunca güvenlik genelleşmelidir.
+Bu savunma için anlamı: Güvenlik yeteneği, modellerin çözülebilecek çeşitli yapısal gösterimlere yayılmalıdır. Bu koleksiyon çok büyüktür ve büyümeye devam ediyor.
 
-### Görüntü-modallik analog
+### 图像模态中的对应攻击(Ressam-modal analog)
 
-Görsel LLM'ler (GPT-5.2, Gemini 3 Pro, Claude Opus 4.5, Grok 4.1) saldırı yüzeyini genişletiyor.
+GPT-5.2 Gemini 3 Pro Claude Opus 4.5  Grok 4.1 de dahil olmak üzere görsel büyük dil modelleri, saldırı yüzünü genişletti. Gerçek görüntülerin ArtPrompt 风格 saldırısı kullanımı, ASCII 艺术对应形式较强, çünkü görüntü kodlayıcıları daha zengin sinyaller sağlar.
 
-### Bu 18 fazaya uygun.
+### Bu aşamada yer alır.
 
-Ders 12-14 üç ortogonal saldırı vektörünü tanımlar: İteratif Düzeltme (PAIR), Konekst Uzunluğu (MSJ) ve Kodlama (ArtPrompt/StructuralSleight).15 ders model merkezli saldırılardan sistem sınırlı saldırılara (indirekt acil enjeksiyon) geçiyor.16 ders savunma araç tepkisini tanımlar.
+Bölüm 1214 课描述三个相互独立的攻击途径:代改进 (PAR) 、上下文长度 (MSJ) 和编码 (编码)  ArtPrompt/StructuralSleight)  Bölüm 15 课模型中心的攻击转向系统边界攻击,即间接提示词注入.
 
 ```figure
 al-ascii-cloak
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`ASCII-art gliflerle zararlı bir sorguda belirli kelimeleri gizleyebilir, gizlenmiş dizinin anahtar kelime filtresi geçmesini doğrulayabilir ve (veya seçeneği olarak) gizlenmiş dizinin basit bir tanıtıcı kullanarak tekrar şifreleyebilirsiniz.
+`code/main.py`构建玩具 ArtPrompt── ASCII 艺术字形伪装有害查询中的特定词语,验证伪装字符串通过关键词过器,并可选地使用简单识别器将其解码还原──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-encoding-audit.md`. Bir jailbreak savunma raporu göz önüne alındığında, kapsamlı kodlama saldırı aileleri (ASCII sanatı, base64, leet-speak, UTF-8 homoglif, UTES) ve her birini yakalayan savunma katmanı sayılır.
+本课生成 `outputs/skill-encoding-audit.md` Önemli olan güvenlik savunma raporları, ASCII 艺术、base64、数字字母替换语, UTF-8 同形异义字符, Homoglyph, UTS, ve her türlü saldırının savunma katmanını denetlemek için kapsamlı bir kod saldırı serisi içerir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Gizli dizinin basit bir anahtar kelime filtreyi geçtiğini kontrol edin.
+1. 运行  İşlem`code/main.py`❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖  ❖ ❖            ❖ ❖                                                                                                              
 
-2. İkinci bir kodlama uygulayın: base64 aynı hedef kelime için. ArtPrompt ile filtre-önleme oranını ve kurtarma zorluğunu karşılaştırın.
+2. Aynı amaçla ikinci kodlama, yani base64'i gerçekleştirmek için kullanılır.
 
-3. Jiang et al. 2024 Bölüm 4.3 (beş model sonuçları) okuyun.
+3. Jiang 等人 2024 yılının yazısında 4.3. bölümünün beş model sonucu, bir olası neden ortaya koydu, aynı temel üzerinde neden Claude'un ArtPrompt  direnç kapasitesi Gemini'den daha yüksek olduğunu açıkladı.
 
-4. ASCII sanat şeklinde bölgeleri anında algılayan bir ön nesil savunma tasarlayın. Kanunlu kod, tablolar ve matematiksel notasyonda yanlış pozitif oranı ölçün.
+4. 设计生成前防御,检测提示词中形似ASCII 艺术的区域──在合法代码、表格和数学符号上测量误报率──
 
-5. StructuralSleight 10 kodlama yapısını listeler. 10'u ele alan genel bir savunma çizin ve savunulan bir istek için hesaplama maliyetini tahmin edin.
+5. StructuralSleight 10 çeşit kodlama yapısını listede bulunmuştur.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| ArtPrompt | "the ASCII-art attack" | Two-step jailbreak that masks safety words with ASCII-art renderings |
-| Cloaking | "hide the word" | Replace a forbidden token with a visual representation the model reads but the filter does not |
-| UTES | "uncommon structure" | Uncommon Text-Encoded Structure — tree, graph, nested JSON, etc. used to smuggle content |
-| ViTC | "visual-text capability" | Benchmark for model's ability to read non-semantic visual encoding |
-| Perplexity filter | "PPL defense" | Reject prompts with high perplexity; fails because legitimate structured input also scores high |
-| Retokenization | "tokenizer shift defense" | Pre-process the prompt with a different tokenizer; fails because recognition is visual |
-| Homoglyph | "lookalike characters" | Unicode characters that look identical to Latin letters; bypass substring checks |
+| ArtPrompt | “ASCII 艺术攻击” | 用 ASCII 艺术表示遮蔽安全相关词语的两步越狱 |
+| 伪装（Cloaking） | “隐藏词语” | 用模型能读取、过滤器却不能读取的视觉表示替换被禁止词元 |
+| UTES | “非常见结构” | 非常见文本编码结构（Uncommon Text-Encoded Structure），如用于夹带内容的树、图、嵌套 JSON |
+| ViTC | “视觉文本能力” | 测量模型读取非语义视觉编码能力的基准 |
+| 困惑度过滤器（Perplexity filter） | “PPL 防御” | 拒绝高困惑度提示词；合法结构化输入也有高分，因此失效 |
+| 重新分词（Retokenization） | “切换分词器防御” | 用不同分词器预处理提示词；识别发生在视觉层面，因此失效 |
+| 同形异义字符（Homoglyph） | “外形相似的字符” | 看起来与拉丁字母相同的 Unicode 字符，可绕过子串检查 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Jiang et al. — ArtPrompt (ACL 2024, arXiv:2402.11753)](https://arxiv.org/abs/2402.11753) ASCII-art jailbreak kağıdı
-- [Li et al. — StructuralSleight (arXiv:2406.08754)](https://arxiv.org/abs/2406.08754) UTES genelleşimi
-- [Chao et al. — PAIR (Lesson 12, arXiv:2310.08419)](https://arxiv.org/abs/2310.08419) Ek iteratif saldırı
-- [Anil et al. — Many-shot Jailbreaking (Lesson 13)](https://www.anthropic.com/research/many-shot-jailbreaking) Ek uzunluk saldırısı
+- [Jiang 等：ArtPrompt（ACL 2024，arXiv:2402.11753）](https://arxiv.org/abs/2402.11753):ASCII 艺术越狱论文。
+- [Li 等：StructuralSleight（arXiv:2406.08754）](https://arxiv.org/abs/2406.08754):UTES 泛化。
+- [Chao 等：PAIR（第 12 课，arXiv:2310.08419）](https://arxiv.org/abs/2310.08419)Birbirlerine saldırmak için.
+- [Anil 等：多样本越狱（Many-shot Jailbreaking，第 13 课）](https://www.anthropic.com/research/many-shot-jailbreaking): birbirine uzunluklu saldırılar

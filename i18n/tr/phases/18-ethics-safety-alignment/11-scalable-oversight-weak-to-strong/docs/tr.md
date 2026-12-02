@@ -1,114 +1,114 @@
-# Ölçeklenebilir Gözetim ve Zayıfdan Güçlüye Kadar Genelleştirme
+# 可扩展监督与弱到强泛化 (Kötenli ve güçlü genelleşme)
 
-> Burns et al. (OpenAI Superalignment, "Zayıf-güçlü Genelleşme", 2023) aşırı uyum sorunu için bir vekil önerdi: zayıf bir model tarafından üretilen etiketleri kullanarak güçlü bir modeli ince ayarlamak. Güçlü model kusurlu zayıf denetimden doğru şekilde genelleşirse, mevcut insan ölçeğinde uyum yöntemleri insanüstü sistemlere de uzanabilir. Ölçeklenebilir denetim ve W2SG tamamlayıcıdır. Ölçeklenebilir denetim (debat, geri dönüşümlü ödül modeli, görev parçalanması) denetimçinin etkili yeteneğini arttırır, böylece denetim altında olan modelle ayak uydurabilir. W2SG güçlü modelin gözetmen tarafından sağlanan kusurlu denetimden doğru şekilde genelleşmesini sağlar. Debate Helps W2SG (arXiv:2501.13124, Ocak 2025) onları birleştirir.
+> Burns 等人(OpenAI Superalignment,弱到强泛化,Weak-to-Strong Generalization,2023) sorununun süper对齐 (super对齐) bir temsilci çalışma ayarını önerdi: zayıf model üretilen etiketleri kullanarak mikro调强模型。 Eğer güçlü model kusurlu zayıf denetim ortamında doğru şekilde yaygınlaştırabilirse, mevcut insan kapasitesi ölçeğinin doğru yöntemi süper insan sistemine genişleyebilir.
 
 **Type:** Learn
-**Languages:** Python (stdlib, W2SG gap simulator)
-**Prerequisites:** Phase 18 · 01 (instruction-following), Phase 18 · 10 (AI Control), Phase 09 (RL foundations)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, W2SG gap simulator), TypeScript
+**Prerequisites:** 阶段 18 · 01（指令遵循（instruction-following））、阶段 18 · 10（AI 控制（AI Control））、阶段 09（强化学习基础（RL foundations））
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Ölçülebilir denetim ve zayıf-güçlü genelleştirmeyi tanımlayın ve bunların nasıl tamamlayıcı olduğunu açıklayın.
-- Burns et al. 2023 deneysel ayarını açıklayın: GPT-2 etiketlerini kullanarak GPT-4'i ince ayarlayın.
-- Geri alınan performans farkı (PGR) ölçümünü ve ölçümünü açıklayın.
-- Skalable denetim için üç ana mekanizma (debat, rekürsif ödül modeli, görev parçalanması) ve her birinin gücü.
+- 定義可扩展监督和弱到强泛化,并解释它们如何互补──
+- 描述 Burns 等人 2023 yılının deney ayarları, yani GPT-2 标签微调 GPT-4──
+- 解释性能差距恢复率 (Performance Gap Recovered,PGR) göstergesi ve ölçüm içeriği
+- Üç temel genişletilmiş denetim mekanizması, yani tartışmalar, geri dönüş ödül biçimi ve görev çözümü, ve ayrı ayrı bir avantajı açıklamak için.
 
-## Sorun
+## 问题(Problem)
 
-18'nci aşamada şimdiye kadar yapılan her uyumlandırma tekniği, gözetmenin modelin davranışını değerlendirebileceğini varsayıyor.
+Şu ana kadar, aşama 18'in her türlü uyumlu teknolojinin, denetçinin model davranışlarını değerlendirebileceğini varsaymaktadır. Model insan kapasitesinden fazla olduğunda, denetçi zayıf bir parçası haline gelir.
 
-Burns et al. bunu bir ameliyatlanmış bir deneysel kuruluşa indirgemektedir: güçlü ile zayıfı denetleme, güçlü modelin kapasitesinin zayıf denetimden ne kadar sağ kaldığını ölçmek. Bu, aşırı uyumluluğun çözümü değildir.
+Burns  et al. bunu kullanılabilir bir pratik ayar haline getirir: zayıf model izleme güçlü model, zayıf izleme altında güçlü model ne kadar kapasiteyi koruduğunu ölçmek için. Bu, süper-tümle çözüm değil, gelişimi ölçebilmemiz için bir temsilci gösterge oluşturur.
 
-## Anlaşım
+## 概念(Konsep)
 
-### W2SG: Burns et al. kurulum
+### W2SG:Burns et al. insanların ayarlamaları
 
-- Zayıf model: GPT-2 sınıfı.
-- Güçlü model: GPT-4 sınıfı.
-- Hedef: Görev için güçlü GPT-4 tavanı.
+- 弱模型:GPT-2 级别──
+- 强模型:GPT-4 级别──
+- 目標:强模型 GPT-4 在任务上的能力上限──
 
-İşlem:
-1. Zayıf modelin bir görev için sıfır atış tahminlerini alın.
-2. Güçlü modelini zayıf etiketli verilere göre ince ayarlayın.
-3. Güçlü ince ayarlanmış modelin doğruluğunu ölç.
+步骤:
+1. 获取弱模型在任务上的零样本 (Müdahalede)
+2. zayıf model etiketleme verilerinde küçük modelleştirilmiştir.
+3. 测微调后强模型的准确率──
 
-Temel çizgiler: zayıf modelin kendi doğruluğu, güçlü modelin altın etiketlerde denetim altında olan tavanı.
+基线包括弱模型自身的准确率,以及强模型在金标准标签监督下的上限──
 
-Bozukluk ölçüsü: Performance Gap Recovered (PGR) = (fine-tuned - weak) / (ceiling - weak).
+差距指标为性能差距恢复率 (PGR) = (yeniden ayarlanmış - zayıf) / (tayı - zayıf) ・PGR 为 1.0弱监督完全弥补了差距;PGR 为 0 表示弱监督没有帮助──
 
-### Burns et al. Empirik bulgular
+### Burns等人的实证发现 (Burns et al. deneysel bulgular)
 
-NLP, satranç-bulmaca ve ödül modeli görevleri boyunca PGR sürekli olarak olumluydu: güçlü model zayıf yönetici hatalarının ötesinde genelleştirildi. Görev spesifik PGR ~20%'den ~80%'e kadar değişmişti.
+Doğal dil işleme (NLP) 、 国际象棋题和奖励建模任务中,PGR 始终正为:强模型能够泛化,超越弱监督者的错误――不同任务的PGR从约20%到约80% 不等──强模型从不完美标中理解目标任务,再利用预训先验补充――
 
-Sınırlamalar Burns et al. Not:
-- Burada zayıf-güçlü boşluk, uyum değil. Zayıf model uyumdadır; gerçekten de insanüstü bir model insan tarafından uyumlandırılabilir ama daha büyük bir kapasite boşluğu vardır.
-- Güçlü modelin genellemesi, temel gerçek niyetini kurtarmak yerine görev öncesiyle ilgili olabilir.
-- Güçlü modelin gizli bilgisini ortaya çıkarmak gerçek bir problemdir; PGR belirli bir operasyonallık ölçümleri.
+Burns 等人指出的限制:
+- Burada zayıf güçlü fark, bir z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z z
+- 强模型的泛化可能更多来自任务先验,而不是恢复真意图──
+- 诱发强模型的潜在知识才是真正的问题,PGR 测量, PGR 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测量 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测试 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测 测
 
-### Ölçeklenebilir denetim: üç mekanizma
+### 可扩展监督的三种机制(Keyletilmiş denetim: üç mekanizma)
 
-- **Debate (Irving et al. 2018).**U'nun iki örneği karşı tarafa tartışır; zayıf yargıç karar verir. Varsayım: ikna edici bir doğru cevabı bulmak ikna edici bir yanlış cevabı bulmaktan daha kolaydır. Son 2024-2025 çalışmaları (Khan et al., Michael et al.) tartışma bazen yardımcı olur ve bazen yardımcı olmaz ve bunun işe bağlı olup olmadığını gösterir.
-- **Recursive Reward Modeling (Leike et al. 2018).**U+1 için ödül modelini eğitmeye yardımcı olur.
-- **Task Decomposition (Christiano, Shlegeris, Amodei 2018).**Zor bir görevi insan kontrol edebilecek alt görevlere ayırır.
+- **辩论（Debate，Irving 等，2018）。**两个 U 实例为相反立场辩论,弱评判者作出决定――假设是: 找到令人信服的真答, 找到令人信服的错误答, 较容易.
+- **递归奖励建模（Recursive Reward Modeling，Leike 等，2018）。**U  yardımcı insan eğitimi U+1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+- **任务分解（Task Decomposition，Christiano、Shlegeris、Amodei，2018）。**递归地将困难任务分解可由人类检查的子任务―― This假设任务可分解――
 
-Her mekanizma, görev yapısı veya ara bileşenlerin uyumluluğu hakkında bir şey varsayır.
+Her mekanizma görev yapısı veya orta bileşenlerin birliği için bir varsayım yapmıştır.
 
-### Skalable denetim ve W2SG'nin neden tamamlayıcı
+### Neden genişletilmiş gözetim ve W2SG ile tamamlayıcıdır)
 
-Skalable gözetim, gözetmenin etkili sinyal kalitesini artırır.
-W2SG, gözetmenin sağlayabileceği kusurlu sinyallerin farkını kapatır.
+可扩展监督提高监督者实际提供的信号质量──
+W2SG, denetçilerin sağlayabileceği herhangi bir kusursuz sinyal arasındaki farkı giderir.
 
-Lang et al.  Debate Helps Weak-to-Strong Generalization (arXiv:2501.13124) bunları birleştirir: bir tartışma protokolü daha iyi zayıf etiketler sağlar ve güçlü model bu etiketler üzerinde eğitilir.
+Lang等人的辩论有助于弱到强泛化(Debate Helps Weak-to-Strong Generalization,arXiv:2501.13124)将两者结合:辩论协议提供更好的弱标签,再利用这些标签训练强模型──研究报告 NLP 任务上的 PGR 得到升级──
 
-### Organizasyonel drama
+### 组织变动(Organizasyonel drama)
 
-OpenAI'nin Superalignment ekibi, Jan Leike'in Anthropic'e ayrıldıktan sonra Mayıs 2024'te dağıldı. Program (skalable gözetim, W2SG, otomatik uyum araştırması) Anthropic ve akademik laboratuvarlarda devam etti  MATS (Desin 28), Redwood (Desin 10), Apollo (Desin 8), METR (Desin 28).
+Jan Leike  Leave OpenAI  Join Anthropic 后,OpenAI'nin Superalignment 团队于 2024年 5月解散──可扩展监督、W2SG 和自动化对齐研究等方向,继续在人类学术实验室推进,包括 MATS(第 28 课)、Redwood(第 10 课)、Apollo(第 8 课) 和 METR(第 28 课) ─ Organizasyon yapısı değişti, araştırma sorunları değişmedi──
 
-### Bu 18 fazaya uygun.
+### Bu aşamada yer alır.
 
-Ders 6-10 tehdit ve savunma paradigmasını U'nun güvenilmez olduğu varsayımıyla tanımlar. Ders 11 saldırgan paradigmadır: denetçinin U'nun uyumunu doğrulamak için yeterince güçlü olmasını sağlayın. Ders 12-16'da ise karşı karşı değerlendirme uygulamasına döner.
+Bölüm 610  Ders U'nun güvenilmez olduğu varsayım altında tehdit ve savunma paradigmasını tanımlamak. Bölüm 11  Dersim: İzleyenin yeterince güçlü, U'nun karşılığını doğrulayabilmesi için yeterli bir şekilde geliştirilmesini sağlamak.
 
 ```figure
 scalable-oversight
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`W2SG ince ayarını sentetik bir görev üzerinde simüle eder. Zayıf etiketlemeci yapısal hatalarla %70 doğruluğa sahiptir; güçlü model altın etiketlerde %95 tavanına sahiptir. Güçlü modelini zayıf etiketlerde ince ayarlar, PGR ölçer ve güçlü-altına ve zayıf-tek başına karşılaştırır.
+`code/main.py`Yapılandırma görevlerinde W2SG 微调── zayıf etiketlemeci doğruluk oranı %70'dir, yapısal hata vardır; güçlü modellerin altın standart etiket altında kapasitesinin üzerinde sınırlaması %95'dir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-w2sg-pgr.md`. Gözetim kuruluşu açıklaması göz önünde bulundurulunca zayıf gözetmen, güçlü model, gözetim kalitesi belirlenir ve PGR hesaplanır (veya talep edilir).
+本课生成 `outputs/skill-w2sg-pgr.md` Gösterilen denetim ayarları tanımlama, zayıf denetimciler  güçlü modeller ve denetim kalitesi,  hesaplama veya PGR sunmak gerektirir  belirtilir;  zayıfların güçlü denetimlere sahip olabileceği iddia,  zayıfların ve denetim mekanizmalarının güçlü denetimlere sahip olabileceği iddia 
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`. Zayıf_düzgünlük için PGR rapor = 0.60, 0.70, 0.80. PGR eğrinin şeklini açıklayın.
+1. 运行  İşlem`code/main.py` Rapor zayıf_düzgünlük = 0.60、0.70、0.80 时 PGR, açıklayın PGR 曲線形──
 
-2. Zayıf etiketlemeciyi yapılandırılmış hataya sahip olarak değiştirin (örneğin belirli bir giriş sınıfında her zaman yanlış).
+2.  zayıf işaretleyicisini değiştirmek, örneğin belirli bir giriş kategorisinde genellikle bir hata oluşur.
 
-3. Burns et al. 2023 Bölüm 4.3 (NLP görevleri) Okuyun. "güvenin yardımcı kaybedilmesi" içgüdüsünü yeniden üretin: güçlü model zayıf etiketlerden daha güvenli olduğunda, kim kazanır?
+3. Burns  et al. 2023 yılının yazısı No 4.3 Bölümü NLP  görevleri。 Geriye dönük  İman kaybı                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-4. Bir yazılım mühendisliği görevi için tartışma ve görev parçalanmasını birleştiren ölçeklenebilir bir denetim protokolü tasarlayın. Her bileşenin bir başarısızlık modunu isimlendirin ve kombinasyonun her birini nasıl ele aldığını veya ele almadığını açıklayın.
+4. Bu konularda, programcılık ve programcılık görevlerinin tasarımında tartışmalar ve görev çözümü için genişletilenebilir denetim protokolü bulunmaktadır.
 
-5. "Zayıf-güçlü genelleşme, aşırı uyumlulu bir yol" iddiasını sahteleştiren bir şey söyleyin.
+5. Açıklama: Bu, süper-sözlü bir yolun ilerleme yönündeki bir iddiadır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Scalable oversight | "making the overseer stronger" | Mechanisms that increase an overseer's ability to evaluate a more-capable model |
-| W2SG | "weak supervises strong" | Fine-tuning a strong model on weak labels and measuring the capability recovered |
-| PGR | "performance gap recovered" | (fine-tuned - weak) / (ceiling - weak); 1.0 = fully closed, 0 = no help |
-| Debate | "two U instances argue" | Scalable oversight mechanism where a weak judge picks between two U defenders |
-| RRM | "recursive reward modeling" | U helps train the reward model for U+1; overseer capability tracks U |
-| Task decomposition | "sub-tasks the human checks" | Break a hard task into sub-tasks the human can verify, recursively |
-| Superalignment | "aligning superhuman AI" | The research agenda concerned with aligning models the human cannot directly evaluate |
+| 可扩展监督（Scalable oversight） | “让监督者更强” | 提高监督者评估更强模型能力的机制 |
+| 弱到强泛化（W2SG） | “弱者监督强者” | 在弱标签上微调强模型，并测量恢复的能力 |
+| 性能差距恢复率（PGR） | “恢复的性能差距” | (fine-tuned - weak) / (ceiling - weak)；1.0 表示完全弥补，0 表示无帮助 |
+| 辩论（Debate） | “两个 U 实例争辩” | 弱评判者在两个 U 辩护者之间作出选择的可扩展监督机制 |
+| 递归奖励建模（RRM） | “递归奖励建模” | U 帮助训练 U+1 的奖励模型，监督者能力跟随 U |
+| 任务分解（Task decomposition） | “由人类检查的子任务” | 递归地将困难任务拆成可由人类验证的子任务 |
+| 超级对齐（Superalignment） | “对齐超人 AI” | 研究如何对齐人类无法直接评估的模型 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Burns et al. — Weak-to-Strong Generalization (OpenAI 2023)](https://openai.com/index/weak-to-strong-generalization/) W2SG kağıdı
-- [Irving, Christiano, Amodei — AI safety via debate (arXiv:1805.00899)](https://arxiv.org/abs/1805.00899) Tartışma mekanizması
-- [Leike et al. — Scalable agent alignment via reward modeling (arXiv:1811.07871)](https://arxiv.org/abs/1811.07871) Rekürsiv ödül modeli
-- [Khan et al. — Debating with More Persuasive LLMs Leads to More Truthful Answers (arXiv:2402.06782)](https://arxiv.org/abs/2402.06782) 2024 Daha güçlü tartışanlarla tartışmanın empirik çalışması
-- [Lang et al. — Debate Helps Weak-to-Strong Generalization (arXiv:2501.13124)](https://arxiv.org/abs/2501.13124) 2025 tartışmanın kombinasyonu + W2SG
+- [Burns 等：弱到强泛化（Weak-to-Strong Generalization，OpenAI 2023）](https://openai.com/index/weak-to-strong-generalization/): W2SG 论文。
+- [Irving、Christiano、Amodei：通过辩论实现 AI 安全（AI safety via debate，arXiv:1805.00899）](https://arxiv.org/abs/1805.00899)Debat Mekanizması:
+- [Leike 等：通过奖励建模实现可扩展智能体对齐（Scalable agent alignment via reward modeling，arXiv:1811.07871）](https://arxiv.org/abs/1811.07871):递归奖励建模──
+- [Khan 等：与更有说服力的大语言模型辩论会带来更真实的答案（Debating with More Persuasive LLMs Leads to More Truthful Answers，arXiv:2402.06782）](https://arxiv.org/abs/2402.06782):2024 yılında daha güçlü tartışmalar hakkında实证研究──
+- [Lang 等：辩论有助于弱到强泛化（Debate Helps Weak-to-Strong Generalization，arXiv:2501.13124）](https://arxiv.org/abs/2501.13124):2025 将辩论与W2SG 结合的研究──

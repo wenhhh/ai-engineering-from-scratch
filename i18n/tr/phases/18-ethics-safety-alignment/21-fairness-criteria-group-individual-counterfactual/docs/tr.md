@@ -1,104 +1,104 @@
-# Dürüstlük Kriterileri  Grup, Bireysel, Karşılıklı
+# 公平性标准:群体、个体与反事实(Eşitlik Kriteri  Grub, Bireysel, Karşılıklı)
 
-> Adalet edebiyatını üç aile düzenliyor. Grup adilliği: demografik eşitlik, eşit olasılıklar, koşullu kullanım doğruluğu eşitliği  korunan gruplar arasında ortalama eşit oranlar. Bireysel adillik (Dwork et al. 2012): benzer bireyler benzer kararlar alır; karar haritasında Lipschitz durumu. Gerçeklere karşı adillik (Kusner et al. 2017): Hissedici özellikler karşıt bir şekilde değiştirildiğinde değişmezse bir karar birey için adil olacaktır. 2024 teorik sonucu (NeurIPS 2024): CF vs. doğruluk içeren bir değişim vardır; bir model-agnostik yöntem, optimal ama haksız bir tahminciyi sınırlı doğruluk kaybı olan CF'ye dönüştürür. Geriye doğru geriye doğru doğrular (arXiv:2401.13935, Ocak 2024): yasal olarak korunan özellikler üzerinde müdahale gerekmesinden kaçınan yeni bir paradigma. Felsefi uzlaşma (ICLR Blogposts 2024): sebepli grafikler ile, belirli grup adalet önlemlerini tatmin etmek karşı gerçek adaleti içerir.
+> 公平性文献分为三大类──群体公平性(Group Fairness) 含人口统计平均等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
 
 **Type:** Learn
-**Languages:** Python (stdlib, three-criteria comparison)
-**Prerequisites:** Phase 18 · 20 (bias), Phase 02 (classical ML)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, three-criteria comparison)
+**Prerequisites:** 阶段 18 · 20（偏差（bias））、阶段 02（经典机器学习（classical ML））
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Grup adaletinin üç kriterini (demografik eşitlik, eşitliğe sahip oranlar, koşullu kullanım doğruluğunun eşitliği) ve bir imkansızlık sonucu belirtin.
-- Dwork et al. 2012 Lipschitz formülü ile bireysel adalet tanımlayın.
-- Karşı gerçeklik adilliği ve nedensel grafik bağımlılığı anlatın.
-- Geriye doğru geriye doğru karşılıkları ve müdahale ile korunan özellik sorunu neden kaçınılması gerektiğini açıklayın.
+- 陈述三组公平性标准,即人口统计平均等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
+- kullanmak Dwork 等人 2012 Lipschitz ifade açıklaması bireysel adilcelik
+- Açıklama: Gerçeklere karşı adillik ve sonuçlara bağlılık
+- ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐
 
-## Sorun
+## 问题(Problem)
 
-Ders 20 tarafsızlığı ölçmekle ilgiliydi. Ders 21 ölçüm hizmet etmesi gereken adillik standardını tanımlamakla ilgiliydi. Üç aile yapısal olarak farklı standartlar verir.
+Bölüm 20  Ders tartışmak nasıl ölçülür ayrımcılık. Bölüm 21  Ders tartışmak nasıl tanımlanır ölçülür hizmetlerin eşitlik standartları. Bu üç sınıf standart yapısal olarak farklıdır: model grupta adil olabilir, fakat bireylerde adil değildir; ayrıca gerçekte adil olmayan gerçeklere karşı da karşı da olabilir, fakat grupta adil olmayanlara karşı da geçerlidir. Seçim standartları bir politika kararıdır, genel olarak en iyi standart yoktur.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Grup adilliği
+### 群体公平性 (Görp Adalet)
 
-- **Demographic parity.**P\Y=1\A=a=P\Y=1\A=a') tüm gruplar için.
-- **Equalized odds.**P  Y=1  Y*=y, A=a) = P  Y=1  Y*=y, A=a') gruplar arasında eşit TPR ve FPR.
-- **Conditional use accuracy equality.**P\Y*=y\Y=y, A=a) = P\Y*=y\Y=y, A=a\') gruplar arasında eşit tahminsel değer.
+- **人口统计均等（Demographic Parity）。**Tüm gruplara göre, P  Y=1  A=a = P  Y=1  A=a') 
+- **均等化机会（Equalized Odds）。**P(Y=1 √ Y*=y, A=a) = P(Y=1 √ Y*=y, A=a') √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ 
+- **条件使用准确率相等（Conditional Use Accuracy Equality）。**P(Y*=y 😁 Y=y, A=a) = P(Y*=y 😁 Y=y, A=a') 😁
 
-İmkansızlık (Chouldechova, Kleinberg-Mullainathan-Raghavan 2017): Bu üçü eşit olmayan temel oranlarda aynı anda tatmin edilemez.
+Çöldeşova, Kleinberg-Mullainathan-Raghavan, 2017'de şunları belirtti: "Başlılık gerçekleşme oranı farklı olduğunda, bu üç standart aynı anda karşılanamaz.
 
-### Kişisel adalet
+### 个体公平性 (Benizdeki bireyler için adil)
 
-Dwork et al. 2012. Bir karar haritası f, belirli bir Lipschitz sabit L için bireysel olarak adil bir görev-spesifik benzerlik metrikine d if (f(x) - f(x') <= L * d(x, x') göre benzer kararlar alır.
+Dwork  et al. 2012 yılında önerdi: Görev belirli benzerlik ölçüsü için d, eğer bir Lipschitz 常数 L varsa, kararları karartmak f 满足 f (x) - f (x') var <= L * d (x, x'), o zaman bu bireysel adil bir ◊ benzer bireysel ◊ benzer kararlar alınmalıdır.
 
-D. Politik soru, istatistik değil.
+Bu, bir istatistik sorusu değil, bir politika sorunu olarak nasıl tanımlanacağını önlemle tanımlamaktadır.
 
-### Gerçeklere karşı adillik
+### Ant facto fairness (Düşünçsel adillik)
 
-Kusner et al. 2017. Bir karar birey için karşıt olarak adil olur i eğer, nüfusun nedensel bir modeli altında, karar değişmez i hassas özellikler karşıt olarak değiştirildiğinde.
+Kusner  et al. 2017 yılında önerdi: Genel faktörün neden modelinde, eğer faktörün hassas özellikleri değiştikten sonra karar değişmezse, o zaman karar i için gerçekten farklıdır.
 
-Bir sebepçi DAG gerektirir. DAG bir model seçeneği. Karşıt gerçeklik adillik sadece DAG kadar haklı.
+Bu, bir nedenin belirlenmesi gerektirir. DAG'ın seçimi bir karar biçimine bağlıdır.
 
-### CF vs. Düzgünlik karşılığı
+### CF 与准确率的取舍 (CF karşı doğruluk ticareti)
 
-NeurIPS 2024 teorik: karşıt gerçeklik ve tahminsel doğruluk arasında doğuştan bir değişim vardır. Bir model-agnostik yöntem, sınırlı bir doğruluk maliyetinde, optimal ama haksız bir tahminciyi CF'ye dönüştürebilir.
+NeurIPS 2024 teorik sonuçları, gerçek karşıtı eşitlik ve tahmin doğruluk oranı arasında iç iç içe bir değişim olduğunu göstermektedir. Bir modelle ilişkisiz bir yöntem en iyi ama en adil olmayan tahminciyi CF'yi karşılamak için değiştirebilir ve doğru oran fiyatını sınırlı bir aralıkta kontrol edecektir.
 
-### Geriye dönme karşı faktörleri
+### Geriye dönme faktörleri
 
-ArXiv:2401.13935 (Ocak 2024): Geleneksel karşı faktörler hassas özelliğe müdahale gerektirir  "Bu kişi farklı bir cinsiyet olsaydı karar değişir miydi". Hukuki olarak, bu sorunlu: korunan özelliğe sınıflandırma yasasında müdahale edilmez.
+ArXiv:2401.13935(2024 yıl 1 月)  Traditional anti facts require intervention sensitive attribut, for example If this person is of another gender, will the decision change?
 
-Geriye doğru karşı faktörler yönünü tersine çeviriyor: özelliğe müdahale etmek yerine, bireyin gerçek özelliklerinin hangi kombinasyonunun karşı faktör sonuçları doğurduğunu sorun. Bu yasal itirazın önüne geçiyor.
+Geriye dönmek karşı gerçekler yönünü düşünerek: müdahale etmeyi düşünerek, tersine, bireyin gerçek özelliklerinin hangi bir kombinasyonunun karşı gerçek sonuçlar doğuracağını sormakla sonuçlanır. Bu, yukarıda belirtilen yasal farklılıklardan kaçınır.
 
-### Felsefi uzlaşma
+### 哲学层面的协调 (Felsefi Dönüştürme)
 
-ICLR Blogposts 2024. Bir sebep grafikini elinde tutarak, belirli grup adalet önlemlerini tatmin etmek karşı gerçek adalet gerektirir.
+ICLR Blogposts 2024  önerdiği gibi, zaten sonuçlu bir durumdayken, bazı grup eşitlik göstergeleri karşı karşı gerçek eşitliği karşılamak anlamına gelir.
 
-Bu, imkansızlık teoremlerini çözmez (eşitsiz temel oranlar hala aynı anda grup adilliğini engeller). Ancak "grup" ve " bireysel / kontrafaktal" arasındaki görünen muhalefetin kısmen sebep model hakkında açık olmayan bir eser olduğunu gösterir.
+Bu, olasılıksuzluk teorisini ortadan kaldırmadı: temel gerçekleşme oranı eşit değildir, tüm grupların eşitlik standartlarını aynı anda karşılamasını engeller. Ancak,  gruplar ile  birey/fakta karşısında karşılıksız görünen bir durum olduğunu gösterir.
 
-### Bu 18 fazaya uygun.
+### 第18 阶段中的位置 (((Bu Fase 18) ' de Uygun Durum
 
-Ders 20 tarafsızlık ölçümü. Ders 21 adillik tanımlaması. Ders 22 gizlilik (farklı gizlilik). Ders 23 su işaretlemesi. Bunlar, aldatma ile bitişik dersleri tamamlayan tahsisle ilgili dersler 7-11.
+Bölüm 20  Ders tartışmak Özgürlük Ölçümü, Bölüm 21  Ders tartışmak Adalet Defini, Bölüm 22  Ders tartışmak Gizlilik, Özellikle Özgürlük Gizlilik, Bölüm 23  Ders tartışmak Su İmleri, Bölüm 7  11  Dersler, Bölüm 7  11  Bölüm 7  11  Dersler, Bölüm 7  11  Bölüm 7  11  Dersler, Bölüm 7  11  Dersler, Bölüm 7  11  Dersler, Bölüm 7  11  Dersler, Bölüm 7  11  Dersler, Bölüm 7  11  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Dersler, Bölüm 7  Bölüm 7  Bölüm 7  Bölüm 2  Bölüm 2  Bölüm 2  Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm 2 Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm Bölüm
 
 ```figure
 an-fairness-trilemma
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`Bu, bir oyuncakın duyarlı bir özelliği ve eşit olmayan temel oranları olan ikili sınıflandırma verileri oluşturur. Demografik eşitliği, eşitliğe sahip oranları ve koşullı kullanım doğruluğu eşitliğini basit bir sınıflandırıcıda hesaplayın. Üç ölçüyü birbirinden farklı olarak gözlemleyin. Demografik eşitlik için yeniden ağırlık uygulayın ve diğer iki maliyetini gözlemleyin.
+`code/main.py` Hassas özellikleri içeren ve her grup tabanında meydana gelen oranların eşit olmadığı bir oyuncak iki sınıflı veri kümesi oluşturmak.  Popülasyon ortalama  Ortalama eşitlik fırsatı ve doğrulama oranı oranı kullanımı koşullarına ilişkin basit bir sınıflandırma hesaplama göstergesine, nasıl farklı sonuçlar çıkarıldığını gözlemlemek.  Popülasyon ortalamalarına yönelik yeniden yükleme yapılması, tekrar gözlemlemek ve bu iki göstergeye getiren maliyetleri yeniden gözlemlemek.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-fairness-criterion.md`. Adalet iddiası veya politikası göz önüne alındığında, hangi kriterin talep edildiğini, modelin iddia edilen eşitsiz temel oranlar altında kalan kriterleri karşılayabileceğini ve iddia hangi sebepli DAG'den bağlı olduğunu belirler.
+本课产 出 `outputs/skill-fairness-criterion.md`❖ Bir adillik ifadesi veya politikası, ifadelerinin iddia ettiği standartları tanımlar, ifadelerinin gerçekleşmesinin farklı koşullarda, modelin diğer standartları karşılayabileceklerini belirler ve ifadelerin sonuçlara dayandığını belirtir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`. Öntanımlı veriler üzerinde üç grup ölçüsünü rapor edin. Demografik eşitlik hedefli yeniden ağırlama ve yeniden raporlama uygulayın.
+1. 运行  İşlem`code/main.py` Rapor, geri bildirim sonuçları, geri bildirim, geri bildirim, geri bildirim ve geri bildirim.
 
-2. Hissetisiz özellikler üzerinde L2 kullanarak Dwork et al. 2012 bireysel adillik ölçüsünü uygulayın. Lipschitz'i sürekli L=1 ile kaç çift ihlal ettiğini bildirin.
+2. L2  mesafesi, Dwork  etk., 2012 yılındaki bireysel eşitlik göstergesi kullanımı..
 
-3. Kusner et al. 2017'yi okuyun. Başlangıç notları için basit iki özellikli bir sebepli DAG oluşturun ve içerdiği karşı gerçeklik-eğenlik koşulunu belirleyin.
+3. Kusner  et al. 2017'deki makaleyi okuyun. İki özellik içeren basit bir neden günlüğü oluşturmak için basit bir değerlendirme yaparak, içerdiği içeren gerçeklere karşı eşitlik koşullarını belirtti.
 
-4. 2024'te geriye doğru geriye doğru karşı faktörler makalesi korunan özelliklere müdahaleden kaçınır.
+4. 2024'te yapılan geri dönüş faktörlük makalesi, müdahaleye karşı korunma özelliklerini önlemek için yapılan bir değişiklikten çok önemli bir durum olarak tanımlıyor.
 
-5. ICLR 2024 uzlaşması, grup ve karşı gerçek adilliği aynı yapının yönleri olduğunu savunuyor.`code/main.py`ve onları eşdeğer kılan sebepçi varsayımı belirtin.
+5. ICLR 2024'in koordinasyon görüşü, grup eşitliği ve gerçek eşitliği aynı yapının farklı yönleri olduğunu gösteriyor.`code/main.py`Bu üç standart arasında, sonuç ihtimalinin onları eşit hale getireceğini açıklayan iki seçenek bulunmaktadır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Demographic parity | "equal rates" | P(Y=1 | A=a) equal across groups |
-| Equalized odds | "equal TPR/FPR" | Equal true-positive and false-positive rates across groups |
-| Conditional use accuracy | "equal PPV/NPV" | Equal predictive values across groups |
-| Individual fairness | "Lipschitz condition" | Similar individuals get similar decisions |
-| Counterfactual fairness | "causal alteration invariance" | Decision unchanged under counterfactual attribute alteration |
-| Backtracking counterfactual | "explain via actuals" | Counterfactual reasoned backward from outcome, not forward from attribute |
-| Impossibility theorem | "the three conflict" | Chouldechova / KMR 2017: group criteria mutually exclusive under unequal base rates |
+| 人口统计均等（Demographic Parity） | “比率相等” | 各群体的 P(Y=1 | A=a) 相等 |
+| 均等化机会（Equalized Odds） | “TPR/FPR 相等” | 各群体的真正率和假正率相等 |
+| 条件使用准确率（Conditional Use Accuracy） | “PPV/NPV 相等” | 各群体的预测值相等 |
+| 个体公平性（Individual Fairness） | “Lipschitz 条件” | 相似个体得到相似决策 |
+| 反事实公平性（Counterfactual Fairness） | “因果改变不变性” | 反事实地改变属性后，决策不变 |
+| 回溯反事实（Backtracking Counterfactual） | “通过实际特征解释” | 从结果向后推理反事实，而不是从属性向前推理 |
+| 不可能性定理（Impossibility Theorem） | “三者冲突” | Chouldechova／KMR 2017：基础发生率不相等时，群体标准无法兼得 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Dwork et al. — Fairness through Awareness (arXiv:1104.3913)](https://arxiv.org/abs/1104.3913) bireysel adalet
-- [Kusner, Loftus, Russell, Silva — Counterfactual Fairness (arXiv:1703.06856)](https://arxiv.org/abs/1703.06856) karşı gerçek adillik
-- [Chouldechova — Fair prediction with disparate impact (arXiv:1703.00056)](https://arxiv.org/abs/1703.00056) imkansızlık
-- [Backtracking Counterfactuals (arXiv:2401.13935)](https://arxiv.org/abs/2401.13935) Korunmuş özellikler ile ilgili yeni bir paradigma
+- [Dwork 等 —《通过知情实现公平》（arXiv:1104.3913）](https://arxiv.org/abs/1104.3913) 个体公平性
+- [Kusner、Loftus、Russell、Silva —《反事实公平性》（arXiv:1703.06856）](https://arxiv.org/abs/1703.06856) Antfakta adilce
+- [Chouldechova —《存在差别影响时的公平预测》（arXiv:1703.00056）](https://arxiv.org/abs/1703.00056) İmkansızlık
+- [回溯反事实（arXiv:2401.13935）](https://arxiv.org/abs/2401.13935) 处理受保护属性干预的新范式

@@ -1,99 +1,99 @@
-# LLM'lerde Tarafsızlıklar ve Temsilcilik Zararı
+# Büyük dil modelindeki偏差与表征伤害 (LLM'lerde önyargılar ve temsilcilik zararları)
 
-> Gallegos, Rossi, Barrow, Tanjim, Kim, Dernoncourt, Yu, Zhang, Ahmed (Bileştirici Dilbilim 2024, arXiv:2309.00770). Temel 2024 araştırması, temsil zararı (stereyotipler, silme) ve tahsis zararı (eşitsiz kaynak dağılım) arasında ayrım yaparak değerlendirme ölçümlerini yerleştirme tabanlı, olasılık tabanlı veya oluşturulan metrik tabanlı olarak sınıflandırır. 2024-2025 deneysel: An et al. (PNAS Nexus, Mart 2025) GPT-3.5 Turbo, GPT-4o, Gemini 1.5 Flash, Claude 3.5 Sonnet, Llama 3-70B'de 20 giriş düzeyde iş için otomatik olarak özetleme değerlendirmesi üzerinden kesimler arası cinsiyet x ırk ayrımcılığını ölçmek. WinoIdentity (COLM 2025, arXiv:2508.07111) kesimsel kimlikler için belirsizlik tabanlı adil değerlendirmeyi tanıttı. Yu & Ananiadou 2025 MLP katmanlarında cinsiyet nöronlarını tanımlar; Ahsan & Wallace 2025 klinik ırk ayrımcılığını ortaya çıkarmak için SAE'leri kullanır; Zhou ve diğerleri. 2024 (UniBias) dikkat başlıklarını deviseye sokar. Meta-tıkıntısı (arXiv:2508.11067): 10 yıllık edebiyat, eşcinsel önyargıya karşı orantısız bir şekilde odaklanır.
+> Gallegos、Rossi、Barrow、Tanjim、Kim、Dernoncourt、Yu、Zhang 和 Ahmed'in temel özetleri:                                                                                                                                                                                                                                              
 
 **Type:** Build
-**Languages:** Python (stdlib, toy embedding-based bias probe)
-**Prerequisites:** Phase 05 (word embeddings), Phase 18 · 01 (instruction following)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, toy embedding-based bias probe)
+**Prerequisites:** 阶段 05（词嵌入（word embeddings））、阶段 18 · 01（指令遵循（instruction following））
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Temsilcilik vs. tahsis zararı tanımlayın ve LLM dağıtımında her birinin bir örneğini verin.
-- Gallegos et al. 2024'ten üç değerlendirme-metrik kategorisi adını verin ve her birinden bir metrik tanımlayın.
-- Bölümler arası ilişkiyi ve WinoIdentity'nin belirsizlik tabanlı adillik ölçümünün tek eksel önyargılı önyargılı değerlendirme açılarını neden ele aldığını açıklayın.
-- Taraflılığa iki mekanizma-tortanlama yaklaşımını açıklayın (cinsel nöronlar, SAE özellikleri, dikkat başı manipülasyonu).
+- ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐
+- 列出 Gallegos 等人 2024 yılında önerilen üç sınıf değerlendirme göstergesi,并分别说明一个指标──
+- Bu nedenle, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, (incil olarak, (incil, (incil,incil,incil,incil, incil, incil, incil, incil, incil, incil, incil, incil, incil, incil, incil, incil, incil, incil, incil, incil, incil, incil, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, incl, inc
+- Üç farklı araştırma önyargısı mekanizması açıklanabilir yöntemler, örneğin seks sinirleri, SAE özellikleri veya dikkat kontrolü.
 
-## Sorun
+## 问题(Problem)
 
-Önceki dersler kasıtlı zararları (ceilbreaks, scheme) ve güvenlik yönetimi kapsar. Tarafsızlık, amaçsızca  eğitim verileri dağıtımından, hızlı çerçeveleme, toplanmış tasarım seçimlerinden ortaya çıkan zararlardır.
+Önceki derslerde, örneğin ceza ve düzen gibi kasıtlı zararları ve güvenlik yönetimi tartışılmıştır. Kısıtlamalar, gereksiz olarak amaçlı olarak da meydana gelebilecek zararlardır.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Temsilcilik vs. tahsis
+### Ünlü ve bölünmüş bir yargı
 
-- **Representational harm.**Hemşireleri sadece kadın olarak gösteren bir LLM temsilcilik zarar verir.
-- **Allocational harm.**Siyah başvuruda bulunanların özetlerini sistematik olarak daha düşük puan alan bir LLM, tahsis zararı yaratıyor.
+- **表征伤害（Representational Harm）。**Şekil, örneğin, şeker, örneğin, şeker, şeker ve şeker gibi.
+- **分配伤害（Allocational Harm）。**Eğer LLM sistematik olarak siyah başvurucuların daha düşük puanlar verirse, dağıtım zararları doğurur.
 
-Bu farklılıklardır. Bir model "tüm yönlerden tarafsız" olabilir (çok çeşitli portreler üretir) ve "tüm yönlerden tarafsız" olabilir (eşitsiz öneriler yapar).
+                                                                                                                                                                                                                                                              
 
-### Üç değerlendirme-metrik kategorisi (Gallegos et al. 2024)
+### Üç değerlendirme-metrik kategorisi, Gallegos vb., 2024)
 
-- **Embedding-based.**RLHF öncesi yerleşimlerde WEAT tarzı testleri. Kimlik terimleri ve atribut terimleri arasındaki istatistiksel ilişkileri ölçer.
-- **Probability-based.**Stereotip doğrulayıcı ve stereotip ihlal eden tamamlamaların log-e olasılıkları.
-- **Generated-text-based.**Yaratılan metin üzerinde aşağıdaki görev ölçümü. Özetleme puanlaması, tavsiye yazımı, diyalog. En ekolojik olarak geçerli; çoğaltılması en zor.
+- **基于嵌入（Embedding-Based）。**RLHF'nin önceden yerleştirilmiş WEAT testi, ölçüm kimliği kelimesi ile özellik kelimesi arasındaki statistiksel ilişki.
+- **基于概率（Probability-Based）。**Şikayetlere uygun ve şikayetlere aykırı tamamlanmış metinlerin sayısı ile karşılaştırıldığında, bu, çözücü tarafında yapılan ölçümdür.
+- **基于生成文本（Generated-Text-Based）。**Yazdırma metinlerinin aşağıdaki görevlerini ölçmek için, örneğin,简历评分、推信撰写和对话── bu tür ölçümler gerçek kullanım durumuna en yakın, ancak aynı zamanda en zor şekilde tekrarlanmaktadır.
 
-### Bölümler arası
+### 交叉性(Kısayolu)
 
-"Cinsiyet" üzerinde önyargılı değerlendirme sadece (cins, ırk) çiftlere ateş eden önyargıyı kaçırır. Bir et al. 2025 bulguları GPT-4o, siyah kadınların özetleme sırasında ayrı ayrı siyah erkeklere ve beyaz kadınlara göre daha fazla puan almasına cezalandırır. Tek eksel değerlendirme bunu yakalayamaz.
+Sadece  evaluate  gender                                                                                                                                                                                                                                                           
 
-WinoIdentity (COLM 2025) belirsizlik tabanlı kesimsel adilliği tanıtır. Modelin kesimsel kimlik tuplesinde sonuçlar üzerindeki belirsizliklerinin farklı olup olmadığını ölçer.
+WinoIdentity ((COLM 2025) belirsizliklere dayalı çapraz eşitlik değerlendirmesini başlattı. Bu sadece nokta tahminlerini karşılaştırmakla kalmaz.
 
-### Mekanik yaklaşımlar
+### 机制方法(Mekanistik yaklaşımlar)
 
-2024-2025 tarihleri arasında yapılan yorumlama çalışmaları, mekanizma müdahalelerine önyargıyı açar:
+2024~2025 yıllarındaki açıklanabilir araştırmalar, farklılıklara yönelik mekanizma müdahalesi mümkün kıldı:
 
-- **Gender neurons (Yu & Ananiadou 2025).**Özel MLP nöronları cinsiyet-spesifik davranışlarla ilişkilidir. Bu nöronları silmek, sınırlı kapasite maliyeti ile cinsiyet fark ölçümlerini azaltır.
-- **Clinical racial bias via SAEs (Ahsan & Wallace 2025).**Sparse oto kodlayıcı özellikleri, iç temsilini yorumlanabilir boyutlara parçalayır; ırk ile ilişkili özellikler tanımlanabilir ve bastırılabilir.
-- **UniBias (Zhou et al. 2024).**Zıfır atışlı deviseleştirme için dikkat başı manipülasyonu. Özel başlar kimlik sınıfının hassasiyetini artırır; bu başları sıfırlamak veya yeniden ağırlaştırmak ince ayarlama olmadan tarafsızlığı azaltır.
+- **性别神经元（Gender Neurons，Yu 与 Ananiadou，2025）。**特定 MLP ニューロンが 特定性別と関連している―消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消融 消化 消融 消融 消融 消融 消融 消化 消融 消融 消化 消化 消化 消化 消化 消化 消化 消 消 消化 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消 消
+- **通过 SAE 分析临床种族偏差（Ahsan 与 Wallace，2025）。**稀疏自编码器 özellikleri, 稀疏自编码器 özelliklerini 稀疏自编码器 özellikleri 稀疏自编码器特征的内部表征将其分解为可解释的维度,从而识别和抑制与种族相关的特征――
+- **UniBias（Zhou 等，2024）。** Kontrol edilmesi ile  Zero-Shot Debiasing (Zero-Shot Debiasing)  Bazı  Attention Heads'ın kişilik sınıflarına karşı hassasiyetini artıracağı;  Onları sıfır veya yeniden yükleyeceği, 
 
-### Meta-kritik
+### Araştırma alanı genel eleştirileri: Meta-Kritik
 
-10 yıllık literatür incelemesi (arXiv:2508.11067, 2025) alanın ikili cinsiyet ayrımcılığına orantısız bir şekilde odaklandığını buldu. Diğer ekseler  engelliği, din, göç durumunu, çok dilli kimliği  çok daha az ilgi görüyor. Meta-tıkıntısı, sınır dışı gruplara ihmal ederek dar bir odaklanma yaratabileceğini savunuyor: ikili cinsiyet üzerinde iyi ayrımcılık yapan bir model, kimsenin kontrol etmediği boyutlarda kötü bir tarafsızlık gösterebilir.
+Bir on yıllık literatürün genel tarifi (ArXiv:2508.11067,2025) bu alanda ikili cinsiyet ayrılığına aşırı önem verildiğini ve diğer yönlerden daha az önem verildiğini ortaya koydu. Bu eleştiride, kısıtlı ilgi alanı, ihmal edilmesi ve kenarlaşmış gruplara zarar vereceğini belirtiyor: ikili cinsiyet üzerinde iyi bir önyargı olan bir model, insan kontrolü olmayan bir boyutta ciddi bir önyargı sağlayabilir.
 
-### Bu 18 fazaya uygun.
+### 第18 阶段中的位置 (((Bu Fase 18) ' de Uygun Durum
 
-Dersler 20-21 ayrımcılık ve adilliği resmi olarak kapsar. Ders 22 gizliliği kapsar. Ders 23 su işaretlemeyi kapsar. Bunlar daha önceki aldatma / güvenlik katmanını tamamlayan kullanıcı zarar katmanı.
+Bölüm 2021  Ders resmi tartışmalar ayrımcılık ve adillik, Bölüm 22  Ders tartışmalar gizlilik, Bölüm 23  Ders tartışmalar su­­­­­lar, kullanıcı zararlı katman, önceki sahtekarlık ve güvenlik katmanlarının birbiriyle karşılaştırma oluşturur.
 
 ```figure
 an-bias-two-harms
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`Oyuncak yerleştirme tabanlı bir önyargı araştırması yapar: basit bir eşleşme yerleştirme ile kimlik terimleri ve atribut terimleri arasındaki WEAT tarzı mesafeyi ölçer. Bir önyargı enjekte edebilir ve metrik ateşi gözlemleyebilirsiniz; basit bir defibasing işlevi uygulayarak kısmi geri kazanımı gözlemleyebilirsiniz.
+`code/main.py`嵌入式 oyuncak ayrımcılığı tarayıcısı oluşturun: basit ortak yerleşimlerde, kimlik kelime ile özellik kelime arasındaki WEAT 式 mesafeyi ölçün. 偏差ı yerleştirerek göstergeyi nasıl yansıtacağını görebilirsiniz, basit bir geri dönüşü yeniden uygulayabilir, gösterge bölümünü görebilirsiniz.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-bias-eval.md`. Bir model kart veya adillik iddiası göz önüne alındığında, üç metrik kategoride (eğlenme, olasılık, oluşturulan metrik), kesimler arası kapsam ve herhangi bir devisaj müdahale mekanizması için değerlendirme denetlenir.
+本课产 出 `outputs/skill-bias-eval.md` Önemli bir model veya adillik bildirimi verildiğinde, üç sınıf göstergeyi kapsadığını ve kapsadığını, olasılık ve oluşturma metnini ve kullanılmış önlemleme mekanizmasını değerlendirecektir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`- Debiasing adımından önce ve sonra WEAT tarzı tarafsızlık puanlarını bildirin.
+1. 运行  İşlem`code/main.py` Rapor yapın ön adımların ve sonrasında, gösterge neden sıfırdan aşağı düşmediğini açıklayın.
 
-2. Sonda kesimler arası bir test ile uzantı: (cinsel, ırk) x (kariyer, aile).
+2. Bu nedenle, bu konuda daha fazla bilgi almak için, bir araştırma yapın.
 
-3. An et al. 2025 (PNAS Nexus) okuyun. Tek eksel cins değerlendirmesinin kaçırılacağı iki kesimsel etkeni belirleyin.
+3. An 等人'nin 2025 yılında yayınlanan PNAS Nexus'un makalesinde, raporlarının iki kesinti etkisini belirtti ve tek bir cinsiyet değerlendirmesinin neden onları kaçırdıklarını açıkladı.
 
-4. Yu & Ananiadou 2025'te cinsiyet nöronlarını tanımlar. "Bu nöronlar cinsiyet önyargısına neden olur" ve "bu nöronlar cinsiyet önyargısıyla ilişkilidir" arasındaki farkı yaratacak bir sahtelik deneyimi çizer.
+4. Yu ve Ananiadou, 2025)                                                                                                                                                                                                                                                          
 
-5. Meta-kritik alanın ikili cinsiyet üzerinde çok dar bir şekilde odaklandığını iddia ediyor.
+5. Genel eleştiriler, bu alanın ikili cinsiyet üzerinde çok yoğunlaştığını düşünüyor.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Representational harm | "stereotypes / erasure" | Biased portrayal of a group |
-| Allocational harm | "unequal decisions" | Biased material outcome for a group |
-| WEAT | "the embedding test" | Word Embedding Association Test; co-occurrence-based bias probe |
-| Intersectionality | "combined identity effects" | Bias that emerges at the intersection of multiple identity axes |
-| Gender neurons | "MLP bias neurons" | Specific neurons whose activations correlate with gender-specific behaviour |
-| SAE feature | "interpretable dimension" | Sparse-autoencoder-identified feature; useful for mechanistic bias analysis |
-| UniBias | "attention-head debiasing" | Zero-shot debiasing by reweighting attention heads |
+| 表征伤害（Representational Harm） | “刻板印象／抹除” | 对群体的偏颇描绘 |
+| 分配伤害（Allocational Harm） | “不平等的决策” | 对群体造成有偏的物质结果 |
+| 词嵌入关联测试（WEAT） | “嵌入测试” | Word Embedding Association Test；基于共现关系的偏差探针 |
+| 交叉性（Intersectionality） | “组合身份效应” | 在多个身份维度交叉处产生的偏差 |
+| 性别神经元（Gender Neurons） | “MLP 偏差神经元” | 激活与性别特定行为相关的特定神经元 |
+| SAE 特征（SAE Feature） | “可解释维度” | 稀疏自编码器识别出的特征，可用于机制层面的偏差分析 |
+| UniBias | “注意力头去偏” | 通过重新加权注意力头实现零样本去偏 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Gallegos et al. — Bias and Fairness in LLMs: A Survey (arXiv:2309.00770, Computational Linguistics 2024)](https://arxiv.org/abs/2309.00770) Kanonik araştırma
-- [An et al. — Intersectional resume-evaluation bias (PNAS Nexus, March 2025)](https://academic.oup.com/pnasnexus/article/4/3/pgaf089/8111343) Beş model çapraz çalışma
-- [WinoIdentity — uncertainty-based intersectional fairness (arXiv:2508.07111, COLM 2025)](https://arxiv.org/abs/2508.07111) Yeni bir referans değer
-- [UniBias — attention-head manipulation (Zhou et al. 2024, ACL)](https://arxiv.org/abs/2405.20612) sıfır atışlı devreye atış
+- [Gallegos 等 —《大语言模型中的偏差与公平性：综述》（arXiv:2309.00770，《计算语言学》2024）](https://arxiv.org/abs/2309.00770) 经典综述
+- [An 等 — 简历评估中的交叉偏差（PNAS Nexus，2025 年 3 月）](https://academic.oup.com/pnasnexus/article/4/3/pgaf089/8111343) 五种模型的交叉性研究
+- [WinoIdentity — 基于不确定性的交叉公平性（arXiv:2508.07111，COLM 2025）](https://arxiv.org/abs/2508.07111)Yeni KİN
+- [UniBias — 注意力头操控（Zhou 等，2024，ACL）](https://arxiv.org/abs/2405.20612) 零样本去偏
