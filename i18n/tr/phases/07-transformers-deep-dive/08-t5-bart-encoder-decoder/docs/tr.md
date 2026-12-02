@@ -1,105 +1,105 @@
-# T5, BART  Kodlayıcı-Küçükleme Modelleri
+# T5、BART:编码器解码器模型(T5, BART  Encoder-Decoder Models)
 
-> Kodlayıcılar anlıyor. Dekoderler oluşturur. Onları bir araya getirir ve giriş → çıkış görevleri için bir model oluşturulur: çevir, özetle, yeniden yaz, transkripte et.
+> 编码器负责理解,解码器负责生成;;把它们重新组合,就得到专为输入 → 输出任务设计的模型:翻译、摘要、改写、转录。
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 7 · 06 (BERT), Phase 7 · 07 (GPT)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 06（BERT），阶段 7 · 07（GPT）
+**Time:** ~45 分钟
 
-## Sorun
+## 问题(Problem)
 
-Sadece dekodörlü GPT ve sadece kodlayıcı BERT her biri farklı bir amaç için 2017 mimarisini çizer.
+仅解码器 GPT ve仅编码器 BERT farklı amaçlarla 2017 yılının yapısını daha iyi hale getirmiştir.
 
-- Çevirim: İngilizce → Fransızca.
-- Toplam: 5.000 tokenlik makale → 200 tokenlik toplam.
-- Konuşma tanımı: ses simgeler → metin simgeler.
-- Yapılandırılmış çıkarma: proza → JSON.
+- 翻译:英语 → 法语。
+- 摘要:5,000 词元文章 → 200 词元摘要──
+- 语音识别:音频词元 → 文本词元。
+- 结构化抽取:散文 → JSON。
 
-Bu özellikler için, kodlayıcı-dekoder en temiz uyum sağlar. Kodlayıcı kaynağın yoğun bir temsilini üretir. Dekoder çıkış üretir, her adımda bu temsiline çapraz olarak katılır. Eğitim çıkış tarafında bir-bir değişimdir. GPT ile aynı kaybı, sadece kodlayıcı çıkışına bağlıdır.
+Bu görevler için, kodlayıcı  çözücü en uygun                                                                                                                                                                                                                                                         
 
-Modern oyun kitabı iki makalede tanımlandı:
+两篇论文定义了现代做法:
 
-1. **T5**"Teks-yazı transfer transformer". Her NLP görevi metin-a, metin-a. tek mimarlık, tek kelime birikimi, tek kayıp olarak yeniden çerçevelidir. Gizli uzantı tahmininde önceden eğitilmiştir (girideki yozlaşmış uzantılar, çıkışta onları çözünür).
-2. **BART**(Lewis et al. 2019). "İki yönlü ve Otomatik Geri Dönüştürücü Transformer. " Otomatik kodlayıcıyı reddetmek: çok yönlü olarak bozuk giriş (karıştırmak, maske, silmek, döndürmek), dekodörden orijinalini yeniden oluşturmasını isteyin.
+1. **T5**(Raffel 等,2019) ・・・文本到文本迁移 Transformer(Teks-to-Text Transfer Transformer) ・・・ tüm NLP görevlerini yeniden ifade edecektir文本输入、文本输出──统一架构、词表和损失──通过遮蔽片段预测预训:破坏输入中的片段,再在输出中解码它们──
+2. **BART**(Lewis 等,2019) ・・・双向与自归变压器(Bidirectional and Auto-Regressive Transformer) ・・・去噪自编码器:以多种方式破坏输入(打乱、遮蔽、删除、旋转),让解码器重建原文。
 
-2026 yılında kodlayıcı-dekoder biçimi giriş yapısının önemli olduğu yerlerde yaşar:
+2026 yılında, kodlama makinesi hala yapısal olarak önemli bir ortamda kullanılmaktadır:
 
-- Şapşır (söz → metin).
-- Google'ın çeviri yığını.
-- Bazı kod tamamlama / onarım modelleri farklı bağlam ve düzenleme yapıları vardır.
-- Flan-T5 ve yapılandırılmış mantıklama görevleri için değişkenler.
+- Şapşırın.
+- Google'ın tercüme tekniği
+- 某些具有明确上下文与编辑结构的代码补充/修复模型──
+- Yapılandırılmış düşünce görevleri için kullanılır Flan-T5 ve onun değişikleri
 
-Sadece dekoder odak noktasını kazandı, ama kodlayıcı dekoder asla gitmedi.
+Sadece çözücüler bir ışık yakaladı, fakat kodlayıcılar hiç yok olmadı.
 
-## Anlaşım
+## 概念(Konsep)
 
-![Encoder-decoder with cross-attention](../assets/encoder-decoder.svg)
+![带交叉注意力的编码器—解码器](../assets/encoder-decoder.svg)
 
-### Önceki döngü
+### Önümüze döngü (Önümüze döngü)
 
 ```
-source tokens ─▶ encoder ─▶ (N_src, d_model)  ──┐
+源词元 ─▶ 编码器 ─▶ (N_src, d_model)  ──┐
                                                  │
-target tokens ─▶ decoder block                   │
-                 ├─▶ masked self-attention       │
-                 ├─▶ cross-attention ◀───────────┘
+目标词元 ─▶ 解码器模块                            │
+                 ├─▶ 带掩码自注意力              │
+                 ├─▶ 交叉注意力 ◀───────────────┘
                  └─▶ FFN
                 ↓
-              next-token logits
+              下一词元逻辑值
 ```
 
-Önemli olan, kodlayıcı giriş başına bir kez çalışır. Dekoder otomatik olarak çalışır ancak her adımda * aynı * kodlayıcı çıkışına karşı çalışır. Kodlayıcı çıkışını önbelleğe koymak uzun girişler için ücretsiz bir hızlandırmadır.
+Anahtar, kodlayıcı her giriş için sadece bir kez çalışır. Kodlayıcı kendi kendine geri döner, ancak her adım üzerinde odaklanan kodlayıcı çıkışı aynıdır.
 
-### T5 Eğitim öncesi  Uçuş süresinin bozulması
+### T5 预训练:片段破坏(T5 öncesi eğitim  süresince yolsuzluk)
 
-Girişlerin rastgele uzantıları seçin (ortalama uzunluğu 3 token, toplam %15). Her uzantıyı benzersiz bir sentinel ile değiştirin: `<extra_id_0>`- Evet .`<extra_id_1>`, vb. Dekodör sadece bozuk olan alanları bekçi önlüğü ile çıkardı:
+随机选择输入片段,平均长度 3 个词元、总量 15%──每段换成唯一哨兵:`<extra_id_0>`- Evet.`<extra_id_1>`...bkz: ...bu yüzden sadece parçalanmış parçalar ve görevlileri çıkarıyor:
 
 ```
-source: The quick <extra_id_0> fox jumps <extra_id_1> dog
-target: <extra_id_0> brown <extra_id_1> over the lazy
+源：The quick <extra_id_0> fox jumps <extra_id_1> dog
+目标：<extra_id_0> brown <extra_id_1> over the lazy
 ```
 
-T5 kağıtının ablasyonunda MLM (BERT) ve prefiks-LM (UniLM) ile rekabetçi.
+Bu tür eğitim sinyalleri, tüm dizilerin öngörülmesinden daha kolaydır. T5 dergisinin yok oluşu sırasında, MLM ile (BERT) ve öncü dil modelleriyle (Prefix-LM,UniLM) rekabetçi bir güçte bulunmaktadır.
 
-### BART öncesi eğitim  Çok gürültü denetimi
+### BART 预训练:多噪声去噪音(BART öncesi eğitim  çok gürültü denoizing)
 
-BART beş gürültü fonksiyonunu dener:
+BART 尝试五种加噪函数:
 
-1. İşaret maskeli.
-2. İşaret silinmesi.
-3. Metin doldurma (bir uzayı maske, dekodör doğru uzunluğu ekler).
-4. Cevabı değiştirmek.
-5. Belge dönüşümü.
+1. 词元遮蔽──
+2. 词元删除──
+3. 文本填充(遮蔽片段,让解码器插入正确长度的内容) ⋅
+4. - Evet.
+5. 文档旋转──
 
-Metin doldurma + cümle permutasyonu kombinasyonu en iyi aşağı akıntılı sayıları üretti. Dekodör her zaman orijinalini yeniden oluşturur. BART'in çıkışı sadece bozuk süreler değil, tüm dizidir  bu nedenle önceden hesaplama T5'ten daha yüksektür.
+文本填充与句换组合得到最好的下游结果──解码器始终重建原文──BART 输出完整序列,而不是仅仅被破坏片段,因此预训计算量高于T5──
 
-### İndirim
+### 推理(Konuşma)
 
-GPT ile aynı autoregressive nesil. Açgözlülük / ışın / üst-p örnekleme uygulanır. Çatlama oranından daha dar çıkış dağılımı olduğundan, ışın araması (genişliği 45) çevirme ve özetleme için standarttır.
+GPT'ye benzer kendi kendine dönüşüm üretimi, açgözlülük, kemik arama, üst-üstün biçim ve özetler genellikle genişlik 45 kemik arama kullanır, çünkü çıkış dağılımları sohbetten daha dardır.
 
-### 2026'da her variansı ne zaman seçmeliyiz?
+### 2026 年如何选择变体(2026 yılında her variansı ne zaman seçmeliyiz)
 
-| Task | Encoder-decoder? | Why |
+| 任务 | 是否选编码器—解码器 | 原因 |
 |------|------------------|-----|
-| Translation | Yes, usually | Clear source sequence; fixed output distribution; beam search works |
-| Speech-to-text | Yes (Whisper) | Input modality differs from output; encoder shapes audio features |
-| Chat / reasoning | No, decoder-only | No persistent "input" — the conversation is the sequence |
-| Code completion | Usually no | Decoder-only with long context wins; code models like Qwen 2.5 Coder are decoder-only |
-| Summarization | Either works | BART, PEGASUS beat earlier decoder-only baselines; modern decoder-only LLMs match them |
-| Structured extraction | Either | T5 is clean because "text → text" absorbs any output format |
+| 翻译 | 通常是 | 源序列明确，输出分布固定，束搜索有效 |
+| 语音转文本 | 是（Whisper） | 输入与输出模态不同，编码器塑造音频特征 |
+| 聊天/推理过程 | 否，选仅解码器 | 没有持续固定的“输入”，对话本身就是序列 |
+| 代码补全 | 通常否 | 长上下文仅解码器胜出；Qwen 2.5 Coder 等代码模型均为仅解码器 |
+| 摘要 | 两者皆可 | BART、PEGASUS 优于早期仅解码器基线，现代仅解码器大语言模型可与之匹敌 |
+| 结构化抽取 | 两者皆可 | T5 的“文本 → 文本”能容纳任意输出格式，形式直接 |
 
-~2022'den bu yana tendensi: sadece dekodör, kodlayıcı-dekodör sahip olduğu görevleri üstlenir çünkü (a) talimat ayarlı dekodör-tek LLM'ler istekle herhangi bir şeye genel hale gelir, (b) bir mimarinin iki taneye oranla daha kolay ölçeklenmesi, (c) RLHF bir dekodörü varsayır.
+Yaklaşık 2022 yılından beri, sadece çözücü orijinal kodlayıcıların görevlerini üstlendi, çünkü: a) sadece çözücülerin küçük düzeltmelerinin öneriyle genişletilmesi; b) bir yapı iki türden daha kolay genişletilmesi; c) RLHF ışığa göre çözücü kullanmak.
 
 ```figure
 encoder-decoder
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Bakın .`code/main.py`Oyuncak korpusu için T5 tarzı tarzı korumayı uyguluyoruz bu dersin en faydalı tek parçası çünkü o zamandan beri her kodlayıcı-dekoder öncesi eğitim tarifi içinde görünebilir.
+参见 `code/main.py`❖ Oyuncak dilini kullanmak için T5 式片段破坏を実現します。 Bu ders için en pratik tek bir bileşektir, çünkü sonrakiler için 解码器预训配配配中都能见到它──
 
-### Adım 1: Uzay yolsuzluğu
+### 第 1 步:片段破坏(Adım 1: yolsuzluk kapsamı)
 
 ```python
 def corrupt_spans(tokens, mask_rate=0.15, mean_span=3.0, rng=None):
@@ -110,19 +110,19 @@ def corrupt_spans(tokens, mask_rate=0.15, mean_span=3.0, rng=None):
     ...
 ```
 
-Hedef biçimi T5 sözleşmesi: `<sent0> span0 <sent1> span1 ...`. Bozuk giriş, değişmeyen tokenleri, bekçi tokenleriyle, uzanan yerlerde birbirine bırakır.
+目標格式 T5 约定'e göre:`<sent0> span0 <sent1> span1 ...`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △  △ △ △ △ △                                                       
 
-### Adım 2: Geri dönüş kontrolü
+### 第 2 步:验证往返重建 (Başlangıç: dönüş yolculuğu doğrulanması)
 
-Bu, bir akıl kontrolüdür. Gerçek eğitim bunu asla yapmaz, ancak test ucuz ve zaman hesaplama işleminizde birer hata yakalar.
+根据被破坏输入和目标重建原句──若破坏可逆,前向过程就定义明确──这是只是合理性检查,真实训练不会这样操作,但测试便宜,能捕捉片段记录中的差一错──
 
-### Adım 3: BART gürültüsü
+### 第 3 步:BART 噪音(Adım 3: BART gürültü)
 
-Beş fonksiyon: `token_mask`- Evet .`token_delete`- Evet .`text_infill`- Evet .`sentence_permute`- Evet .`document_rotate`İki tane yapıp sonuçları göster.
+五个函数:`token_mask`- Evet.`token_delete`- Evet.`text_infill`- Evet.`sentence_permute`- Evet.`document_rotate`◊ 组合其中2并显示结果──
 
-## Kullan
+## 实际应用(Use It)
 
-HuggingFace referansı:
+HuggingFace 参考实现:
 
 ```python
 from transformers import T5ForConditionalGeneration, T5Tokenizer
@@ -134,35 +134,35 @@ out = model.generate(**inputs, max_new_tokens=32)
 print(tok.decode(out[0], skip_special_tokens=True))
 ```
 
-T5 numarası: görev adı giriş metine girer. Aynı model onlarca görevi ele alır çünkü her görev metin-in, metin-out. 2026 yılında bu örnektir talimat ayarlı dekodör-tek modeller tarafından genelleştirildi, ancak T5 önce kodifiye edildi.
+T5'in teknikleri, görev adını giriş metine yazmaktır. Aynı model onlarca görev ele alabilir, çünkü her görev metin giriş, metin çıkışıdır. 2026 yılında, sadece çözücü modeller tarafından kurulmuştur.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bakın .`outputs/skill-seq2seq-picker.md`. Yetenek, giriş-çıktı yapısı, gecikme ve kalite hedefleri verildiği için yeni bir görev için sadece kodlayıcı-dekoder ve dekoder arasında seçim yapar.
+参见 `outputs/skill-seq2seq-picker.md` Bu beceri yeni görev için giriş  çıkış yapı  gecikme ve kalite hedefine göre kodlayıcı  çözücü veya sadece çözücü seçmek 
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`, 30 token cümleye uzanma bozukluğu uygula, sentinel olmayan kaynak tokenlerini çözülmüş hedef uzanmalarla bağlamanın orijinalini yeniden ürettiğini doğrula.
-2. **Medium.**BART'ın uygulanması `text_infill`gürültü: rastgele süreleri tek birer ile değiştirin `<mask>`Bu, bir simgeyi gösterir ve dekodör doğru uzantı uzunluğu artı içeriği çıkarmalıdır.
-3. **Hard.**- Güzel sesli .`flan-t5-small`Küçük bir İngilizce → Domuz-Latin corpus (200 çift) üzerinde.`Llama-3.2-1B`Aynı hesaplama ile aynı veriler üzerinde.
+1. **简单。**运行  İşlem`code/main.py`, 30 词元句子应用片段破坏,验证将非哨兵源词元与解码后的目标片段拼接能重现原文──
+2. **中等。**BART'i gerçekleştirmek`text_infill`噪声: 将随机片段替换为单个 `<mask>`词元,解码器 字元,解码器 字元,解码器 字元,解码器 字元,解码器 字元,解码器 字元,解码器 字元,解码器 字元,解码器 字元,解码器 字元,解码器 字元,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码器,解码,解码器,解码器,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码,解码
+3. **困难。**猪拉丁语语料(200对) 微调`flan-t5-small`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △  △ △       △   `Llama-3.2-1B`Ben de.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Encoder-decoder | "Seq2seq transformer" | Two stacks: bidirectional encoder for input, causal decoder with cross-attention for output. |
-| Cross-attention | "Where source talks to target" | Decoder's Q × encoder's K/V. The only place encoder information enters the decoder. |
-| Span corruption | "T5's pretraining trick" | Replace random spans with sentinel tokens; decoder outputs the spans. |
-| Denoising objective | "BART's game" | Apply a noise function to the input, train the decoder to reconstruct the clean sequence. |
-| Sentinel token | "The `<extra_id_N>` placeholder" | Special tokens that tag corrupted spans in the source and re-tag them in the target. |
-| Flan | "Instruction-tuned T5" | T5 fine-tuned on >1,800 tasks; made encoder-decoder competitive at instruction-following. |
-| Beam search | "Decoding strategy" | Keep top-k partial sequences at each step; standard for translation/summarization. |
-| Teacher forcing | "Training-time input" | During training, feed the true previous output token to the decoder, not the sampled one. |
+| 编码器—解码器（Encoder-decoder） | “序列到序列 Transformer” | 两套堆叠：输入用双向编码器，输出用带交叉注意力的因果解码器。 |
+| 交叉注意力（Cross-attention） | “源与目标交流的位置” | 解码器 Q × 编码器 K/V，是编码器信息进入解码器的唯一位置。 |
+| 片段破坏（Span corruption） | “T5 的预训练技巧” | 用哨兵词元替换随机片段，由解码器输出这些片段。 |
+| 去噪目标（Denoising objective） | “BART 的游戏” | 对输入应用噪声函数，训练解码器重建干净序列。 |
+| 哨兵词元（Sentinel token） | “`<extra_id_N>` 占位符” | 在源中标记被破坏片段，并在目标中再次标记它们的特殊词元。 |
+| Flan | “指令微调的 T5” | 在 >1,800 个任务上微调 T5，使编码器—解码器在指令遵循方面具有竞争力。 |
+| 束搜索（Beam search） | “解码策略” | 每步保留最优 k 个部分序列，是翻译/摘要的标准方法。 |
+| 教师强制（Teacher forcing） | “训练时输入” | 训练时向解码器输入真实的前一输出词元，而非采样词元。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Raffel et al. (2019). Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer](https://arxiv.org/abs/1910.10683)T5.
-- [Lewis et al. (2019). BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension](https://arxiv.org/abs/1910.13461)- BART.
-- [Chung et al. (2022). Scaling Instruction-Finetuned Language Models](https://arxiv.org/abs/2210.11416) Flan-T5.
-- [Radford et al. (2022). Robust Speech Recognition via Large-Scale Weak Supervision](https://arxiv.org/abs/2212.04356) Fısıltı, 2026'da kullanılan kodlayıcı-dekoder.
-- [HuggingFace `modeling_t5.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/t5/modeling_t5.py) referans uygulanması.
+- [Raffel 等（2019）：用统一文本到文本 Transformer 探索迁移学习极限（Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer）](https://arxiv.org/abs/1910.10683)- Evet.
+- [Lewis 等（2019）：BART：面向自然语言生成、翻译与理解的去噪序列到序列预训练（BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension）](https://arxiv.org/abs/1910.13461)- Hayır.
+- [Chung 等（2022）：扩展指令微调语言模型（Scaling Instruction-Finetuned Language Models）](https://arxiv.org/abs/2210.11416)- Flan-T5
+- [Radford 等（2022）：通过大规模弱监督实现稳健语音识别（Robust Speech Recognition via Large-Scale Weak Supervision）](https://arxiv.org/abs/2212.04356):Whisper,2026 yıl tipi kodlayıcı 解码器。
+- [HuggingFace 的 `modeling_t5.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/t5/modeling_t5.py):: gerçekleştirmek için

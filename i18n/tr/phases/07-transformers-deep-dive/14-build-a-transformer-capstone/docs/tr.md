@@ -1,95 +1,95 @@
-# Bir Transformer'ı Baştan Yap  Capstone
+# 从零构建 Transformer:综合实践(Sıfırdan bir Transformer inşa edin  Capstone)
 
-> 13 ders, bir model, kısayol yok.
+> 十三课,一个模型,不走捷径──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 01 through 13. Don't skip.
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 7 · 01 至 13，不要跳过。
+**Time:** ~120 分钟
 
-## Sorun
+## 问题(Problem)
 
-Her makaleyi okudun. Dikkat, çok başlı bölünmeler, konum kodlamaları, kodlayıcı ve dekoder blokları, BERT ve GPT kaybı, MoE, KV önbelleği uyguladın. Şimdi gerçek bir görev üzerinde birlikte çalıştırın.
+Tüm makaleleri okudunuz, dikkatinizi çektiğiniz, çok fazla ayrıştırdığınız, konum kodlama yapınız, kodlayıcı ve çözücü modülleri, BERT ve GPT  kaybı, MOE, KV  depolama yapın. Şimdi gerçek görevlerde birlikte çalışın.
 
-Baş taşı: karakter düzeyinde dil modelleme görevi için küçük bir decoder-tek transformatörü son-son eğit. Shakespeare'i okuyor. Yeni Shakespeare'i oluşturur. 10 dakikadan az bir süre içinde bir dizüstü bilgisayar üzerinde eğitilmek için yeterince küçük. Daha büyük bir veri kümesi ve daha uzun bir eğitimde değişmek size gerçek bir LM sağlar.
+综合实践(Capstone):字符级语言建模任务上,端到端训练一个小型仅解码器 Transformer──它阅读莎士比亚,生成新的莎士比亚式文字──模型足够小,笔记本上不足10分即可训练;实现足够正确,换用更大的数据集并延长训练就能得到真正的语言模型──
 
-Bu ders "nanoGPT"i. Orijinal değil. Karpathy'nin 2023 nanoGPT öğretim kitabı her öğrencinin en az bir kez yazdığı referans uygulamasıdır. Şekilini kaldırıp kapadığımız şeyi yeniden düzenliyoruz.
+Bu kursun nanoGPT── bu orijinal değil: Karpathy 2023 nanoGPT öğretimi her öğrenci için en az bir kez yazılmış bir referans gerçekleştirmek için.
 
-## Anlaşım
+## 概念(Konsep)
 
-![Transformer-from-scratch block diagram](../assets/capstone.svg)
+![从零构建 Transformer 的模块图](../assets/capstone.svg)
 
-Mimarlık, şöyle açıklandı:
+带注释的架构如下:
 
 ```
-input tokens (B, N)
+输入词元 (B, N)
    │
    ▼
-token embedding + positional embedding  ◀── Lesson 04 (RoPE option)
+词元嵌入 + 位置嵌入                     ◀── 第 04 课（RoPE 可选）
    │
    ▼
-┌──── block × L ────────────────────┐
-│  RMSNorm                          │  ◀── Lesson 05
-│  MultiHeadAttention (causal)      │  ◀── Lesson 03 + 07 (causal mask)
-│  residual                         │
+┌──── 模块 × L ────────────────────┐
+│  RMSNorm                          │  ◀── 第 05 课
+│  MultiHeadAttention（因果）        │  ◀── 第 03 + 07 课（因果掩码）
+│  残差连接                         │
 │  RMSNorm                          │
-│  SwiGLU FFN                       │  ◀── Lesson 05
-│  residual                         │
+│  SwiGLU FFN                       │  ◀── 第 05 课
+│  残差连接                         │
 └────────────────────────────────── ┘
    │
    ▼
-final RMSNorm
+最终 RMSNorm
    │
    ▼
-lm_head (tied to token embedding)
+lm_head（与词元嵌入绑定）
    │
    ▼
-logits (B, N, V)
+逻辑值 (B, N, V)
    │
    ▼
-shift-by-one cross-entropy            ◀── Lesson 07
+错位一个词元的交叉熵                  ◀── 第 07 课
 ```
 
-### Neyi gönderiyoruz
+### 交付内容(Neyi göndeririz)
 
-- `GPTConfig` Tüm hiperparametreyi yapılandırmak için tek bir yer.
-- `MultiHeadAttention` sebepçi, serili, seçeneği Flash tarzı yol (PyTorch's `scaled_dot_product_attention`)
-- `SwiGLUFFN` Modern FFN.
-- `Block` Normalden önce, kalan sarılmış dikkat + FFN.
-- `GPT` yerleşim, yığılmış bloklar, LM başı, üretmek().
-- AdamW, cosine LR, gradient kesimi ile eğitim döngüsü.
-- Shakespeare'in metinleri için bir işaretlemeci.
+- `GPTConfig`: concentra配置全部超参数──
+- `MultiHeadAttention`:因果、批量处理,可选闪式路径,即 PyTorch'ın `scaled_dot_product_attention`- Evet.
+- `SwiGLUFFN`Modern Modern Web:
+- `Block`Önbülde: │残差包裹の注意与FFN。
+- `GPT`:嵌入、堆叠模块、语言模型头、生成() ・・・
+- 带 AdamW、余弦学习率和梯度剪切的训练循环──
+- Shakespeare'in metinlerinde kullanılan bir kelime biçimi.
 
-### - Neyi göndermiyoruz?
+### 交付的内容(Bizi göndermeyenler)
 
-- RoPE  Ders 04'te kavramsal olarak uygulanmıştır. Burada basitlik için öğrenilen pozisyonsal yerleşimleri kullanıyoruz.
-- KV önbelleği, her nesil adımıyla tüm önbelleği yeniden hesaplar. Daha yavaş ama daha basit.
-- Flash Dikkat  PyTorch 2.0+ otomatik gönderiler girdiler eşleşirse; biz kullanıyoruz `F.scaled_dot_product_attention`- Evet .
-- MoE'yi blok başına tek FFN'den görüyorsunuz.
+- RoPE: 第04 课已概念性实现──这里为简单起见可学习位置嵌入,练习要求转换 into RoPE──
+- Çeviri: Her aşamada, daha yavaş ama daha basit bir şekilde, tüm önüne dikkat edilmelidir.
+- Flash Dikkat:PyTorch 2.0+ 在输入匹配时自动分派;我们使用 `F.scaled_dot_product_attention`- Evet.
+- MoE: Her modül bir FFN¬¬第 11 课已介绍 MoE¬¬¬
 
-### Hedef ölçümleri
+### 目标指标(Hedef ölçümleri)
 
-Mac M2 dizüstü bilgisayarında, 4 katlı, 4 başlı, d_model=128 GPT 2000 adım için eğitilmiş.`tinyshakespeare.txt`- ...
+Mac M2 笔记本上,4 层、4 头、d_model=128'in GPT `tinyshakespeare.txt`Üncelim 2000 步:
 
-- Eğitim kaybı yaklaşık 6 dakika içinde ~4.2 (hassasi) ~1.5'e doğru ilerliyor.
-- Örnek alınan ürün Shakespeare şeklinde görünüyor: eski kelimeler, çizgi kesintiler, "ROMEO:" gibi özel isimler ortaya çıkıyor.
-- Val kaybı (teksten son 10%'i tutturulmuştur) eğitim kaybını yakından takip eder; bu boyutta/ bütçede fazla uygun değildir.
+- 訓練損失 約 6 分鐘隨機的 ~4.2 收至 ~1.5──
+- 采样输出具有莎士比亚风格:出现古语、换行及 "ROMEO:" 这样专名──
+- 验证损失 (%10) ⇒ eğitim kaybı, bu miktar bütçeye uygun değil.
 
 ```figure
 n5-block-stack
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Bu ders PyTorch kullanıyor.`torch`(CPU yapı tamamdır).`code/main.py`Senaryo şu şekilde:
+本课使用 PyTorch,安装 `torch`Evet, CPU 版也行──参见 `code/main.py`❖ Önemli yazı:
 
-- İndirmek`tinyshakespeare.txt`Eğer eksikse (veya yerel bir kopyayı okuyabilirse).
-- Byte seviyesindeki char tokenizer.
-- Tren/val bölümü 90/10'da.
-- Desteklenen donanım üzerinde bf16 otomatik olarak yayınlanan eğitim döngüsü.
-- Eğitimden sonra örnekleme tamamlandı.
+- 缺少 `tinyshakespeare.txt`Çıkartmak, Ya da kendi kitabını okumak.
+- 字节级字符分词器──
+- 按 90/10 划分训练/验证集──
+- Bf16 otomatik tipi dönüşümün desteklenen donanım üzerinde kullanımı eğitim döngüsü
+- Eğitim bitince alın.
 
-### Adım 1: Veriler
+### 第 1 步:数据(Adım 1: veriler)
 
 ```python
 text = open("tinyshakespeare.txt").read()
@@ -100,15 +100,15 @@ encode = lambda s: [stoi[c] for c in s]
 decode = lambda xs: "".join(itos[x] for x in xs)
 ```
 
-65 eşsiz karakter, küçük kelime birikimi, 4 baytlık bir kelime boyutuna uygun, BPE, tokenizer dramı yok.
+65 个不同字符,词表很小,vocacab_size 可用 4 字节表示──不用 BPE,也没有分词器复杂问题──
 
-### Adım 2: Model
+### 第 2 步:模型(Adım 2: model)
 
-Bakın .`code/main.py`.Blok, ders 05  pre-norm, RMSNorm, SwiGLU, nedenci MHA'dan ders kitabı. 4/4/128 için parametre sayısı: ~800K.
+参见 `code/main.py`△模块直接采用第 05 课标准结构:前置归归一化、RMSNorm、SwiGLU、因果 MHA──4/4/128 配置参数约800K──
 
-### Adım 3: Eğitim döngüsü
+### 第 3 步: eğitim döngüsü
 
-- 256 uzunluklu simge pencerelerinin rastgele bir seriyi alın.
+随机取一批长度 256 的词元窗口,前向传播、错位一个词元的交叉、反向传播、AdamW 更新、记录日志,再重复──
 
 ```python
 for step in range(max_steps):
@@ -121,13 +121,13 @@ for step in range(max_steps):
     opt.zero_grad()
 ```
 
-### 4. adım: örnek
+### 第 4 步:采样(Adım 4: örnek)
 
-Bir istek verildiğinde, tekrar tekrar ileriye doğru, en üst p logitlerinden örnek, ekle ve devam et. 500 token sonrasında dur.
+给定提示词,反复前向传播, top-p 逻辑值分布采样,追加并继续──500 个词元后停止──
 
-### Adım 5: çıkış oku
+### 第 5 步:阅读输出(Adım 5: çıkışını okuyun)
 
-2000 adımdan sonra:
+2000 步后:
 
 ```
 ROMEO:
@@ -136,43 +136,43 @@ The chief that well shame and hath been his friends,
 ...
 ```
 
-Shakespeare değil, Shakespeare şeklinde, 800 bin parameter ve 6 dakika bir dizüstü bilgisayarla kazanmış.
+Shakespeare'in kendisi değil ama Shakespeare'in şekli var. 800.000'e yakın.
 
-## Kullan
+## 实际应用(Use It)
 
-Bu temel taş, bir referans mimarisi.
+Bu genel uygulama referans yapı­ dır. Üç genişleme onu gerçek uygulamaya dönüştürür:
 
-1. **Swap the tokenizer.**BPE kullanın (örneğin `tiktoken.get_encoding("cl100k_base")`Sözcük boyutu 65'den ~ 50.000'e kadar atlıyor.
-2. **Train on a bigger corpus.**Kullanım`OpenWebText`veya `fineweb-edu`Tek bir A100'de 10B token, 125M param GPT için yaklaşık 24 saat sürer.
-3. **Add RoPE + KV cache + Flash Attention.**Aşağıdaki egzersizler her birinizi takip eder.
+1. **替换分词器。**Örneğin BPE kullanın.`tiktoken.get_encoding("cl100k_base")`◊ Sözcük sayısı 65'den yaklaşık 50.000'e yükseldi, model kapasitesi de genişlemesi gerekiyor.
+2. **用更大语料训练。**Kullanım`OpenWebText`Ya da Yüzü Sarmış`fineweb-edu`△125M 参数 GPT 在单张 A100 上训练 10B 词元约需24小时──
+3. **添加 RoPE、KV 缓存与 Flash Attention。**Aşağıdaki uygulamaları takip etmek için:
 
-Bu, akıcı İngilizce üreten 125M parametresi GPT olarak sona erer. Sınır modeli değil. Ama aynı kod yolu  sadece daha büyük  Karpathy, EleutherAI ve Allen Enstitüsü tarafından 2026'da araştırma kontrol noktalarını eğitmek için kullanılır.
+En sonunda 125M parametr GPT'yi üretebilmek mümkün oldu. Bu önde gelen bir model değil, aynı kod yoludur, sadece daha büyük bir boyut, tam olarak Karpathy、EleutherAI 和 Allen Enstitüsü'nde 2026 yılında eğitim ve araştırma kontrol noktası yöntemidir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bakın .`outputs/skill-transformer-review.md`. Yetenek, önceki 13 dersin tümünde doğruluk için sıfırdan dönüştürücü uygulamasını gözden geçirir.
+参见 `outputs/skill-transformer-review.md`◊ Bu beceriye göre 13 课前 检查从零实现变压器的正确性──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`Eğitimli modelinizin son aşamada geçerlilik kaybının 2.0'den az olduğunu kontrol edin.`max_steps`2000'den 5000'e kadar olan val kaybı gelişmeye devam ediyor mu?
-2. **Medium.**Öğrenilen pozisyonsal yerleşimleri RoPE ile değiştirin.`MultiHeadAttention`Tren ve kontrol val kaybı en az o kadar düşük.
-3. **Medium.**Örnekleme döngüsünde bir KV önbelleği uygulayın. 500 token oluşturun.
-4. **Hard.**Bir sonraki bir ek bir token (MTP  DeepSeek-V3'den Multi-Token Tahmini) öngören ikinci bir baş ekleyin.
-5. **Hard.**Blok başına tek FFN'yi 4 uzman MoE ile değiştirin. Router + top-2 yönlendirme.
+1. **简单。**运行  İşlem`code/main.py`, test model son adım test kaybı 2.0 azdır.`max_steps`2000'den 5000'e değişmiş, verifi kaybı daha da iyileşmeye devam ediyor mu?
+2. **中等。**RoPE'yi kullanın.`MultiHeadAttention`İçinde Q、K  uygulaması dönüm, eğitim ve test test kaybı en az aynı seviyede
+3. **中等。**Bu nedenle, bu süreçte, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir sürece, bir sürece, bir sürece, bir sürececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
+4. **困难。**Çıktı mı? Bu konuda bir çok şey var mı?
+5. **困难。**Her modülün tek FFN'ini 4  uzman MoE'ye değiştirmek, bir yolcu aracı kullanmak ve üst 2 yolcuyu kullanmak. Aynı aktif parametr altında kayıpların değişimini gözlemlemek.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| nanoGPT | "Karpathy's tutorial repo" | Minimal decoder-only transformer training code, ~300 LOC; the canonical reference. |
-| tinyshakespeare | "The standard toy corpus" | ~1.1 MB of text; every character-LM tutorial since 2015 uses it. |
-| Tied embeddings | "Share input/output matrix" | LM head weight = transpose of token embedding matrix; saves parameters, improves quality. |
-| bf16 autocast | "Training precision trick" | Run forward/back in bf16, keep optimizer state in fp32; standard since 2021. |
-| Gradient clipping | "Stops spikes" | Cap global grad norm at 1.0; prevents training blowups. |
-| Cosine LR schedule | "The 2020+ default" | LR ramps up linearly (warmup) then decays cosine-shaped to 10% of peak. |
-| MFU | "Model FLOP Utilization" | Achieved FLOPs / theoretical peak; 40% dense, 30% MoE is strong in 2026. |
-| Val loss | "Held-out loss" | Cross-entropy on data the model never saw; overfit detector. |
+| nanoGPT | “Karpathy 的教程仓库” | 约 300 行的极简仅解码器 Transformer 训练代码，是典型参考实现。 |
+| tinyshakespeare | “标准玩具语料” | 约 1.1 MB 文本，2015 年以来字符语言模型教程都使用它。 |
+| 绑定嵌入（Tied embeddings） | “共享输入/输出矩阵” | 语言模型头权重等于词元嵌入矩阵的转置，节省参数、改善质量。 |
+| bf16 自动类型转换（bf16 autocast） | “训练精度技巧” | 前向/反向用 bf16，优化器状态保留 fp32；2021 年以来的标准。 |
+| 梯度裁剪（Gradient clipping） | “阻止尖峰” | 将全局梯度范数上限设为 1.0，防止训练爆炸。 |
+| 余弦学习率调度（Cosine LR schedule） | “2020 年后的默认方案” | 学习率先线性预热，再按余弦衰减到峰值的 10%。 |
+| 模型 FLOPs 利用率（Model FLOP Utilization，MFU） | “模型计算利用率” | 实际 FLOPs / 理论峰值；2026 年稠密 40%、MoE 30% 已很出色。 |
+| 验证损失（Val loss） | “留出集损失” | 模型未见数据上的交叉熵，用来检测过拟合。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [The Annotated Transformer (Harvard NLP)](https://nlp.seas.harvard.edu/annotated-transformer/) klasik notlı uygulanma.
+- [带注释的 Transformer（The Annotated Transformer，Harvard NLP）](https://nlp.seas.harvard.edu/annotated-transformer/)Klassik bir anlamda gerçekleşmiştir.

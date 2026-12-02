@@ -1,33 +1,33 @@
-# Dikkat Variantları  Çelişkili Pencere, Çekil, Farklı
+# dikkat çekim: 滑动窗口、稀疏与差分(Dikkat Variantları  Çekilme Penceresi, Sparse, Farklı)
 
-> Tam dikkat bir döngüdür. Her simge her simgeyi görür ve hafıza bedelini öder. Dört varians döngünün şeklini eğer ve maliyetin yarısını geri alır.
+> 完全注意力像一圆,每个词元看到所有词元,内存为此付费;;三种变体改变圆的形状,收回一半成本;;
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head), Phase 7 · 12 (KV Cache / Flash Attention)
-**Time:** ~60 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力），阶段 7 · 12（KV 缓存 / Flash Attention）
+**Time:** ~60 分钟
 
-## Sorun
+## 问题(Problem)
 
-Tam ilgi maliyetleri `O(N²)`hafıza ve `O(N²)`128K bağlamlı bir Llama 3 70B için, katman başına 16 milyar dikkat girişi çarpı 80 katman.`O(N²)`Aktifleştirme hafızası ama aritmetik maliyetini değiştirmez  her token hala diğer tokenlere katılır.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $O(N^2)$, hesaplama maliyeti$O(N^2)$❖ 128K 上下文 ❖ Llama 3 70B Her kat 160 milyar dikkat ❖ , tekrar 80 katı ❖ Flash dikkat ❖ 第 12 课) Hidden ❖$O(N^2)$激活内存,却不改变算术成本,每个词元仍然关注其他所有词元──
 
-Üç çeşit sınıfı dikkat matrisinin topolojisini değiştirir:
+Üç tür değişken dikkat etkisi özünün değişkenliğini değiştirir:
 
-1. **Sliding window attention (SWA).**Her token komşuların sabit bir penceresine hizmet eder, tam öncü değil.`O(N · W)`nerede`W`Gemma 2/3, Mistral 7B'nin ilk katmanları, Phi-3-Long.
-2. **Sparse / block attention.**Sadece seçilmiş çiftler `(i, j)`Longformer, BigBird, OpenAI nadir transformatör.
-3. **Differential attention.**İki dikkat haritasını ayrı Q / K projeksiyonlarıyla hesaplayın, birini diğerinden çıkarın. İlk birkaç tokene ağırlığı kanayan " dikkat sink" ı öldürür. Microsoft'un DIFF Transformer (2024).
+1. **滑动窗口注意力（Sliding Window Attention，SWA）。**Her kelime sadece sabit komşu alanına odaklanır, tam olmayan bir ön¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬$O(N \cdot W)$, içinden $W$- Evet. - Evet. - Evet.
+2. **稀疏/分块注意力（Sparse / block attention）。**Sadece belirlenmiş bir şey.`(i, j)`打分,余余强制零权重──用于Longformer、BigBird、OpenAI 稀疏变压器──
+3. **差分注意力（Differential attention）。**Özgür bir Q/K 投影计算两张注意力图,再相减――消除把权重泄漏到前几个词元的注意力汇聚点──Microsoft's DIFF Transformer2024)──
 
-Bu özellikler birlikte var. 2026 sınır modeli genellikle onları karıştırır: çoğu katman SWA-1024, her beşde birisi küresel tam dikkat, ve bir avuç geri almayı temizleyen farklılık başlarıdır. Gemma 3'ün 5:1 SWA-global oranı mevcut derslik standartıdır.
+Bu yöntemler ortaklaşa mevcuttur.2026 yıl ön kenar modelleri sıklıkla karışık kullanılır: çoğunluk seviyesi SWA-1024, her beş katı genel genel tüm dikkat, az sayıda fark ayırma tarzı temizleme kontrolü.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Çekilme Penceresi Dikkat (SWA)
+### 滑动窗口注意力(Gelişkin Pencere Dikkat (SWA))
 
-Her sorgu pozisyonunda `i`Sadece pozisyonlara katılır `[i - W, i]`(kötü nedenlik SWA) veya `[i - W/2, i + W/2]`Pencerenin dışındaki simgeler çıkıyor .`-inf`Not matrisinde.
+ konum $i$Sadece sorguya odaklanın.$[i - W, i]$(因果 SWA) veya $[i - W/2, i + W/2]$(双向) ◊窗口外词元在分数矩阵中设为 $-\infty$- Evet.
 
 ```
-full causal:           sliding window (W=4):
-positions 0-7          positions 0-7, W=4
+完整因果：             滑动窗口（W=4）：
+位置 0-7               位置 0-7，W=4
     0 1 2 3 4 5 6 7        0 1 2 3 4 5 6 7
 0 | x                0 |  x
 1 | x x              1 |  x x
@@ -39,67 +39,69 @@ positions 0-7          positions 0-7, W=4
 7 | x x x x x x x x  7 |          x x x x
 ```
 
-- Evet .`N = 8192`ve `W = 1024`, puan matrisi, 1024 × 8192 sıfır dışı sıralara sahiptir  8 × azaltma beklentisi.
+- Evet .$N = 8192$- Evet.$W = 1024$时,分数矩阵期望有1024 × 8192 个非零行,缩减8倍──
 
-**KV cache shrinks with SWA.**Sadece sonuncusu .`W`Gemma-3-ish yapılandırması (1024 penceresi, 128K bağlamı) için, KV önbelleği 128× düşer.
+**SWA 缩小 KV 缓存。**Her kat sonuncuyu tutmak zorundasın.$W$个词元的 K、V──对于类 Gemma-3 配置(1024 窗口、128K 上下文),KV 缓存缩小 128 倍──
 
-**Quality cost.**SWA-yalnızca transformatörler uzun mesafeli geri alım ile mücadele eder. Düzeltme: SWA katmanlarını tam dikkat katmanlarıyla aralaştırın. Gemma 3 5:1 SWA: global kullanır. Mistral 7B, bilgi'nin üst üste geçiş pencereleri üzerinden "geri akıyor" olduğu bir nedensel-SWA yığınını kullanır.`W`ve sonra`L`Modelin katılabileceği katmanlar `L × W`- Tokenleri geri ver.
+**质量代价。**純 SWA Transformer 難以處理長距離检索──解決法是交錯 SWA 与完整注意力層──Gemma 3 用 5:1 的 SWA:全局比例──Mistral 7B 使用因果 SWA 堆叠,信息经重叠窗向前流动: 每层将有效感受野扩展$W$Geçmişte .`L`层后可关注之前 `L × W`- Evet.
 
-### İzleme / Blok Et
+### 稀疏/分块注意力(Sparse / Block Dikkat)
 
-Bir seç .`N × N`Zaman öncesi bir kısıtlama modeli.
+预先选择  Önceden Seçim`N × N`稀疏模式──三种典型形态:
 
-- **Local + strided (OpenAI sparse transformer).**Sonunculara kadar bak .`W`Tokenler artı her `stride`Yerel ve uzun mesafeli çekimleri yakalar.`O(N · sqrt(N))`Bilgisayar.
-- **Longformer / BigBird.**Yerel pencere + küçük bir küresel token kümesi (örneğin `[CLS]`) herkesin katıldığı ve herkesin katıldığı + rastgele-sparse bağlantılar.
-- **Native Sparse Attention (DeepSeek, 2025).**Hangi blokları öğrenin `(Q, K)`- Flaş Dikkatle uyumlu.
+- **局部与跨步（OpenAI 稀疏 Transformer）。**关注最后 $W$个词元,再关注更早部分每隔 `stride`个的词元,以 $O(N \cdot \sqrt{N})$計算同時捕捉局部と長距離関係──
+- **Longformer / BigBird。**局部窗口、小组全局词元(如 `[CLS]`, tüm konumları dikkatle ve tüm konumları dikkatle) ile birlikte nadir bağlantılarda bulunur.
+- **原生稀疏注意力（Native Sparse Attention，DeepSeek，2025）。**Öğrenim`(Q, K)`Bu, bir çok önemli bloktan daha önemli olan bir bloktan daha önemli olan bir bloktan daha önemli olan bir bloktan daha fazla olan bir bloktan daha fazla olan bir bloktan daha fazla olan bir bloktan daha fazla olan bir bloktan daha fazla olan bir bloktan daha fazla olan bir bloktan daha fazla olan bir bloktan daha fazla olan bir bloktan daha fazla olan bir bloktan daha fazla olmayan bir bloktan daha fazla olmayan bir bloktan daha fazla atlamak için daha fazla güç sağlayabilir.
 
-Sparse dikkat çekirdek mühendisliği hikâyesidir. Matematik basit (score matrisi maskeli) ve kazanç SRAM'a asla sıfır girişleri yüklemeden gelir. FlashAttention-3 ve 2026 FlexAttention API PyTorch'de özel ilk sınıf kıt desenleri yapar.
+稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意 稀疏注意 稀疏注意 稀疏注意 稀疏注意 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀  稀 稀 稀   稀 稀 稀 稀 
 
-### Farklı Dikkat (DIFF Transformer, 2024)
+### 差分注意力(Differential Attention (DIFF Transformer, 2024))
 
-Düzenli dikkat "hatırlama" sorunu vardır: softmax her satırı 1'e toplamaya zorlar, bu nedenle belirli bir şeye katılmak istemeyen tokenler ilk token'da (veya ilk birkaç token'da) ağırlık atarlar. Bu gerçek içeriğe gitmesi gereken kapasiteyi çalır.
+Normal dikkat  dikkat 汇聚点(Atention Sink) sorun:softmax 强制每行和为1, özellikle dikkat etmek istemediği herhangi bir içeriğin kelimeyi, ağırlığını ilk veya önceki birkaç kelimeye geri çevirir, bu gerçek içeriğin kapasitesine paylaşılacak şekilde ele geçirmek için kullanılır.
 
-Farklı dikkat bunu hesaplama yoluyla düzeltir .**two**dikkat haritaları ve çıkarma:
+差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差  差 差 差 差 差 差 差 差 差 差 差 差 差  差 差 差 差 差 差 差 差 差 差   差 差 差   差 差      差 差 差    差 差 差 差 差   差 差    差**两张**Dikkat et, bunu çöz.
 
+```math
+\begin{aligned}
+A_1 &= \mathop{\mathrm{softmax}}(Q_1 K_1^T / \sqrt{d}) \\
+A_2 &= \mathop{\mathrm{softmax}}(Q_2 K_2^T / \sqrt{d}) \\
+\text{DiffAttn} &= (A_1 - \lambda \cdot A_2) V
+\end{aligned}
 ```
-A1 = softmax(Q1 K1^T / √d)
-A2 = softmax(Q2 K2^T / √d)
-DiffAttn = (A1 - λ · A2) V
-```
 
-nerede`λ`A1 gerçek içerik ağırlıklarını yakalar; A2 sinkini yakalar. Kısıtlama sinkini iptal eder, ağırlığı ilgili simgeler için yeniden tahsis eder.
+İçlerinden $\lambda$A1 捕捉真内容权重, A2 捕捉汇聚点──相减消除汇聚点,将权重重新分配相关词元──
 
-Raporlanan sonuçlar (Microsoft 2024): 510% daha düşük karmaşıklık, aynı eğitimli uzunlukta 1.52× daha uzun etkili bağlam, daha keskin iğne-haystack geri alımı.
+Microsoft 2024 yıl rapor:困惑度降低 510%,同训长度下有效上下文长 1.52倍,大海捞针检索更准确──
 
-### Çeşitli karşılaştırmalar
+### 变体比较(Variant karşılaştırma)
 
-| Variant | Compute | KV cache | Quality vs full | Production use |
+| 变体 | 计算量 | KV 缓存 | 相较完整注意力的质量 | 生产用途 |
 |---------|---------|----------|-----------------|----------------|
-| Full attention | O(N²) | O(N) per layer | baseline | every model's default layer |
-| SWA (window 1024) | O(N·W) | O(W) per layer | -0.1 ppl, good with global layers | Gemma 2/3, Phi-3-Long |
-| Local + strided sparse | O(N·√N) | mixed | similar to SWA | OpenAI sparse transformer, Longformer |
-| BigBird (local + global + random) | O(N) approx | mixed | matches full at 2× context | early long-context BERT |
-| Native Sparse (DeepSeek-V3.2) | O(N · active fraction) | O(N) | within 0.05 ppl | DeepSeek-V3.2, 2025 |
-| Differential | O(2·N²) | O(2N) | -5 to -10% ppl | DIFF Transformer, early 2026 models |
+| 完整注意力 | $O(N^2)$ | 每层 $O(N)$ | 基线 | 各模型默认层 |
+| SWA（窗口 1024） | $O(N \cdot W)$ | 每层 $O(W)$ | 困惑度 -0.1，配合全局层效果好 | Gemma 2/3, Phi-3-Long |
+| 局部与跨步稀疏 | $O(N \cdot \sqrt{N})$ | 混合 | 类似 SWA | OpenAI 稀疏 Transformer、Longformer |
+| BigBird（局部、全局、随机） | 近似 $O(N)$ | 混合 | 2× 上下文时匹敌完整注意力 | 早期长上下文 BERT |
+| 原生稀疏（DeepSeek-V3.2） | $O(N \cdot \text{active fraction})$ | $O(N)$ | 困惑度差距在 0.05 以内 | DeepSeek-V3.2，2025 |
+| 差分 | $O(2 \cdot N^2)$ | $O(2N)$ | 困惑度 -5% 至 -10% | DIFF Transformer、2026 年早期模型 |
 
 ```figure
 gqa-kv-sharing
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Bakın .`code/main.py`Oyuncak dizisinde tam, SWA, lokal+strided ve farklı dikkatini yan yana gösteren bir sebep maskası karşılaştırıcısı uyguluyoruz.
+参见 `code/main.py`Ya da Rust 移植 versiyonu`code/main.rs`△运行 Rust 版本:`rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson`❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖   ❖ ❖                                                                                                
 
-### Adım 1: Tam sebep maskası (Başlamalı)
+### 第 1 步:完整因果掩码基线(Adım 1: Tam sebep maskası (bazalı çizgi))
 
 ```python
 def causal_mask(n):
     return [[0.0 if j <= i else float("-inf") for j in range(n)] for i in range(n)]
 ```
 
-Ders 07'den baseline. Alt üçgen; diyagonalın üzerinde sıfır ağırlık.
+第07 课基线,下三角,对角线上权重为零──
 
-### Adım 2: kaydırıcı pencerenin nedensel maskası
+### 第2 步:滑动窗口因果掩码(Adım 2: kaydırıcı pencerenin nedensel maskası)
 
 ```python
 def swa_mask(n, window):
@@ -111,9 +113,9 @@ def swa_mask(n, window):
     return M
 ```
 
-Bir parametreden  `window`- Evet .`window >= n`Bu yüzden, tüm nedensel dikkatini geri kazanırsın.`window = 1`, her simge sadece kendine hizmet eder.
+Sadece bir parametre var .`window`- Evet.`window >= n`时恢复完整因果注意力;`window = 1`时每词元只关注自己──
 
-### Adım 3: Yerel + adımlı keskin maske
+### 第 3 步:局部与跨步稀疏掩码(Adım 3: Yerel + adımlardaki azmaska)
 
 ```python
 def strided_mask(n, window, stride):
@@ -127,9 +129,9 @@ def strided_mask(n, window, stride):
     return M
 ```
 
-Sıkı yerel pencere artı her `stride`-th simgesi dizinin başlangıcına geri döner.
+密局部窗,加上向前直到序列起点每隔 `stride`Sözcükler:                                                                                                                                                                                                                                                             
 
-### Dördüncü adım: Farklı ilgi
+### 第 4 步:差分注意力(Adım 4: farklı dikkat)
 
 ```python
 def diff_attention(Q1, K1, Q2, K2, V, lam):
@@ -138,15 +140,15 @@ def diff_attention(Q1, K1, Q2, K2, V, lam):
     return (A1 - lam * A2) @ V
 ```
 
-İki dikkat geçiyor, öğrenilmiş bir karıştırma katı ile çıkarıyoruz.
+双注意力计算,可学习混合系数相减――代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码 代码
 
-### Adım 5: KV önbelleği boyutları
+### 第 5 步:KV 缓存大小(Adım 5: KV önbelleği boyutları)
 
-Önbelleğin katman boyutunu `N = 131072`SWA ve nadir çeşitler 10 100 × düşer. Farklı çiftler.
+- Evet .$N = 131072$时印各变体各层缓存――SWA与稀疏变体减少10~100倍,差分则翻倍――自付内存成本的清明――
 
-## Kullan
+## 实际应用(Use It)
 
-2026 üretim modelleri:
+2026 yıl üretim modeli:
 
 ```python
 from transformers import AutoModelForCausalLM
@@ -155,7 +157,7 @@ model = AutoModelForCausalLM.from_pretrained("google/gemma-3-27b-it")
 # print(model.config.sliding_window, model.config.layer_types)
 ```
 
-PyTorch 2.5+' deki FlexAttention, bir maske fonksiyonunu kabul eder:
+PyTorch 2.5+ 接收掩码函数:
 
 ```python
 from torch.nn.attention.flex_attention import flex_attention, create_block_mask
@@ -167,46 +169,46 @@ mask = create_block_mask(swa_pattern, B=batch, H=heads, Q_LEN=n, KV_LEN=n)
 out = flex_attention(q, k, v, block_mask=mask)
 ```
 
-Bu, özel bir Triton çekirdeğine birleştirir. Ortak kalıplar için FlashAttention-3 hızının %10'unun içinde ve maske işlevi Python çağrılabilir.
+Triton 内核──常见模式速度FlashAttention-3% 10'dan fazla değil,掩码函数则是Python 可调用对象──
 
-**When to pick each:**
+**各方案的选择时机：**
 
-- **Pure full attention** ~ 16K bağlamına kadar her katman veya geri alma kalitesi en önemli olduğunda.
-- **SWA + global mix** uzun bağlam (> 32K), eğitim ve sonucu hafıza bağlı.
-- **Sparse block attention** özel çekirdek, özel bir desen. Uzman iş yükleri için rezerve (kaynaklama, ses).
-- **Differential attention** dikkat sink kontaminasyonunun zarar verdiği herhangi bir iş yükü (uzun bağlamlı RAG, çiy yığınındaki iğne).
+- **纯完整注意力：**Ünün altındaki 16K'dan daha yüksek seviyede, veya kontrol kalitesi çok önemlidir.
+- **SWA 与全局混合：**长上下文(>32K), eğitim ve öneriler
+- **稀疏分块注意力：**Özdefini内核、自定义模式,检索、音频等 için özel yüklenme için kullanılır.
+- **差分注意力：**dikkat çekmek için, buğday ve sular için bir araç kullanın.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bakın .`outputs/skill-attention-variant-picker.md`. Bu beceri, hedef bağlam uzunluğu, geri alma talepleri ve eğitim/sürekli hesaplama profili göz önüne alındığında yeni bir model için bir dikkat topolojisini seçer.
+参见 `outputs/skill-attention-variant-picker.md`◊ Bu beceri, hedef üzerinde aşağıdaki yazının uzunluğuna göre, kontrol gereksinimleri ve eğitim/sözleme hesaplama özetleri için dikkatli bir şekilde seçilir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`SWA ' yı kontrol edin .`window=4`Son 4 simge dışında her şeyi sıfırlıyor.`window=n`Tam sebepli dikkatini bit-ident olarak yeniden üretir.
-2. **Medium.** ile nedensel SWA uygulamak`window=1024`Lesson 07'ün baş taşı üzerinde. Tinyshakespeare'da 1000 adımlar için eğitim.
-3. **Hard.**Gemma-3 tarzında 5:1 katman karışımı (5 SWA, 1 global) baş taşı modelinde uygulayın.
-4. **Hard.**Öğrenciyle farklı ilgi göstermek`λ`Bir sentetik geri alım görevinde çalışın (bir iğne, 2.000 dikkat dağıtıcı).
+1. **简单。**运行  İşlem`code/main.py`❖ Test`window=4`SWA her satırın son 4 kelimesini tamamen sıfırdan çıkarır .`window=n`Tam sonuç dikkatinin her bir özelliği ile aynıdır.
+2. **中等。**7. ders genel uygulama temelinde gerçekleştirilmek`window=1024`SWA, mini-shakespeare'de 1000 adım üzerinde çalışmak.
+3. **困难。**Gemma-3'ün 5:1 katlı karışımı, yani 5 katlı SWA,1 katlı genel yapı olarak gerçekleştirilmesi için, aynı parametrelerde, saf SWA ve saf genel yapı ile karşılaştırıldığında kayıp, bellek ve üretim kalitesi ile karşılaştırılır.
+4. **困难。**实现每头具有可学习 $\lambda$Bu, bir dizi dikkat çekme ve kontrol görevi üzerinde yapılan eğitimlerin birinde, bir dizi dikkat çekme ve kontrol görevi ile karşılaştırıldığında, bir dizi dikkat çekme ve kontrol görevi ile karşılaştırıldığında, bir dizi dikkat çekme ve kontrol görevi ile karşılaştırıldığında, bir dizi dikkat çekme ve kontrol görevi ile karşılaştırıldığında, bir dizi dikkat çekme ve kontrol görevi ile karşılaştırıldığında, bir dizi dikkat çekme ve kontrol görevi ile karşılaştırıldığında, bir dizi dikkat çekme görevi ile karşılaştırıldığında, bir dizi dikkat çekme ve kontrol kontrol görevi ile karşılaştırıldığında, bir dizi dikkat çekme oranı ile karşılaştırıldığında, bir dizi dikkat çekme oranı ile karşılaştırıldığında, bir dizi dikkat çekme görevi ile karşılaştırıldığında, bir dizi dikkat çekme oranı ile karşılaştırıldığında, bir dizi dikkat çekme oranı ile karşılaştırıldığında, bir dizi dikkat çekme oranı, bir dizi dikkat çekme görevi ile karşılaştırıldığında, bir dizi dikkat çekme oranı, bir dizi dikkat çekme oranı ile karşılaştırıldığında, bir dizi ölçme oranı, bir dizi ölçme oranı ile karşılaştırıldığında, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, bir oranı, oranı, bir oranı, oranı, bir oranı, oranı, bir oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oranı, oran
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Sliding window attention (SWA) | "Local attention" | Each query attends to its last `W` tokens; KV cache shrinks to `O(W)`. |
-| Effective receptive field | "How far back the model sees" | In an `L`-layer SWA stack with window `W`, up to `L × W` tokens. |
-| Longformer / BigBird | "Local + global + random" | Sparse patterns with a few always-attending global tokens; early long-context approach. |
-| Native Sparse Attention | "DeepSeek's kernel trick" | Learn block-level sparsity; skip zero blocks at the kernel level while keeping quality. |
-| Differential attention | "Two maps, one subtracts" | DIFF Transformer: subtract a learned `λ` times a second attention map from the first to cancel attention sinks. |
-| Attention sink | "Weight bleeds to token 0" | Softmax normalization forces rows to sum to 1; uninformative queries dump weight on position 0. |
-| FlexAttention | "Mask-as-Python" | PyTorch 2.5+ API that compiles arbitrary mask functions into FlashAttention-shape kernels. |
-| Layer type mix | "5:1 SWA-to-global" | Interleave sparse and full attention layers in a stack to keep quality at lower memory. |
+| 滑动窗口注意力（SWA） | “局部注意力” | 每查询关注最近 $W$ 个词元，KV 缓存缩为 $O(W)$。 |
+| 有效感受野（Effective receptive field） | “模型能回看多远” | 窗口 $W$、$L$ 层的 SWA 堆叠最多覆盖 $L \times W$ 个词元。 |
+| Longformer / BigBird | “局部、全局、随机” | 带少量始终参与注意力的全局词元的稀疏模式，是早期长上下文方案。 |
+| 原生稀疏注意力（Native Sparse Attention） | “DeepSeek 的内核技巧” | 学习块级稀疏性，在内核层跳过零块并保持质量。 |
+| 差分注意力（Differential attention） | “两张图，一张用来相减” | DIFF Transformer 从第一张图减去可学习 $\lambda$ 乘第二张图，消除注意力汇聚点。 |
+| 注意力汇聚点（Attention sink） | “权重流到词元 0” | Softmax 归一化强制行和为 1，无信息查询将权重倒向位置 0。 |
+| FlexAttention | “用 Python 写掩码” | PyTorch 2.5+ API，将任意掩码函数编译为 FlashAttention 式内核。 |
+| 层类型混合（Layer type mix） | “SWA 与全局 5:1” | 堆叠中交错稀疏与完整注意力，以更低内存保持质量。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Beltagy, Peters, Cohan (2020). Longformer: The Long-Document Transformer](https://arxiv.org/abs/2004.05150) Kanonik kaydırma penceresi + global-token kağıdı.
-- [Zaheer et al. (2020). Big Bird: Transformers for Longer Sequences](https://arxiv.org/abs/2007.14062)Yerel + küresel + rastgele.
-- [Child et al. (2019). Generating Long Sequences with Sparse Transformers](https://arxiv.org/abs/1904.10509) OpenAI'nin yerel + adımlı kalıbı.
-- [Gemma Team (2024). Gemma 2: Improving Open Language Models at a Practical Size](https://arxiv.org/abs/2408.00118) 1:1 SWA:global mix.
-- [Gemma Team (2025). Gemma 3 technical report](https://arxiv.org/abs/2503.19786) 5.1 karışımı ile penceresi=1024 bu şimdi ders kitabı varsayılan.
-- [Ye et al. (2024). Differential Transformer](https://arxiv.org/abs/2410.05258) DIFF Transformer kağıdı.
-- [Yuan et al. (2025). Native Sparse Attention](https://arxiv.org/abs/2502.11089)DeepSeek-V3.2'nin öğrendiği parsiplik dikkatini.
-- [PyTorch — FlexAttention blog and docs](https://pytorch.org/blog/flexattention/) Use It'deki maske-as-call-able model için API referansı.
+- [Beltagy、Peters、Cohan（2020）：Longformer：长文档 Transformer（Longformer: The Long-Document Transformer）](https://arxiv.org/abs/2004.05150)Sızdırıcı pencereler ve genel kelime metinleri
+- [Zaheer 等（2020）：Big Bird：面向更长序列的 Transformer（Big Bird: Transformers for Longer Sequences）](https://arxiv.org/abs/2007.14062)- Evet. - Evet.
+- [Child 等（2019）：用稀疏 Transformer 生成长序列（Generating Long Sequences with Sparse Transformers）](https://arxiv.org/abs/1904.10509)OpenAI'nin durumu ve geçiş biçimi
+- [Gemma Team（2024）：Gemma 2：在实用规模改进开放语言模型（Gemma 2: Improving Open Language Models at a Practical Size）](https://arxiv.org/abs/2408.00118)1:1 SWA: 全局混合──
+- [Gemma Team（2025）：Gemma 3 技术报告（Gemma 3 technical report）](https://arxiv.org/abs/2503.19786): window 1024 的 5:1 混合,现已成为教科书式默认方案──
+- [Ye 等（2024）：差分 Transformer（Differential Transformer）](https://arxiv.org/abs/2410.05258)DIFF Transformer 论文。
+- [Yuan 等（2025）：原生稀疏注意力（Native Sparse Attention）](https://arxiv.org/abs/2502.11089)DeepSeek-V3.2'nin öğrenebilirliği
+- [PyTorch：FlexAttention 博客与文档](https://pytorch.org/blog/flexattention/): gerçek uygulamada maskode modunun API'si 参考

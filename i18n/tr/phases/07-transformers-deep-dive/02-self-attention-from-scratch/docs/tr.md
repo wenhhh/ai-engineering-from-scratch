@@ -1,93 +1,93 @@
-# Kendine Tam Bir Dikkat
+# Öz dikkat çekiminden (Self-Attention from Scratch)
 
-> Dikkat, her kelimenin "kim benim için önemli?" diye sorduğu bir arama tablosudur ve cevabını öğrenir.
+> Dikkat) Sanki bir arama tablosu, her kelime benim için önemli olan kim?
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 3 (Deep Learning Core), Phase 5 Lesson 10 (Sequence-to-Sequence)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 3（深度学习核心），阶段 5 第 10 课（序列到序列）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Sorgu/kisel/değer projelerini ve softmax ağırlıklı toplamı dahil olmak üzere sadece NumPy kullanarak, ölçekli nokta ürün kendi dikkatini sıfırdan uygulamak
-- Başları bölüp paralel dikkat hesaplayan ve sonuçları birleştiren çok başlı bir dikkat katmanı oluşturun
-- Dikkat matrisi token ilişkileri nasıl yakalar ve neden sqrt(d_k) ile ölçeklendirilmesi softmax doymuşluğunu engeller açıklayın
-- İki yönlü dikkatin otomatik (dekoder tarzında) dikkatine dönüştürülmesi için nedensel maskeli uygulama
+- 仅使用NumPy 从零实现缩放点积自注意力(Scaled Dot-Product Self-Attention),包括查询、键、值投影和软max 加权求和
+- 构建多头注意力(Multi-Head Attention) Layer, 分裂注意力头、并行计算注意力并拼接结果
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              $\sqrt{d_k}$能避免 softmax 和
+- 应用因果掩码(Kausal Masking),将双向注意力转变为自归归(解码器式) dikkat
 
-## Sorun
+## 问题(Problem)
 
-RNN'ler bir seferde bir token'ı sıralamayı işliyor. Token 50'ye ulaştığınızda, token 1'den gelen bilgiler 50 sıkıştırma adımıyla sıkıştırılmıştır. Uzun mesafeli bağımlılıklar sabit boyutlu bir gizli duruma saplanır - LSTM kaplamalarının hiçbir miktarının tam olarak çözmediği bir şişek boynuz.
+循环神经网络 (RNN) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒     ⇒ ⇒    ⇒ ⇒                                                                                                                                                                    
 
-2014 Bahdanau dikkat makalesi, düzeltmeyi gösterdi: dekodörün her kodlayıcı pozisyonuna geri bakmasına ve mevcut adım için hangisinin önemli olduğuna karar vermesine izin verin. Ama yine de bir RNN'ye bağlandı. 2017 "Eğer İhtiyacınız olan şey dikkat mi?" makalesinde daha keskin bir soru sordu: dikkat * tek* mekanizmadırsa ne olacak? Tekrarlanma yok.
+Bahdanau'nun 2014'teki dikkat makalesi bir çözüm önerdi: Çözücü'yi her kodlayıcı konumuna geri baksın, ve mevcut adımlara hangi konumların önemli olduğunu belirlesin. Ancak dikkat RNN'de hala eklenir. 2017'de dikkat, ihtiyacın olan her şeydir.
 
-Kendine dikkat etmek, bir dizi konumdaki her pozisyonun diğer konumlara paralel bir adımla dikkat etmesine olanak sağlar.
+Kendine dikkat et, dizide her bir konum bir seferde aynı adımlarda diğer tüm konumlara dikkat etmektedir. Bu da Transformer'ın hızına, genişlemesine ve egemenliğine sahip olmasını sağlar.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Veritaban Arama Analogisi
+### 数据库查找类比(Baz Arama Analogisi)
 
-Dikkatin yumuşak bir veritabanı arama olduğunu düşünün:
+Dikkatini bir veri tabanına çevir:
 
-```
-Traditional database:
-  Query: "capital of France"  -->  exact match  -->  "Paris"
+```text
+传统数据库：
+  查询："capital of France"  -->  精确匹配  -->  "Paris"
 
-Attention:
-  Query: "capital of France"  -->  similarity to ALL keys  -->  weighted blend of ALL values
-```
-
-Her simge üç vektör oluşturur:
-- **Query (Q)**"Ne arıyorum?"
-- **Key (K)**"Ne içermem?"
-- **Value (V)**"Seçilirse hangi bilgileri vereceğim?"
-
-Bir sorgu ile tüm anahtarlar arasındaki nokta ürünü dikkat puanları üretir. Yüksek puan "bu anahtar sorguya uymaktadır". anlamına gelir. Bu puanlar değerleri ağırlaştırır. Çıktı değerlerin ağırlaştırılmış toplamıdır.
-
-### Q, K, V Hesaplama
-
-Her simge yerleştirme üç öğrenilen ağırlık matrisi ile projeleniyor:
-
-```
-Input embeddings (sequence of n tokens, each d-dimensional):
-
-  X = [x1, x2, x3, ..., xn]       shape: (n, d)
-
-Three weight matrices:
-
-  Wq  shape: (d, dk)
-  Wk  shape: (d, dk)
-  Wv  shape: (d, dv)
-
-Projections:
-
-  Q = X @ Wq    shape: (n, dk)      each token's query
-  K = X @ Wk    shape: (n, dk)      each token's key
-  V = X @ Wv    shape: (n, dv)      each token's value
+注意力：
+  查询："capital of France"  -->  与所有键的相似度  -->  所有值的加权混合
 ```
 
-Görsel olarak, bir işaret için:
+Her kelime üç yönü oluşturur:
+- **查询（Query，Q）**Ne arıyorum?
+- **键（Key，K）**İçinde ne var?
+- **值（Value，V）**Seçiliyken, ne bilgi vereceğim?
 
+查询与所有键的点积产生注意分数──分数高表示这个键匹配我的查询──这些分数给值分配权重,输出是值的加权和──
+
+### Q、K、V 计算(Q, K, V Hesaplama)
+
+Her kelime yerleştirilmiştir.
+
+```text
+输入嵌入（n 个词元的序列，每个词元为 d 维）：
+
+  X = [x1, x2, x3, ..., xn]       形状： (n, d)
+
+三个权重矩阵：
+
+  Wq  形状： (d, dk)
+  Wk  形状： (d, dk)
+  Wv  形状： (d, dv)
+
+投影：
+
+  Q = X @ Wq    形状： (n, dk)      每个词元的查询
+  K = X @ Wk    形状： (n, dk)      每个词元的键
+  V = X @ Wv    形状： (n, dv)      每个词元的值
 ```
+
+单个词元的示意如下:
+
+```text
              Wq
-  x_i ------[*]------> q_i    "What am I looking for?"
+  x_i ------[*]------> q_i    "我在找什么？"
        |
        |     Wk
-       +----[*]------> k_i    "What do I contain?"
+       +----[*]------> k_i    "我包含什么？"
        |
        |     Wv
-       +----[*]------> v_i    "What do I offer?"
+       +----[*]------> v_i    "我提供什么？"
 ```
 
-### Dikkat Matrisi
+### dikkat reaksiyonu (Atensiyon Matrisi)
 
-Tüm simgeler için Q, K, V'ye sahip olduktan sonra dikkat puanları bir matris oluşturur:
+Tüm kelimelerin Q、K、V 后, dikkat 分数 bir matron oluşturur:
 
-```
-Scores = Q @ K^T    shape: (n, n)
+```text
+Scores = Q @ K^T    形状： (n, n)
 
               k1    k2    k3    k4    k5
         +-----+-----+-----+-----+-----+
-   q1   | 2.1 | 0.3 | 0.1 | 0.8 | 0.2 |   <- how much q1 attends to each key
+   q1   | 2.1 | 0.3 | 0.1 | 0.8 | 0.2 |   <- q1 对各个键的关注程度
         +-----+-----+-----+-----+-----+
    q2   | 0.4 | 1.9 | 0.7 | 0.1 | 0.3 |
         +-----+-----+-----+-----+-----+
@@ -98,80 +98,84 @@ Scores = Q @ K^T    shape: (n, n)
    q5   | 0.1 | 0.3 | 0.2 | 0.5 | 2.0 |
         +-----+-----+-----+-----+-----+
 
-Each row: one token's attention over the entire sequence
+每一行：一个词元对整个序列的注意力
 ```
 
-Bir sorguyu bir seferde izleyin anahtarları tarayın: her satır her simgeyi puanlar, softmax puanları ağırlıklara dönüştürür ve bağlam vektörü değerlerin ağırlanmış karışımıdır.
+观察查询逐行扫描所有键: 每行给所有词元打分,softmax 将分数转为权重,上下文向量则是值的加权混合──
 
 ```figure
 attention-matrix
 ```
 
-### Neden Ölçü?
+### Neden küçültülüyorsun?
 
-Dots ürünleri dk boyut ile büyür. dk = 64, dots ürünleri onluk aralığında olabilir, softmax gradientlerin kaybolduğu bölgelerde itmek.
+Önemli bir şekilde.$d_k$增长──若 $d_k = 64$Bu nedenle, bu konudaki en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en yüksek oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı, en düşük oranı.$\sqrt{d_k}$- Evet.
 
+```math
+\text{Scaled scores} = \frac{Q K^T}{\sqrt{d_k}}
 ```
-Scaled scores = (Q @ K^T) / sqrt(dk)
-```
 
-Bu, değerlerin softmax'ın yararlı gradientler ürettiği bir aralığında kalmasını sağlar.
+Bu sayıyı yumuşak maksimum olarak kullanır.
 
-### Softmax puanları ağırlıklara dönüştürüyor
+### Softmax 将分数转为权重(Softmax Notları Ağırlıklara dönüştürür)
 
-Softmax, ham puanları her satır boyunca olasılık dağılımına dönüştürür:
+Softmax , ilk sayıların her satırdaki olasılık dağılımına dönüştürülmesini sağlar:
 
-```
-Raw scores for q1:   [2.1, 0.3, 0.1, 0.8, 0.2]
+```text
+q1 的原始分数：   [2.1, 0.3, 0.1, 0.8, 0.2]
                             |
                          softmax
                             |
-Attention weights:   [0.52, 0.09, 0.07, 0.14, 0.08]   (sums to ~1.0)
+注意力权重：   [0.52, 0.09, 0.07, 0.14, 0.08]   （总和约为 1.0）
 ```
 
-Şimdi her simge, diğer simgeye ne kadar bakılması gerektiğini belirten bir dizi ağırlık vardır.
+Şimdi her kelime bir güçlüyse, diğer kelimeye ne kadar dikkat etmesi gerektiğini göstermektedir.
 
-### Değerlerin Ağırlaştırılmış Toplamı
+### 值的加权和(Values'in ağırlıklı toplamı)
 
-Her token için son çıkış, tüm değer vektörlerinin ağırlıklı bir toplamıdır:
+Her kelime son çıkışı tüm değer vektörlerinin artışı ve:
 
-```
+```text
 output_i = sum( attention_weight[i][j] * v_j  for all j )
 
-For token 1:
+对于词元 1：
   output_1 = 0.52 * v1 + 0.09 * v2 + 0.07 * v3 + 0.14 * v4 + 0.08 * v5
 ```
 
-### Tam boru hattı
+### 完整流程(Tüm boru hattı)
 
 ```mermaid
 flowchart LR
-  X["X (input)"] --> Q["Q = X · Wq"]
+  X["X（输入）"] --> Q["Q = X · Wq"]
   X --> K["K = X · Wk"]
   X --> V["V = X · Wv"]
   Q --> S["Q · Kᵀ / √dk"]
   K --> S
   S --> SM["softmax"]
-  SM --> WS["weighted sum"]
+  SM --> WS["加权和"]
   V --> WS
-  WS --> O["output"]
+  WS --> O["输出"]
 ```
 
-Tek satırlı formül:
+Uzd一行公式表示:
 
-```
-Attention(Q, K, V) = softmax( Q @ K^T / sqrt(dk) ) @ V
+```math
+\text{Attention}(Q, K, V) = \mathop{\mathrm{softmax}}\left( \frac{Q K^T}{\sqrt{d_k}} \right) V
 ```
 
 ```figure
 softmax-attention-scaling
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Softmax sıfırdan
+```figure
+iso-machine {"machine":"self-attention"}
+```
 
-Softmax çiğ logitleri olasılıklara dönüştürür.
+### 第 1 步: From零实现 Softmax(Adım 1: Softmax sıfırdan)
+
+Softmax orijinal logik değerini                                                                                                                                                                                                                                                            
 
 ```python
 import numpy as np
@@ -187,9 +191,9 @@ print(f"softmax: {softmax(logits)}")
 print(f"sum:     {softmax(logits).sum():.4f}")
 ```
 
-### Adım 2: Skalalı nokta ürün dikkat
+### 第 2 步:缩放点积注意力(Adım 2: Skalalı nokta- ürün dikkat)
 
-K, K, V matrisi alır ve dikkat çıkışı artı ağırlık matrisi gönderir.
+核心函数 Q、K、V 矩阵, geri dönmek dikkat çıkışı ve ağırlık矩阵。
 
 ```python
 def scaled_dot_product_attention(Q, K, V):
@@ -200,9 +204,9 @@ def scaled_dot_product_attention(Q, K, V):
     return output, weights
 ```
 
-### Adım 3: Öğrenilen projeksiyonlarla kendi dikkatini gösterme sınıfı
+### 第 3 步:带学习投影的自注意力类(Adım 3: Öğrenilmiş projeksiyonlarla kendi dikkat sınıfı)
 
-Xavier'e benzer ölçeklendirme ile başlatılmış Wq, Wk, Wv ağırlık matrisleri ile tam bir kendi dikkat modülü.
+构建完整自注意力模块,类似 Xavier'in缩写初始化 Wq、Wk、Wv 权重矩阵──
 
 ```python
 class SelfAttention:
@@ -223,9 +227,9 @@ class SelfAttention:
         return output, weights
 ```
 
-### Adım 4: Bir cümle ile çalıştır
+### 第4 步:在句子上运行(Adım 4: Bir cümle üzerinde çalıştır)
 
-Bir cümle için sahte yerleştirmeler yap ve dikkat ağırlıklarını izle.
+Bu yüzden, bu konuda bir şey yapmamalıyız.
 
 ```python
 sentence = ["The", "cat", "sat", "on", "the", "mat"]
@@ -254,9 +258,9 @@ for i, token in enumerate(sentence):
     print()
 ```
 
-### Adım 5: ASCII ısı haritasıyla dikkatini görselleştir
+### 第 5 步: ASCII 热力图可视化注意力 (Açınış 5: ASCII 热力图 ile dikkatini görselleştir)
 
-Hızlı bir görüntü için dikkat ağırlıklarını karakterlere harcama.
+Bu, dikkat çekme gücünü yeniden göstermek için bir karakter oluşturur.
 
 ```python
 def ascii_heatmap(weights, tokens, chars=" ░▒▓█"):
@@ -277,9 +281,9 @@ def ascii_heatmap(weights, tokens, chars=" ░▒▓█"):
 ascii_heatmap(weights, sentence)
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch'in `nn.MultiheadAttention`Tam olarak biz inşa ettikleri şeyi yapar, ek olarak çok başlı bölünme ve çıkış projeksiyonu:
+PyTorch'in `nn.MultiheadAttention`Yapım işlevimizi tamamlayarak, ayrıca birçok bölüm ve çıkış projesi artırdı:
 
 ```python
 import torch
@@ -302,33 +306,33 @@ print(f"\nAttn weights (averaged over heads):")
 print(attn_weights[0].detach().numpy().round(3))
 ```
 
-Ana fark: çok başlı dikkat, her biri kendi Q, K, V projeksiyonlarıyla paralel olarak çok sayıda dikkat fonksiyonunu yürütür.
+关键区别在于:多头注意力并行运行多头注意力函数,每个函数使用自身大小为 $d_k = d_{\text{model}} / n_{\text{heads}}$Bu modelin aynı zamanda farklı türde ilişkilere odaklanmasına izin verir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-attention-explainer.md`- veri tabanı arama analogi ile dikkatini açıklama için bir ipucu
+本课产 出:
+- `outputs/prompt-attention-explainer.md`: Through database search find类比解释注意力的提示词(Prompt)
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Değiştir `scaled_dot_product_attention`Softmax'den önce belirli pozisyonları negatif sonsuzluğa ayarlayan bir seçmeli maske matrisini kabul etmek (kötü/dekoder maskeleme bu şekilde çalışır)
-2. Çoklu başlı dikkatleri sıfırdan uygulayın: Q, K, V'ye bölün `n_heads`parçalar, dikkat her bir üzerinde çalıştırmak, birleştirmek ve son ağırlık matrisinin üzerinden proje Wo
-3. Aynı uzunlukta iki farklı cümleyi alıp, aynı SelfAttention örneğini kullanarak onları besleyip dikkat düzenlerini karşılaştırın.
+1. 修改 `scaled_dot_product_attention`, seçilebilir gizleme matçını al, softmax önde belirtilmiş konum için negatif sonsuz olarak ayarlanacaktır ((bu neden / çözücü gizleme çalışma biçimidir)
+2. Çıktı ki, bu da bir çok şey.`n_heads`块,分别计算注意力,拼接后通过最终权重矩阵 Wo 投影
+3. Aynı uzunlukta iki farklı cümleyi aynı cümleye girmek.Örneğin, dikkat modunu karşılaştırın.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Query (Q) | "The question vector" | A learned projection of the input that represents what information this token is looking for |
-| Key (K) | "The label vector" | A learned projection that represents what information this token contains, matched against queries |
-| Value (V) | "The content vector" | A learned projection carrying the actual information that gets aggregated based on attention scores |
-| Scaled dot-product attention | "The attention formula" | softmax(QK^T / sqrt(dk)) @ V - scaling prevents softmax saturation in high dimensions |
-| Self-attention | "The token looks at itself and others" | Attention where Q, K, V all come from the same sequence, letting every position attend to every other position |
-| Attention weights | "How much focus" | A probability distribution over positions, produced by softmax over scaled dot products |
-| Multi-head attention | "Parallel attention" | Running multiple attention functions with different projections, then concatenating results for richer representations |
+| 查询（Query，Q） | “问题向量” | 输入的学习投影，表示该词元正在寻找什么信息 |
+| 键（Key，K） | “标签向量” | 表示该词元包含什么信息的学习投影，用于与查询匹配 |
+| 值（Value，V） | “内容向量” | 携带实际信息的学习投影，依据注意力分数聚合 |
+| 缩放点积注意力（Scaled dot-product attention） | “注意力公式” | $\mathop{\mathrm{softmax}}(QK^T / \sqrt{d_k}) V$；缩放防止高维下 softmax 饱和 |
+| 自注意力（Self-attention） | “词元观察自己和其他词元” | Q、K、V 来自同一序列的注意力，让每个位置关注其他所有位置 |
+| 注意力权重（Attention weights） | “关注程度” | 对缩放点积应用 softmax 得到的位置概率分布 |
+| 多头注意力（Multi-head attention） | “并行注意力” | 以不同投影运行多个注意力函数，再拼接结果，形成更丰富的表示 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Attention Is All You Need (Vaswani et al., 2017)](https://arxiv.org/abs/1706.03762)- orijinal transformatör kağıdı
-- [The Illustrated Transformer (Jay Alammar)](https://jalammar.github.io/illustrated-transformer/)- Tam mimarinin en iyi görsel geçiş yolu
-- [The Annotated Transformer (Harvard NLP)](https://nlp.seas.harvard.edu/annotated-transformer/)- açıklamalarla birlikte PyTorch'in satır sonucu uygulanması
+- [注意力就是你所需要的一切（Attention Is All You Need，Vaswani 等，2017）](https://arxiv.org/abs/1706.03762):原始 Transformer 论文
+- [图解 Transformer（The Illustrated Transformer，Jay Alammar）](https://jalammar.github.io/illustrated-transformer/): tam yapı: 优秀可视化讲解
+- [带注释的 Transformer（The Annotated Transformer，Harvard NLP）](https://nlp.seas.harvard.edu/annotated-transformer/):PYTORCH   实现

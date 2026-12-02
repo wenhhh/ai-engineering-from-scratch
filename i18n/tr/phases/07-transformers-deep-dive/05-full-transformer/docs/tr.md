@@ -1,104 +1,104 @@
-# Tam Transformer  Kodlayıcı + Dekodör
+# 完整 Transformer:编码器与解码器(Tüm Transformer  Encoder + Decoder)
 
-> Dikkat yıldızdır. Diğer her şey  kalıntılar, normallaşma, ileriye aktarma, çapraz dikkat  derinlere yığılmasına izin veren bir heykel.
+> Dikkat, temel kısımdır. Geri kalanlar, birleşim, ağ ve geçiş dikkatinin diğer kısımları, derin bir şekilde toplanmış yapıların yapılandırılmasına olanak sağlar.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention), Phase 7 · 04 (Positional Encoding)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力），阶段 7 · 04（位置编码）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-Tek bir dikkat katmanı bir özellik çıkarıcıdır, bir model değildir. Bir katman için bir matmul dil için yeterli kapasite değildir. Doğru tesisat olmadan derinlik  ve derinlik kesintiler gerekir.
+Tek dikkat katmanı, model değil özellik çekicidir. Her katman bir kez bir matron çarpması, dil görevlerinin ihtiyaç duyduğu kapasiteyi sağlamak için yetersizlidir.
 
-2017 Vaswani kağıdı, bir dikkat katmanını yığılabilir bir blok haline getiren altı tasarım kararını paketledi.  sadece kodlayıcı (BERT), sadece dekodör (GPT), sadece kodlayıcı-dekodör (T5) 'den bu yana her transformatör aynı iskeleti miras alır. 2026 yılında bloklar (RMSNorm, SwiGLU, pre-norm, RoPE) geliştirildi, ancak iskelet aynıdır.
+2017 Vaswani'nin makalesinde altı tasarım kararı birleştirildi, bir dikkat katmanı toplanabilir modüllere dönüştürecek.
 
-Bu ders iskelet. Sonraki dersler onu  06 kodlayıcılar için, 07 dekodörler için, 08 kodlayıcı-dekodör için uzmanlaştırır.
+Bu ders bu iki kökenli yapıtı anlatıyor. Sonraki ders ayrıntıları:
 
-## Anlaşım
+## 概念(Konsep)
 
-![Encoder and decoder block internals, wired](../assets/full-transformer.svg)
+![编码器与解码器模块内部及连接方式](../assets/full-transformer.svg)
 
-### Altı parça
+### 六个组成部分 (Altı parça)
 
-1. **Embedding + positional signal.**Tokens → vectors. RoPE (modern) veya sinusoidal (klasik) yoluyla enjekte edilen pozisyon.
-2. **Self-attention.**Her pozisyon diğerine bakıyor, kodlayıcılarda maskeli.
-3. **Feed-forward network (FFN).**Konum açısından iki katlı MLP: `W_2 · activation(W_1 · x)`- Default olarak 4× genişleme oranı.
-4. **Residual connection.** `x + sublayer(x)`Bu olmadan, gradientler 6 katınlıktan sonra kaybolur.
-5. **Layer normalization.** `LayerNorm`veya `RMSNorm`Geri kalan akışı istikrarlı hale getirir.
-6. **Cross-attention (decoder only).**Sorgular dekodörden, anahtarlardan ve kodlayıcı çıkış değerlerinden gelir.
+1. **嵌入与位置信号。**词元转为向量──通过 RoPE(现代) 或正弦编码(经典) 进入位置──
+2. **自注意力（Self-Attention）。**Her yer diğer tüm yerleri takip ediyor.
+3. **前馈网络（Feed-Forward Network，FFN）。**逐位置的两层多层感知机(Multi-Layer Perceptron,MLP):`W_2 · activation(W_1 · x)`◊默认扩展比例为4×──
+4. **残差连接（Residual Connection）。** `x + sublayer(x)`Yoksa, altı kat daha fazla aşama yok olur.
+5. **层归一化（Layer Normalization）。** `LayerNorm`Ya da modern.`RMSNorm`,稳定残差流──
+6. **交叉注意力（Cross-Attention，仅解码器）。**Çözücüden gelen sorgu, kodlayıcıdan gelen anahtar ve değer.
 
-Bir blok boyunca bir vektör akışını izleyin: dikkat pozisyonlar arasında karışır, kalanı ileriye taşıyor, FFN onu dönüştürüyor ve norm akışı istikrarlı tutar.
+观察向量流经一个模块:注意力跨位置混合信息,残差将其向前传递,FFN 执行变换,归结保持流的稳定──
 
 ```figure
 transformer-block
 ```
 
-### Kodlayıcı blok (BERT, T5 kodlayıcı tarafından kullanılır)
+### 编码器模块,供 BERT、T5 编码器使用(Enkodlayıcı blok (BERT, T5 encoder tarafından kullanılır))
 
 ```
-x → LN → MHA(self) → + → LN → FFN → + → out
+x → LN → MHA(自注意力) → + → LN → FFN → + → 输出
                      ^              ^
                      |              |
-                     └── residual ──┘
+                     └── 残差连接 ──┘
 ```
 
-Kodlayıcı iki yönlü, maskeli değil.
+Kodlayıcı iki yönlü, saklanmamış, tüm yerler tüm yerleri görebiliyor.
 
-### Dekodör blok (GPT, T5 dekodör tarafından kullanılır)
+### 解码器模块,供 GPT、T5 解码器使用(Decoder bloğu (GPT, T5 decoder tarafından kullanılır))
 
 ```
-x → LN → MHA(masked self) → + → LN → MHA(cross to encoder) → + → LN → FFN → + → out
+x → LN → MHA(带掩码自注意力) → + → LN → MHA(与编码器交叉注意力) → + → LN → FFN → + → 输出
 ```
 
-Dekoder blok başına üç alt katman vardır. Orta bir  çapraz dikkat  sadece bilgi kodlayıcıdan dekodöre akıyor. Saf bir dekoder-tek mimaride (GPT) çapraz dikkat atılır ve sadece kendini dikkat + FFN maskeli vardır.
+Çözücülerin her bir modülü üç alt katman vardır. Orta çaplı geçiş dikkatleri, kodlayıcıdan çözücüye doğru akışan bilgiyi tek bir konumdadır.
 
-### Normalden önce vs. normalden sonra
+### Önbül ve sonrası dönüşüm (Pre-norm vs post-norm)
 
-Orijinal kağıt: `x + sublayer(LN(x))`vs `LN(x + sublayer(x))`. Post-normal 2019 civarında favori kaybetti  dikkatli ısınma olmadan derin bir şekilde eğitmek daha zordur.`LN`* öncesinde* alt katman) 2026'da varsayılan: Llama, Qwen, GPT-3+, Mistral hepsi kullanıyor.
+Önemli olan,`x + sublayer(LN(x))`ile`LN(x + sublayer(x))`◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊  ◊ ◊    ◊ ◊     ◊                                                                                                                                                      `LN`) is 2026 Year默认方案:Llama、Qwen、GPT-3+、Mistral 都使用它──
 
-### 2026'da modernleştirilmiş blok
+### 2026 yılının modernleşmiş modülü (Block 2026 Modernised)
 
-Vaswani 2017 LayerNorm + ReLU'yu gönderdi. Modern asmalar her ikisini de değiştirdi.
+Vaswani 2017 LayerNorm ve ReLU kullanımı.Modern Teknikler'in ikisi de değişti.
 
-| Component | 2017 | 2026 |
+| 组件 | 2017 | 2026 |
 |-----------|------|------|
-| Normalization | LayerNorm | RMSNorm |
-| FFN activation | ReLU | SwiGLU |
-| FFN expansion | 4× | 2.6× (SwiGLU uses three matrices, total params match) |
-| Position | Sinusoidal absolute | RoPE |
-| Attention | Full MHA | GQA (or MLA) |
-| Bias terms | Yes | No |
+| 归一化 | LayerNorm | RMSNorm |
+| FFN 激活 | ReLU | SwiGLU |
+| FFN 扩展比例 | 4× | 2.6×（SwiGLU 使用三个矩阵，总参数量相同） |
+| 位置 | 正弦绝对位置 | RoPE |
+| 注意力 | 完整 MHA | GQA（或 MLA） |
+| 偏置项 | 有 | 无 |
 
-RMSNorm, hesaplama tasarrufu sağlayan ve en azından empirik olarak aynı derecede sabit olan LayerNorm'un ortalama merkezini düşürür.`Swish(W1 x) ⊙ W3 x`) Llama, PaLM ve Qwen makalelerinde ReLU/GELU FFN'i yaklaşık 0,5 puan daha iyi performans göstermektedir.
+均方根归一化(Root Mean Square Normalization,RMSNorm) LayerNorm'un ortalama değer merkezileşmesini, daha az bir kez azaltmayı, tasarruf hesaplamasını, ve gerçeklemesini en az aynı şekilde sabitleştirmek için kaldırın.`Swish(W1 x) ⊙ W3 x`) RELU/GELU FFN'e göre, sıkıntılılık yaklaşık 0.5 puan iyileşmiştir.
 
-### Parametre sayısı
+### 参数量(Parametre sayısı)
 
-Bir blok için `d_model = d`ve FFN genişlemesi `r`- ...
+- Evet .`d_model = d`、FFN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `r`Bir modül:
 
-- MHA:`4 · d²`(Q, K, V, O projeleri)
-- FFN (SwiGLU): `3 · d · (r · d)`- Evet .`3rd²`
-- Normalar: önemsiz
+- MHA:`4 · d²`(Q、K、V、O 投影)
+- FFN(SwiGLU):`3 · d · (r · d)`- Evet .`3rd²`
+- 归一化:可忽略
 
-- Evet .`d = 4096, r = 2.6, layers = 32`(yaklaşık Llama 3.8B), toplam: `32 · (4·4096² + 3·2.6·4096²) ≈ 32 · (16 + 32) M = ~1.5B parameters per layer × 32 ≈ 7B`(daha yerleştirmeler ve baş) Yayınlanan eşleşmeler sayılır.
+- Evet .`d = 4096, r = 2.6, layers = 32`(大致为 Llama 3 8B)时,总量为:`32 · (4·4096² + 3·2.6·4096²) ≈ 32 · (67M + 131M) ≈ 32 · 198M ≈ 6.3B`个模块参数,加上约1B'nin yerleşim katman ve çıkış başlıca参数(128K 词表 × 4096,非共享权重),总计接近公布的8B──真实模型使用GQA(更小的K 和 V 投影) 与更宽的FFN(`r = 3.5`), parametre dikkat çekiminden FFN'ye geçecek, ancak toplam miktar hala 8B'ye yakın olacaktır.
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: yapı taşları
+### 第 1 步:基础模块(Adım 1: yapı taşları)
 
-Küçük olanı kullanırdım .`Matrix`Ders 03'ten sınıflandırılmış (bağımsızlık için bu dosyaya kopyalandı):
+3. sınıfın küçük biçimi`Matrix`类(为保持独立,复制到本文件):
 
-- `layer_norm(x, eps=1e-5)` ortalama çıkar, std ile böl.
-- `rms_norm(x, eps=1e-6)` RMS ile bölün.
-- `gelu(x)`ve `silu(x) * W3 x`- Evet.
-- `ffn_swiglu(x, W1, W2, W3)`- Evet .
-- `encoder_block(x, params)`ve `decoder_block(x, enc_out, params)`- Evet .
+- `layer_norm(x, eps=1e-5)`: 减平均值、除标准差──
+- `rms_norm(x, eps=1e-6)`: ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ∞
+- `gelu(x)`ile`silu(x) * W3 x`(Süylü)
+- `ffn_swiglu(x, W1, W2, W3)`- Evet.
+- `encoder_block(x, params)`ile`decoder_block(x, enc_out, params)`- Evet.
 
-Bakın .`code/main.py`Tam telüke için.
+完整连接见 `code/main.py`- Evet.
 
-### Adım 2: 2 katmanlı bir kodlayıcı ve 2 katmanlı bir dekodör kablosu
+### 第 2 步:连接两层编码器与两层解码器(Adım 2: 2 katlı bir kodlayıcı ve 2 katlı bir dekodör kablosu)
 
-Onları yığ. Kodlayıcı çıkışını her dekodere çapraz dikkatle aktar. Çıkış projesinden önce son bir LN ekle.
+Modül toplamak, kodlayıcı çıkışı, kodlayıcı girişinin her bir geçiş odaklılık katmanı oluşturmak.
 
 ```python
 def encode(tokens, params):
@@ -114,61 +114,61 @@ def decode(target_tokens, encoder_out, params):
     return x
 ```
 
-### Adım 3: Oyuncak örneği üzerinde ileriye koş
+### 第 3 步:在玩具示例上执行前向传播(Adım 3: bir oyuncak örneği üzerinde ileriye doğru koşun)
 
-6 simgelik bir kaynak ve 5 simgelik bir hedef gönderin.`(5, vocab)`Bu ders mimarlık hakkında, kayıp değil.
+输入 6 个词元的源序列与 5 个词元的目标序列──验证输出形状为 输入 输入 输出 输出 输入 输入 输入 输出 输出 输出 输出 输出 输入 输入 输入 输入 输入 输入 输入 输入 输入 输出 输出 输出 输出 输入 输入 输入 输入 输出 输出 输出 输入 输入 输入 输出 输出 输出 输出 输出 输出 输出 输出 输入 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输        输 输                       `(5, vocab)`❖ eğitim yapmamak, yapı üzerine odaklanmak değil, kayıp olmamak.
 
-### Adım 4: RMSNorm + SwiGLU'da değişim
+### 第 4 步:换入 RMSNorm 与 SwiGLU(Adım 4: RMSNorm + SwiGLU'da değişim)
 
-LayerNorm ve ReLU-FFN'i RMSNorm ve SwiGLU ile değiştirin. Şekillerin halen eşleşmesini onaylayın. Bu bir fonksiyon değiştirmesi ile 2026 modernizasyonu.
+LayerNorm 和 ReLU-FFN ı RMSNorm 和 SwiGLU olarak değiştirmek, şeklini doğrulamak hâlâ uyumlu olacaktır.
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch/TF referans uygulamalar: `nn.TransformerEncoderLayer`- Evet .`nn.TransformerDecoderLayer`Ama 2026 üretim kodunun çoğu kendi blokunu kullanıyor çünkü:
+PyTorch/TF'nin referansı gerçekleştirilmek için`nn.TransformerEncoderLayer`- Evet.`nn.TransformerDecoderLayer`❖ Ama çoğu 2026 yıl üretim kodları kendiliğinden gerçekleştirir modül, çünkü:
 
-- Flash Dikkat, dikkat içindeki dikkatle çağrılır, değil `nn.MultiheadAttention`- Evet .
-- GQA / MLA'nın adı stdlib referansında bulunmuyor.
-- RoPE, RMSNorm, SwiGLU PyTorch'ın öntanımlı özellikleri değil.
+- Akşam dikkat içinde dikkat düzenlemesi, değil geçmek için.`nn.MultiheadAttention`- Evet.
+- 标准库参考实现没有 GQA / MLA。
+- RoPE、RMSNorm、SwiGLU, PyTorch'ın öntanımlı yapılandırması değil.
 
-HF `transformers`okumalısınız: `modeling_llama.py`Bu sadece 2026'da kodlayıcı blok. 500 satırlık ve bir kez yürümek için değer.
+Kucaklanmak Yüzü`transformers`Okuya değer bir açıklık:`modeling_llama.py`2026 yılı tipik bir kodlama makinesi modülü, yaklaşık 500 行, tam bir kez okumaya değer.
 
-**Encoder vs decoder vs encoder-decoder — when to pick:**
+**编码器、解码器与编码器—解码器如何选择：**
 
-| Need | Pick | Example |
+| 需求 | 选择 | 示例 |
 |------|------|---------|
-| Classification, embeddings, QA over text | Encoder-only | BERT, DeBERTa, ModernBERT |
-| Text generation, chat, code, reasoning | Decoder-only | GPT, Llama, Claude, Qwen |
-| Structured input → structured output (translation, summarization) | Encoder-decoder | T5, BART, Whisper |
+| 分类、嵌入、文本问答 | 仅编码器 | BERT, DeBERTa, ModernBERT |
+| 文本生成、聊天、代码、推理过程 | 仅解码器 | GPT, Llama, Claude, Qwen |
+| 结构化输入 → 结构化输出（翻译、摘要） | 编码器—解码器 | T5, BART, Whisper |
 
-Sadece dekodörle kazanılan dil, en temiz ölçeklendirme ve hem anlayış hem de üretimi ile başa çıkıldığı için. Encoder-decoder hala giriş açık bir "kaynak dizisi" kimliğine sahip olduğunda en iyisidir (çevirim, konuşma tanıma, yapılandırılmış görevler).
+仅解码器在语言领域胜出,因为它扩展最直接,兼顾理解与生成──当输入具有明确源序列身份时,例如翻译、语音识别、结构化任务,编码器解码器仍然最适合──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bakın .`outputs/skill-transformer-block-reviewer.md`. Yetenek, 2026'da varsayılan standartlara göre yeni bir transformatör blok uygulamasını gözden geçirir ve eksik parçaları (pre-norm, RoPE, RMSNorm, GQA, FFN genişleme oranı) işaretler.
+参见 `outputs/skill-transformer-block-reviewer.md`◊ bu beceri kontrol 2026 yıl standard konumu inceleme yeni Transformer 模块实现,标出缺失部分(前置归归一化、RoPE、RMSNorm、GQA、FFN 扩展比例)
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Encoder_block'daki parametreleri  olarak say`d_model=512, n_heads=8, ffn_expansion=4, swiglu=True`. Bloku uygulayarak ve `sum(p.numel() for p in block.parameters())`- Evet .
-2. **Medium.**Post-norm'dan pre-norm'a geçin. Her ikisini de başlatın ve 12 katmanlı bir şekilde rastgele giriş üzerine aktivasyon normunu ölçün. Post-norm'un aktivasyonları patlamalıdır; pre-norm'lar sınırlı kalmalıdır.
-3. **Hard.**Oyuncak kopyası görevinde 4 katmanlı bir kodlayıcı-dekodör uygula (kopya `x`100 adım tren. Kayıp rapor. RMSNorm + SwiGLU + RoPE değişimi kayıp düşüyor mu?
+1. **简单。**- Evet .`d_model=512, n_heads=8, ffn_expansion=4, swiglu=True`下计算 encoder_block 的参数──实现模块,并用 `sum(p.numel() for p in block.parameters())`验证。
+2. **中等。**Arka birleştirme değişiminden ön birleştirme biçimine geçmek için iki yönü de başlangıç yapılır. Bu iki yönü de 12 kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat
+3. **困难。**Oyuncak kopyalama görevinde 4 katlı kodlayıcı  çözücü  ters sırada kopyalama `x`)― 100 adımlık eğitim ve kayıp raporı­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Block | "One transformer layer" | Stack of norm + attention + norm + FFN, wrapped in residual connections. |
-| Residual | "Skip connection" | `x + f(x)` output; enables gradient flow through deep stacks. |
-| Pre-norm | "Normalize before, not after" | Modern: `x + sublayer(LN(x))`. Trains deeper without warmup gymnastics. |
-| RMSNorm | "LayerNorm without the mean" | Divide by RMS; one less op, same empirical stability. |
-| SwiGLU | "The FFN everyone switched to" | `Swish(W1 x) ⊙ W3 x → W2`. Beats ReLU/GELU on LM ppl. |
-| Cross-attention | "How the decoder sees the encoder" | MHA with Q from decoder, K/V from encoder outputs. |
-| FFN expansion | "How wide the middle MLP is" | Ratio of hidden-size to d_model, usually 4 (LayerNorm) or 2.6 (SwiGLU). |
-| Bias-free | "Drop the +b terms" | Modern stacks omit biases in linear layers; slight ppl improvement, smaller model. |
+| 模块（Block） | “一个 Transformer 层” | 归一化、注意力、归一化、FFN 的堆叠，外包残差连接。 |
+| 残差（Residual） | “跳跃连接” | 输出 `x + f(x)`，使梯度能流过深层堆叠。 |
+| 前置归一化（Pre-norm） | “先归一化，而非后归一化” | 现代方案 `x + sublayer(LN(x))`，无需复杂预热即可训练更深网络。 |
+| 均方根归一化（RMSNorm） | “不减均值的 LayerNorm” | 除以均方根，少一次操作，实测稳定性相同。 |
+| SwiGLU | “大家都换用的 FFN” | `Swish(W1 x) ⊙ W3 x → W2`，语言模型困惑度优于 ReLU/GELU。 |
+| 交叉注意力（Cross-attention） | “解码器如何看到编码器” | Q 来自解码器、K/V 来自编码器输出的 MHA。 |
+| FFN 扩展比例（FFN expansion） | “中间 MLP 有多宽” | 隐藏大小与 d_model 之比，通常为 4（LayerNorm）或 2.6（SwiGLU）。 |
+| 无偏置（Bias-free） | “去掉 +b 项” | 现代技术栈在线性层省略偏置；困惑度略有改善，模型更小。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Vaswani et al. (2017). Attention Is All You Need](https://arxiv.org/abs/1706.03762) orijinal blok özellikleri.
-- [Xiong et al. (2020). On Layer Normalization in the Transformer Architecture](https://arxiv.org/abs/2002.04745) neden pre-norm, post-norm'u derinden yendi.
-- [Zhang, Sennrich (2019). Root Mean Square Layer Normalization](https://arxiv.org/abs/1910.07467) RMSNorm.
-- [Shazeer (2020). GLU Variants Improve Transformer](https://arxiv.org/abs/2002.05202) SwiGLU kağıdı.
-- [HuggingFace `modeling_llama.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py) kanonik 2026 sadece dekodör blok.
+- [Vaswani 等（2017）：注意力就是你所需要的一切（Attention Is All You Need）](https://arxiv.org/abs/1706.03762):原始模块规范──
+- [Xiong 等（2020）：论 Transformer 架构中的层归一化（On Layer Normalization in the Transformer Architecture）](https://arxiv.org/abs/2002.04745): derin seviyedeki ağlardaki ön mevduat birleştirme neden daha üstüntür.
+- [Zhang、Sennrich（2019）：均方根层归一化（Root Mean Square Layer Normalization）](https://arxiv.org/abs/1910.07467)RMSNorm:
+- [Shazeer（2020）：GLU 变体改进 Transformer（GLU Variants Improve Transformer）](https://arxiv.org/abs/2002.05202)- Evet.
+- [HuggingFace 的 `modeling_llama.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py):2026 Yetişkin sadece çözücü modüler
