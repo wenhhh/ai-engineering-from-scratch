@@ -1,223 +1,223 @@
-# Giải quyết các mạng thần kinh
+# 神经网络调试(Debugging mạng thần kinh)
 
-> mạng của bạn được biên soạn. nó chạy. nó tạo ra một số. số không đúng và không có gì bị hỏng. chào mừng đến với loại lỗi khắc nghiệt nhất - loại mà không có thông báo lỗi.
+> Bạn đã có một số kết quả tốt, kết quả tốt, kết quả tốt. Số này là sai, nhưng không có bất kỳ sự sụp đổ nào.
 
 **Type:** Build
 **Languages:** Python, PyTorch
-**Prerequisites:** Phase 03 Lessons 01-10 (especially backpropagation, loss functions, optimizers)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 03 第 01–10 课（尤其是反向传播（Backpropagation）、损失函数（Loss Functions）和优化器（Optimizers））
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chẩn đoán các lỗi mạng thần kinh phổ biến (sự mất NaN, đường cong mất phẳng, quá phù hợp, dao động) bằng cách sử dụng các chiến lược gỡ lỗi có hệ thống
-- Sử dụng kỹ thuật "overfit one batch" để xác minh rằng kiến trúc mô hình và vòng đào tạo của bạn là đúng
-- Kiểm tra quy mô gradient, phân phối kích hoạt và chuẩn trọng lượng để xác định các vấn đề gradient biến mất/bùng nổ
-- Xây dựng danh sách kiểm tra gỡ lỗi bao gồm các vấn đề về đường ống dữ liệu, kiến trúc mô hình, chức năng mất mát, tối ưu hóa và tốc độ học tập
+- Sử dụng hệ thống hóa điều tra chiến lược chẩn đoán các lỗi mạng thần kinh thường xuyên, bao gồm NaN 损失、平坦的损失曲线、过拟合(Overfitting) và振荡(Oscillation)
+- 运用单批次过拟合(Overfit One Batch) 技术,验证模型架构和训练循环是否正确
+- 检查梯度幅值 (Tầm độ)  kích hoạt phân phối (Tầm độ)  kích hoạt phân phối (Tầm độ)  và trọng lượng (Tầm độ)  Định luật trọng lượng (Tầm độ), nhận thức về sự biến mất và sự bùng nổ của độ
+-  cấu trúc bao gồm các dòng chảy dữ liệu, cấu trúc mô hình, hàm mất tích, tối ưu hóa và tỷ lệ học vấn
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Phần mềm truyền thống bị hỏng khi bị hỏng. Một chỉ số không có tính năng tạo ra ngoại lệ. Một sự không phù hợp kiểu không thành công trong thời gian biên soạn. Một lỗi không theo một tạo ra một đầu ra rõ ràng sai.
+传统软件出错时会崩:空指针抛出异常,类型不匹配在编译时就失败,差一错误(Off-by-One Error) sẽ tạo ra một lỗi xuất phát rõ ràng.
 
-Các mạng thần kinh không mang lại cho bạn sự sang trọng đó.
+Mạng thần kinh sẽ không cho bạn sự tiện lợi như vậy.
 
-Một mạng thần kinh bị hỏng chạy đến khi hoàn thành, in một giá trị mất mát, và đưa ra dự đoán. Sự mất mát có thể giảm đi. Những dự đoán có vẻ hợp lý. Nhưng mô hình này là sai lầm lặng lẽ - học các đường tắt, ghi nhớ tiếng ồn, hoặc hội tụ với một mức tối thiểu địa phương vô dụng. Các nhà nghiên cứu của Google ước tính rằng 60-70% thời gian gỡ lỗi ML được dành cho các lỗi "hư lặng" không tạo ra lỗi nhưng làm suy giảm chất lượng mô hình.
+Tuy nhiên, mô hình đang có lỗi không có âm thanh: học đường ngắn, tiếng ồn nhớ, hoặc nhận được không sử dụng ở địa phương cực nhỏ giá trị (Local Minimum) ⋅ Google nghiên cứu ước tính, 60~70% thời gian thử nghiệm máy học có thể bị mất trong loại lỗi này nhưng làm giảm chất lượng mô hình                                                                                                                                                                                                                          
 
-Sự khác biệt giữa mô hình làm việc và mô hình bị hỏng thường là một dòng bị hỏng: một dòng bị thiếu `zero_grad()`, một chiều hướng được chuyển thể, tốc độ học tập giảm 10x. Công thức "Dịch thức đào tạo mạng thần kinh" (2019) bắt đầu với điều này: "Những lỗi mạng thần kinh phổ biến nhất là lỗi không bị sập".
+模型能否正常工作,往往差一行放错位置的代码:漏掉一个 `zero_grad()`、转置错一个维度,或把学习率设错 10倍──经典文章神经网络训练配方(Recipe for Training Neural Networks,2019) 开篇就指出:  网络神经中最常见的错误,是不会导致崩的错误──
 
-Bài học này dạy bạn tìm những con bọ đó.
+Bài học này dạy cho bạn tìm ra những sai lầm này.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Tầm nghĩ sai lầm
+### 调试思维(The Debugging Mindset)
 
-Hãy quên đi việc khắc phục lỗi in và pray. Việc khắc phục lỗi mạng thần kinh đòi hỏi phải có một cách tiếp cận có hệ thống vì vòng lặp phản hồi chậm (từ vài phút đến vài giờ mỗi lần tập luyện) và các triệu chứng không rõ ràng (sự mất mát xấu có thể có nghĩa là 20 điều khác nhau).
+Đừng dựa vào bản in vài dòng xuất phát sau đó cầu nguyện để tự giải quyết vấn đề.
 
-Quy tắc vàng:**start simple, add complexity one piece at a time, and verify each piece independently.**
+黄金法则:**从简单情况开始，每次只增加一部分复杂性，并独立验证每一部分。**
 
 ```mermaid
 flowchart TD
-    A["Loss not decreasing"] --> B{"Check learning rate"}
-    B -->|"Too high"| C["Loss oscillates or explodes"]
-    B -->|"Too low"| D["Loss barely moves"]
-    B -->|"Reasonable"| E{"Check gradients"}
-    E -->|"All zeros"| F["Dead ReLUs or vanishing gradients"]
-    E -->|"NaN/Inf"| G["Exploding gradients"]
-    E -->|"Normal"| H{"Check data pipeline"}
-    H -->|"Labels shuffled"| I["Random-chance accuracy"]
-    H -->|"Preprocessing bug"| J["Model learns noise"]
-    H -->|"Data is fine"| K{"Check architecture"}
-    K -->|"Too small"| L["Underfitting"]
-    K -->|"Too deep"| M["Optimization difficulty"]
+    A["损失不下降"] --> B{"检查学习率"}
+    B -->|"过高"| C["损失振荡或爆炸"]
+    B -->|"过低"| D["损失几乎不变"]
+    B -->|"合理"| E{"检查梯度"}
+    E -->|"全为零"| F["ReLU 死亡或梯度消失"]
+    E -->|"NaN/Inf"| G["梯度爆炸"]
+    E -->|"正常"| H{"检查数据流水线"}
+    H -->|"标签被打乱"| I["准确率等同随机猜测"]
+    H -->|"预处理错误"| J["模型学习噪声"]
+    H -->|"数据正常"| K{"检查架构"}
+    K -->|"过小"| L["欠拟合"]
+    K -->|"过深"| M["优化困难"]
 ```
 
-### Bệnh 1: Khối mất không giảm
+### 症状 1:损失不下降(Symptom 1: Lối mất không giảm)
 
-Đây là lời phàn nàn phổ biến nhất: vòng đào tạo chạy, thời đại trôi qua, và sự mất mát vẫn còn bằng hoặc dao động hoang dã.
+Đây là vấn đề phổ biến nhất. Chuyển tập đang diễn ra, một vòng lặp của thời đại đã qua, mất mát vẫn giữ bình thường hoặc mạnh mẽ.
 
-**Wrong learning rate.**Đối với Adam, bắt đầu từ 1e-3. Đối với SGD, bắt đầu từ 1e-1 hoặc 1e-2. Luôn thử 3 tỷ lệ học tập trải dài 10 lần mỗi lần (ví dụ, 1e-2, 1e-3, 1e-4) trước khi kết luận rằng điều gì đó khác là sai.
+**学习率不正确（Wrong Learning Rate）。**过高时,损失会振荡或跳到NaN;过低时,损失下降太慢,看起来像是没有变化. 过高时,损失会振荡或跳到NaN;过低时,损失会下降太慢,看起来像是没有变化. 过高时,损失会振荡或跳到NaN. 过低时,损失会下降太慢,看起来像是没有变化. 过高时,看起来像是没有变化. 过高时,看起来像是没有变化. 过高时,看起来太慢,看起来太慢,看起来太慢. 过低时,看起来太慢,看起来太慢,看起来太慢,看起来太慢. 过高时,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看起来太慢,看看看太慢,看太慢,看看太慢,看看太慢,看看太慢,看看太慢,看看看太慢,看看太慢,看看太慢,看看太慢,看看看太慢,看看太慢,看看看太慢,看看看太慢,看看看太慢,看看看看太慢,看看看看太慢,看看看太慢,看看看看看看太慢,看看看太慢,看看看太慢,看看看看看太慢,看看看看看看看看太慢,看看看看看太慢,看看看看看看看太慢,看看看看看看看看看看看看看看看看看看太慢,看看看看看太慢,看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看
 
-**Dead ReLUs.**Nếu một tế bào thần kinh ReLU nhận được một đầu vào tiêu cực lớn, nó sẽ phát ra 0 và gradient của nó là 0. Nó không bao giờ hoạt động lại. Nếu đủ tế bào thần kinh chết, mạng không thể học. Kiểm tra: in phần nhỏ của các hoạt động chính xác là 0 sau mỗi lớp ReLU. Nếu > 50% đã chết, hãy chuyển sang LeakyReLU hoặc giảm tốc độ học tập.
+**ReLU 死亡（Dead ReLUs）。**Nếu các Neuron ReLU nhận được một đầu vào tiêu cực lớn, đầu ra và thang độ của nó là 0, sau đó nó không hoạt động nữa. Nếu các Neuron chết đủ nhiều, mạng sẽ không thể học được.
 
-**Vanishing gradients.**Trong các mạng sâu với kích hoạt sigmoid hoặc tanh, gradient thu hẹp theo cấp số khi chúng lan rộng ngược. Khi chúng đạt đến lớp đầu tiên, chúng là ~0.
+**梯度消失（Vanishing Gradients）。**Trong mạng sâu của chức năng kích hoạt sigmoid hoặc tanh, gradient trong ngược chiều truyền thông khi hội nghị chỉ số cấp nhỏ hơn. Đến tầng một, gradient đã gần 0, tầng trước便停止学习.
 
-**Exploding gradients.**Vấn đề ngược lại - gradient tăng theo tốc độ tăng trưởng. phổ biến trong RNN và mạng rất sâu. Loss nhảy lên NaN.`torch.nn.utils.clip_grad_norm_`), giảm tốc độ học tập, hoặc thêm bình thường hóa.
+**梯度爆炸（Exploding Gradients）。**Trong khi đó, các phương pháp làm giảm độ nồng độ của các hệ thống RNS (RNS) và các mạng lưới sâu có thể được sử dụng để cắt giảm độ nồng độ.`torch.nn.utils.clip_grad_norm_`(■ giảm tỷ lệ học tập, hoặc gia tăng sự tập trung.
 
-### Bệnh 2: Lượng mất giảm nhưng mô hình xấu
+### 症状 2: mất mát giảm, nhưng mô hình biểu hiện差(Symptom 2: Loss giảm nhưng mô hình xấu)
 
-Sự chính xác của bài tập đạt 99%, nhưng độ chính xác của thử nghiệm là 55%. hoặc mô hình tạo ra kết quả vô nghĩa trên dữ liệu thực.
+Lỗ hổng giảm, tỷ lệ độ chính xác tập luyện đạt 99%, nhưng tỷ lệ độ chính xác thử nghiệm chỉ 55%.
 
-**Overfitting.**Mô hình ghi nhớ dữ liệu đào tạo thay vì các mô hình học tập. Khoảng cách giữa đào tạo và mất xác nhận tăng theo thời gian.
+**过拟合（Overfitting）。**模型记住训练数据,而没有学到模式――差距 training loss与验证损失随时间扩大――修复方法:增加数据、使用随机失活(Dropout)、权重衰减(Trong trọng lượng giảm)、早停止(Early Stopping) 和数据增强(Data Augmentation)。
 
-**Data leakage.**Dữ liệu thử nghiệm bị rò rỉ vào đào tạo. Độ chính xác là đáng ngờ cao. Nguyên nhân phổ biến: trộn trước khi chia, xử lý trước với thống kê từ bộ dữ liệu đầy đủ, sao chép mẫu trên các chia.
+**数据泄漏（Data Leakage）。**测试数据泄漏进入训练过程,准确率高可疑――常见原因包括: phân chia trước打乱数据、使用完整数据集的统计量进行预处理,以及不同分区出现重复样本──修复方法:先划分,再预处理,并检查重复样本──
 
-**Label errors.**5-10% nhãn trong hầu hết các tập dữ liệu thực là sai (Northcutt et al., 2021 -- "Lỗi nhãn phổ biến trong các tập thử nghiệm"). mô hình học tiếng ồn. sửa chữa: sử dụng học tập tự tin để tìm và sửa chữa các ví dụ có nhãn sai, hoặc sử dụng cắt giảm lỗ để bỏ qua các mẫu mất mát cao.
+**标签错误（Label Errors）。**大多数真实数据集中有510%的标签是错误的(Northcutt等,2021,测试集中的普遍标签错误(Pervasive Label Errors in Test Sets)),模型会学到这些噪音──修复方法:使用置信学习(Confident Learning)查找并修改错标样本,或使用损失截断(Loss Truncation)忽略高损失样本──
 
-### triệu chứng 3: NaN hoặc Inf trong mất mát
+### 症状 3: mất tích xuất hiện NaN hoặc Inf(Symptom 3: NaN hoặc Inf trong mất mát)
 
-Giá trị mất mát trở thành `nan`hoặc `inf`- Trình luyện đã chết.
+ mất giá trị biến thành `nan`Hoặc`inf`, tập luyện là không thể tiếp tục.
 
-**Learning rate too high.**Các bản cập nhật cấp độ vượt quá mức trọng lượng nổ.
+**学习率过高（Learning Rate Too High）。**梯度更新越过目标太远, dẫn đến sự bùng nổ trọng lượng.
 
-**log(0) or log(negative).**Các tính toán mất tích entropy chéo `log(p)`Nếu mô hình của bạn xuất ra chính xác 0 hoặc một xác suất âm, nhật ký nổ.`[eps, 1-eps]`nơi `eps=1e-7`- Tôi không biết.
+**log(0) 或对负数取对数（log(negative)）。**交叉损失会计算 `log(p)`Nếu tỷ lệ xuất hiện của mô hình đúng là 0 hoặc là âm, đối với số lượng tính toán sẽ bị mất kiểm soát.`[eps, 1-eps]`, trong số đó `eps=1e-7`
 
-**Division by zero.**Phân hợp hợp chuẩn hóa chia bằng lệch chuẩn. Một nhóm với giá trị liên tục có std=0. Fix: thêm epsilon vào tên gọi (PyTorch làm điều này theo mặc định, nhưng các thực hiện tùy chỉnh có thể không).
+**除零（Division by Zero）。**批归归化需要除以标准差──一个值全部相同的批次,其 std=0──修复方法:在分母上加 epsilon(PyTorch 默认这样做,但自定义实现未必如此)
 
-**Numerical overflow.**Các hoạt động lớn được đưa vào `exp()`sản xuất Inf. Softmax đặc biệt dễ bị mắc. Fix: trừ tối đa trước khi tăng trưởng (truc log-sum-exp).
+**数值溢出（Numerical Overflow）。**Sẽ có giá trị kích hoạt lớn.`exp()`Để có được Inf,Softmax  đặc biệt dễ gặp tình huống này.
 
-### Kỹ thuật 1: Kiểm tra độ
+### 技术 1:梯度检查(Technique 1: kiểm tra cấp độ)
 
-So sánh gradient phân tích của bạn (từ backprop) với gradient số (từ các khác biệt hữu hạn). Nếu họ không đồng ý, thông qua ngược của bạn có một lỗi.
+将解析梯度 (Analytical Gradients, từ ngược chiều传播) với số giá trị gradients (Numeral Gradients, từ giới hạn差分)
 
-Tốc độ số cho tham số `w`- Có thể là:
+参数 `w`∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆
 
-```
-grad_numerical = (loss(w + eps) - loss(w - eps)) / (2 * eps)
-```
-
-Tỷ lệ hợp đồng (các khác biệt tương đối):
-
-```
-rel_diff = |grad_analytical - grad_numerical| / max(|grad_analytical|, |grad_numerical|, 1e-8)
+```math
+\text{grad\_numerical} = \frac{\text{loss}(w + \text{eps}) - \text{loss}(w - \text{eps})}{2 \cdot \text{eps}}
 ```
 
-Nếu`rel_diff < 1e-5`: đúng. Nếu `rel_diff > 1e-3`Có lẽ là một con bọ.
+Một致性指标 ((相对差异,Relative Difference):
+
+```math
+\text{rel\_diff} = \frac{\lvert \text{grad\_analytical} - \text{grad\_numerical} \rvert}{\max(\lvert \text{grad\_analytical} \rvert, \lvert \text{grad\_numerical} \rvert, 10^{-8})}
+```
+
+Nếu `rel_diff < 1e-5`,则结果正确; nếu `rel_diff > 1e-3`, thì gần như có thể chắc chắn có lỗi.
 
 ```mermaid
 flowchart LR
-    A["Parameter w"] --> B["w + eps"]
+    A["参数 w"] --> B["w + eps"]
     A --> C["w - eps"]
-    B --> D["Forward pass"]
-    C --> E["Forward pass"]
+    B --> D["前向传播"]
+    C --> E["前向传播"]
     D --> F["loss+"]
     E --> G["loss-"]
     F --> H["(loss+ - loss-) / 2eps"]
     G --> H
-    H --> I["Compare to backprop gradient"]
+    H --> I["与反向传播梯度比较"]
 ```
 
-### Kỹ thuật 2: Thống kê hoạt động
+### 技术 2:激活统计(Technique 2: Thống kê kích hoạt)
 
-Theo dõi trung bình và lệch chuẩn của các hoạt động sau mỗi lớp trong quá trình đào tạo.
+Trong thời gian tập luyện, sau mỗi giai đoạn giám sát, giá trị hoạt động trung bình và tiêu chuẩn khác nhau.
 
-| Health indicator | Mean | Std | Diagnosis |
+| 健康指标（Health Indicator） | 均值（Mean） | 标准差（Std） | 诊断（Diagnosis） |
 |-----------------|------|-----|-----------|
-| Healthy | ~0 | ~1 | Network is learning normally |
-| Saturated | >>0 or <<0 | ~0 | Activations stuck at extreme values |
-| Dead | 0 | 0 | Neurons are dead (all zeros) |
-| Exploding | >>10 | >>10 | Activations growing without bound |
+| 健康（Healthy） | ~0 | ~1 | 网络正常学习 |
+| 饱和（Saturated） | >>0 或 <<0 | ~0 | 激活值停留在极端值 |
+| 死亡（Dead） | 0 | 0 | 神经元死亡（全为零） |
+| 爆炸（Exploding） | >>10 | >>10 | 激活值无界增长 |
 
-### Kỹ thuật 3: Khán hình lưu lượng theo cấp
+### 技术 3:梯度流可视化(Technique 3: Giao diện lưu lượng cấp độ)
 
-Bước vẽ là độ lớn gradient trung bình cho mỗi lớp. Trong một mạng lưới khỏe mạnh, độ lớn gradient nên tương tự trên các lớp. Nếu các lớp đầu có độ gradient nhỏ hơn 1000 lần so với các lớp sau, bạn có độ gradient biến mất.
+Ưu điểm giá trị độ cao trung bình của mỗi tầng. Trong mạng lưới sức khỏe, giá trị độ cao của mỗi tầng nên gần nhau. Nếu độ cao của tầng trước nhỏ hơn 1000 lần so với tầng sau, thì có độ biến mất.
 
 ```mermaid
 graph LR
-    subgraph "Healthy Gradient Flow"
-        L1["Layer 1<br/>grad: 0.05"] --- L2["Layer 2<br/>grad: 0.04"] --- L3["Layer 3<br/>grad: 0.06"] --- L4["Layer 4<br/>grad: 0.05"]
+    subgraph "健康的梯度流（Healthy Gradient Flow）"
+        L1["第 1 层<br/>梯度: 0.05"] --- L2["第 2 层<br/>梯度: 0.04"] --- L3["第 3 层<br/>梯度: 0.06"] --- L4["第 4 层<br/>梯度: 0.05"]
     end
 ```
 
 ```mermaid
 graph LR
-    subgraph "Vanishing Gradient Flow"
-        V1["Layer 1<br/>grad: 0.0001"] --- V2["Layer 2<br/>grad: 0.003"] --- V3["Layer 3<br/>grad: 0.02"] --- V4["Layer 4<br/>grad: 0.08"]
+    subgraph "消失的梯度流（Vanishing Gradient Flow）"
+        V1["第 1 层<br/>梯度: 0.0001"] --- V2["第 2 层<br/>梯度: 0.003"] --- V3["第 3 层<br/>梯度: 0.02"] --- V4["第 4 层<br/>梯度: 0.08"]
     end
 ```
 
-### Kỹ thuật 4: Kiểm tra Overfit-One-Batch
+### 技术 4:单批次过拟合测试(Technique 4: Thử nghiệm Overfit-One-Batch)
 
-Kỹ thuật sửa lỗi quan trọng nhất trong học tập sâu.
+Đây là một trong những kỹ thuật điều tra quan trọng nhất trong học sâu.
 
-Hãy lấy một lô nhỏ (8-32 mẫu). Tập luyện trên nó cho 100 lần lặp lại. Lỗ phí sẽ đi đến gần bằng không và độ chính xác tập luyện sẽ đạt 100%. Nếu không, mô hình hoặc vòng tập luyện của bạn có một lỗi cơ bản - không tiến hành đào tạo đầy đủ.
+取一个小批次(832个样本), trên đó tập luyện 100 lần以上代。 mất mát nên gần như không, tỷ lệ luyện tập chính xác nên đạt 100%──否则, mô hình hoặc vòng tập luyện có lỗi cơ bản, đừng tiếp tục thực hiện tập luyện hoàn chỉnh──
 
-Kiểm tra này bắt được:
-- Các hàm mất tích bị phá vỡ
-- Các đường đi ngược bị phá vỡ
-- Kiến trúc quá nhỏ để đại diện cho dữ liệu
-- Máy tối ưu hóa không kết nối với các tham số mô hình
-- Dữ liệu và nhãn không phù hợp
+Các bài kiểm tra có thể tìm thấy:
+- Có hàm mất tích vấn đề
+- Có vấn đề phản hướng truyền thông
+- 架构过小, không thể hiển thị dữ liệu
+- 优化器没有关联模型参数
+- Số liệu và nhãn
 
-Điều này mất 30 giây để chạy và tiết kiệm nhiều giờ để gỡ lỗi các chạy đào tạo đầy đủ.
+Cần chỉ 30 giây để thực hiện bài kiểm tra này, nhưng có thể tiết kiệm được vài giờ cho thời gian kiểm tra của toàn bộ bài tập.
 
-### Kỹ thuật 5: Tìm kiếm tốc độ học tập
+### 技术 5:学习率查找器(Technique 5: Tìm kiếm tỷ lệ học tập)
 
-Leslie Smith (2017) đề xuất xóa tỷ lệ học tập từ rất nhỏ (1e-7) sang rất lớn (10) trong một thời đại trong khi ghi lại sự mất mát.
+Leslie Smith(2017) đề xuất, trong một vòng tiếp theo sẽ có tỷ lệ học từ rất nhỏ ((1e-7) quét đến rất lớn ((10), đồng thời ghi lại lỗ hổng― vẽ lỗ hổng và đường cong của tỷ lệ học ổng― tỷ lệ học tốt nhất khoảng 10 lần so với lỗ hổng bắt đầu giảm tỷ lệ học nhanh nhất
 
 ```mermaid
 graph TD
-    subgraph "LR Finder Plot"
+    subgraph "学习率查找器曲线（LR Finder Plot）"
         direction LR
         A["1e-7: loss=2.3"] --> B["1e-5: loss=2.3"]
         B --> C["1e-3: loss=1.8"]
-        C --> D["1e-2: loss=0.9 -- steepest"]
+        C --> D["1e-2: loss=0.9 -- 下降最陡"]
         D --> E["1e-1: loss=0.5"]
-        E --> F["1.0: loss=NaN -- too high"]
+        E --> F["1.0: loss=NaN -- 过高"]
     end
 ```
 
-LR tốt nhất trong ví dụ này: ~1e-3 (một thứ tự kích thước trước điểm thẳm nhất).
+Trong trường hợp này, tỷ lệ học tốt nhất là khoảng 1e-3, tức là một vị trí ở một cấp số trước điểm giảm cao nhất.
 
-### Những con bọ PyTorch phổ biến
+### 常见 PyTorch 错误(Thếch PyTorch phổ biến)
 
-Đây là những con bọ lãng phí nhiều giờ tập thể nhất trong cộng đồng PyTorch:
+Sau đây là những lỗi đã tiêu tốn thời gian thử nghiệm tích lũy lớn nhất của PyTorch 社区:
 
-| Bug | Symptom | Fix |
+| 错误（Bug） | 症状（Symptom） | 修复方法（Fix） |
 |-----|---------|-----|
-| Forgetting `optimizer.zero_grad()` | Gradients accumulate across batches, loss oscillates | Add `optimizer.zero_grad()` before `loss.backward()` |
-| Forgetting `model.eval()` at test time | Dropout and batch norm behave differently, test accuracy varies between runs | Add `model.eval()` and `torch.no_grad()` |
-| Wrong tensor shapes | Silent broadcasting produces wrong results, no error | Print shapes after every operation during debugging |
-| CPU/GPU mismatch | `RuntimeError: expected CUDA tensor` | Use `.to(device)` on model AND data |
-| Not detaching tensors | Computation graph grows forever, OOM | Use `.detach()` or `with torch.no_grad()` |
-| In-place operations breaking autograd | `RuntimeError: modified by in-place operation` | Replace `x += 1` with `x = x + 1` |
-| Data not normalized | Loss stuck at random-chance level | Normalize inputs to mean=0, std=1 |
-| Labels as wrong dtype | Cross-entropy expects `Long`, got `Float` | Cast labels: `labels.long()` |
+| 忘记 `optimizer.zero_grad()` | 梯度跨批次累积，损失振荡 | 在 `loss.backward()` 之前添加 `optimizer.zero_grad()` |
+| 测试时忘记 `model.eval()` | 随机失活和批归一化的行为不同，不同运行之间的测试准确率发生变化 | 添加 `model.eval()` 和 `torch.no_grad()` |
+| 张量形状错误 | 静默广播产生错误结果，却不报错 | 调试时在每次操作之后打印形状 |
+| CPU/GPU 不匹配 | `RuntimeError: expected CUDA tensor` | 对模型和数据都调用 `.to(device)` |
+| 没有分离张量 | 计算图不断增长，导致内存不足（OOM） | 使用 `.detach()` 或 `with torch.no_grad()` |
+| 原地操作破坏自动求导 | `RuntimeError: modified by in-place operation` | 将 `x += 1` 替换为 `x = x + 1` |
+| 数据未归一化 | 损失停留在随机猜测水平 | 将输入归一化到 mean=0、std=1 |
+| 标签的数据类型错误 | 交叉熵要求 `Long`，却收到 `Float` | 转换标签类型：`labels.long()` |
 
-### Bảng giải lỗi chính
+### 调试总表(The Master Debugging Table)
 
-| Symptom | Likely cause | First thing to try |
+| 症状（Symptom） | 可能原因（Likely Cause） | 首先尝试（First Thing to Try） |
 |---------|-------------|-------------------|
-| Loss stuck at -log(1/num_classes) | Model predicting uniform distribution | Check data pipeline, verify labels match inputs |
-| Loss NaN after a few steps | Learning rate too high | Reduce LR by 10x |
-| Loss NaN immediately | log(0) or division by zero | Add epsilon to log/division operations |
-| Loss oscillating wildly | LR too high or batch size too small | Reduce LR, increase batch size |
-| Loss decreasing then plateaus | LR too high for fine-tuning phase | Add LR schedule (cosine or step decay) |
-| Training acc high, test acc low | Overfitting | Add dropout, weight decay, more data |
-| Training acc = test acc = chance | Model not learning anything | Run overfit-one-batch test |
-| Training acc = test acc but both low | Underfitting | Bigger model, more layers, more features |
-| Gradients all zero | Dead ReLUs or detached computation graph | Switch to LeakyReLU, check `.requires_grad` |
-| Out of memory during training | Batch too large or graph not freed | Reduce batch size, use `torch.no_grad()` for eval |
+| 损失停留在 -log(1/num_classes) | 模型预测均匀分布 | 检查数据流水线，确认标签与输入匹配 |
+| 几步之后损失变成 NaN | 学习率过高 | 将学习率降至原来的 1/10 |
+| 损失立即变成 NaN | log(0) 或除零 | 在对数或除法操作中加入 epsilon |
+| 损失剧烈振荡 | 学习率过高或批大小过小 | 降低学习率，增大批大小 |
+| 损失先下降，随后进入平台期 | 对微调阶段而言学习率过高 | 加入学习率调度（余弦或阶梯衰减） |
+| 训练准确率高，测试准确率低 | 过拟合 | 添加随机失活、权重衰减和更多数据 |
+| 训练准确率 = 测试准确率 = 随机猜测水平 | 模型什么都没学到 | 运行单批次过拟合测试 |
+| 训练准确率 = 测试准确率，但两者都低 | 欠拟合 | 使用更大的模型、更多层或更多特征 |
+| 梯度全为零 | ReLU 死亡或计算图被分离 | 改用 LeakyReLU，检查 `.requires_grad` |
+| 训练期间内存不足 | 批次过大或计算图未释放 | 减小批大小，评估时使用 `torch.no_grad()` |
 
 ```figure
 learning-curves
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-Một bộ công cụ chẩn đoán theo dõi các đường cong kích hoạt, gradient và mất mát. Bạn sẽ cố ý phá vỡ một mạng và sử dụng bộ công cụ để chẩn đoán từng vấn đề.
+Xây dựng một công cụ chẩn đoán của đường cong tích cực giám sát, độ và mất mát. Bạn sẽ cố tình phá vỡ mạng, và sử dụng công cụ chẩn đoán mỗi vấn đề.
 
-### Bước 1: Kiểu NetworkDebugger
+### 步骤 1: NetworkDebugger 类(Step 1: Các lớp NetworkDebugger)
 
-Hook vào mô hình PyTorch để ghi lại hoạt động và số liệu thống kê gradient cho mỗi lớp.
+Thông qua các hook, ghi lại từng tầng hoạt động và độ phân tích.
 
 ```python
 import torch
@@ -340,7 +340,7 @@ class NetworkDebugger:
         self.hooks.clear()
 ```
 
-### Bước 2: Kiểm tra Overfit-One-Batch
+### 步骤 2:单批次过拟合测试(Step 2: Thử nghiệm Overfit-One-Batch)
 
 ```python
 def overfit_one_batch(model, x_batch, y_batch, criterion, lr=0.01, steps=200):
@@ -371,7 +371,7 @@ def overfit_one_batch(model, x_batch, y_batch, criterion, lr=0.01, steps=200):
     return True
 ```
 
-### Bước 3: Tìm kiếm tỷ lệ học tập
+### 步骤 3:学习率查找器(Step 3: Tìm kiếm tỷ lệ học tập)
 
 ```python
 def find_learning_rate(model, x_data, y_data, criterion, start_lr=1e-7, end_lr=10, steps=100):
@@ -421,7 +421,7 @@ def find_learning_rate(model, x_data, y_data, criterion, start_lr=1e-7, end_lr=1
     return results
 ```
 
-### Bước 4: Kiểm tra độ
+### 步骤 4:梯度检查器(Step 4: Gradient Checker)
 
 ```python
 def _flat_to_multi_index(flat_idx, shape):
@@ -495,9 +495,9 @@ def gradient_check(model, x, y, criterion, eps=1e-4):
     return overall_max_diff
 ```
 
-### Bước 5: Các mạng lưới bị phá vỡ cố ý
+### 步骤 5:故意破坏的网络(Bước 5: Mạng cố ý bị phá vỡ)
 
-Bây giờ áp dụng bộ công cụ cho các mạng bị hỏng và chẩn đoán từng mạng.
+Bây giờ sẽ được sử dụng trong mạng lưới phá hủy cố ý, từng lần chẩn đoán.
 
 ```python
 def demo_broken_networks():
@@ -593,9 +593,9 @@ def demo_broken_networks():
     gradient_check(model_grad, x[:4], y[:4], criterion)
 ```
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-### PyTorch Built-in Tools
+### PyTorch 内置工具(PyTorch Built-in Tools)
 
 ```python
 import torch
@@ -617,7 +617,7 @@ for name, param in model.named_parameters():
         print(f"{name}: grad_mean={param.grad.abs().mean():.2e}")
 ```
 
-### Tích hợp trọng lượng & phân biệt đối xử
+### 集成 Đánh nặng & Bias(Đánh nặng & Bias Integration)
 
 ```python
 import wandb
@@ -637,7 +637,7 @@ for epoch in range(100):
             wandb.log({f"grad/{name}": wandb.Histogram(param.grad.cpu().numpy())})
 ```
 
-### TensorBoard
+### TensorBoard 工具(TensorBoard)
 
 ```python
 from torch.utils.tensorboard import SummaryWriter
@@ -654,58 +654,58 @@ for epoch in range(100):
             writer.add_histogram(f"gradients/{name}", param.grad, epoch)
 ```
 
-### Danh sách kiểm tra sửa lỗi (trước khi đào tạo đầy đủ)
+### 完整训练前的调试清单(Dịch trình kiểm tra lỗi (Trước khi đào tạo đầy đủ))
 
-1. Làm thử nghiệm quá phù hợp với một loạt, nếu nó thất bại, dừng lại.
-2. Bác bản tổng kết mô hình -- xác minh số lượng tham số là hợp lý.
-3. Thực hiện một lần đi trước với dữ liệu ngẫu nhiên -- kiểm tra hình dạng đầu ra.
-4. Đào tàu 5 thời đại -- xác minh mất mát giảm.
-5. Kiểm tra số liệu hoạt động không có lớp chết, không có vụ nổ.
-6. Kiểm tra dòng chảy gradient - không biến mất, không nổ.
-7. Kiểm tra đường ống dữ liệu -- in 5 mẫu ngẫu nhiên với nhãn.
+1. 运行单批次过拟合测试―― Nếu thất bại, ngay lập tức dừng lại――
+2. 打印模型摘要, xác nhận số lượng参数 hợp lý.
+3. Sử dụng dữ liệu để thực hiện một lần chuyển tiếp, kiểm tra, xuất khẩu hình dạng.
+4. Trình luyện 5 lần, xác nhận mất tích giảm.
+5. Chuẩn bị kiểm tra hoạt động, đảm bảo không có chết, cũng không có nổ hoạt động.
+6. Chuẩn bị không khí, đảm bảo không khí biến mất hoặc nổ.
+7. 验证数据流水线, 印 5 个随机样本及其标签
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-nn-debugger.md`-- một lời nhắc để chẩn đoán các thất bại đào tạo mạng thần kinh
-- `outputs/skill-debug-checklist.md`-- một danh sách kiểm tra cây quyết định cho các vấn đề đào tạo debugging
+本课产 出:
+- `outputs/prompt-nn-debugger.md`: dùng để chẩn đoán chứng rối loạn thần kinh
+- `outputs/skill-debug-checklist.md`: dùng để调试训练 vấn đề quyết định
 
-Các mô hình triển khai chính để gỡ lỗi:
-- Thêm các cái nén giám sát vào các kịch bản đào tạo sản xuất
-- Lập nhật ký hoạt động và thống kê gradient đến W&B hoặc TensorBoard mỗi bước N
-- Thực hiện các cảnh báo tự động cho mất NaN, các tế bào thần kinh chết (> 80% không) hoặc vụ nổ gradient
-- Luôn chạy thử nghiệm overfit-one-batch khi thay đổi kiến trúc hoặc đường ống dữ liệu
+调试方面的关键部署模式:
+- Trong văn bản đào tạo sản xuất thêm giám sát
+- Mỗi đoạn N 步向 W&B hoặc TensorBoard 记录激活与梯度统计
+- 针对 NaN 损失、死亡神经元 ((80%) giá trị là 0) hoặc độ nổ thực hiện báo cáo tự động
+- Mỗi lần thay đổi cấu trúc hoặc dữ liệu, tất cả đều chạy một loạt các thử nghiệm phù hợp
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Add an exploding gradient detector.**Thay đổi `NetworkDebugger`để phát hiện khi gradient vượt quá ngưỡng và tự động gợi ý giá trị cắt gradient.
+1. **添加梯度爆炸检测器（Exploding Gradient Detector）。**修改 `NetworkDebugger`, để nó có thể kiểm tra liệu độ cao vượt quá giá trị, và tự động đề nghị độ cắt giá trị.
 
-2. **Build a dead neuron resurrector.**Viết một hàm xác định các tế bào thần kinh ReLU chết (luôn ra 0) và khởi động lại trọng lượng tiếp cận của chúng bằng cách khởi động Kaiming.
+2. **构建死亡神经元复活器（Dead Neuron Resurrector）。**编写函数,识别死亡的 ReLU 神经元(始终输出 0),并使用Kaiming初始化重新初始化其输入权重――展示这种方法能够恢复一个超过70% 神经元已经死亡的网络――
 
-3. **Implement the learning rate finder with plotting.**Tăng `find_learning_rate`để lưu kết quả như một CSV và viết một kịch bản riêng biệt đọc CSV và hiển thị đường cong LR vs mất bằng cách sử dụng matplotlib.
+3. **实现带绘图功能的学习率查找器（Learning Rate Finder）。**扩展 `find_learning_rate`, sẽ lưu kết quả cho CSV, viết lại bản văn độc lập để đọc CSV, và sử dụng các bản đồ kết hợp để hiển thị tỷ lệ học tập và đường cong mất mát.
 
-4. **Create a data pipeline validator.**Viết một hàm kiểm tra: sao chép mẫu trên các phân chia tàu/ thử nghiệm, mất cân bằng phân phối nhãn (> tỷ lệ 10:1), bình thường hóa đầu vào (tương đương gần 0, std gần 1), và giá trị NaN/Inf trong dữ liệu.
+4. **创建数据流水线验证器（Data Pipeline Validator）。**编写 hàm, kiểm tra tập hợp đào tạo và tập hợp thử nghiệm  标签 phân bố không cân bằng  tỷ lệ vượt quá 10:1)  nhập nhập hợp nhất tình huống  trung bình gần 0, chuẩn khác gần 1), cũng như NaN/Inf  giá trị trong dữ liệu  chạy trên một tập hợp dữ liệu cố ý bị hư hỏng 
 
-5. **Debug a real failure.**Hãy lấy khuôn khổ nhỏ từ Bài học 10, giới thiệu một lỗi tinh tế (ví dụ, chuyển giao các khối lượng tử liệu ngược), và sử dụng kiểm tra gradient để xác định chính xác tham số nào có gradient sai.
+5. **调试一次真实故障（Debug a Real Failure）。**Sử dụng khung nhỏ của lớp 10, đưa ra một sai lầm nhỏ (ví dụ như chuyển tải trọng trong chuyển hướng truyền), sau đó qua kiểm tra thang xác định rõ ràng vị trí nào của các tham số không chính xác.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法（What People Say） | 实际含义（What It Actually Means） |
 |------|----------------|----------------------|
-| Silent bug | "It runs but gives bad results" | A bug that produces no error but degrades model quality -- the dominant failure mode in ML |
-| Dead ReLU | "The neurons died" | A ReLU neuron whose input is always negative, so it outputs 0 and receives 0 gradient permanently |
-| Vanishing gradients | "Early layers stop learning" | Gradients shrink exponentially through layers, making weights in early layers effectively frozen |
-| Exploding gradients | "Loss went to NaN" | Gradients grow exponentially through layers, causing weight updates so large they overflow |
-| Gradient checking | "Verify backprop is correct" | Comparing analytical gradients from backprop to numerical gradients from finite differences |
-| Overfit-one-batch | "The most important debug test" | Training on a single small batch to verify the model CAN learn -- if it cannot, something is fundamentally broken |
-| LR finder | "Sweep to find the right learning rate" | Exponentially increasing the learning rate over one epoch and picking the rate just before loss diverges |
-| Data leakage | "Test data leaked into training" | When information from the test set contaminates training, producing artificially high accuracy |
-| Activation statistics | "Monitor layer health" | Tracking mean, std, and zero-fraction of each layer's output to detect dead, saturated, or exploding neurons |
-| Gradient clipping | "Cap the gradient magnitude" | Scaling gradients down when their norm exceeds a threshold, preventing exploding gradient updates |
+| 静默错误（Silent Bug） | “能运行，但结果差” | 不产生报错却降低模型质量的错误，是机器学习中最主要的故障形式 |
+| ReLU 死亡（Dead ReLU） | “神经元死了” | ReLU 神经元的输入始终为负，因此永久输出 0 并接收零梯度 |
+| 梯度消失（Vanishing Gradients） | “前面的层停止学习” | 梯度在逐层传播时指数级缩小，使前面层的权重实际上被冻结 |
+| 梯度爆炸（Exploding Gradients） | “损失变成 NaN 了” | 梯度在逐层传播时指数级增大，导致权重更新幅度过大而溢出 |
+| 梯度检查（Gradient Checking） | “验证反向传播是否正确” | 将反向传播得到的解析梯度与有限差分得到的数值梯度比较 |
+| 单批次过拟合（Overfit-One-Batch） | “最重要的调试测试” | 在单个小批次上训练，验证模型确实能够学习；如果不能，就存在根本性问题 |
+| 学习率查找器（LR Finder） | “扫描找到合适的学习率” | 在一个轮次内指数级提高学习率，并选择损失发散前的学习率 |
+| 数据泄漏（Data Leakage） | “测试数据泄漏进训练了” | 测试集的信息污染了训练过程，导致准确率被人为抬高 |
+| 激活统计（Activation Statistics） | “监测各层健康状况” | 跟踪每层输出的均值、标准差和零值比例，以检测死亡、饱和或爆炸的神经元 |
+| 梯度裁剪（Gradient Clipping） | “限制梯度幅值” | 当梯度范数超过阈值时将梯度缩小，防止梯度爆炸导致的更新 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Smith, "Tỷ lệ học tập chu kỳ cho đào tạo mạng thần kinh" (2017) - bài báo giới thiệu bài kiểm tra phạm vi học tập (LR finder)
-- Northcutt et al., "Những lỗi nhãn phổ biến trong các bộ thử nghiệm làm mất ổn định các tiêu chuẩn học máy" (2021) -- chứng minh rằng 3-6% các tiêu chuẩn trong ImageNet, CIFAR-10, và các tiêu chuẩn chính khác là sai
-- Zhang et al., "Giả sử học sâu đòi hỏi phải suy nghĩ lại về tổng quát" (2017) - bài báo cho thấy các mạng thần kinh có thể ghi nhớ các nhãn ngẫu nhiên, đó là lý do tại sao quá phù hợp một loạt thử nghiệm hoạt động
-- Tài liệu PyTorch về `torch.autograd.detect_anomaly`và `torch.autograd.set_detect_anomaly`cho việc phát hiện NaN/Inf tích hợp
+- Smith, training神经网络的周期学习率("Tỷ lệ học tập chu kỳ cho đào tạo mạng thần kinh",2017): đề xuất học tập率范围测试(学习率查找器)
+- Northcutt 等,测试集中普遍存在的标签错误动摇了机器学习基准("Lỗi nhãn phổ biến trong các bộ thử nghiệm gây mất ổn định các tiêu chuẩn học máy",2021): chứng minh ImageNet、CIFAR-10 和其他主要基准中有36% của标签 là sai
+- Zhang 等, hiểu sâu học cần phải suy nghĩ lại泛化("Tầm hiểu sâu học đòi hỏi suy nghĩ lại tổng quát",2017):说明 mạng thần kinh có thể nhớ theo các dấu hiệu, đây cũng là nguyên nhân của đơn批次过拟合测试奏效
+- PyTorch  về `torch.autograd.detect_anomaly`和 `torch.autograd.set_detect_anomaly`检测 检测

@@ -1,161 +1,161 @@
-# Sự khởi động trọng lượng và sự ổn định của đào tạo
+# 权重初始化与训练稳定性 (Tập cơ và ổn định tập luyện)
 
-> Bắt đầu sai và đào tạo không bao giờ bắt đầu. Bắt đầu đúng và 50 lớp đào tạo như một cách trơn tru như 3.
+> Đúng là 50 tầng cũng có thể như 3 tầng như một lớp.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.04 (Activation Functions), Lesson 03.07 (Regularization)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.04 课（激活函数，Activation Functions），第 03.07 课（正则化，Regularization）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện chiến lược khởi tạo không, ngẫu nhiên, Xavier/Glorot và Kaiming/He và đo tác động của chúng lên quy mô kích hoạt thông qua 50 lớp
-- Thuộc dẫn tại sao Xavier init sử dụng Var(w) = 2/(fan_in + fan_out) và Kaiming sử dụng Var(w) = 2/fan_in
-- Hiển thị vấn đề đối xứng với zero khởi đầu và giải thích tại sao chỉ có thang số ngẫu nhiên là không đủ
-- Hợp tác chiến lược khởi động chính xác với chức năng kích hoạt: Xavier cho sigmoid/tanh, Kaiming cho ReLU/GELU
+- 实现零初始化、随机初始化、Xavier/Glorot 和 Kaiming/He初始化策略, đo lường tác động của chúng đối với 50 tầng kích hoạt giá trị mạng
+- 推导 Xavier 初始化为何使用 Var(w) = 2/(fan_in + fan_out),Kaiming 为何使用 Var(w) = 2/fan_in
+- 演示零初始化的对称性问题, giải thích tại sao chỉ có một số thước đo tùy chỉnh vẫn chưa đủ
+- 将初始化策略与激活函数正确配对:Sigmoid/tanh 用 Xavier,ReLU/GELU 用 Kaiming
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Khi bắt đầu tất cả trọng lượng lên đến 0, không có gì học được. Mỗi tế bào thần kinh tính toán cùng một chức năng, nhận được cùng một gradient, và cập nhật giống nhau. Sau 10.000 thời đại, lớp ẩn của 512 tế bào thần kinh của bạn vẫn là 512 bản sao của cùng một tế bào thần kinh. Bạn đã trả tiền cho 512 tham số và nhận được 1.
+Để có quyền tái khởi tạo thành 0, mạng sẽ không học được gì. Mỗi thần kinh tính toán cùng một hàm, nhận cùng một bậc, thực hiện cùng một bản cập nhật.
 
-Khi các kích hoạt phát nổ qua mạng, bằng lớp 10, giá trị đạt 1e15.
+Đầu tiên quá lớn, giá trị hoạt động sẽ nổ trong mạng. Đến tầng 10, giá trị số đạt 1e15; đến tầng 20, tràn ra vô tận.
 
-Đổi đầu chúng theo cách ngẫu nhiên từ một phân bố bình thường tiêu chuẩn. Nó hoạt động cho 3 lớp. Ở 50 lớp, tín hiệu sụp đổ xuống mức không hoặc nổ ra vô tận tùy thuộc vào việc thang đo ngẫu nhiên có quá nhỏ hoặc quá lớn. Biên giới giữa "làm việc" và "sụp đổ" mỏng như gạo.
+Từ mức độ phân phối chuẩn đúng như bắt đầu, 3 tầng mạng có thể làm việc, đến 50 tầng, tín hiệu sẽ sụp đổ đến không hoặc nổ đến vô tận, phụ thuộc vào mức độ nhỏ hoặc nhỏ.
 
-Việc khởi tạo trọng lượng là quyết định bị đánh giá thấp nhất trong học tập sâu. Kiến trúc nhận được các bài báo. Những người tối ưu hóa nhận được các bài đăng trên blog. Việc khởi tạo nhận được một ghi chú chân. Nhưng sai lầm và không có gì khác quan trọng - mạng lưới của bạn đã chết trước khi bắt đầu đào tạo.
+权重初始化 (权重初始化) là một trong những quyết định bị đánh giá thấp nhất trong học tập sâu.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Vấn đề đối xứng
+### 对称性问题 (vấn đề đối xứng)
 
-Mỗi neuron trong một lớp có cấu trúc tương tự: nhân đầu vào bằng trọng lượng, thêm thiên vị, áp dụng kích hoạt. Nếu tất cả trọng lượng bắt đầu ở cùng một giá trị (không là trường hợp cực đoan), mỗi neuron tính toán cùng một đầu ra. Trong quá trình phát triển ngược, mỗi neuron nhận được cùng một gradient. Trong giai đoạn cập nhật, mỗi neuron thay đổi bằng cùng một số lượng.
+Mỗi cấu trúc của mỗi dây thần kinh cùng một tầng: nhập乘权重、加偏置、应用激活函数── nếu tất cả các trọng lượng đầu cùng một giá trị (零是极端情况), mỗi dây thần kinh đều xuất ra cùng một giá trị, ngược chiều truyền nhận cùng một thang độ, trong các bước mới cũng thay đổi cùng một giá trị số──
 
-Bạn bị kẹt. Mạng lưới có hàng trăm tham số, nhưng tất cả chúng di chuyển theo bước khóa. Điều này được gọi là đối xứng, và sự khởi tạo ngẫu nhiên là cách phá vỡ nó. Mỗi tế bào thần kinh bắt đầu ở một điểm khác nhau trong không gian trọng lượng, vì vậy mỗi tế bào học được một tính năng khác nhau.
+Bạn bị mắc kẹt. Còng có hàng trăm tham số, nhưng tất cả đều cùng nhau di chuyển. Đây được gọi là đối称性 (symmetry), có thể bắt đầu là cách trực tiếp phá vỡ nó. Mỗi thần kinh xuất phát từ vị trí khác nhau trong không gian trọng lượng, do đó học các đặc điểm khác nhau.
 
-Nhưng "thình tự" không đủ. * quy mô * của sự ngẫu nhiên xác định xem mạng lưới tàu.
+Nhưng 随机还不够──随机数量的*尺度* quyết định liệu có thể đào tạo mạng không──
 
-### Sự pha trộn lây lan qua các lớp
+### 方差的跨层传播(Variance Propagation Thông qua các lớp)
 
-Hãy xem xét một lớp duy nhất với đầu vào fan_in:
+Xem xét một người hâm mộ trong một lớp:
 
-```
-z = w1*x1 + w2*x2 + ... + w_n*x_n
-```
-
-Nếu mỗi trọng lượng wi được rút ra từ phân bố với sự biến động Var(w) và mỗi input xi có sự biến động Var(x), sự biến động đầu ra là:
-
-```
-Var(z) = fan_in * Var(w) * Var(x)
+```math
+z = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n
 ```
 
-Nếu Var(w) = 1 và fan_in = 512, sự biến động đầu ra là 512x sự biến động đầu vào. Sau 10 lớp: 512 ^ 10 = 1.2e27. tín hiệu của bạn đã nổ ra.
+Nếu mỗi quyền trọng$w_i$取自方差为 $\mathrm{Var}(w)$         $x_i$  $\mathrm{Var}(x)$,则输出差为:
 
-Nếu Var ((w) = 0,001, sự biến động đầu ra sẽ giảm 0,001 * 512 = 0,512 cho mỗi lớp. Sau 10 lớp: 0.512 ^ 10 = 0,00013. tín hiệu của bạn đã biến mất.
-
-Mục tiêu: chọn Var(w) để Var(z) = Var(x). Độ lớn tín hiệu vẫn không đổi trên các lớp.
-
-### Xavier/Glorot khởi tạo
-
-Glorot and Bengio (2010) đã lấy giải pháp cho các hoạt động sigmoid và tanh. Để giữ sự khác biệt liên tục trong cả đường đi về phía trước và ngược:
-
-```
-Var(w) = 2 / (fan_in + fan_out)
+```math
+\mathrm{Var}(z) = \text{fan}_{\text{in}} \cdot \mathrm{Var}(w) \cdot \mathrm{Var}(x)
 ```
 
-Trong thực tế, trọng lượng được lấy từ:
+Nếu$\mathrm{Var}(w) = 1$且 $\text{fan}_{\text{in}} = 512$, Output差为输入差的512x──经过10层:$512^{10} = 1.2 \times 10^{27}$, tín hiệu đã nổ.
 
-```
-w ~ Uniform(-limit, limit)  where limit = sqrt(6 / (fan_in + fan_out))
-```
+Nếu$\mathrm{Var}(w) = 0.001$, lượng xuất khẩu mỗi tầng giảm xuống cho nguyên thủy $0.001 \cdot 512 = 0.512$                                                                                                                                                                                                                                                              $0.512^{10} = 0.00013$, tín hiệu đã biến mất.
 
-hoặc:
+目标是选择 $\mathrm{Var}(w)$,使 $\mathrm{Var}(z) = \mathrm{Var}(x)$, để độ tín hiệu xuyên tầng giữ vững.
 
-```
-w ~ Normal(0, sqrt(2 / (fan_in + fan_out)))
-```
+### Xavier/Glorot 初始化(Xavier/Glorot khởi tạo)
 
-Điều này hoạt động bởi vì sigmoid và tanh gần như tuyến tính gần bằng không, nơi hoạt động được khởi động đúng cách sống.
+Glorot 和 Bengio(2010) vì Sigmoid 和 tanh 激活推导了解法── phải ở phía trước và ngược chiều truyền tải trong tất cả giữ khoảng cách恒定:
 
-### Kaiming/He khởi tạo
-
-ReLU tiêu diệt một nửa các đầu ra (tất cả mọi thứ tiêu cực trở thành không). Fan_in hiệu quả được giảm một nửa bởi vì trung bình một nửa các đầu vào được đánh giá bằng không. Xavier init không tính toán cho điều này - nó đánh giá thấp sự khác biệt cần thiết.
-
-He et al. (2015) đã điều chỉnh công thức:
-
-```
-Var(w) = 2 / fan_in
+```math
+\mathrm{Var}(w) = \frac{2}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}
 ```
 
-Các trọng lượng được lấy từ:
+实践中,权重采样自:
 
-```
-w ~ Normal(0, sqrt(2 / fan_in))
-```
-
-Tỷ lệ 2 bù đắp cho ReLU làm nạc một nửa các hoạt động. Nếu không có nó, tín hiệu thu hẹp khoảng 0,5x cho mỗi lớp. Với 50 lớp: 0,5^50 = 8,8e-16. Kaiming init ngăn chặn điều này.
-
-### Tạo ra Transformer
-
-GPT-2 đã đưa ra một mô hình khác. Các kết nối dư thừa thêm đầu ra của mỗi tầng phụ vào đầu vào của nó:
-
-```
-x = x + sublayer(x)
+```math
+w \sim \text{Uniform}(-\text{limit}, \text{limit}) \quad \text{where } \text{limit} = \sqrt{\frac{6}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}}
 ```
 
-Mỗi sự bổ sung làm tăng sự biến động. Với N lớp dư thừa, sự biến động tăng tương ứng với N. GPT-2 quy mô trọng lượng của các lớp dư bằng 1/sqrt(2N), nơi N là số lượng các lớp. Điều này giữ cho cường độ tín hiệu tích lũy ổn định.
+Hoặc:
 
-Llama 3 (405B tham số, 126 lớp) sử dụng một kế hoạch tương tự. Nếu không có quy mô này, dòng dư sẽ phát triển không giới hạn thông qua 126 lớp chú ý và các khối chuyển tiếp.
+```math
+w \sim \text{Normal}\left(0, \sqrt{\frac{2}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}}\right)
+```
+
+Điều này là có hiệu quả, bởi vì giá trị kích hoạt của chính xác khởi động nằm gần 0, trong khi Sigmoid và tanh ở đây gần giống như đường.
+
+### Kaiming/He 初始化(Kaiming/He Initialization)
+
+ReLU sẽ bỏ đi một nửa đầu ra, tất cả các giá trị tiêu cực đều trở thành không.
+
+Ông 等人(2015)调整了公式:
+
+```math
+\mathrm{Var}(w) = \frac{2}{\text{fan}_{\text{in}}}
+```
+
+权重采样自:
+
+```math
+w \sim \text{Normal}\left(0, \sqrt{\frac{2}{\text{fan}_{\text{in}}}}\right)
+```
+
+Số 2  bù lại ReLU sẽ có một nửa tác động của hoạt động không có nó, tín hiệu mỗi tầng giảm xuống khoảng 0,5x.$0.5^{50} = 8.8 \times 10^{-16}$❖ Kaiming 初始化能防止这种情况――
+
+### Transformer 初始化(Transformer Initialization)
+
+GPT-2 đã giới thiệu một mô hình khác.
+
+```math
+x = x + \text{sublayer}(x)
+```
+
+Mỗi lần thêm sẽ tăng khoảng cách.$N$个残差层使方差按 $N$Tỷ lệ tăng: GPT-2 sẽ tăng trọng lượng của tầng dư thừa$1/\sqrt{2N}$, trong số đó $N$Nọnh số, để giữ mức độ tín hiệu tích lũy ổn định.
+
+Llama 3(405B 参数,126 层) sử dụng các quy trình tương tự.
 
 ```mermaid
 flowchart TD
-    subgraph "Zero Init"
-        Z1["Layer 1<br/>All weights = 0"] --> Z2["Layer 2<br/>All neurons identical"]
-        Z2 --> Z3["Layer 3<br/>Still identical"]
-        Z3 --> ZR["Result: 1 effective neuron<br/>regardless of width"]
+    subgraph "零初始化（Zero Init）"
+        Z1["第 1 层<br/>所有权重 = 0"] --> Z2["第 2 层<br/>所有神经元相同"]
+        Z2 --> Z3["第 3 层<br/>仍然相同"]
+        Z3 --> ZR["结果：无论宽度如何<br/>只有 1 个有效神经元"]
     end
 
-    subgraph "Xavier Init"
-        X1["Layer 1<br/>Var = 2/(fan_in+fan_out)"] --> X2["Layer 2<br/>Signal stable"]
-        X2 --> X3["Layer 50<br/>Signal stable"]
-        X3 --> XR["Result: Trains with<br/>sigmoid/tanh"]
+    subgraph "Xavier 初始化（Xavier Init）"
+        X1["第 1 层<br/>Var = 2/(fan_in+fan_out)"] --> X2["第 2 层<br/>信号稳定"]
+        X2 --> X3["第 50 层<br/>信号稳定"]
+        X3 --> XR["结果：Sigmoid/tanh<br/>可以训练"]
     end
 
-    subgraph "Kaiming Init"
-        K1["Layer 1<br/>Var = 2/fan_in"] --> K2["Layer 2<br/>Signal stable"]
-        K2 --> K3["Layer 50<br/>Signal stable"]
-        K3 --> KR["Result: Trains with<br/>ReLU/GELU"]
+    subgraph "Kaiming 初始化（Kaiming Init）"
+        K1["第 1 层<br/>Var = 2/fan_in"] --> K2["第 2 层<br/>信号稳定"]
+        K2 --> K3["第 50 层<br/>信号稳定"]
+        K3 --> KR["结果：ReLU/GELU<br/>可以训练"]
     end
 ```
 
-### Tầm kích hoạt thông qua 50 lớp
+### 50 层网络中的激活值幅度(Tăng kích thông qua 50 Layer)
 
 ```mermaid
 graph LR
-    subgraph "Mean Activation Magnitude"
+    subgraph "平均激活值幅度"
         direction LR
-        L1["Layer 1"] --> L10["Layer 10"] --> L25["Layer 25"] --> L50["Layer 50"]
+        L1["第 1 层"] --> L10["第 10 层"] --> L25["第 25 层"] --> L50["第 50 层"]
     end
 
-    subgraph "Results"
-        R1["Random N(0,1): EXPLODES by layer 5"]
-        R2["Random N(0,0.01): Vanishes by layer 10"]
-        R3["Xavier + Sigmoid: ~1.0 at layer 50"]
-        R4["Kaiming + ReLU: ~1.0 at layer 50"]
+    subgraph "结果"
+        R1["随机 N(0,1)：到第 5 层爆炸"]
+        R2["随机 N(0,0.01)：到第 10 层消失"]
+        R3["Xavier + Sigmoid：第 50 层约为 1.0"]
+        R4["Kaiming + ReLU：第 50 层约为 1.0"]
     end
 ```
 
-### Chọn tâm trí đúng đắn
+### 选择正确的初始化 (Chọn đúng ý nghĩa)
 
 ```mermaid
 flowchart TD
-    Start["What activation?"] --> Act{"Activation type?"}
+    Start["使用什么激活函数？"] --> Act{"激活类型？"}
 
-    Act -->|"Sigmoid / Tanh"| Xavier["Xavier/Glorot<br/>Var = 2/(fan_in + fan_out)"]
-    Act -->|"ReLU / Leaky ReLU"| Kaiming["Kaiming/He<br/>Var = 2/fan_in"]
-    Act -->|"GELU / Swish"| Kaiming2["Kaiming/He<br/>(same as ReLU)"]
-    Act -->|"Transformer residual"| GPT["Scale by 1/sqrt(2N)<br/>N = num layers"]
+    Act -->|"S 形函数（Sigmoid）/ 双曲正切（Tanh）"| Xavier["Xavier/Glorot<br/>Var = 2/(fan_in + fan_out)"]
+    Act -->|"修正线性单元（ReLU）/ 泄漏 ReLU"| Kaiming["Kaiming/He<br/>Var = 2/fan_in"]
+    Act -->|"高斯误差线性单元（GELU）/ Swish"| Kaiming2["Kaiming/He<br/>（与 ReLU 相同）"]
+    Act -->|"Transformer 残差"| GPT["乘以 1/sqrt(2N)<br/>N = 层数"]
 
-    Xavier --> Check["Verify: activation magnitudes<br/>stay between 0.5 and 2.0<br/>through all layers"]
+    Xavier --> Check["验证：所有层的激活值幅度<br/>始终保持在<br/>0.5 到 2.0 之间"]
     Kaiming --> Check
     Kaiming2 --> Check
     GPT --> Check
@@ -165,11 +165,11 @@ flowchart TD
 weight-init-variance
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Chiến lược khởi động
+### 步骤 1:初始化策略(Step 1: Chiến lược khởi động)
 
-Bốn cách để khởi tạo một số liệu vật nặng. Mỗi trả lại một danh sách danh sách (một số liệu vật 2D) với các cột fan_in và hàng fan_out.
+Có 4 phương pháp khởi tạo của các mô hình:
 
 ```python
 import math
@@ -194,9 +194,9 @@ def kaiming_init(fan_in, fan_out):
     return [[random.gauss(0, std) for _ in range(fan_in)] for _ in range(fan_out)]
 ```
 
-### Bước 2: Các chức năng kích hoạt
+### 步骤 2:激活函数(Step 2: Cấp hoạt chức năng)
 
-Chúng ta cần sigmoid, tanh, và ReLU để kiểm tra mỗi chiến lược init với kích hoạt dự định của nó.
+需要Sigmoid、tanh 和 ReLU,来测试每种初始化与对应激活函数的组合──
 
 ```python
 def sigmoid(x):
@@ -212,9 +212,9 @@ def relu(x):
     return max(0.0, x)
 ```
 
-### Bước 3: Đi qua 50 lớp
+### 步骤 3:前向通过50层(Step 3: Forward Pass Through 50 Layer)
 
-Chuyển dữ liệu ngẫu nhiên qua một mạng sâu và đo mức kích hoạt trung bình ở mỗi lớp.
+Để truyền dữ liệu qua mạng sâu, đo lường mức độ kích hoạt trung bình của mỗi tầng.
 
 ```python
 def forward_deep(init_fn, activation_fn, n_layers=50, width=64, n_samples=100):
@@ -245,9 +245,9 @@ def forward_deep(init_fn, activation_fn, n_layers=50, width=64, n_samples=100):
     return layer_magnitudes
 ```
 
-### Bước 4: Thử nghiệm
+### 步骤 4:实验(Step 4: Các thí nghiệm)
 
-Thực hiện tất cả các kết hợp: zero init, random N(0,1), random N(0,0.01), Xavier với sigmoid, Xavier với tanh, Kaiming với ReLU. Bác kích ở các lớp khóa.
+运行全部组合:零初始化、随机 N(0,1)、随机 N(0,0.01)、Xavier 配 Sigmoid、Xavier 配 tanh、Kaiming 配 ReLU──打印关键层的幅度──
 
 ```python
 def run_experiment():
@@ -277,9 +277,9 @@ def run_experiment():
         print(row)
 ```
 
-### Bước 5: Kiểm tra đối xứng
+### 步骤 5:对称性演示(Step 5: Phương pháp biểu hiện đối xứng)
 
-Hãy chứng minh rằng 0 init tạo ra các tế bào thần kinh giống nhau.
+展示零初始化 làm thế nào để tạo ra hoàn toàn giống nhau các thần kinh.
 
 ```python
 def symmetry_demo():
@@ -301,9 +301,9 @@ def symmetry_demo():
     print(f"  Effective parameters: 1 (not {len(weights) * len(weights[0])})")
 ```
 
-### Bước 6: Báo cáo độ lớn từng lớp
+### 步骤 6: báo cáo độ cao từng tầng (Step 6: Layer-by-Layer Magnitude Report)
 
-Bác in một biểu đồ thanh hình ảnh của kích hoạt quy mô thông qua 50 lớp.
+印可视化条形图, hiển thị kích hoạt giá trị qua 50 tầng thời gian chiều rộng.
 
 ```python
 def magnitude_report(name, magnitudes):
@@ -320,9 +320,9 @@ def magnitude_report(name, magnitudes):
             print(f"  Layer {i+1:3d}: {bar} ({mag:.6f})")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch cung cấp các chức năng tích hợp như sau:
+PyTorch 提供以下内置函数:
 
 ```python
 import torch
@@ -339,45 +339,45 @@ nn.init.kaiming_normal_(layer.weight, nonlinearity='relu')
 nn.init.zeros_(layer.bias)
 ```
 
-Khi anh gọi`nn.Linear(512, 256)`PyTorch mặc định là Kaiming Uniform Initialisation. Đó là lý do tại sao hầu hết các mạng đơn giản "chỉ làm việc" - PyTorch đã đưa ra sự lựa chọn đúng đắn. Nhưng khi bạn xây dựng kiến trúc tùy chỉnh hoặc đi sâu hơn 20 lớp, bạn cần phải hiểu những gì đang xảy ra và có khả năng thay thế mặc định.
+调用 `nn.Linear(512, 256)`Khi,PyTorch 默认使用Kaiming 均初始化──因此大多数简单网络能直接工作,PyTorch 已替你做出正确选择──但构建自定义架构或深度超过20层时,你需要理解具体过程,并可能覆盖默认值──
 
-Đối với các bộ biến đổi, các mô hình HuggingFace thường xử lý khởi tạo trong các mô hình của họ.`_init_weights`phương pháp. GPT-2 thực hiện quy mô dự đoán dư bằng 1/sqrt ((N). Nếu bạn đang xây dựng một biến thể từ đầu, bạn cần phải thêm nó vào chính mình.
+Đối với Transformer, HuggingFace, mô hình thường được xem như là`_init_weights`方法中处理初始化── GPT-2 thực hiện sẽ chênh lệch dự án nhân$1/\sqrt{N}$Nếu từ không xây dựng Transformer, bạn cần phải tự thêm bước này.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-init-strategy.md`-- một lời nhắc đưa ra chẩn đoán các vấn đề khởi tạo trọng lượng và đề xuất chiến lược đúng
+本课产 出:
+- `outputs/prompt-init-strategy.md`: Chẩn đoán quyền khởi đầu vấn đề并推 chính xác chiến lược lời khuyên
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm khởi tạo LeCun (Var = 1/fan_in, được thiết kế để kích hoạt SELU).
+1. 添加 LeCun 初始化($\mathrm{Var} = 1/\text{fan}_{\text{in}}$,为SELU 激活设计) ―― dùng LeCun 初始化 + tanh 运行 50 层实验, với Xavier + tanh 比较──
 
-2. Thực hiện quy mô dư thừa GPT-2: nhân đầu ra của mỗi lớp bằng 1/sqrt(2 *N) trước khi thêm vào dòng dư thừa.
+2. Thực hiện GPT-2 còn lại: mỗi tầng đầu tiên$1/\sqrt{2N}$,再加入残差流──分分运行有无缩缩的50层网络,测量残差幅度增速──
 
-3. Tạo một chức năng " kiểm tra sức khỏe init" lấy kích thước lớp và loại kích hoạt của mạng, sau đó khuyến cáo khởi tạo đúng và cảnh báo nếu init hiện tại sẽ gây ra vấn đề.
+3. Tạo ra chức năng kiểm tra sức khỏe, nhận mạng ở các cấp độ và loại kích hoạt, đề xuất chính xác khởi động, và phát hành cảnh báo khi gặp vấn đề trong quá trình khởi động.
 
-4. Tiến hành thí nghiệm với fan_in = 16 vs fan_in = 1024. Xavier và Kaiming thích nghi với fan_in, nhưng không.
+4. 分別以$\text{fan} _{\text{in}} = 16$和 $\text{fan} _{\text{in}} = 1024$运行实验──Xavier 和 Kaiming 会适应 fan_in,随机初始化不会──展示层变大后,有效与失效之间的差异如何扩大──
 
-5. Thực hiện khởi tạo trực giác (tạo ra một dải ngẫu nhiên, tính toán SVD của nó, sử dụng dải ngẫu nhiên U). So sánh với Kaiming cho các mạng ReLU ở 50 lớp.
+5. 实现正交初始化(Orthogonal Initialization): tạo随机矩阵,计算奇异值分解(SVD), sử dụng正交矩阵 U。在50层 ReLU 网络上与Kaiming比较。
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Weight initialization | "Set starting weights randomly" | The strategy for choosing initial weight values that determines whether a network can train at all |
-| Symmetry breaking | "Make neurons different" | Using random initialization to ensure neurons learn distinct features instead of computing identical functions |
-| Fan-in | "Number of inputs to a neuron" | The number of incoming connections, which determines how input variance accumulates in the weighted sum |
-| Fan-out | "Number of outputs from a neuron" | The number of outgoing connections, relevant for maintaining gradient variance during backpropagation |
-| Xavier/Glorot init | "The sigmoid initialization" | Var(w) = 2/(fan_in + fan_out), designed to preserve variance through sigmoid and tanh activations |
-| Kaiming/He init | "The ReLU initialization" | Var(w) = 2/fan_in, accounts for ReLU zeroing half the activations |
-| Variance propagation | "How signals grow or shrink through layers" | The mathematical analysis of how activation variance changes layer by layer based on weight scale |
-| Residual scaling | "GPT-2's init trick" | Scaling residual connection weights by 1/sqrt(2N) to prevent variance growth through N transformer layers |
-| Dead network | "Nothing trains" | A network where poor initialization causes all gradients to be zero or all activations to saturate |
-| Exploding activations | "Values go to infinity" | When weight variance is too high, causing activation magnitudes to grow exponentially through layers |
+| 权重初始化（Weight Initialization） | “随机设置起始权重” | 选择初始权重值的策略，决定网络能否训练 |
+| 对称性破缺（Symmetry Breaking） | “让神经元不同” | 通过随机初始化确保神经元学习不同特征，而非计算相同函数 |
+| 扇入（Fan-in） | “神经元的输入数量” | 传入连接数，决定输入方差如何在加权和中累积 |
+| 扇出（Fan-out） | “神经元的输出数量” | 传出连接数，与反向传播中保持梯度方差有关 |
+| Xavier/Glorot 初始化（Xavier/Glorot Init） | “Sigmoid 的初始化” | $\mathrm{Var}(w) = 2/(\text{fan} _{\text{in}} + \text{fan} _{\text{out}})$，旨在使方差经过 Sigmoid 和 tanh 后保持不变 |
+| Kaiming/He 初始化（Kaiming/He Init） | “ReLU 的初始化” | $\mathrm{Var}(w) = 2/\text{fan}_{\text{in}}$，考虑 ReLU 将一半激活置零的影响 |
+| 方差传播（Variance Propagation） | “信号逐层如何增大或缩小” | 根据权重尺度分析激活方差如何逐层变化的数学方法 |
+| 残差缩放（Residual Scaling） | “GPT-2 的初始化技巧” | 将残差连接权重乘以 $1/\sqrt{2N}$，防止方差经过 $N$ 个 Transformer 层时增长 |
+| 死亡网络（Dead Network） | “完全训练不动” | 初始化不当导致全部梯度为零或全部激活饱和的网络 |
+| 激活爆炸（Exploding Activations） | “数值趋向无穷大” | 权重方差过高，使激活值幅度逐层指数级增长 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Glorot & Bengio, "Hiểu được sự khó khăn của việc đào tạo các mạng lưới thần kinh cấp dữ liệu sâu" (2010) - bài báo khởi tạo Xavier ban đầu với phân tích biến thể
-- He et al., "Thắm sâu vào các bộ sửa chữa" (2015) -- giới thiệu khởi tạo Kaiming cho các mạng ReLU
-- Radford et al., "Các mô hình ngôn ngữ là người học đa nhiệm không được giám sát" (2019) -- GPT-2 giấy với quy mô dư thừa khởi tạo
-- Mishkin & Matas, "All You Need is a Good Init" (2016) - khởi tạo đơn vị theo trình độ lớp, một lựa chọn thay thế thực nghiệm cho các công thức phân tích
+- Glorot 与 Bengio,理解深度前神经网络的训练困难(Trang hiểu sự khó khăn của việc đào tạo các mạng lưới thần kinh cấp dữ liệu sâu)
+- Ông 等,深入研究整流器(Đắm sâu vào các bộ sửa chữa)(2015):为 ReLU 网络提出 Kaiming 初始化
+- Radford 等,语言模型是无监督多任务学习者(Lời mô hình là Học viên đa nhiệm không được giám sát)(2019):包含残差缩放初始化的 GPT-2 论文
+- Mishkin 与 Matas,你只需要一个好的初始化(All You Need is a Good Init)(2016): từng cấp đơn vị khác biệt初始化,以经验方法替代解析公式

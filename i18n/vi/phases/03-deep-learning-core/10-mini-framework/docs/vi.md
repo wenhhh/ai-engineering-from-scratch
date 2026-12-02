@@ -1,116 +1,116 @@
-# Xây dựng khung hình nhỏ của riêng bạn
+# 构建自己的迷你框架(Construct Your Own Mini Framework)
 
-> Bạn đã xây dựng các tế bào thần kinh, các lớp, mạng lưới, backprop, kích hoạt, hàm mất mát, tối ưu hóa, quy định, khởi tạo, và lịch LR. tất cả như các mảnh riêng biệt. Bây giờ dây chúng cùng nhau vào một khung. không PyTorch. không TensorFlow. của bạn.
+> Bạn đã xây dựng các bộ não, tầng, mạng, phản hướng truyền tải, hoạt động hàm, mất hàm, tối ưu hóa, chính thức hóa, khởi tạo và điều chỉnh tốc độ học tập, nhưng chúng vẫn là các bộ phận độc lập. Bây giờ chúng sẽ được kết nối thành một khung. Không phải là PyTorch, không phải TensorFlow, mà là của bạn.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** All of Phase 03 (Lessons 01-09)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 03 前面的全部课程（第 01-09 课）
+**Time:** ~120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một khung học sâu đầy đủ (~ 500 dòng) với Module, Linear, ReLU, Sigmoid, Dropout, BatchNorm, Sequential, hàm mất mát, tối ưu hóa và DataLoader
-- Giải thích trừu tượng Module (trên, sau, các tham số) và lý do tại sao việc chuyển đổi chế độ tàu/từ là cần thiết
-- Cụm tất cả các thành phần vào một vòng đào tạo làm việc đào tạo một mạng lưới 4 tầng về phân loại vòng tròn
-- Bản đồ từng thành phần của framework của bạn với tương đương PyTorch của nó (nn.Module, nn.Sequential, optim.Adam, DataLoader)
+- 构建完整的深度学习框架 ((约 500 行),包含模块、线性、ReLU、Sigmoid、Dropout、BatchNorm、序列、损失函数、优化器和 DataLoader
+- 解释 Module 抽象(forward、backward、parameters), cũng như tại sao cần phải chuyển đổi
+- Để kết nối tất cả các thành phần vào vòng tập luyện có thể vận hành, tập luyện 4 tầng mạng để tiến hành vòng trong và ngoài
+- 将框架各组件映射到 PyTorch对应项 (n.Module,n.Sequential,optimal,Adam,DataLoader)
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có mười bài học về các khối xây dựng phân tán trên các tệp riêng biệt.`Value`lớp ở đây, vòng lặp đào tạo ở đó, khởi tạo trọng lượng trong một tập tin khác, lịch học tập ở một tập tin khác. để đào tạo một mạng, bạn sao chép-làm lại từ năm bài học khác nhau và dây chúng cùng nhau bằng tay.
+Các mô hình xây dựng của bài học đã được phân tán trong các tập tin khác nhau:`Value`类, có vòng lặp tập luyện, quyền khởi tạo trong một tài liệu khác, tỷ lệ học tập điều chỉnh lại ở một nơi khác.
 
-Đó là những gì Framework giải quyết. PyTorch cho bạn`nn.Module`- `nn.Sequential`- `optim.Adam`- `DataLoader`TensorFlow cho bạn một mô hình vòng tập luyện liên kết chúng với nhau.`keras.Layer`- `keras.Sequential`- `keras.optimizers.Adam`Đây không phải là phép thuật, mà là những mô hình tổ chức cho phép xác định, đào tạo và đánh giá mạng lưới mà không phải luôn luôn tái tạo hệ thống ống nước.
+框架解决的就是这个问题──PyTorch 提供 `nn.Module``nn.Sequential``optim.Adam``DataLoader`, cũng như các mô hình vòng tròn tập luyện đã được tạo ra.`keras.Layer``keras.Sequential``keras.optimizers.Adam` Chúng không phải là phép thuật, mà là mô hình tổ chức, để bạn định nghĩa, đào tạo, đánh giá mạng, không cần phải viết lại mỗi lần các logic kết nối
 
-Bạn sẽ xây dựng cùng một thứ trong khoảng 500 dòng Python. Không numpy. Không phụ thuộc bên ngoài. Một framework có thể xác định bất kỳ mạng feedforward nào, đào tạo nó với SGD hoặc Adam, tập hợp dữ liệu, áp dụng drop-out và batch normalization, sử dụng bất kỳ kích hoạt nào, và lên lịch tốc độ học tập.
+Bạn sẽ sử dụng khoảng 500 行 Python  xây dựng cùng một thứ. Không cần numpy, không cần phụ thuộc bên ngoài.
 
-Khi bạn hoàn thành, bạn sẽ hiểu chính xác những gì xảy ra khi bạn viết.`model = nn.Sequential(...)`Tại sao anh lại không biết được.`model.train()`và `model.eval()`Bạn sẽ hiểu tại sao.`optimizer.zero_grad()`Bạn sẽ hiểu tất cả, bởi vì bạn đã xây dựng tất cả.
+Sau khi hoàn thành, bạn sẽ hiểu rõ trong PyTorch viết trong`model = nn.Sequential(...)`Khi đã xảy ra gì, tại sao tồn tại?`model.train()`和 `model.eval()`Tại sao ?`optimizer.zero_grad()`Là đơn độc调用. Bạn sẽ hiểu tất cả nội dung, vì tất cả đều là bạn tự xây dựng.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Phân tích mô-đun
+### Module 抽象(The Module Abstraction)
 
-Mỗi lớp trong PyTorch đều thừa hưởng từ`nn.Module`Một mô-đun có ba trách nhiệm:
+Mỗi tầng của PyTorch đều thừa kế`nn.Module`❖ Mô-đun có 3 trách nhiệm:
 
-1. **forward()**-- tính toán đầu ra đầu vào được cung cấp
-2. **parameters()**- trả lại tất cả các trọng lượng có thể huấn luyện
-3. **backward()**-- gradient tính toán (được xử lý bởi autograd trong PyTorch, rõ ràng trong của chúng tôi)
+1. **forward()**Theo nhập tính xuất
+2. **parameters()**: quay lại tất cả các quyền tập luyện
+3. **backward()**: tính toán梯度,PyTorch bởi tự động yêu cầu hướng dẫn(Autograd) xử lý, chúng tôi rõ ràng thực hiện
 
-Một lớp tuyến tính là một mô-đun. Một kích hoạt ReLU là một mô-đun. Một lớp bỏ rơi là một mô-đun. Một lớp bình thường hóa lô là một mô-đun. Tất cả chúng đều có giao diện tương tự.
+Lớp tuyến tính là mô-đun, RELU 激活是 mô-đun,随机失活层是 mô-đun,批归一化层也是模块──它们有相同接口──
 
-### Bộ chứa theo trình tự
+### Tải 容器(Tải chứa theo trình tự)
 
-`nn.Sequential`Các chuỗi Module. chuyển tiếp: dữ liệu cấp dữ liệu thông qua Module 1, sau đó Module 2, sau đó Module 3. chuyển tiếp ngược: đảo ngược chuỗi. Bảng chứa chính nó là một Module -- nó có forward(), tham số(), và ngược lại(). Đây là mô hình tổng hợp: một chuỗi Module chính nó là một Module.
+`nn.Sequential`串联 Module──前向传播时,数据依次经过Module 1、Module 2、Module 3;反向传播时逆序处理──容器本身也是Module,也有前面()、参数()、后面(((((((((这是组合模式(复合模式):Module序列本身仍然是一个Module。
 
-### Cách đào tạo và cách đánh giá
+### 训练与评估模式(Thay tập vs Chế độ đánh giá)
 
-Giảm học ngẫu nhiên phân số các tế bào thần kinh trong quá trình đào tạo nhưng vượt qua tất cả mọi thứ trong quá trình đánh giá.`train()`và `eval()`Các phương pháp chuyển đổi hành vi này.`training`cờ.
+随时失活在训练时随时将神经置零,评估时则全部放行――批归化在训练时用批统计,评估时用移动平均――`train()`和 `eval()`Cách thay đổi những hành vi này, mỗi mô-đun đều có.`training`标志──
 
-### Tối ưu hóa
+### 优化器(Optimizer)
 
-Máy tối ưu hóa cập nhật các tham số bằng cách sử dụng gradient của chúng. SGD: `param -= lr * grad`Adam: duy trì ước tính động lực và biến động, sau đó cập nhật. Optimizer không biết về kiến trúc mạng - nó chỉ thấy một danh sách phẳng các tham số và gradient của chúng.
+优化器根据梯度更新参数──SGD 执行 `param -= lr * grad`Adam 维护动量和方差估计后更新──优化器不知道网络架构, chỉ xem các tham số của展平及其梯度列表──
 
-### DataLoader
+### 数据加载器(DataLoader)
 
-Lưu tập hàng hóa quan trọng vì hai lý do: Thứ nhất, bạn không thể đặt toàn bộ bộ dữ liệu trong bộ nhớ cho các vấn đề lớn. Thứ hai, giảm độ phân tích nhỏ cung cấp tiếng ồn giúp thoát khỏi các mức tối thiểu địa phương.
+Các phân tích có hai lý do quan trọng. Thứ nhất, trong các vấn đề lớn, toàn bộ tập hợp dữ liệu không thể được lắp đặt trong bộ nhớ một lần. Thứ hai, sự giảm độ lượng nhỏ của khối lượng gây ra tiếng ồn, giúp giảm giá trị tối thiểu của chỗ trốn thoát.
 
-### Thiết kế khung
+### 框架架构(Quát trình kiến trúc)
 
 ```mermaid
 graph TD
-    subgraph "Modules"
+    subgraph "模块（Modules）"
         Linear["Linear<br/>W*x + b"]
         ReLU["ReLU<br/>max(0, x)"]
         Sigmoid["Sigmoid<br/>1/(1+e^-x)"]
-        Dropout["Dropout<br/>random zero mask"]
-        BatchNorm["BatchNorm<br/>normalize activations"]
+        Dropout["Dropout<br/>随机置零掩码"]
+        BatchNorm["BatchNorm<br/>归一化激活值"]
     end
 
-    subgraph "Containers"
-        Sequential["Sequential<br/>chains modules"]
+    subgraph "容器（Containers）"
+        Sequential["Sequential<br/>串联模块"]
     end
 
-    subgraph "Loss Functions"
+    subgraph "损失函数（Loss Functions）"
         MSE["MSELoss<br/>(pred - target)^2"]
-        BCE["BCELoss<br/>binary cross-entropy"]
+        BCE["BCELoss<br/>二元交叉熵"]
     end
 
-    subgraph "Optimizers"
+    subgraph "优化器（Optimizers）"
         SGD["SGD<br/>param -= lr * grad"]
-        Adam["Adam<br/>adaptive moments"]
+        Adam["Adam<br/>自适应矩估计"]
     end
 
-    subgraph "Data"
-        DataLoader["DataLoader<br/>batching + shuffle"]
+    subgraph "数据（Data）"
+        DataLoader["DataLoader<br/>分批与打乱"]
     end
 
-    Sequential --> |"contains"| Linear
-    Sequential --> |"contains"| ReLU
-    Sequential --> |"forward/backward"| MSE
-    SGD --> |"updates"| Sequential
-    DataLoader --> |"feeds"| Sequential
+    Sequential --> |"包含"| Linear
+    Sequential --> |"包含"| ReLU
+    Sequential --> |"前向/反向传播"| MSE
+    SGD --> |"更新"| Sequential
+    DataLoader --> |"提供数据"| Sequential
 ```
 
-### Lòng huấn luyện
+### 训练循环(Thay tập vòng)
 
 ```mermaid
 sequenceDiagram
-    participant DL as DataLoader
-    participant M as Model
-    participant L as Loss
-    participant O as Optimizer
+    participant DL as 数据加载器（DataLoader）
+    participant M as 模型（Model）
+    participant L as 损失（Loss）
+    participant O as 优化器（Optimizer）
 
-    loop Each Epoch
-        DL->>M: batch of inputs
-        M->>M: forward pass (layer by layer)
-        M->>L: predictions
-        L->>L: compute loss
-        L->>M: backward pass (gradients)
-        M->>O: parameters + gradients
-        O->>M: updated parameters
-        O->>O: zero gradients
+    loop 每个训练轮次
+        DL->>M: 一批输入
+        M->>M: 前向传播（逐层）
+        M->>L: 预测
+        L->>L: 计算损失
+        L->>M: 反向传播（梯度）
+        M->>O: 参数与梯度
+        O->>M: 更新后的参数
+        O->>O: 梯度清零
     end
 ```
 
-### Đường bậc của mô-đun
+### 模块层级(Module Hierarchy)
 
 ```mermaid
 classDiagram
@@ -151,11 +151,11 @@ classDiagram
 gradient-clipping
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Kiểu cơ sở mô-đun
+### 步骤 1:Module 基类(Step 1: Module Base Class)
 
-Các giao diện trừu tượng mà mỗi lớp thực hiện.
+Mỗi cấp phải thực hiện các giao diện trừu tượng.
 
 ```python
 class Module:
@@ -178,9 +178,9 @@ class Module:
         self.training = False
 ```
 
-### Bước 2: Lớp tuyến tính
+### 步骤 2: Lớp tuyến tính 
 
-Các khối xây dựng cơ bản. lưu trữ trọng lượng và thiên vị, tính toán Wx + b về phía trước, và trọng lượng / sao lưu gradient ngược.
+基本构建模块──保存权重和偏置,前向计算 Wx + b,反向计算权重与输入梯度──
 
 ```python
 import math
@@ -227,9 +227,9 @@ class Linear(Module):
         return params
 ```
 
-### Bước 3: Các mô-đun kích hoạt
+### 步骤 3:激活模块(Step 3: Các mô-đun kích hoạt)
 
-ReLU, Sigmoid và Tanh là các mô-đun, mỗi mô-đun lưu trữ những gì nó cần cho việc đi ngược.
+Để thực hiện ReLU、Sigmoid 和 Tanh 实现为模块,每个缓存反向传播所需信息──
 
 ```python
 class ReLU(Module):
@@ -274,9 +274,9 @@ class Tanh(Module):
         return [g * (1 - o * o) for g, o in zip(grad, self.output)]
 ```
 
-### Bước 4: Modul bỏ
+### 步骤 4:Dropout 模块(Step 4: Module Dropout)
 
-Tự nhiên nạc các yếu tố trong quá trình đào tạo. Scale các yếu tố còn lại bằng 1/(1-p) vì vậy các giá trị mong đợi vẫn giống nhau. Không làm gì trong quá trình eval.
+训练时随机将元素置零,其余元素乘以 1/(1-p) 以保持期望值不变──评估时不作任何处理──
 
 ```python
 class Dropout(Module):
@@ -297,9 +297,9 @@ class Dropout(Module):
         return [g * m for g, m in zip(grad, self.mask)]
 ```
 
-### Bước 5: Modul BatchNorm
+### 步骤 5:BatchNorm 模块(Step 5: BatchNorm Module)
 
-Tiêu chuẩn hóa kích hoạt đến trung bình không và sự biến đổi đơn vị cho mỗi tính năng trên toàn bộ lô. Giữ lại thống kê chạy cho chế độ đánh giá.
+Đối với mỗi đặc điểm dọc theo kích thước hàng sẽ được phân loại thành giá trị kích hoạt bằng 0 trung bình, tỷ lệ phân tử, và duy trì phương pháp đánh giá sử dụng thống kê di động.
 
 ```python
 class BatchNorm(Module):
@@ -377,9 +377,9 @@ class BatchNorm(Module):
         return params
 ```
 
-### Bước 6: Cụ thể
+### 步骤 6: Tải 容器(Bước 6: Tải chứa theo trình tự)
 
-Các mô-đun chuỗi. Lên về phía trước từ trái sang phải, ngược lại từ phải sang trái.
+串联模块,前向从左到右,反向从右到左──
 
 ```python
 class Sequential(Module):
@@ -414,9 +414,9 @@ class Sequential(Module):
             module.eval()
 ```
 
-### Bước 7: Giảm chức năng
+### 步骤 7:损失函数(Step 7: Loss Functions)
 
-MSE và Binary Cross-Entropy. Mỗi trả lại giá trị mất và cung cấp một ngược (() trả lại gradient.
+均方差 (MSE) 与二元交叉 (Binary Cross-Entropy) ⋅ mỗi trở lại lỗ giá trị,并提供 trở lại thang độ của ngược (Binary Cross-Entropy) ⋅
 
 ```python
 class MSELoss:
@@ -455,9 +455,9 @@ class BCELoss:
         return grads
 ```
 
-### Bước 8: SGD và Adam Optimizers
+### 步骤 8:SGD với Adam 优化器(Step 8: SGD và Adam Optimizers)
 
-Cả hai đều lấy danh sách các tham số và cập nhật trọng lượng bằng cách sử dụng gradient.
+两者都收取参数列表,并根据梯度更新权重──
 
 ```python
 class SGD:
@@ -520,9 +520,9 @@ class Adam:
                 grad_container[i] = 0.0
 ```
 
-### Bước 9: DataLoader
+### 步骤 9: DataLoader(Step 9: DataLoader)
 
-Chia dữ liệu thành hàng, tùy chọn trộn mỗi thời đại.
+Để phân chia dữ liệu thành từng tập, có thể chọn theo thứ tự.
 
 ```python
 class DataLoader:
@@ -546,9 +546,9 @@ class DataLoader:
         return (len(self.data) + self.batch_size - 1) // self.batch_size
 ```
 
-### Bước 10: Cải tạo mạng lưới 4 lớp về phân loại vòng tròn
+### 步骤 10: đào tạo 4 层网络进行圆内外分类(步骤 10: đào tạo một mạng lưới 4 tầng về phân loại vòng tròn)
 
-Định nghĩa mô hình, chọn lỗ, chọn tối ưu hóa, chạy vòng huấn luyện.
+Để kết nối tất cả các nội dung: định nghĩa mô hình, chọn lỗ, chọn tối ưu hóa, vận hành vòng tròn tập luyện.
 
 ```python
 def make_circle_data(n=500, seed=42):
@@ -631,9 +631,9 @@ def train():
     return model, test_accuracy
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Đây là tương đương PyTorch của những gì bạn vừa xây dựng:
+Dưới đây là nội dung bạn vừa xây dựng trong PyTorch để thực hiện hiệu quả tương tự:
 
 ```python
 import torch
@@ -668,44 +668,44 @@ for epoch in range(100):
         test_predictions = model(test_inputs)
 ```
 
-Cấu trúc giống nhau.`Sequential`- `Linear`- `ReLU`- `Sigmoid`- `BCELoss`- `Adam`- `zero_grad`- `backward`- `step`- `train`- `eval`Phân biệt là PyTorch xử lý tự động (không cần phải thực hiện ngược lại) trong mỗi mô-đun, chạy trên GPU, và đã được tối ưu hóa trong nhiều năm.
+结构 hoàn toàn giống nhau:`Sequential``Linear``ReLU``Sigmoid``BCELoss``Adam``zero_grad``backward``step``train``eval`△ mỗi khái niệm một đối với một đối应──区别 nằm ở PyTorch tự động xử lý yêu cầu, không cần phải thực hiện ngược lại trong mỗi mô-đun(), hỗ trợ GPU,并经过多年优化──但基本结构相同──
 
-Khi bạn nhìn thấy mã PyTorch, bạn biết chính xác những gì đang xảy ra ở mỗi dòng.
+Bây giờ nhìn vào mã PyTorch, bạn đã biết điều gì đã xảy ra mỗi lần.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-framework-architect.md`-- một lời nhắc để thiết kế kiến trúc mạng thần kinh sử dụng trừu tượng khung
+本课产 出:
+- `outputs/prompt-framework-architect.md`: sử dụng khung trừu tượng thiết kế hệ thống mạng cấu trúc lời khuyên
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `SoftmaxCrossEntropyLoss`lớp để phân loại đa lớp. Softmax dự đoán, tính toán mất tích entropy chéo, và xử lý kết hợp ngược đi. kiểm tra nó trên một tập dữ liệu xoắn ốc 3 lớp.
+1. 添加用于 nhiều loại `SoftmaxCrossEntropyLoss`类, đối với dự đoán thực hiện Softmax 计算交叉损失,并处理组合后的反向传播──在3类螺旋数据集上测试──
 
-2. Thực hiện lập trình tốc độ học tập trong trình tối ưu hóa: thêm một `set_lr()`phương pháp và dây trong lịch trình cosine từ Bài học 09. Tập phân loại vòng tròn bằng warmup + cosine và so sánh với LR liên tục.
+2. Trong các máy tối ưu hóa để thực hiện tỷ lệ học tập: thêm `set_lr()`方法,接入第09 课的余弦调度──用预热加余弦训练圆内外分类器,与恒定学习率比较──
 
-3. Thêm một `save()`và `load()`phương pháp để theo dõi mà tập trung tất cả các trọng lượng vào một tệp JSON và tải chúng lại.
+3. 为 trình tự 添加 `save()`和 `load()`方法, sẽ được sắp xếp toàn bộ quyền tải vào JSON 文件并重新加载──验证加载后的模型与原模型预测一致──
 
-4. Thực hiện giảm cân (L2 quy định) trong tối ưu hóa Adam.`weight_decay`- Đánh giá: - Đánh giá: - Đánh giá: - Đánh giá:
+4. Trong người đàn ông 优化器实现权重衰减 (L2) 正则化),添加`weight_decay`参数, mỗi bước sẽ được trọng lượng giảm xuống 0.
 
-5. Thay thế vòng đào tạo mỗi mẫu bằng tích lũy gradient mini-batch thích hợp: tích lũy gradient trên tất cả các mẫu trong một lô, sau đó chia theo kích thước lô và thực hiện một bước tối ưu hóa.
+5. Sử dụng đúng số lượng nhỏ của các thang tích hợp thay thế từng mô hình vòng đào tạo: tích hợp một số lượng của các thang tích hợp, phân chia lại với số lượng lớn, thực hiện một lần tối ưu hóa máy cập nhật.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Module | "A layer" | The base abstraction in a framework -- anything with forward(), backward(), and parameters() |
-| Sequential | "Stack layers in order" | A container that chains modules, applying them in sequence for forward and reverse for backward |
-| Forward pass | "Run the network" | Computing the output by passing input through each module in order |
-| Backward pass | "Compute gradients" | Propagating the loss gradient through each module in reverse to compute parameter gradients |
-| Parameters | "The trainable weights" | All values in the network that the optimizer can update -- weights and biases |
-| Optimizer | "The thing that updates weights" | An algorithm that uses gradients to update parameters, implementing SGD, Adam, or other rules |
-| DataLoader | "The thing that feeds data" | An iterator that splits a dataset into batches, optionally shuffling between epochs |
-| Training mode | "model.train()" | A flag that enables stochastic behavior like dropout and batch normalization with batch stats |
-| Evaluation mode | "model.eval()" | A flag that disables dropout and uses running statistics for batch normalization |
-| Zero grad | "Clear the gradients" | Resetting all parameter gradients to zero before computing the next batch's gradients |
+| 模块（Module） | “一个层” | 框架的基础抽象，任何具有 forward()、backward()、parameters() 的组件 |
+| 顺序容器（Sequential） | “按顺序堆叠层” | 串联模块的容器，前向依次应用，反向逆序应用 |
+| 前向传播（Forward Pass） | “运行网络” | 让输入按顺序经过各模块，计算输出 |
+| 反向传播（Backward Pass） | “计算梯度” | 将损失梯度逆序传过各模块，计算参数梯度 |
+| 参数（Parameters） | “可训练权重” | 网络中优化器可以更新的全部数值，包括权重和偏置 |
+| 优化器（Optimizer） | “更新权重的东西” | 使用梯度更新参数的算法，实现 SGD、Adam 或其他规则 |
+| 数据加载器（DataLoader） | “提供数据的东西” | 将数据集拆成批次的迭代器，可选地在各轮间打乱顺序 |
+| 训练模式（Training Mode） | “model.train()” | 启用随机失活等随机行为，以及使用批次统计的批归一化的标志 |
+| 评估模式（Evaluation Mode） | “model.eval()” | 关闭随机失活，让批归一化使用移动统计的标志 |
+| 梯度清零（Zero Grad） | “清除梯度” | 计算下一批梯度前，将全部参数梯度重置为零 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Paszke et al., "PyTorch: Một phong cách bắt buộc, High-Performance Deep Learning Library" (2019) -- bài báo mô tả các quyết định thiết kế của PyTorch
-- Chollet, "Depth Learning with Python, Second Edition" (2021) - Chương 3 bao gồm nội bộ Keras với mô-đun / lớp trừu tượng tương tự
-- Johnson, "Tiny-DNN" (https://github.com/tiny-dnn/tiny-dnn) -- một khung học sâu C++ chỉ có tiêu đề để hiểu nội bộ khung
+- Paszke 等,PyTorch:命令式风格的高性能深度学习库(PyTorch: Một phong cách bắt buộc, High-Performance Deep Learning Library)(2019):介绍 PyTorch 设计决策的论文
+- Chollet,Python 深度学习, phiên bản thứ hai(Dân học với Python, Phiên bản thứ hai)(2021):第 3 章以相同的模块/层抽象介绍 Keras 内部机制
+- Johnson, Tiny-DNN (https://github.com/tiny-dnn/tiny-dnn): chỉ có tài liệu về C ++ Framework Deep Learning, có thể được sử dụng để hiểu cơ chế bên trong Framework

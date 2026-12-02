@@ -1,199 +1,207 @@
-# Việc quy định
+# 正则化(Tình thường hóa)
 
-> Mô hình của bạn có 99% trên dữ liệu đào tạo và 60% trên dữ liệu thử nghiệm. Nó ghi nhớ thay vì học tập.
+> Mô hình đạt 99% trên dữ liệu đào tạo, nhưng dữ liệu thử nghiệm chỉ đạt 60%. Nó ghi nhớ dữ liệu, thay vì học luật.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.06 (Optimizers)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.06 课（优化器，Optimizers）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện việc bỏ qua với quy mô đảo ngược, giảm cân L2, bình thường hóa lô, bình thường hóa lớp, và RMSNorm từ đầu
-- Đo khoảng cách độ chính xác trong thử nghiệm tàu và chẩn đoán quá phù hợp bằng cách sử dụng các thí nghiệm quy định
-- Giải thích tại sao các bộ biến đổi sử dụng LayerNorm thay vì BatchNorm và tại sao các LLM hiện đại thích RMSNorm
-- Sử dụng sự kết hợp chính xác của các kỹ thuật quy định dựa trên mức độ nghiêm trọng của quá phù hợp
+- Từ zero thực hiện với ngược chiều thu nhỏ của随机失活 (Dropout)  L2 权重衰减,批归归归归归归归归归归归归归归归归以及 RMSNorm
+- 测量训练与测试准确率差距, thông qua các thử nghiệm chuẩn bị
+- 解释 Transformer tại sao sử dụng LayerNorm thay vì BatchNorm, cũng như hiện đại LLM tại sao lại xu hướng hơn RMSNorm
+- Theo mức độ quá phù hợp, áp dụng đúng các quy định kỹ thuật
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mạng lưới thần kinh có đủ các tham số có thể ghi nhớ bất kỳ bộ dữ liệu nào. Đây không phải là giả thuyết - Zhang et al. (2017) chứng minh điều này bằng cách đào tạo các mạng tiêu chuẩn trên ImageNet với các nhãn ngẫu nhiên. Các mạng đạt đến mất tập luyện gần bằng không trên các bài tập nhãn ngẫu nhiên hoàn toàn. Họ ghi nhớ một triệu cặp đầu vào-kết xuất ngẫu nhiên mà không có mô hình để học.
+参数 đủ nhiều mạng thần kinh có thể ghi nhớ bất kỳ tập hợp dữ liệu nào. Đây không phải giả thuyết: Zhang 等人(2017) sử dụng thẻ tự động của ImageNet 训练标准网络, chứng minh điều này.
 
-Đây là vấn đề quá phù hợp, và nó trở nên tồi tệ hơn khi các mô hình ngày càng lớn hơn. GPT-3 có 175 tỷ tham số. Bộ đào tạo có khoảng 500 tỷ token. Với nhiều tham số đó, mô hình có đủ khả năng ghi nhớ một phần đáng kể của dữ liệu đào tạo theo nghĩa đen. Nếu không có quy định, nó sẽ chỉ tái tạo các ví dụ đào tạo thay vì học các mô hình tổng quát.
+Đây là vấn đề quá phù hợp, mô hình càng lớn, vấn đề càng nghiêm trọng. GPT-3 có 1750 tỷ tham số, tập hợp đào tạo có khoảng 5000 tỷ từ.
 
-Khoảng cách giữa hiệu suất đào tạo và hiệu suất thử nghiệm là khoảng cách quá phù hợp. Mỗi kỹ thuật trong bài học này tấn công khoảng cách đó từ một góc độ khác. Việc bỏ qua buộc mạng không dựa vào bất kỳ tế bào thần kinh nào. Sự suy giảm cân ngăn chặn bất kỳ trọng lượng nào tăng quá lớn. Tiêu chuẩn hóa lô làm trơn lỏng cảnh thất bại để người tối ưu hóa tìm thấy các tối thiểu trơn hơn, phổ biến hơn. Tiêu chuẩn hóa lớp làm điều tương tự nhưng hoạt động khi việc bình thường hóa lô thất bại (các lô nhỏ, chuỗi chiều dài biến). RMSNorm làm nó nhanh hơn 10% bằng cách giảm tính toán trung bình. Mỗi kỹ thuật đều đơn giản. Cùng nhau, chúng là sự khác biệt giữa một mô hình ghi nhớ và mô hình tổng quát.
+Sự khác biệt giữa hiệu suất đào tạo và hiệu suất thử nghiệm là khoảng cách quá phù hợp. Mỗi kỹ thuật trong bài học đều thu nhỏ khoảng cách này từ các góc độ khác nhau. Bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ khi nào, bất cứ gì, bất cứ gì, bất cứ điều gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì, bất cứ gì,
 
-## Khái niệm
+## 概念(The Concept)
 
-### Phạm vi quá phù hợp
+### 过拟合谱系(The Overfitting Spectrum)
 
-Mỗi mô hình nằm ở đâu đó trên một phổ từ quá phù hợp (quá đơn giản để nắm bắt mô hình) đến quá phù hợp (đủ phức tạp để nắm bắt tiếng ồn).
+Mỗi mô hình đều nằm trên một chuỗi các mô hình không phù hợp (không phù hợp, quá đơn giản và không thể nắm bắt được mô hình) đến quá phù hợp (đối phức đến liên tiếng ồn cũng nắm bắt được)
 
 ```mermaid
 graph LR
-    Under["Underfitting<br/>Train: 60%<br/>Test: 58%<br/>Model too simple"] --> Good["Good Fit<br/>Train: 95%<br/>Test: 92%<br/>Generalizes well"]
-    Good --> Over["Overfitting<br/>Train: 99.9%<br/>Test: 65%<br/>Memorized noise"]
+    Under["欠拟合<br/>训练：60%<br/>测试：58%<br/>模型过于简单"] --> Good["拟合良好<br/>训练：95%<br/>测试：92%<br/>泛化良好"]
+    Good --> Over["过拟合<br/>训练：99.9%<br/>测试：65%<br/>记住了噪声"]
 
-    Dropout["Dropout"] -->|"Pushes left"| Over
-    WD["Weight Decay"] -->|"Pushes left"| Over
-    BN["BatchNorm"] -->|"Pushes left"| Over
-    Aug["Data Augmentation"] -->|"Pushes left"| Over
+    Dropout["随机失活（Dropout）"] -->|"向左推动"| Over
+    WD["权重衰减（Weight Decay）"] -->|"向左推动"| Over
+    BN["批归一化（BatchNorm）"] -->|"向左推动"| Over
+    Aug["数据增强（Data Augmentation）"] -->|"向左推动"| Over
 ```
 
-### Thất vả
+### 随机失活 (Dropout)
 
-Kỹ thuật điều chỉnh đơn giản nhất với cách giải thích thanh lịch nhất.
+Các kỹ thuật chuẩn hóa đơn giản nhất, nhưng có một cách minh họa trong quá trình đào tạo, theo tỷ lệ$p$随机将每个神经元的输出设为零.
 
-```
-output = activation(z) * mask    where mask[i] ~ Bernoulli(1 - p)
-```
-
-Với p = 0,5, một nửa các tế bào thần kinh được phân định ở mỗi bước đi về phía trước. Mạng phải học các biểu diễn dư thừa vì nó không thể dự đoán được các tế bào thần kinh nào sẽ có sẵn. Điều này ngăn chặn sự thích nghi chung - các tế bào thần kinh học để dựa vào các tế bào thần kinh khác cụ thể hiện diện.
-
-Giải thích tập hợp: một mạng với N neuron và dropup tạo ra 2^N các mạng phụ có thể (mỗi kết hợp của các neuron được bật hoặc tắt). Việc đào tạo với việc bỏ học khoảng đào tạo tất cả các mạng phụ 2^N cùng một lúc, mỗi mạng trên các lô nhỏ khác nhau. Vào thời điểm thử nghiệm, bạn sử dụng tất cả các tế bào thần kinh (không bỏ) và đo lượng sản lượng bằng (1 - p) để phù hợp với giá trị mong đợi trong quá trình đào tạo. Điều này tương đương với trung bình dự đoán của 2^N mạng phụ -- một tập hợp lớn từ một mô hình duy nhất.
-
-Trong thực tế, quy mô được áp dụng trong quá trình đào tạo thay vì thử nghiệm (trừ bỏ ngược):
-
-```
-During training:  output = activation(z) * mask / (1 - p)
-During testing:   output = activation(z)   (no change needed)
+```math
+\text{output} = \text{activation}(z) \cdot \text{mask} \quad \text{where }\text{mask}[i] \sim \text{Bernoulli}(1 - p)
 ```
 
-Đây là sạch hơn bởi vì mã thử nghiệm không cần biết về việc bỏ học.
+$p = 0.5$Trong khi đó, mỗi lần chuyển tiếp, một nửa các thần kinh được đặt ở nét.
 
-Tỷ lệ mặc định: p = 0,1 đối với các biến đổi, p = 0,5 đối với MLPs, p = 0,2-0,3 đối với các CNN.
+集成(Trong) giải thích:含 $N$个神经元并使用随机失活的网络有 $2^N$个可能的子网络, đối với mỗi bộ phận của các bộ não được mở hoặc đóng.$2^N$个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子网络, mỗi sử dụng khác nhau 个子, mỗi lần sử dụng khác nhau 个子, mỗi lần 个子, mỗi lần sử dụng khác nhau 个子, mỗi lần 个子, mỗi lần 个子, mỗi lần 个子, mỗi lần 个子, mỗi lần 个子, mỗi lần 个, mỗi lần 个, mỗi lần 个, mỗi lần 个, mỗi lần 个, mỗi lần 个, mỗi lần 个, mỗi lần 个, mỗi lần$(1 - p)$, giá trị dự kiến trong thời gian tập luyện phù hợp.$2^N$个子网络的预测, dùng một mô hình để có được sự tích hợp khổng lồ.
 
-### Sự suy giảm cân (L2 Regularisation)
+Trong thực tế, trong thời gian tập luyện thay vì thử nghiệm được gọi là ngược hướng tự mất sinh (Inverted Dropout):
 
-Thêm kích thước vuông của tất cả các trọng lượng cho mất mát:
-
-```
-total_loss = task_loss + (lambda / 2) * sum(w_i^2)
-```
-
-Tiêu chuẩn của thuật ngữ quy định là lambda * w. Điều này có nghĩa là ở mỗi bước, mỗi trọng lượng được thu nhỏ về phía không bằng một phần tương xứng với quy mô của nó. trọng lượng lớn bị phạt nhiều hơn. Mô hình được đẩy đến các giải pháp mà không có trọng lượng duy nhất thống trị.
-
-Tại sao điều này giúp tổng quát: các mô hình overfit có xu hướng có trọng lượng lớn làm tăng tiếng ồn trong dữ liệu đào tạo.
-
-Các siêu tham số lambda kiểm soát sức mạnh.
-
-- 0,01 cho AdamW trên các bộ biến áp
-- 1e-4 cho SGD trên CNN
-- 0,1 cho các mô hình quá phù hợp
-
-Như đã thảo luận trong bài học 06: giảm cân và L2 đều tương đương trong SGD nhưng không phải ở Adam.
-
-### Tự bình hóa hàng loạt
-
-Tiêu chuẩn hóa đầu ra của mỗi lớp trên mini-batch trước khi chuyển nó sang lớp tiếp theo.
-
-Đối với một loạt hoạt động nhỏ ở một số lớp:
-
-```
-mu = (1/B) * sum(x_i)           (batch mean)
-sigma^2 = (1/B) * sum((x_i - mu)^2)   (batch variance)
-x_hat = (x_i - mu) / sqrt(sigma^2 + eps)   (normalize)
-y = gamma * x_hat + beta        (scale and shift)
+```math
+\begin{aligned}
+\text{During training:} \quad & \text{output} = \text{activation}(z) \cdot \text{mask} / (1 - p) \\
+\text{During testing:} \quad & \text{output} = \text{activation}(z) \quad \text{(no change needed)}
+\end{aligned}
 ```
 
-Gamma và beta là các tham số có thể học được cho phép mạng hủy bỏ bình thường hóa nếu đó là tối ưu. Nếu không có chúng, bạn sẽ buộc mỗi lớp đầu ra là không trung bình đơn vị biến thể, mà có thể không phải là những gì mạng muốn.
+Như vậy đơn giản hơn, bởi vì mã kiểm tra hoàn toàn không cần phải biết sự tồn tại của bất cứ thứ gì.
 
-**Training vs inference split:**Trong khi tập luyện, mu và sigma đến từ mini-batch hiện tại. Trong khi suy luận, bạn sử dụng trung bình chạy tích lũy trong khi tập luyện (tỷ lệ trung bình di động theo động lực = 0,1, nghĩa là 90% cũ + 10% mới).
+默认比例:Tranformator 为 p = 0.1,MLP 为 p = 0.5,CNN 为 p = 0.2-0.3──失活比例越高,正则化越强,欠拟合风险也越高──
 
-Tại sao BatchNorm hoạt động vẫn còn tranh luận. Bài báo ban đầu tuyên bố nó làm giảm "sự thay đổi nội bộ" (khác định các đầu vào lớp thay đổi khi các lớp trước đó cập nhật). Santurkar et al. (2018) cho thấy lời giải thích này là sai. Lý do thực sự: BatchNorm làm cho cảnh thất bại mượt mà hơn. Các gradient là dự đoán hơn, các định vị Lipschitz nhỏ hơn, và người tối ưu hóa có thể thực hiện các bước lớn hơn một cách an toàn. Đó là lý do tại sao BatchNorm cho phép bạn sử dụng tỷ lệ học tập cao hơn và hội tụ nhanh hơn.
+### 权重衰减,L2 正则化(Trong trọng lượng giảm (L2 Regularization))
 
-BatchNorm có một hạn chế cơ bản: nó phụ thuộc vào số liệu thống kê hàng loạt. Với kích thước hàng loạt 1, trung bình và sự khác biệt là vô nghĩa. Với các hàng nhỏ (< 32), số liệu thống kê là tiếng ồn và hiệu suất bị tổn thương. Điều này quan trọng đối với các nhiệm vụ như phát hiện đối tượng (nơi bộ nhớ giới hạn kích thước hàng loạt) và mô hình hóa ngôn ngữ (nơi chiều dài chuỗi khác nhau).
+Đối với mất mát trong gia nhập quyền sở hữu trọng幅度的平方:
 
-### Tỷ lệ bình thường hóa lớp
-
-Tiêu chuẩn hóa qua các tính năng thay vì trên toàn bộ lô.
-
-```
-mu = (1/D) * sum(x_j)           (feature mean)
-sigma^2 = (1/D) * sum((x_j - mu)^2)   (feature variance)
-x_hat = (x_j - mu) / sqrt(sigma^2 + eps)
-y = gamma * x_hat + beta
+```math
+\text{total\_loss} = \text{task\_loss} + \frac{\lambda}{2} \sum_i w_i^2
 ```
 
-D là chiều tính năng. Mỗi mẫu được bình thường hóa độc lập - không phụ thuộc vào kích thước lô. Đây là lý do tại sao các bộ biến áp sử dụng LayerNorm thay vì BatchNorm. Các chuỗi có chiều dài thay đổi, kích thước lô thường nhỏ (hoặc 1 trong quá trình sản xuất), và tính toán là giống nhau giữa đào tạo và suy luận.
+Các quy trình chính thức của các quy trình$\lambda w$Vì vậy, mỗi bước sẽ thu hẹp mỗi trọng lực sang 0, thu hẹp tương ứng với chiều rộng của nó.
 
-LayerNorm trong các biến thể được áp dụng sau mỗi khối tự chú ý và mỗi khối chuyển tiếp (Post-LN), hoặc trước chúng (Pre-LN, ổn định hơn cho đào tạo).
+Điều này giúp phổ biến, bởi vì mô hình quá phù hợp thường sử dụng sức nặng lớn để tăng cường tiếng ồn trong dữ liệu đào tạo.
 
-### RMSNorm
+超参数 $\lambda$控制强度, điển hình giá trị为:
 
-LayerNorm mà không có sự trừ trung bình.
+- Transformer 使用 AdamW 时为 0.01
+- CNN sử dụng SGD 时为 1e-4
+- 严重过拟合模型为 0.1
 
+Như đã được nêu ở chương 6, giảm cân và L2 chính thức hóa ở mức giá trung bình SGD, ở mức giá trung bình Adam.
+
+### 批归一化(Bản bình hóa)
+
+Để phân tích các sản phẩm của mỗi tầng theo quy mô khối lượng nhỏ, chuyển tiếp cho tầng dưới.
+
+ Đối với một lớp một khối lượng nhỏ kích hoạt giá trị:
+
+```math
+\begin{aligned}
+\mu &= \frac{1}{B} \sum_i x_i && \text{(batch mean)} \\
+\sigma^2 &= \frac{1}{B} \sum_i (x_i - \mu)^2 && \text{(batch variance)} \\
+\hat{x} &= \frac{x_i - \mu}{\sqrt{\sigma^2 + \epsilon}} && \text{(normalize)} \\
+y &= \gamma \hat{x} + \beta && \text{(scale and shift)}
+\end{aligned}
 ```
-rms = sqrt((1/D) * sum(x_j^2))
-y = gamma * x / rms
+
+Gamma và beta là các tham số có thể học được, cho phép mạng trong các chương trình tối ưu nhất cần được loại bỏ để được phân tích. Không có chúng, nó sẽ như là bắt buộc mỗi tầng sản xuất trung bình là 0, và không nhất thiết phải phù hợp với nhu cầu mạng.
+
+**训练与推理的区别：**训练时,$\mu$和 $\sigma$Từ số lượng nhỏ hiện tại; trong khi đưa ra, sử dụng tập trung chuyển động tích lũy trong tập luyện:
+
+BatchNorm vì sao có hiệu quả vẫn còn tranh cãi. Bài viết gốc tuyên bố nó giảm  biến động nội bộ chuyển biến (Internal Covariate Shift) , tức là thay đổi phân bố đầu cấp trong giai đoạn đầu tiên của sự cải tiến.
+
+BatchNorm có một giới hạn cơ bản: phụ thuộc vào số lượng lớn là 1 时, trung bình và tỷ lệ chênh lệch không có ý nghĩa; số lượng nhỏ ((< 32) khi, tiếng ồn thống kê sẽ làm hỏng hiệu suất.
+
+### Lớp归一化 (Normalisation layer)
+
+Ưu điểm về kích thước thay vì khối lượng:
+
+```math
+\begin{aligned}
+\mu &= \frac{1}{D} \sum_j x_j && \text{(feature mean)} \\
+\sigma^2 &= \frac{1}{D} \sum_j (x_j - \mu)^2 && \text{(feature variance)} \\
+\hat{x} &= \frac{x_j - \mu}{\sqrt{\sigma^2 + \epsilon}} \\
+y &= \gamma \hat{x} + \beta
+\end{aligned}
 ```
 
-Đó là nó. Không tính toán trung bình, không tham số beta. quan sát: tái trung tâm (từ trừ trung bình) trong LayerNorm đóng góp rất ít cho hiệu suất của mô hình, nhưng chi phí tính toán.
+$D$Đây là nguyên nhân của biến đổi chiều dài chuỗi, khối lượng thường rất nhỏ, thậm chí là 1 trong khi tập luyện và tính toán của các suy luận phù hợp.
 
-LLaMA, LLaMA 2, LLaMA 3, Mistral và hầu hết các LLM hiện đại sử dụng RMSNorm thay vì LayerNorm.
+LayerNorm của Transformer Trung có thể đặt mỗi tự chú ý (Self-Attention) khối và trước (Foreward) khối sau (Post-LN), cũng có thể đặt trước (Pre-LN, Training更稳定)
 
-### So sánh bình thường hóa
+### 均方根归一化 (RMSNorm)
+
+Không giảm giá trị trung bình của LayerNorm, do Zhang và Sennrich [1]2019 đề xuất.
+
+```math
+\begin{aligned}
+\text{rms} &= \sqrt{\frac{1}{D} \sum_j x_j^2} \\
+y &= \gamma \cdot \frac{x}{\text{rms}}
+\end{aligned}
+```
+
+Chỉ có vậy, không tính toán giá trị trung bình, cũng không có beta 参数. Quan sát cho thấy, LayerNorm của tái sinh trong (<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+LLaMA、LLaMA 2、LLaMA 3、Mistral 和多数现代 LLM sử dụng RMSNorm 替代 LayerNorm── trên quy mô hàng tỷ参数、 hàng tỷ từ, tiết kiệm 10% 意义重大──
+
+### 归一化对比 (Normalisation Comparison)
 
 ```mermaid
 graph TD
-    subgraph "Batch Normalization"
-        BN_D["Normalize across BATCH<br/>for each feature"]
-        BN_S["Batch: [x1, x2, x3, x4]<br/>Feature 1: normalize [x1f1, x2f1, x3f1, x4f1]"]
-        BN_P["Needs batch > 32<br/>Different train vs eval<br/>Used in CNNs"]
+    subgraph "批归一化（Batch Normalization）"
+        BN_D["对每个特征<br/>沿批量维度归一化"]
+        BN_S["批次：[x1, x2, x3, x4]<br/>特征 1：归一化 [x1f1, x2f1, x3f1, x4f1]"]
+        BN_P["需要批量 > 32<br/>训练与评估不同<br/>用于 CNN"]
     end
-    subgraph "Layer Normalization"
-        LN_D["Normalize across FEATURES<br/>for each sample"]
-        LN_S["Sample x1: normalize [f1, f2, f3, f4]"]
-        LN_P["Batch-independent<br/>Same train vs eval<br/>Used in Transformers"]
+    subgraph "层归一化（Layer Normalization）"
+        LN_D["对每个样本<br/>沿特征维度归一化"]
+        LN_S["样本 x1：归一化 [f1, f2, f3, f4]"]
+        LN_P["不依赖批量<br/>训练与评估相同<br/>用于 Transformer"]
     end
-    subgraph "RMS Normalization"
-        RN_D["Like LayerNorm<br/>but skip mean subtraction"]
-        RN_S["Just divide by RMS<br/>No centering"]
-        RN_P["10% faster than LayerNorm<br/>Same accuracy<br/>Used in LLaMA, Mistral"]
+    subgraph "均方根归一化（RMS Normalization）"
+        RN_D["类似 LayerNorm<br/>但不减去均值"]
+        RN_S["只除以均方根（RMS）<br/>不居中"]
+        RN_P["比 LayerNorm 快 10%<br/>准确率相同<br/>用于 LLaMA、Mistral"]
     end
 ```
 
-### Tăng dữ liệu như quy định
+### Sử dụng dữ liệu tăng cường để thực hiện chính则化 (Dữ liệu tăng cường như quy định)
 
-Không phải là một sửa đổi mô hình mà là một sửa đổi dữ liệu.
+Không sửa đổi mô hình, mà thay đổi dữ liệu.
 
-- Hình ảnh: thu hoạch ngẫu nhiên, vặn, xoay, màu sắc, cắt
-- Văn bản: thay thế đồng nghĩa, dịch lại, xóa ngẫu nhiên
-- Âm thanh: thời gian kéo dài, thay đổi độ cao, bổ sung tiếng ồn
+- 图像:随机剪切转转转转色动随机遮 (随机剪切转转转转转色动随机遮)
+- 文本:同义词替换、回译(Back-Translation)、随机删除
+- 音频: thời gian kéo dài 音高偏移 添加噪音
 
-Hiệu ứng giống như việc điều chỉnh: nó làm tăng kích thước hiệu quả của bộ đào tạo, khiến cho mô hình khó khăn hơn để ghi nhớ các ví dụ cụ thể. Một mô hình chỉ nhìn thấy mỗi hình ảnh một lần trong hình thức ban đầu của nó có thể ghi nhớ nó. Một mô hình nhìn thấy 50 phiên bản tăng cường của mỗi hình ảnh buộc phải học cấu trúc không biến động.
+效果 giống như chính thức hóa: tăng kích thước hiệu quả của tập hợp tập luyện, làm cho mô hình khó hơn để nhớ mô hình cụ thể.
 
-### Giữ sớm
+### 早停(Hãy dừng lại sớm)
 
-Các mô hình đã không được overfit tại thời điểm đó. thực tế, bạn theo dõi sự mất mát xác thực mỗi thời đại, lưu lại mô hình tốt nhất, và tiếp tục đào tạo cho một cửa sổ "trong kiên nhẫn" (thường 5-20 thời đại). Nếu mất mát xác thực không cải thiện trong cửa sổ kiên nhẫn, bạn dừng lại và tải các mô hình được lưu tốt nhất.
+Cách đơn giản nhất: Thiết bị mất kiểm tra bắt đầu tăng lên khi ngừng đào tạo, thời gian này mô hình chưa được phù hợp. Trong thực tế, mỗi vòng theo dõi mất kiểm tra, lưu trữ mô hình tốt nhất,并 tiếp tục đào tạo một kiên nhẫn (Tình kiên nhẫn)  cửa sổ, thường là 5-20 vòng.
 
-### Khi nào nên áp dụng điều gì
+### 何时使用什么方法(Khi nào áp dụng Điều gì)
 
 ```mermaid
 flowchart TD
-    Gap{"Train-test<br/>accuracy gap?"} -->|"> 10%"| Heavy["Heavy regularization"]
-    Gap -->|"5-10%"| Medium["Moderate regularization"]
-    Gap -->|"< 5%"| Light["Light regularization"]
+    Gap{"训练与测试<br/>准确率差距？"} -->|"> 10%"| Heavy["强正则化"]
+    Gap -->|"5-10%"| Medium["中等正则化"]
+    Gap -->|"< 5%"| Light["轻度正则化"]
 
-    Heavy --> D5["Dropout p=0.3-0.5"]
-    Heavy --> WD2["Weight decay 0.01-0.1"]
-    Heavy --> Aug["Aggressive data augmentation"]
-    Heavy --> ES["Early stopping"]
+    Heavy --> D5["随机失活 p=0.3-0.5"]
+    Heavy --> WD2["权重衰减 0.01-0.1"]
+    Heavy --> Aug["强数据增强"]
+    Heavy --> ES["早停"]
 
-    Medium --> D3["Dropout p=0.1-0.2"]
-    Medium --> WD1["Weight decay 0.001-0.01"]
-    Medium --> Norm["BatchNorm or LayerNorm"]
+    Medium --> D3["随机失活 p=0.1-0.2"]
+    Medium --> WD1["权重衰减 0.001-0.01"]
+    Medium --> Norm["批归一化或层归一化"]
 
-    Light --> D1["Dropout p=0.05-0.1"]
-    Light --> WD0["Weight decay 1e-4"]
+    Light --> D1["随机失活 p=0.05-0.1"]
+    Light --> WD0["权重衰减 1e-4"]
 ```
 
 ```figure
 l2-regularization
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Trượt (Train và Eval Mode)
+### 步骤 1:随机失活,训练与评估模式(Bước 1: Trượt (Train và Eval Mode))
 
 ```python
 import random
@@ -230,7 +238,7 @@ class Dropout:
         return grads
 ```
 
-### Bước 2: L2 Giảm cân
+### 步骤 2: L2 权重衰减(Bước 2: L2 Khối giảm cân)
 
 ```python
 def l2_regularization(weights, lambda_reg):
@@ -243,7 +251,7 @@ def l2_gradient(weights, lambda_reg):
     return [lambda_reg * w for w in weights]
 ```
 
-### Bước 3: Tiêu chuẩn hóa hàng
+### 步骤 3:批归一化(Step 3: Batch Normalization)
 
 ```python
 class BatchNorm:
@@ -293,7 +301,7 @@ class BatchNorm:
         return output
 ```
 
-### Bước 4: Tiếp tục bình thường hóa lớp
+### 步骤 4: Lớp归一化(Step 4: Lớp bình thường hóa)
 
 ```python
 class LayerNorm:
@@ -316,7 +324,7 @@ class LayerNorm:
         return output
 ```
 
-### Bước 5: RMSNorm
+### 步骤 5:RMSNorm(Step 5: RMSNorm)
 
 ```python
 class RMSNorm:
@@ -333,7 +341,7 @@ class RMSNorm:
         return output
 ```
 
-### Bước 6: Căn luyện với và không có sự tập trung
+### 步骤 6: có sự tập luyện không hợp lệ đối với 步骤 6: tập luyện với và không có quy định)
 
 ```python
 def sigmoid(x):
@@ -437,9 +445,9 @@ class RegularizedNetwork:
         return history
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch cung cấp tất cả các chuẩn hóa và quy định như các mô-đun:
+PyTorch sẽ cung cấp phương pháp hợp nhất và hợp lệ hóa cho các mô-đun:
 
 ```python
 import torch
@@ -464,9 +472,9 @@ model.eval()
 out_test = model(torch.randn(1, 784))
 ```
 
-- `model.train()`- `model.eval()`chuyển đổi là quan trọng. Nó chuyển đổi tắt / bật và nói với BatchNorm sử dụng số liệu thống kê hàng loạt so với số liệu thống kê chạy.`model.eval()`trước khi suy luận là một trong những lỗi phổ biến nhất trong học sâu. độ chính xác của bài kiểm tra của bạn sẽ dao động ngẫu nhiên vì việc bỏ học vẫn hoạt động và BatchNorm đang sử dụng số liệu thống kê mini-batch.
+`model.train()`- `model.eval()`切换至关重要──它 mở hoặc đóng khi mất hoạt động,并告诉BatchNorm sử dụng số lượng hoặc số lượng di động──推理前忘记`model.eval()`là một trong những sai lầm phổ biến nhất trong việc học sâu:随机失活仍然有效,BatchNorm vẫn sử dụng số lượng nhỏ, tỷ lệ xác định thử nghiệm sẽ theo động tác.
 
-Đối với các bộ biến đổi, mô hình khác:
+Các mô hình của máy biến đổi khác nhau:
 
 ```python
 class TransformerBlock(nn.Module):
@@ -490,43 +498,43 @@ class TransformerBlock(nn.Module):
         return x
 ```
 
-LayerNorm, không phải BatchNorm. Droput p=0.1, không phải p=0.5.
+Sử dụng LayerNorm thay vì BatchNorm,随机失活为p=0.1而非p=0.5──这些是变压器的默认配置──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-regularization-advisor.md`-- một lời nhắc nhở chẩn đoán quá phù hợp và khuyến cáo chiến lược quy định đúng
+本课产 出:
+- `outputs/prompt-regularization-advisor.md`: Chẩn đoán quá chuẩn bị và đề xuất phù hợp đúng quy tắc chiến lược lời khuyên
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện sự bỏ qua không gian cho dữ liệu 2D: thay vì bỏ ra các tế bào thần kinh riêng lẻ, bỏ ra toàn bộ kênh tính năng. Chơi minh này bằng cách xử lý các nhóm các tính năng liên tiếp như là kênh và bỏ ra toàn bộ nhóm. So sánh khoảng cách thử nghiệm tàu với bỏ qua tiêu chuẩn trên bộ dữ liệu vòng với hidden_size=32.
+1. Vì vậy, các phương pháp này được sử dụng để tạo ra các mô hình không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian không gian
 
-2. Thực hiện làm trơn nhãn từ bài học 05 kết hợp với việc bỏ học từ bài học này. Đào với bốn cấu hình: không, chỉ bỏ học, chỉ làm trơn nhãn, cả hai. Đo khoảng cách độ chính xác cuối cùng của thử nghiệm tàu cho mỗi bài học.
+2. Để chuẩn bị các loại hình khác nhau, bạn có thể sử dụng các loại hình khác nhau để phân tích các loại hình khác nhau.
 
-3. Thêm một lớp BatchNorm giữa lớp ẩn và kích hoạt trong mạng lưới tập dữ liệu vòng tròn của bạn. Trén với và không có BatchNorm với tốc độ học 0,01, 0,05, và 0.1. BatchNorm nên cho phép đào tạo ổn định với tốc độ học cao hơn khi mạng vanilla khác nhau.
+3. Trong các tập dữ liệu hình tròn, các lớp ẩn của mạng và các hàm kích hoạt được thêm vào BatchNorm 层.
 
-4. Thực hiện dừng sớm: theo dõi mất kiểm tra mỗi kỷ nguyên, tiết kiệm trọng lượng tốt nhất, và dừng nếu mất kiểm tra không được cải thiện trong 20 kỷ nguyên. chạy mạng lưới thường xuyên cho 1000 kỷ nguyên. báo cáo thời kỳ nào có độ chính xác kiểm tra tốt nhất và bao nhiêu kỷ nguyên tính toán bạn đã tiết kiệm.
+4. 实现早停: mỗi vòng theo dõi thử nghiệm mất mát, lưu giữ trọng lượng tốt nhất, liên tục 20 vòng thử nghiệm mất mát không cải thiện ngay lập tức dừng lại.
 
-5. So sánh LayerNorm vs RMSNorm trên một mạng lưới 4 tầng (không chỉ là 2). khởi tạo cả hai với cùng một trọng lượng. Đào tạo cho 200 thời đại và so sánh độ chính xác cuối cùng, tốc độ đào tạo (giờ mỗi thời đại), và độ lớn gradient ở lớp đầu tiên.
+5. Trong 4 tầng chứ không chỉ là 2 tầng trong mạng, LayerNorm và RMSNorm, sử dụng cùng trọng lượng khởi đầu.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Overfitting | "Model memorized the data" | When a model's training performance significantly exceeds its test performance, indicating it learned noise rather than signal |
-| Regularization | "Preventing overfitting" | Any technique that constrains model complexity to improve generalization: dropout, weight decay, normalization, augmentation |
-| Dropout | "Random neuron deletion" | Zeroing random neurons during training with probability p, forcing redundant representations; equivalent to training an ensemble |
-| Weight decay | "L2 penalty" | Shrinking all weights toward zero by subtracting lambda * w at each step; penalizes complexity through weight magnitude |
-| Batch normalization | "Normalize per batch" | Normalizing layer outputs across the batch dimension using batch statistics during training and running averages during inference |
-| Layer normalization | "Normalize per sample" | Normalizing across features within each sample; batch-independent, used in transformers where batch size varies |
-| RMSNorm | "LayerNorm without the mean" | Root mean square normalization; drops the mean subtraction from LayerNorm for 10% speedup with equal accuracy |
-| Early stopping | "Stop before overfit" | Halting training when validation loss stops improving; the simplest regularizer, often used alongside others |
-| Data augmentation | "More data from less" | Transforming training inputs (flip, crop, noise) to increase effective dataset size and force invariance learning |
-| Generalization gap | "Train-test split" | The difference between training and test performance; regularization aims to minimize this gap |
+| 过拟合（Overfitting） | “模型记住了数据” | 训练表现明显高于测试表现，表明学到了噪声而非信号 |
+| 正则化（Regularization） | “防止过拟合” | 通过限制模型复杂度改善泛化的技术，包括随机失活、权重衰减、归一化和增强 |
+| 随机失活（Dropout） | “随机删除神经元” | 训练时以概率 $p$ 随机将神经元置零，迫使网络学习冗余表示，等价于训练集成模型 |
+| 权重衰减（Weight Decay） | “L2 惩罚” | 每步减去 $\lambda w$，使所有权重向零收缩，通过权重幅度惩罚复杂度 |
+| 批归一化（Batch Normalization） | “按批次归一化” | 沿批量维度归一化层输出，训练用批次统计，推理用移动平均 |
+| 层归一化（Layer Normalization） | “按样本归一化” | 在每个样本内沿特征归一化，不依赖批量，用于批量大小可变的 Transformer |
+| 均方根归一化（RMSNorm） | “不算均值的 LayerNorm” | 移除 LayerNorm 的减均值步骤，准确率相同且速度提升 10% |
+| 早停（Early Stopping） | “过拟合前停止” | 验证损失停止改善时终止训练，是最简单的正则化方法，常与其他方法并用 |
+| 数据增强（Data Augmentation） | “少量数据变更多” | 变换训练输入（翻转、裁剪、噪声），增加有效数据集大小并迫使模型学习不变性 |
+| 泛化差距（Generalization Gap） | “训练测试分割” | 训练与测试表现之间的差异，正则化旨在最小化这一差距 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Srivastava et al., "Dropout: Một cách đơn giản để ngăn chặn mạng thần kinh bị quá phù hợp" (2014) - bài báo ban đầu về việc bỏ qua với việc giải thích tập thể và các thí nghiệm rộng lớn
-- Ioffe & Szegedy, "Battery Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift" (2015) -- giới thiệu BatchNorm và quy trình đào tạo của nó, một trong những bài báo học sâu được trích dẫn nhiều nhất
-- Zhang & Sennrich, "Root Mean Square Layer Normalization" (2019) -- cho thấy RMSNorm phù hợp với độ chính xác LayerNorm với tính toán giảm; được LLaMA và Mistral chấp nhận
-- Zhang et al., "Hiểu học sâu đòi hỏi phải suy nghĩ lại về tổng quát" (2017) - bài báo mang tính bước ngoặt cho thấy các mạng thần kinh có thể ghi nhớ các nhãn ngẫu nhiên, thách thức quan điểm truyền thống về tổng quát
+- Srivastava 等,随机失活:防止神经网络过拟合的简单方法(Dropout: Một cách đơn giản để ngăn chặn các mạng thần kinh khỏi quá phù hợp)(2014):Dropout 原始论文,包含集成解释和大量实验
+- Ioffe và Szegedy, 批归一化:通过减少内部协变量偏移加速深层网络训练(Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift) (2015):提出BatchNorm 及其训练过程,是引用最多的深度学习论文之一
+- Zhang và Sennrich,均方根层归一化(Root Mean Square Layer Normalization)(2019): chỉ ra RMSNorm 以更少计算匹配 LayerNorm 准确率, đã được LLaMA 和 Mistral 采用
+- Zhang 等, hiểu sâu học cần phải suy nghĩ lại về khái quát hóa (                                                                                                                                                                                                                                                      

@@ -1,199 +1,199 @@
-# Các chức năng mất mát
+# 损失函数(Loss Functions)
 
-> mạng của bạn đưa ra một dự đoán. thực tại mặt đất nói ngược lại. nó sai như thế nào? số đó là lỗ. chọn hàm lỗ sai và mô hình của bạn tối ưu hóa cho sai hoàn toàn.
+> 网络做出预测, nhưng giá trị thực không đồng ý. Nó sai quá nhiều.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 03.04 (Activation Functions)
-**Time:** ~75 minutes
+**Prerequisites:** 第 03.04 课（激活函数，Activation Functions）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện MSE, cross-entropy nhị phân, cross-entropy hạng mục và mất mát tương phản (InfoNCE) từ đầu với các gradient của chúng
-- Giải thích lý do tại sao MSE không được phân loại bằng cách hiển thị chế độ thất bại "định đoán 0.5 cho mọi thứ"
-- Lấy nhãn làm mượt mà cho sự liên kết và mô tả cách nó ngăn ngừa dự đoán quá tự tin
-- Chọn hàm mất tích chính xác cho sự lùi lại, phân loại nhị phân, phân loại đa lớp và nhúng các nhiệm vụ học tập
+- Từ 0 thực hiện tỷ lệ nhầm lẫn (MSE) 、二元交叉、类别交叉和对比损失 (InfoNCE) và thang độ
+- 演示对一切预测 0.5的失效模式, giải thích MSE tại sao không phù hợp phân loại
+- 为交叉应用标签平滑(Lebel Smoothing), giải thích cách ngăn ngừa dự đoán tự tin quá mức
+- Để trở lại, 2元分类, có lẽ class và cài đặt nhiệm vụ học tập chọn đúng hàm mất tích
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mô hình giảm thiểu MSE trên một vấn đề phân loại sẽ dự đoán một cách tự tin 0.5 cho mọi thứ. Nó giảm thiểu tổn thất. Nó cũng vô dụng.
+Trong phân loại các vấn đề mô hình của MSE tối thiểu hóa, sẽ tin tưởng 10足地 đối với tất cả các đầu vào đều dự đoán 0.5── nó thực sự là giảm thiểu tổn thất, nhưng cũng không có ích.
 
-Chức năng mất mát là điều duy nhất mô hình của bạn thực sự tối ưu hóa. Không chính xác. Không có điểm số F1. Không phải là những thông số mà anh báo cáo cho quản lý của anh. Máy tối ưu hóa lấy gradient của hàm mất và điều chỉnh trọng lượng để làm cho số đó nhỏ hơn. Nếu hàm mất không nắm bắt những gì bạn quan tâm, mô hình sẽ tìm ra cách rẻ nhất về mặt toán học để thỏa mãn nó, và cách đó hầu như không bao giờ là những gì bạn muốn.
+损失函数 là đối tượng duy nhất thực sự tối ưu hóa mô hình. Không phải tỷ lệ chính xác, không phải số F1, cũng không phải là bất kỳ chỉ số nào của bạn báo cáo cho quản lý. 优化器计算损失函数的梯度,调整权重让这个数变小.
 
-Đây là một ví dụ cụ thể. Bạn có một nhiệm vụ phân loại nhị phân. Hai lớp, 50/50 chia. Anh dùng MSE như là tổn thất của mình. Mô hình dự đoán 0,5 cho mỗi đầu vào. MSE trung bình là 0,25, đó là mức tối thiểu có thể mà không thực sự học được bất cứ điều gì. Mô hình này không có khả năng phân biệt nhưng nó đã giảm thiểu chức năng mất mát của bạn. Chuyển sang entropy chéo và cùng một mô hình bị buộc phải đẩy dự đoán về phía 0 hoặc 1, bởi vì -log(0.5) = 0.693 là một tổn thất khủng khiếp, trong khi -log(0.99) = 0.01 thưởng cho dự đoán chính xác. Sự lựa chọn của hàm mất là sự khác biệt giữa một mô hình học hỏi và một mô hình chơi theo métrics.
+举个具体例──你有一个二元分类任务,两类各占50%──使用 MSE 后,模型对每个输入都预测0.5,平均 MSE为0.25,这是不实际学习任何东西能达到的最小值──模型没有任何区分能力,但技术上最小化了你的损失函数──换成交叉,同一个模型就必须推推预测向0或1,因为 -log(0.5) = 0.693 là rất差损失,而 -log(0.99) = 0.01 会奖励自信和正确的预测──选择什么损失函数,决定在模型学习,还钻标的空子──
 
-Nó trở nên tồi tệ hơn. Trong việc học tự giám sát, bạn thậm chí không có nhãn. Khối thấu hiểu đánh giá tín hiệu học tập hoàn toàn: những gì được tính là tương tự, những gì được tính là khác nhau, và mô hình phải đẩy chúng ra sao.
+Trong tự giám sát học tập (Self-supervised learning), bạn thậm chí không có nhãn. Đối với tổn thất hoàn toàn xác định được tín hiệu học tập:
 
-## Khái niệm
+## 概念(The Concept)
 
-### Phản ứng thông tin thông tin thông tin thông tin
+### 均方误差 (Mức độ sai lầm bình phương trung bình,MSE)
 
-Các mặc định cho sự lùi lại. tính toán sự khác biệt vuông giữa dự đoán và mục tiêu, trung bình trên tất cả các mẫu.
+Trở lại nhiệm vụ của bạn.
 
-```
-MSE = (1/n) * sum((y_pred - y_true)^2)
-```
-
-Tại sao tính cách bình phương là quan trọng: nó phạt lỗi lớn theo cách hình tư. một lỗi 2 tốn 4 lần so với một lỗi 1. một lỗi 10 tốn 100 lần. Điều này làm cho MSE nhạy cảm với các giá trị ngoại lệ - một dự đoán sai lầm độc đáo thống trị tổn thất.
-
-Số thực: nếu mô hình của bạn dự đoán giá nhà ở và là không $10,000 on most houses but off by $200.000 trên một biệt thự, MSE sẽ cố gắng sửa chữa một biệt thự đó, có khả năng làm tổn hại hiệu suất trên 99 ngôi nhà khác.
-
-Tỷ lệ gradient của MSE đối với một dự đoán là:
-
-```
-dMSE/dy_pred = (2/n) * (y_pred - y_true)
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{pred}} - y_{\text{true}})^2
 ```
 
-Trình độ lỗi đường thẳng. Trình độ lỗi lớn hơn có gradient lớn hơn. Đây là tính năng để lùi lại (trầm lỗi lớn cần sửa chữa lớn) và lỗi để phân loại (bạn muốn phạt những câu trả lời sai trái tự tin theo cách theo cấp số, chứ không phải theo đường thẳng).
+Quadrat vì sao quan trọng: nó có thể trừng phạt lỗi lớn lần thứ hai. Giá của lỗi 2 là 4x của 1 lỗi, lỗi 10 là 100x.
 
-### Thiệt hại qua trần gian
+Sử dụng số lượng thực tế: mô hình dự đoán giá nhà, đa số nhà sai lầm là $10,000，但一栋豪宅误差为 $200.000.00.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000
 
-Chức năng mất mát cho phân loại. Dựa trên lý thuyết thông tin - nó đo sự khác biệt giữa phân bố xác suất dự đoán và phân bố thực sự.
+MSE đối với giá trị dự đoán là:
 
-**Binary Cross-Entropy (BCE):**
-
-```
-BCE = -(y * log(p) + (1 - y) * log(1 - p))
+```math
+\frac{\partial \text{MSE}}{\partial y_{\text{pred}}} = \frac{2}{n} (y_{\text{pred}} - y_{\text{true}})
 ```
 
-Ở đó y là nhãn thực (0 hoặc 1) và p là xác suất dự đoán.
+梯度与差差呈线性关系──误差越大,梯度越大── đây đối với trở lại là优点(大差需要大修正), đối với phân loại则是缺点(你希望指数级而非线性惩罚自信的错误答案)。
 
-Tại sao -log(p) hoạt động: khi nhãn thực là 1 và bạn dự đoán p = 0,99, tổn thất là -log(0.99) = 0,01. Khi bạn dự đoán p = 0,01, tổn thất là -log(0.01) = 4,6. Sự khác biệt 460x là lý do tại sao cross-entropy hoạt động. Nó trừng phạt tàn bạo những dự đoán sai lầm tự tin trong khi hầu như không phạt những dự đoán chính xác tự tin.
+### 交叉损失(Cross-Entropy Loss)
 
-Đường độ nói cùng một câu chuyện:
+Sử dụng hàm mất mát phân loại, dựa trên lý thuyết thông tin, đo lường sự khác biệt giữa phân bố xác suất dự đoán và phân bố thực sự.
 
-```
-dBCE/dp = -(y/p) + (1-y)/(1-p)
-```
+**二元交叉熵（Binary Cross-Entropy，BCE）：**
 
-Khi y = 1 và p gần bằng không, gradient là -1/p, gần vô hạn âm. Mô hình nhận được một tín hiệu khổng lồ để sửa lỗi của nó. Khi p gần 1, gradient là nhỏ.
-
-**Categorical Cross-Entropy:**
-
-Đối với phân loại đa lớp với mục tiêu mã hóa một nóng.
-
-```
-CCE = -sum(y_i * log(p_i))
+```math
+\text{BCE} = -\left(y \log(p) + (1 - y) \log(1 - p)\right)
 ```
 
-Chỉ có lớp thực đóng góp vào sự mất mát (vì tất cả các y_i khác là không). Nếu có 10 lớp và lớp đúng có xác suất 0.1 (đường đoán ngẫu nhiên), sự mất mát là -log(0.1) = 2.3. Nếu lớp đúng có xác suất 0.9, sự mất mát là -log(0.9) = 0.105. Mô hình học tập trung khối lượng xác suất vào câu trả lời đúng.
+Trong số đó $y$为真实标签(0 hoặc 1),$p$为预测概率――
 
-### Tại sao MSE không được phân loại
+$-\log(p)$Tại sao có hiệu quả: thực tế 标签为 1 预测 $p = 0.99$时, mất mát vì $-\log(0.99) = 0.01$;预测 $p = 0.01$时, mất mát vì $-\log(0.01) = 4.6$Sự khác biệt 460x này là lý do chính đáng: nó nghiêm khắc trừng phạt sự dự đoán sai lầm về tự tin, và sự dự đoán chính xác về tự tin hầu như không bị trừng phạt.
+
+梯度 cũng biểu hiện các quy tắc tương tự:
+
+```math
+\frac{\partial \text{BCE}}{\partial p} = -\frac{y}{p} + \frac{1-y}{1-p}
+```
+
+Khi đó$y = 1$且 $p$接近零时,梯度为 $-1/p$, xu hướng tiêu cực không có kết thúc.$p$接近 1 时梯度很小,因为已经正确,无需修改.
+
+**类别交叉熵（Categorical Cross-Entropy，CCE）：**
+
+Sử dụng mục tiêu sử dụng mã độc lập (One-Hot Encoding) của nhiều loại nhiệm vụ.
+
+```math
+\text{CCE} = -\sum_i y_i \log(p_i)
+```
+
+Chỉ có những người đóng góp thiệt hại, vì những người khác$y_i$                                                                                                                                                                                                                                                              $-\log(0.1) = 2.3$; n định tỷ lệ 0,9 时, mất mát $-\log(0.9) = 0.105$◊ Mô hình học tập sẽ tập trung chất lượng xác suất vào câu trả lời chính xác.
+
+### MSE 为什么不适合分类(Tại sao MSE không được phân loại)
 
 ```mermaid
 graph TD
-    subgraph "MSE on Classification"
-        P1["Predict 0.5 for class 1<br/>MSE = 0.25"]
-        P2["Predict 0.9 for class 1<br/>MSE = 0.01"]
-        P3["Predict 0.1 for class 1<br/>MSE = 0.81"]
+    subgraph "分类中的 MSE"
+        P1["对类别 1 预测 0.5<br/>MSE = 0.25"]
+        P2["对类别 1 预测 0.9<br/>MSE = 0.01"]
+        P3["对类别 1 预测 0.1<br/>MSE = 0.81"]
     end
-    subgraph "Cross-Entropy on Classification"
-        C1["Predict 0.5 for class 1<br/>CE = 0.693"]
-        C2["Predict 0.9 for class 1<br/>CE = 0.105"]
-        C3["Predict 0.1 for class 1<br/>CE = 2.303"]
+    subgraph "分类中的交叉熵"
+        C1["对类别 1 预测 0.5<br/>CE = 0.693"]
+        C2["对类别 1 预测 0.9<br/>CE = 0.105"]
+        C3["对类别 1 预测 0.1<br/>CE = 2.303"]
     end
-    P3 -->|"MSE gradient<br/>flattens near<br/>saturation"| Slow["Slow correction"]
-    C3 -->|"CE gradient<br/>explodes near<br/>wrong answer"| Fast["Fast correction"]
+    P3 -->|"MSE 梯度在<br/>饱和附近<br/>变平"| Slow["修正缓慢"]
+    C3 -->|"交叉熵梯度在<br/>错误答案附近<br/>急剧增大"| Fast["修正快速"]
 ```
 
-Các gradient MSE phẳng khi dự đoán gần 0 hoặc 1 (do bão hòa sigmoid). gradient entropy chéo bù đắp cho điều này - -log hủy bỏ các khu vực phẳng của sigmoid, tạo ra gradient mạnh chính xác nơi chúng cần thiết nhất.
+预测 gần 0 hoặc 1 时, MSE của gradience sẽ do Sigmoid 和而变平――交叉梯度能补偿$-\log$抵消 vùng bằng phẳng của Sigmoid, cung cấp độ cao ở vị trí cần thiết nhất.
 
-### Đẹp nhãn
+### 标签平滑(Làm nhãn làm mượt)
 
-Các nhãn hiệu tiêu chuẩn cho một loại nóng nói rằng "Đây là 100% lớp 3 và 0% tất cả mọi thứ khác". Đó là một tuyên bố mạnh mẽ.
+标准独热标签表示100% 属于类 3,其他类别都是 0%──这是一个很强的断言,标签平滑会将其软化:
 
-```
-smooth_label = (1 - alpha) * one_hot + alpha / num_classes
-```
-
-Với alpha = 0,1 và 10 lớp: thay vì [0, 0, 1, 0, ...], mục tiêu trở thành [0, 01, 0, 01, 0, 91, 0, 01, ...]. Mô hình nhắm mục tiêu 0,91 thay vì 1.0.
-
-Tại sao điều này hoạt động: một mô hình cố gắng để ra ra chính xác 1.0 thông qua một softmax cần phải đẩy logits đến vô hạn. Điều này gây ra sự tự tin quá mức, làm tổn thương tổng quát và làm cho mô hình dễ vỡ khi chuyển đổi phân phối.
-
-### Khối lượng thua lỗ
-
-Không có nhãn, không có lớp học, chỉ là cặp đầu vào và câu hỏi: chúng giống nhau hay khác nhau?
-
-**SimCLR-style contrastive loss (NT-Xent / InfoNCE):**
-
-Hãy lấy một hình ảnh. tạo ra hai hình ảnh tăng cường của nó (crop, rotate, color jitter). Đây là "cặp tích cực" - chúng nên có những nhúng tương tự. Mỗi hình ảnh khác trong loạt tạo thành một "cặp âm" - chúng nên có những nhúng khác nhau.
-
-```
-L = -log(exp(sim(z_i, z_j) / tau) / sum(exp(sim(z_i, z_k) / tau)))
+```math
+\text{smooth\_label} = (1 - \alpha) \cdot \text{one\_hot} + \frac{\alpha}{\text{num\_classes}}
 ```
 
-Khi sim() là sự tương đồng cosine, z_i và z_j là cặp tích cực, tổng là trên tất cả các âm, và tau (già nhiệt) kiểm soát sự phân phối sắc nét.
+$\alpha = 0.1$Và có 10 个类别时, mục tiêu từ [0, 0, 1, 0, ...] 变为 [0.01, 0.01, 0.91, 0.01, ...], mô hình dựa trên 0.91 chứ không phải 1.0 như mục tiêu.
 
-Số thực: kích thước lô 256 có nghĩa là 255 âm tính cho mỗi cặp dương tính. Nhiệt độ tau = 0,07 (SimCLR mặc định). Sự mất mát trông giống như một Softmax trên sự tương đồng - nó muốn sự tương đồng của cặp dương tính là cao nhất trong tất cả 256 tùy chọn.
+Nó vì vậy hiệu quả, bởi vì nếu mô hình muốn thông qua Softmax 精确输出 1.0,就必须将 Logit 推向无穷大――这会导致过度自信、损害泛化,并使 mô hình khó đối phó với phân bố偏移, Distribution Shift (Distriribution Shift) ⋅标签平滑将目标上限设为0.9$\alpha = 0.1$时), để Logit 保持在合理范围──GPT 和大多数现代模型都使用标签平滑或等效方法──
 
-**Triplet Loss:**
+### Đối với lỗ (Contrastive Loss)
 
-Cần 3 đầu vào: neo, tích cực ( cùng lớp), âm (khoa khác).
+Không có nhãn, không có loại, chỉ có thành đối với nhập, cũng như một câu hỏi: chúng giống nhau hay khác nhau?
 
-```
-L = max(0, d(anchor, positive) - d(anchor, negative) + margin)
-```
+**SimCLR 风格的对比损失（NT-Xent / InfoNCE）：**
 
-Lợi nhuận (thường là 0.2-1.0) áp dụng khoảng cách tối thiểu giữa khoảng cách tích cực và âm. Nếu âm đã đủ xa, tổn thất là không - không có gradient, không cập nhật. Điều này làm cho việc đào tạo hiệu quả nhưng đòi hỏi phải khai thác ba phần cẩn thận (chọn âm cứng gần neo).
+取一张图像, tạo hai hình ảnh tăng cường (剪剪,旋转,颜色动) ⋅ chúng tạo thành mẫu thực đối với cặp dương (), nên có các bản嵌 tương tự.
 
-### Thiệt tiêu
-
-Đối với các tập dữ liệu không cân bằng. Cross-entropy tiêu chuẩn xử lý tất cả các ví dụ được phân loại đúng cách bằng nhau.
-
-```
-FL = -alpha * (1 - p_t)^gamma * log(p_t)
+```math
+L = -\log \frac{\exp(\text{sim}(z_i, z_j) / \tau)}{\sum_k \exp(\text{sim}(z_i, z_k) / \tau)}
 ```
 
-Khi p_t là xác suất dự đoán của lớp thực và gamma kiểm soát sự tập trung. với gamma = 0, đây là entropy chéo tiêu chuẩn. với gamma = 2 (đặc định):
+Trong số đó $\text{sim}()$为余弦相似度 ((Sự giống nhau của họ))$z_i$和 $z_j$Đối với thực tế đối với tất cả các tiêu cực đối với các tiêu chí;$\tau$(温度, nhiệt độ) kiểm soát phân bố có nhiều cột── nhiệt độ càng thấp, tiêu chuẩn càng khó, phân chia càng mạnh──
 
-- Ví dụ đơn giản (p_t = 0,9): trọng lượng = (0,1) ^ 2 = 0,01.
-- Ví dụ cứng (p_t = 0,1): trọng lượng = (0,9) ^ 2 = 0,81. tín hiệu gradient đầy đủ.
+ Thực tế số giá trị: khối lượng lớn là 256, nghĩa là mỗi mẫu thực đối với có 255 个负样本.$\tau = 0.07$(SimCLR 默认值) ◊ Khá lỗ trông giống như thực hiện tương tự Softmax, mong muốn mô hình thực sự tương tự đối với tương tự trong tất cả 256 tùy chọn ◊
 
-Thiếu trọng tâm được giới thiệu bởi Lin et al. cho việc phát hiện đối tượng, nơi 99% các khu vực ứng cử là nền (nôgatif dễ dàng).
+**三元组损失（Triplet Loss）：**
 
-### Cây quyết định mất chức năng
+接收三个输入:点(Anchor) 、正样本(同类) 、负样本(异类) 。
+
+```math
+L = \max\left(0, d(\text{anchor}, \text{positive}) - d(\text{anchor}, \text{negative}) + \text{margin}\right)
+```
+
+间隔(Margin, thường là 0.2-1.0) Cần phải thực hiện các mẫu tiêu cực từ khoảng cách ít nhất là khoảng cách với một số lượng nhất định.
+
+### 焦点损失 (đối đa)
+
+Sử dụng tập hợp dữ liệu không cân bằng.
+
+```math
+\text{FL} = -\alpha (1 - p_t)^\gamma \log(p_t)
+```
+
+Trong số đó $p_t$Vì thực sự loại dự đoán tỷ lệ,$\gamma$控制聚焦程度──$\gamma = 0$时就是标准交叉──$\gamma = 2$(默认值)时:
+
+- 简单样本($p_t = 0.9$): trọng lượng $= (0.1)^2 = 0.01$, thực tế bị bỏ qua.
+- 困难样本$p_t = 0.1$): trọng lượng $= (0.9)^2 = 0.81$, giữ được tín hiệu độ đầy đủ.
+
+Lin 等人 cho rằng kiểm tra mục tiêu đề xuất mất tập trung, trong đó 99% khu vực ứng cử là nền tảng (không có mất tập trung, mô hình sẽ bị ngập trong mô hình nền tảng đơn giản, luôn luôn học không kiểm tra vật thể.
+
+### 损失函数决策树(Loss Function Decision Tree)
 
 ```mermaid
 flowchart TD
-    Start["What is your task?"] --> Reg{"Regression?"}
-    Start --> Cls{"Classification?"}
-    Start --> Emb{"Learning embeddings?"}
+    Start["你的任务是什么？"] --> Reg{"回归？"}
+    Start --> Cls{"分类？"}
+    Start --> Emb{"学习嵌入？"}
 
-    Reg -->|"Yes"| Outliers{"Outlier sensitive?"}
-    Outliers -->|"Yes, penalize outliers"| MSE["Use MSE"]
-    Outliers -->|"No, robust to outliers"| MAE["Use MAE / Huber"]
+    Reg -->|"是"| Outliers{"对离群值敏感？"}
+    Outliers -->|"是，惩罚离群值"| MSE["使用 MSE"]
+    Outliers -->|"否，对离群值稳健"| MAE["使用平均绝对误差（MAE）/ Huber"]
 
-    Cls -->|"Binary"| BCE["Use Binary CE"]
-    Cls -->|"Multi-class"| CCE["Use Categorical CE"]
-    Cls -->|"Imbalanced"| FL["Use Focal Loss"]
-    CCE -->|"Overconfident?"| LS["Add Label Smoothing"]
+    Cls -->|"二元"| BCE["使用二元交叉熵"]
+    Cls -->|"多分类"| CCE["使用类别交叉熵"]
+    Cls -->|"不平衡"| FL["使用焦点损失"]
+    CCE -->|"过度自信？"| LS["添加标签平滑"]
 
-    Emb -->|"Paired data"| CL["Use Contrastive Loss"]
-    Emb -->|"Triplets available"| TL["Use Triplet Loss"]
-    Emb -->|"Large batch self-supervised"| NCE["Use InfoNCE"]
+    Emb -->|"成对数据"| CL["使用对比损失"]
+    Emb -->|"有三元组"| TL["使用三元组损失"]
+    Emb -->|"大批量自监督"| NCE["使用 InfoNCE"]
 ```
 
-### Vị cảnh mất mát
+### 损失曲面(Lạc cảnh quan)
 
 ```mermaid
 graph LR
-    subgraph "Loss Surface Shape"
-        MSE_S["MSE<br/>Smooth parabola<br/>Single minimum<br/>Easy to optimize"]
-        CE_S["Cross-Entropy<br/>Steep near wrong answers<br/>Flat near correct answers<br/>Strong gradients where needed"]
-        CL_S["Contrastive<br/>Many local minima<br/>Depends on batch composition<br/>Temperature controls sharpness"]
+    subgraph "损失曲面的形状"
+        MSE_S["MSE<br/>平滑抛物线<br/>单一最小值<br/>易于优化"]
+        CE_S["交叉熵<br/>错误答案附近陡峭<br/>正确答案附近平坦<br/>在需要处提供强梯度"]
+        CL_S["对比损失<br/>多个局部最小值<br/>依赖批次组成<br/>温度控制尖锐程度"]
     end
-    MSE_S -->|"Best for"| Reg2["Regression"]
-    CE_S -->|"Best for"| Cls2["Classification"]
-    CL_S -->|"Best for"| Emb2["Representation learning"]
+    MSE_S -->|"最适合"| Reg2["回归"]
+    CE_S -->|"最适合"| Cls2["分类"]
+    CL_S -->|"最适合"| Emb2["表示学习"]
 ```
 
 ```figure
 cross-entropy-loss
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: MSE và mức độ của nó
+### 步骤 1:MSE 及其梯度(Stage 1: MSE và Gradient của nó)
 
 ```python
 def mse(predictions, targets):
@@ -211,9 +211,9 @@ def mse_gradient(predictions, targets):
     return grads
 ```
 
-### Bước 2: Binary Cross-Entropy
+### 步骤 2: 二元交叉(Step 2: Binary Cross-Entropy)
 
-Vấn đề log(0) là thực. Nếu mô hình dự đoán chính xác 0 cho một ví dụ tích cực, log(0) = vô hạn âm.
+log(0) 确实是一个问题―― Nếu mô hình dự đoán cho mô hình thực là 0,$\log(0) = -\infty$❖ cắt cắt có thể ngăn ngừa tình huống này.
 
 ```python
 import math
@@ -234,9 +234,9 @@ def bce_gradient(predictions, targets, eps=1e-15):
     return grads
 ```
 
-### Bước 3: Cấu hình chéo phân loại với Softmax
+### 步骤 3:结合 Softmax 的类别交叉(Bước 3: Cross-Entropy phân loại với Softmax)
 
-Softmax chuyển đổi logits nguyên thô thành xác suất.
+Softmax sẽ chuyển Logit gốc thành xác suất, sau đó chúng ta giao dịch tính toán với các mục tiêu độc lập.
 
 ```python
 def softmax(logits):
@@ -257,9 +257,9 @@ def cce_gradient(logits, target_index):
     return grads
 ```
 
-Tỷ lệ gradient của softmax + cross-entropy đơn giản hóa rất đẹp: nó chỉ là (sự xác suất dự đoán - 1) cho lớp thực, và (sự xác suất dự đoán) cho tất cả các lớp khác.
+Softmax 加交叉的梯度可以漂亮地化简简化:真实类别为(预测概率 - 1), 其余类别为(预测概率) ⋅
 
-### Bước 4: Đơn vị nhãn
+### 步骤 4:标签平滑(Step 4: Đơn vị nhãn)
 
 ```python
 def label_smoothed_cce(logits, target_index, num_classes, alpha=0.1, eps=1e-15):
@@ -275,7 +275,7 @@ def label_smoothed_cce(logits, target_index, num_classes, alpha=0.1, eps=1e-15):
     return loss
 ```
 
-### Bước 5: Khối thấu (InfoNCE đơn giản hóa)
+### 步骤 5:对比损失,简化版 InfoNCE(Step 5: Khối thấu (Nhiều đơn giản InfoNCE))
 
 ```python
 def cosine_similarity(a, b):
@@ -298,9 +298,9 @@ def contrastive_loss(anchor, positive, negatives, temperature=0.07):
     return -math.log(max(1e-15, exp_pos / total_exp))
 ```
 
-### Bước 6: MSE vs Cross-Entropy về phân loại
+### 步骤 6: MSE trong phân loại 与交叉对比(Step 6: MSE vs Cross-Entropy về phân loại)
 
-Đào tạo cùng một mạng từ bài học 04 (cục dữ liệu vòng tròn) với cả hai hàm mất.
+分别使用两种损失函数训练第04 课的同一网络(圆形数据集),观察交叉如何更快收──
 
 ```python
 import random
@@ -392,9 +392,9 @@ class LossComparisonNetwork:
         return losses
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch cung cấp tất cả các chức năng mất tiêu chuẩn với sự ổn định số tích hợp trong:
+PyTorch  cung cấp toàn bộ các hàm mất tiêu chuẩn, và cài đặt số giá trị ổn định xử lý:
 
 ```python
 import torch
@@ -413,46 +413,46 @@ ce_loss = F.cross_entropy(logits, labels)
 ce_smooth = F.cross_entropy(logits, labels, label_smoothing=0.1)
 ```
 
-Sử dụng `F.cross_entropy`(không `F.nll_loss`+ hàm mềm tối đa thủ công) Nó kết hợp log-softmax và log-thiên suất âm trong một hoạt động ổn định về mặt số.
+Sử dụng `F.cross_entropy`, thay vì `F.nll_loss`加手动 Softmax── nó sẽ đối với số Softmax với số âm tương tự然                                                                                                                                                                                                                                                     
 
-Để học tương phản, hầu hết các nhóm sử dụng các ứng dụng tùy chỉnh hoặc thư viện như `lightly`hoặc `pytorch-metric-learning`. Loop cốt lõi luôn giống nhau: tính toán sự tương đồng đôi, tạo ra Softmax trên tích cực và tiêu cực, backpropagate.
+Đối với học tập, hầu hết các nhóm sử dụng tự xác định thực hiện hoặc`lightly``pytorch-metric-learning`等库──核心循环始终相同: tính toán thành đối với tương tự, đối với mô hình âm tính cấu trúc Softmax, tiếp tục tiến hành truyền ngược.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-loss-function-selector.md`-- một lời nhắc tái sử dụng để chọn đúng hàm mất
-- `outputs/prompt-loss-debugger.md`-- một lời khuyên chẩn đoán cho khi đường cong mất mát của bạn trông sai
+本课产 出:
+- `outputs/prompt-loss-function-selector.md`: chọn合适损失函数的可复用提示词
+- `outputs/prompt-loss-debugger.md`: mất đường cong bất thường sử dụng lời chỉ định
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện mất Huber (smooth L1 loss), đó là MSE cho lỗi nhỏ và MAE cho lỗi lớn. Tập một mạng lưới hồi quy dự đoán y = sin(x) với MSE đối với Huber khi 5% các mục tiêu đào tạo có thêm tiếng ồn ngẫu nhiên (outliers). So sánh lỗi thử nghiệm cuối cùng.
+1. 实现 Huber 损失(平滑 L1 损失,Smooth L1 Loss),小误差时使用MSE,大误差时使用MAE。为5%的训练目标加入随机噪音(离群值),分别使用MSE 和 Huber 训练预测$y = \sin(x)$của mạng quay lại, so sánh cuối cùng
 
-2. Thêm mất tập trung vào vòng đào tạo phân loại nhị phân. Tạo một bộ dữ liệu không cân bằng (90% lớp 0, 10% lớp 1). So sánh tiêu chuẩn BCE so với mất tập trung (gamma = 2) trên nhóm thiểu số nhớ lại sau 200 thời đại.
+2. Đối với các loại 2, phân loại tập luyện vòng lặp thêm điểm mất.$\gamma = 2$(các nhóm nhỏ)
 
-3. Thực hiện mất ba phần tử bằng khai thác âm tính bán cứng. Tạo dữ liệu nhúng 2D cho 5 lớp. Đối với mỗi neo, tìm âm tính khó nhất vẫn còn xa hơn tích cực (bàn bộ cứng). So sánh sự hội tụ với sự lựa chọn ba phần tử ngẫu nhiên.
+3. 实现带带半困难负面样本挖掘(半难负面采矿) của 3元组损失――生成 5 个类别的二维嵌入数据――对每点,找到仍远于正面样本的最困难负面样本 ((半困难),与随机选择三元组的收收收情况比较――
 
-4. Thực hiện so sánh MSE vs entropy chéo nhưng theo dõi độ lớn gradient tại mỗi lớp trong quá trình đào tạo. Chụp các chuẩn gradient trung bình cho mỗi thời đại. Kiểm tra rằng sự nghiêng entropy tạo ra độ nghiêng lớn hơn trong thời đại đầu khi mô hình không chắc chắn nhất.
+4. 运行 MSE với交叉 đối với, và theo dõi từng tầng độ độ trong đào tạo vẽ mỗi vòng trung bình thang độ số, xác minh mô hình nhất không xác định trong các vòng đầu,交叉 tạo ra thang độ lớn hơn
 
-5. Thực hiện mất đi sự phân biệt KL và xác minh rằng giảm thiểu KL(true khi được dự đoán) mang lại cùng gradient như cross-entropy khi phân bố thực sự là một-hot.
+5. 实现 KL 散度(KL Divergence) mất mát,验证真实分布为独热分布时,最小化 $\mathrm{KL}(\text{true} \Vert \text{predicted})$Với giao giao tạo ra cùng một độ. Sau đó thử mềm mục tiêu (如知识蒸,Knowledge Distillation),
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Loss function | "How wrong the model is" | A differentiable function mapping predictions and targets to a scalar that the optimizer minimizes |
-| MSE | "Average squared error" | Mean of squared differences between predictions and targets; penalizes large errors quadratically |
-| Cross-entropy | "The classification loss" | Measures divergence between predicted probability distribution and true distribution using -log(p) |
-| Binary cross-entropy | "BCE" | Cross-entropy for two classes: -(y*log(p) + (1-y)*log(1-p)) |
-| Label smoothing | "Softening the targets" | Replacing hard 0/1 targets with soft values (e.g., 0.1/0.9) to prevent overconfidence and improve generalization |
-| Contrastive loss | "Pull together, push apart" | A loss that learns representations by making similar pairs close and dissimilar pairs far in embedding space |
-| InfoNCE | "The CLIP/SimCLR loss" | Normalized temperature-scaled cross-entropy over similarity scores; treats contrastive learning as classification |
-| Focal loss | "The imbalanced data fix" | Cross-entropy weighted by (1-p_t)^gamma to down-weight easy examples and focus on hard ones |
-| Triplet loss | "Anchor-positive-negative" | Pushes anchor closer to positive than negative by at least a margin in embedding space |
-| Temperature | "Sharpness knob" | A scalar divisor on logits/similarities that controls how peaked the resulting distribution is; lower = sharper |
+| 损失函数（Loss Function） | “模型错得多远” | 将预测与目标映射为标量的可微函数，由优化器最小化 |
+| 均方误差（MSE） | “平方误差的平均值” | 预测与目标之差的平方均值，以二次方惩罚大误差 |
+| 交叉熵（Cross-Entropy） | “分类损失” | 使用 $-\log(p)$ 衡量预测概率分布与真实分布的差异 |
+| 二元交叉熵（Binary Cross-Entropy） | “BCE” | 用于两个类别的交叉熵：$-(y \log(p) + (1-y) \log(1-p))$ |
+| 标签平滑（Label Smoothing） | “软化目标” | 将硬 0/1 目标替换为软数值（如 0.1/0.9），防止过度自信并改善泛化 |
+| 对比损失（Contrastive Loss） | “拉近、推远” | 让嵌入空间中的相似样本对靠近、不相似样本对远离，以此学习表示的损失 |
+| 信息噪声对比估计（InfoNCE） | “CLIP/SimCLR 的损失” | 对相似度分数计算归一化温度缩放交叉熵，将对比学习视为分类 |
+| 焦点损失（Focal Loss） | “解决数据不平衡” | 用 $(1-p_t)^\gamma$ 加权交叉熵，降低简单样本权重并聚焦困难样本 |
+| 三元组损失（Triplet Loss） | “锚点、正样本、负样本” | 在嵌入空间中，让锚点到正样本的距离至少比到负样本小一个间隔 |
+| 温度（Temperature） | “尖锐度旋钮” | Logit/相似度的标量除数，控制所得分布的尖锐程度，越低越尖锐 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Lin et al., "Lạc trọng tâm cho phát hiện đối tượng dày đặc" (2017) -- giới thiệu mất trọng tâm để xử lý sự mất cân bằng lớp cực kỳ trong phát hiện đối tượng (RetinaNet)
-- Chen et al., "A Simple Framework for Contrastive Learning of Visual Representations" (SimCLR, 2020) - định nghĩa đường ống học tương phản hiện đại với mất NT-Xent
-- Szegedy et al., "Rethinking the Inception Architecture" (2016) -- giới thiệu việc làm nhẵn nhãn như một kỹ thuật quy định, hiện là tiêu chuẩn trong hầu hết các mô hình lớn
-- Hinton et al., "Distilling the Knowledge in a Neural Network" (2015) -- Destilation of knowledge using soft targets and KL divergence, foundational for model compression
+- Lin 等,密集目标检测的焦点损失(Focal Loss for Dense Object Detection)(2017): đề xuất焦点损失, xử lý目标检测(RetinaNet) trong极端类别不平衡
+- Chen 等,视觉表示对比学习的简单框架 (Một khuôn khổ đơn giản cho học tương phản của các đại diện thị giác)
+- Szegedy 等,重新思考 Inception 架构(Rethinking the Inception Architecture) (2016): đề xuất标签平滑 this正则化技术, hiện đã trở thành tiêu chuẩn cấu hình của hầu hết các mô hình lớn
+- Hinton 等,蒸神经网络中的知识 (Distilling the Knowledge in a Neural Network) (2015): sử dụng软目标和 KL 散度 để tiến hành kiến thức蒸, là nền tảng của mô hình nén

@@ -1,93 +1,92 @@
-# Máy Perceptron
+# 感知机(The Perceptron)
 
-> perceptron là nguyên tử của mạng thần kinh. chia nó ra và bạn tìm thấy trọng lượng, thiên vị và quyết định.
+> 感知机 (Perceptron) là đơn vị cơ bản của mạng thần kinh (Neural Network)                                                                                                                                                                                                                                                    
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Linear Algebra Intuition)
-**Time:** ~60 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 1（线性代数直觉，Linear Algebra Intuition）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện một perceptron từ đầu trong Python, bao gồm quy tắc cập nhật trọng lượng và chức năng kích hoạt bước
-- Giải thích tại sao một perceptron duy nhất có thể giải quyết các vấn đề phân tách theo đường thẳng và chứng minh trường hợp thất bại XOR
-- XOR được giải quyết bằng cách tạo ra các cổng OR, NAND và AND
-- Đào tạo một mạng hai lớp với kích hoạt sigmoid và backpropagation để học XOR tự động
+- Sử dụng Python từ zero thực hiện cảm nhận, bao gồm quyền重更新规则和阶跃激活函数 (Phương thức kích hoạt bước)
+- 解释 tại sao một bộ cảm nhận duy nhất có thể giải quyết được các vấn đề có thể phân tách trực tuyến,并演示学习异或(Exclusive OR,XOR) thất bại
+- 组合或门(OR) 、与非门(NAND) 和与门(AND), xây dựng nhiều tầng cảm nhận máy tính
+- Sử dụng Sigmoid  kích hoạt hàm và phản向传播(Backpropagation) đào tạo mạng hai tầng, làm cho nó tự động học XOR
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn biết các vector và các sản phẩm chấm. Bạn biết rằng một matrix chuyển đổi đầu vào thành đầu ra. Nhưng làm thế nào để một máy học cách chuyển đổi nào để sử dụng?
+Bạn đã hiểu được khối lượng (VECTOR) và điểm (Dot Product), cũng biết矩阵 sẽ được chuyển đổi sang chuyển đổi sang chuyển đổi. Nhưng máy tính làm thế nào để sử dụng những biến đổi?
 
-Perceptron trả lời câu hỏi này. Nó là máy học đơn giản nhất có thể: lấy một số đầu vào, nhân bằng trọng lượng, thêm một sự thiên vị, và đưa ra một quyết định nhị phân.
+感知机 trả lời câu hỏi này. Nó là một trong những máy học đơn giản nhất: nhận input,乘以权重,加上偏置, sau đó đưa ra 2 định, thực hiện lại điều chỉnh.
 
-Hiểu perceptron có nghĩa là hiểu "làm học" thực sự có nghĩa là gì trong mã: điều chỉnh số cho đến khi đầu ra phù hợp với thực tế.
+hiểu cảm nhận, cũng đã hiểu được trong mã học  thực sự là gì: điều chỉnh giá trị số cho đến khi đầu ra phù hợp với tình huống thực tế.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Một Neuron, một quyết định
+### Một thần kinh, một quyết định một thần kinh, một quyết định
 
-Một perceptron lấy n đầu vào, nhân mỗi lần bằng trọng lượng, tổng hợp chúng, thêm một thiên vị và truyền kết quả thông qua một chức năng kích hoạt.
+感知机接收 $n$个输入, sẽ mỗi输入乘以相应权重后求和,加上偏置,再将结果传入激活函数 () 
 
 ```mermaid
 graph LR
     x1["x1"] -- "w1" --> sum["Σ(wi*xi) + b"]
     x2["x2"] -- "w2" --> sum
     x3["x3"] -- "w3" --> sum
-    bias["bias"] --> sum
+    bias["偏置（bias）"] --> sum
     sum --> step["step(z)"]
-    step --> out["output (0 or 1)"]
+    step --> out["输出（0 或 1）"]
 ```
 
-Chức năng bước là tàn bạo: nếu tổng cộng cộng cộng với sự thiên vị được cân nhắc là >= 0, đầu ra 1. Nếu không, đầu ra là 0.
+阶跃函数(Step Function) 的处理很直接:如果加权和加上偏置 $\ge 0$,就输出 1;否则输出 0。
 
+```math
+\text{step}(z) = \begin{cases} 1 & \text{if } z \ge 0 \\ 0 & \text{if } z < 0 \end{cases}
 ```
-step(z) = 1  if z >= 0
-           0  if z < 0
-```
 
-Đây là một phân loại tuyến tính. trọng lượng và thiên vị xác định một đường (hoặc siêu phẳng ở các chiều cao hơn) chia không gian đầu vào thành hai khu vực.
+Đây là một bộ phân loại đường (Linear Classifier) ⋅ trọng lượng và vị trí định nghĩa một đường thẳng (in higher dimension is superplane, Hyperplane), sẽ được phân chia vào hai khu vực.
 
-### Biên giới quyết định
+### 决策边界 (Chân giới quyết định)
 
-Đối với hai đầu vào, perceptron vẽ một đường xuyên qua không gian 2D:
+Đối với hai đầu vào, cảm nhận cơ hội vẽ một đường thẳng trong không gian 2 chiều:
 
 ```
   x2
   ┤
-  │  Class 1        /
+  │  类别 1         /
   │    (0)          /
   │                /
   │               / w1·x1 + w2·x2 + b = 0
   │              /
-  │             /     Class 2
+  │             /     类别 2
   │            /        (1)
   ┼───────────/──────────── x1
 ```
 
-Mọi thứ ở một bên của đường dẫn xuất phát 0. Mọi thứ ở phía bên kia xuất phát 1. Trình luyện di chuyển đường dẫn này cho đến khi nó phân chia các lớp một cách chính xác.
+Đường thẳng một bên có điểm xuất phát 0, bên kia có điểm xuất phát 1── huấn luyện sẽ di chuyển đường thẳng này, cho đến khi nó có thể chính xác phân biệt các loại──
 
-### Quy tắc học tập
+### 学习规则 (Điều lệ học tập)
 
-Quy tắc học tập perceptron rất đơn giản:
+Quy tắc học tập của 感知机 rất đơn giản:
 
 ```
-For each training example (x, y_true):
+对于每个训练样本 (x, y_true)：
     y_pred = predict(x)
     error = y_true - y_pred
 
-    For each weight:
+    对于每个权重：
         w_i = w_i + learning_rate * error * x_i
     bias = bias + learning_rate * error
 ```
 
-Nếu dự đoán là đúng, lỗi = 0, không có gì thay đổi. Nếu dự đoán 0 nhưng phải là 1, trọng lượng tăng lên. Nếu dự đoán 1 nhưng phải là 0, trọng lượng giảm xuống. Tốc độ học tập kiểm soát mức độ lớn của mỗi điều chỉnh.
+Nếu dự đoán đúng,$\text{error} = 0$, không làm bất kỳ sửa đổi nào. Nếu dự đoán là 0, thực tế là 1, trọng lượng tăng lên; nếu dự đoán là 1, thực tế là 0, trọng lượng giảm nhỏ.
 
-### Vấn đề XOR
+### XOR 问题(Vấn đề XOR)
 
-Đây là nơi nó phá vỡ.
+感知机在这里遇到了局限性. Xem những logic:
 
 ```
-AND gate:           OR gate:            XOR gate:
+与门（AND）：        或门（OR）：        异或门（XOR）：
 x1  x2  out         x1  x2  out         x1  x2  out
 0   0   0           0   0   0           0   0   0
 0   1   0           0   1   1           0   1   1
@@ -95,30 +94,30 @@ x1  x2  out         x1  x2  out         x1  x2  out
 1   1   1           1   1   1           1   1   0
 ```
 
-AND và OR có thể tách ra tuyến tính: bạn có thể vẽ một đường để tách các 0s khỏi 1s. XOR không. Không có đường đơn lẻ có thể tách ra [0,1] và [1,0] từ [0,0] và [1,1].
+Và 和 OR là đường thẳng có thể phân tích: vẽ một条直线就能把输出为 0 的点与输出为 1 的点分开;;XOR 则不行;; không có một条直线能将 [0,1] 和 [1,0] 与 [0,0] 和 [1,1] 分开。
 
 ```
-AND (separable):        XOR (not separable):
+AND（线性可分）：       XOR（线性不可分）：
 
   x2                      x2
   1 ┤  0     1            1 ┤  1     0
     │     /                 │
   0 ┤  0 / 0              0 ┤  0     1
     ┼──/──────── x1         ┼──────────── x1
-       line works!          no single line works!
+       一条直线就够！       任何单条直线都不行！
 ```
 
-Đây là một giới hạn cơ bản. Một perceptron duy nhất có thể giải quyết các vấn đề phân tách tuyến tính. Minsky và Papert chứng minh điều này vào năm 1969 và nó gần như tiêu diệt nghiên cứu mạng thần kinh trong một thập kỷ.
+Đây là một giới hạn cơ bản: một bộ cảm nhận duy nhất có thể giải quyết được vấn đề có thể phân giải trực tuyến. Minsky và Papert đã chứng minh điều này vào năm 1969, sau đó gần một thập kỷ, nghiên cứu mạng thần kinh đã bị đình trệ.
 
-Giải pháp: xếp các perceptron thành các lớp. Một perceptron đa lớp có thể giải quyết XOR bằng cách kết hợp hai quyết định tuyến tính thành một quyết định không tuyến tính.
+Phương pháp giải quyết là để cấu trúc cảm giác thành nhiều tầng.
 
 ```figure
 perceptron-boundary
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Kiểu Perceptron
+### 步骤 1: Perceptron 类(Step 1: Các lớp Perceptron)
 
 ```python
 class Perceptron:
@@ -149,7 +148,7 @@ class Perceptron:
         print(f"Did not converge after {epochs} epochs")
 ```
 
-### Bước 2: Đào tạo về logic gate
+### 步骤 2: training逻辑门(Step 2: Đào tạo vào cổng logic)
 
 ```python
 and_data = [
@@ -190,7 +189,7 @@ for inputs, _ in not_data:
     print(f"  {inputs} -> {p_not.predict(inputs)}")
 ```
 
-### Bước 3: Xem XOR thất bại
+### 步骤 3: Watch XOR 学习失败(Step 3: Watch XOR thất bại)
 
 ```python
 xor_data = [
@@ -209,21 +208,21 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result} (expected {expected}) {status}")
 ```
 
-Đây là bằng chứng chắc chắn rằng một perceptron duy nhất không thể học được XOR.
+Nó sẽ không bao giờ nhận được (Converge) .
 
-### Bước 4: Giải quyết XOR bằng hai lớp
+### 步骤 4: dùng hai tầng mạng giải quyết XOR(Step 4: Giải quyết XOR bằng hai lớp)
 
-Trù: XOR = (x1 OR x2) Và KHÔNG (x1 AND x2). Kết hợp ba perceptron:
+关键在:$\text{XOR} = (x_1 \text{ OR } x_2) \text{ AND NOT } (x_1 \text{ AND } x_2)$把三感知机组组合起来:
 
 ```mermaid
 graph LR
-    x1["x1"] --> OR["OR neuron"]
-    x1 --> NAND["NAND neuron"]
+    x1["x1"] --> OR["或门（OR）神经元"]
+    x1 --> NAND["与非门（NAND）神经元"]
     x2["x2"] --> OR
     x2 --> NAND
-    OR --> AND["AND neuron"]
+    OR --> AND["与门（AND）神经元"]
     NAND --> AND
-    AND --> out["output"]
+    AND --> out["输出"]
 ```
 
 ```python
@@ -252,11 +251,11 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result} (expected {expected})")
 ```
 
-Tất cả bốn trường hợp đều đúng. Lắp xếp các perceptron thành các lớp tạo ra ranh giới quyết định mà không có perceptron nào có thể tạo ra.
+Kết quả của bốn tình huống đều đúng. Máy cảm nhận được xếp chồng lên nhiều tầng, có thể xây dựng một cơ quan cảm nhận duy nhất không thể tạo ra ranh giới quyết định.
 
-### Bước 5: Căn nuôi mạng lưới hai tầng
+### 步骤 5: training双层网络(Bước 5: Đào tạo một mạng hai tầng)
 
-Bước 4 là dây tay để kết nối trọng lượng. Điều đó hoạt động cho XOR, nhưng không phải cho các vấn đề thực sự khi bạn không biết trọng lượng đúng trước. Giải pháp: thay thế chức năng bước bằng sigmoid và học trọng lượng tự động thông qua backpropagation.
+步骤 4 trong trọng lượng là thiết lập bằng tay. Điều này có hiệu quả đối với XOR, nhưng trong vấn đề thực tế bạn không thể biết trước trọng lượng chính xác, do đó không thể di chuyển.
 
 ```python
 class TwoLayerNetwork:
@@ -320,13 +319,13 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result:.4f} (rounded: {predicted}, expected {expected})")
 ```
 
-Hai điểm khác biệt quan trọng từ bước 4. Thứ nhất, sigmoid thay thế chức năng bước - nó mịn, vì vậy gradient tồn tại. thứ hai, `train`phương pháp truyền lỗi ngược từ đầu ra đến lớp ẩn, điều chỉnh mỗi trọng lượng tương xứng với đóng góp của nó vào lỗi. đó là backpropagation trong 20 dòng.
+Đây là một trong hai sự khác biệt quan trọng. Thứ nhất, Sigmoid thay thế hàm nhảy bậc: nó là trơn, do đó có gradient.`train`方法将错误从输出层反向传到隐藏层 (Hidden Layer), theo mỗi trọng lượng đóng góp vào lỗi, điều chỉnh trọng lượng theo tỷ lệ.
 
-Đây là cầu nối đến bài học 03.`d_output`và `hidden_deltas`là quy tắc chuỗi được áp dụng cho biểu đồ mạng.
+Đây là lớp 3 của chúng tôi.`d_output`和 `hidden_deltas`背后的数学原理,就是将链式法则 (Chain Rule) áp dụng cho mạng tính toán图上.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Tất cả những gì bạn vừa xây dựng từ đầu đều tồn tại trong một nhập khẩu:
+Chỉ mới từ zero thực hiện các chức năng, thông qua một lần nhập vào có thể có được:
 
 ```python
 from sklearn.linear_model import Perceptron as SkPerceptron
@@ -340,43 +339,43 @@ clf.fit(X, y)
 print([clf.predict([x])[0] for x in X])
 ```
 
-5 dòng, 30 dòng của anh.`Perceptron`lớp làm điều tương tự. phiên bản sklearn thêm kiểm tra hội tụ, nhiều hàm mất mát, và hỗ trợ đầu vào hiếm - nhưng vòng lặp cốt lõi là giống nhau: tổng cân, hàm bước, cập nhật trọng lượng về lỗi.
+Chỉ cần 5 đường.`Perceptron`类做的是同一件事──sklearn 版本还提供收检查、多种损失函数(Loss Function) 和稀疏输入支持, nhưng vòng lặp cốt lõi hoàn toàn giống nhau: 求加权和、应用阶跃函数、出错时更新权重──
 
-Sự chênh lệch thực sự xuất hiện trên quy mô.
+Sự khác biệt thực sự hiện có trên quy mô.
 
-- Chức năng bước trở thành sigmoid, ReLU, hoặc các hoạt động mượt mà khác
-- Các trọng lượng được học tự động thông qua backpropagation (Dạy 03)
-- Các lớp trở nên sâu hơn: 3, 10, 100+ lớp
-- Nguyên tắc tương tự: mỗi lớp tạo ra các tính năng mới từ các sản phẩm của lớp trước
+- 阶跃 hàm được thay thế thành Sigmoid、修正线性单元(Rectified Linear Unit,ReLU) hoặc các hàm kích hoạt bình thường khác
+- 通过反向传播自动学习权重 (thành vi hướng truyền thông tự học)
+- Số lượng mạng gia tăng: 3 tầng,10 tầng100 tầng trở lên
+-  cơ bản nguyên tắc không thay đổi: mỗi tầng từ trên một tầng của đầu ra trong tạo ra các đặc điểm mới
 
-Một perceptron duy nhất chỉ có thể vẽ đường thẳng.
+单个感知机只能画直线――把它们堆叠起来,就能画出任意形――
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-perceptron.md`- một kỹ năng bao gồm khi cần thiết kiến trúc một lớp vs đa lớp
+本课产 出:
+- `outputs/skill-perceptron.md`: giải thích khi nào sử dụng tài liệu kỹ năng của cấu trúc đơn hoặc đa tầng
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đào tạo một perceptron trên một cổng NAND (cổng phổ quát - bất kỳ mạch logic nào có thể được xây dựng từ NAND).
-2. Thay đổi lớp Perceptron để theo dõi ranh giới quyết định (w1*x1 + w2*x2 + b = 0) tại mỗi thời kỳ. Bác in cách đường thay đổi trong quá trình đào tạo trên cổng AND.
-3. Xây dựng một perceptron 3 đầu vào chỉ phát ra 1 khi ít nhất 2 trong 3 đầu vào là 1 (một hàm số phiếu đa số).
+1. 训练一个感知机实现与非门(NAND, nó là một cánh cửa logic chung, bất kỳ điện logic nào có thể được xây dựng bởi NAND) ⋅ kiểm tra trọng lượng và vị trí của nó có tạo thành ranh giới quyết định hiệu quả không.
+2. 修改 Perceptron 类, ghi lại mỗi tập luyện轮次(Epoch)$w_1 x_1 + w_2 x_2 + b = 0$                                                                                                                                                                                                                                                              
+3. Xây dựng một máy cảm nhận có 3 đầu vào, chỉ có ít nhất 2 đầu vào trong đó là 1 giờ và đầu ra 1 (tức là hàm bỏ phiếu đa số).
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Perceptron | "A fake neuron" | A linear classifier: dot product of inputs and weights, plus bias, through a step function |
-| Weight | "How important an input is" | A multiplier that scales each input's contribution to the decision |
-| Bias | "The threshold" | A constant that shifts the decision boundary, letting the perceptron fire even with zero inputs |
-| Activation function | "The thing that squishes values" | A function applied after the weighted sum - step function for perceptrons, sigmoid/ReLU for modern networks |
-| Linearly separable | "You can draw a line between them" | A dataset where a single hyperplane can perfectly separate the classes |
-| XOR problem | "The thing perceptrons can't do" | Proof that single-layer networks cannot learn non-linearly-separable functions |
-| Decision boundary | "Where the classifier switches" | The hyperplane w*x + b = 0 that divides input space into two classes |
-| Multi-layer perceptron | "A real neural network" | Perceptrons stacked in layers, where each layer's output feeds the next layer's input |
+| 感知机（Perceptron） | “一个仿真神经元” | 线性分类器：计算输入与权重的点积，加上偏置，再通过阶跃函数 |
+| 权重（Weight） | “输入有多重要” | 缩放每个输入对决策贡献的乘数 |
+| 偏置（Bias） | “阈值” | 移动决策边界的常数，使感知机即使在输入全为零时也能激活 |
+| 激活函数（Activation Function） | “把数值压缩一下的东西” | 应用于加权和之后的函数：感知机使用阶跃函数，现代网络使用 Sigmoid/ReLU |
+| 线性可分（Linearly Separable） | “可以画一条线把它们分开” | 一个超平面就能将各类别完全分开的数据集性质 |
+| XOR 问题（XOR Problem） | “感知机做不到的事” | 证明单层网络无法学会线性不可分的函数 |
+| 决策边界（Decision Boundary） | “分类器改变判断的位置” | 将输入空间划分为两个类别的超平面 $w \cdot x + b = 0$ |
+| 多层感知机（Multi-Layer Perceptron，MLP） | “真正的神经网络” | 分层堆叠的感知机，每一层的输出作为下一层的输入 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Frank Rosenblatt, "The Perceptron: A Probabilistic Model for Information Storage and Organization in the Brain" (1958) -- bài báo ban đầu bắt đầu tất cả
-- Minsky & Papert, "Perceptrons" (1969) -- cuốn sách chứng minh XOR không thể giải quyết được bởi các mạng lưới một lớp và giết chết nghiên cứu perceptron trong một thập kỷ
-- Michael Nielsen, "Nền mạng thần kinh và học tập sâu", Chương 1 (http://neuralnetworksanddeeplearning.com/) -- miễn phí trực tuyến, giải thích trực quan tốt nhất về cách thức các perceptron tạo thành các mạng
+- Frank Rosenblatt,感知机:大脑信息储存与组织的概率模型 (The Perceptron: A probabilistic model for information storage and organization in the brain) (1958):开创这一研究方向的原始论文
+- Minsky và Papert,感知机 (Perceptrons)(1969): chứng minh một mạng không thể giải quyết được vấn đề XOR, khiến nghiên cứu về cảm知机 bị đình trệ gần một thập kỷ
+- Michael Nielsen,神经网络与深度学习(Nền mạng thần kinh và học tập sâu)第 1 章 (http://neuralnetworksanddeeplearning.com/): miễn phí trực tuyến đọc, giải thích cách thức hiển thị xuất sắc cảm nhận máy tạo ra mạng

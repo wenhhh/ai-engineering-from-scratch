@@ -1,195 +1,199 @@
-# Các chức năng kích hoạt
+# 激活函数(Tác dụng kích hoạt)
 
-> Nếu không có tính không tuyến tính, mạng 100 tầng của bạn là một số lượng tử hình cao cấp.
+> Không có không dây, mạng 100 tầng cũng chỉ là một khối lượng nhân của một gói phức tạp.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 03.03 (Backpropagation)
-**Time:** ~75 minutes
+**Prerequisites:** 第 03.03 课（反向传播，Backpropagation）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện sigmoid, tanh, ReLU, Leaky ReLU, GELU, Swish, và softmax với các phái sinh của chúng từ đầu
-- Chẩn đoán vấn đề biến mất gradient bằng cách đo cường độ kích hoạt thông qua 10+ lớp với kích hoạt khác nhau
-- Khám phá các tế bào thần kinh chết trong mạng ReLU và giải thích tại sao GELU tránh chế độ thất bại này
-- Chọn chức năng kích hoạt chính xác cho một kiến trúc nhất định (transformer, CNN, RNN, lớp đầu ra)
+- Từ零实现 Sigmoid、tanh、ReLU、Leaky ReLU、GELU、Swish、Softmax  và số dẫn
+- 测采采用不同激活函数的 10层以上网络中的激活值幅度,诊断梯度消失 () 问题
+- 检测 ReLU 网络中的死亡神经元(Dead Neuron), giải thích GELU 为什么能避免这种失效模式
+- Để cho định cấu trúc ((Transformer、CNN、RNN、输出层) chọn đúng hàm kích hoạt
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Lắp 2 chuyển đổi tuyến tính: y = W2 ((W1x + b1) + b2. mở rộng nó: y = W2W1x + W2b1 + b2. Đó chỉ là y = Ax + c - một chuyển đổi tuyến tính đơn lẻ. Bất kể bạn xếp hàng bao nhiêu lớp tuyến tính, kết quả sẽ sụp đổ thành một số tử liệu nhân. Mạng 100 lớp của bạn có sức mạnh đại diện giống như một lớp đơn.
+堆叠两个线性变换:$y = W_2(W_1 x + b_1) + b_2$     $y = W_2 W_1 x + W_2 b_1 + b_2$, cũng vậy$y = Ax + c$, vẫn là một thay đổi tuyến tính. Bất kể bao nhiêu lớp tuyến tính được xếp chồng lên, kết quả sẽ bị giảm thành một khối lượng nhân số.
 
-Đây không phải là một sự tò mò lý thuyết. Nó có nghĩa là một mạng lưới tuyến tính sâu không thể học XOR, không thể phân loại một tập dữ liệu xoắn ốc, không thể nhận ra một khuôn mặt.
+Đây không chỉ là một câu hỏi lý thuyết. Nó có nghĩa là mạng lưới đường thẳng sâu không thể học được XOR, không thể phân loại các tập dữ liệu xoắn ốc, không thể nhận ra khuôn mặt người. Không có hàm hoạt động, độ sâu chỉ là giả thuyết.
 
-Các chức năng kích hoạt phá vỡ tính tuyến tính. Chúng biến dạng đầu ra của mỗi lớp thông qua một chức năng không tuyến tính, cho phép mạng lưới khui ranh giới quyết định, gần gũi các chức năng tùy tiện và thực sự học hỏi. Nhưng chọn hoạt động sai và gradient của bạn biến mất đến không (sigmoid trong mạng sâu), nổ đến vô hạn (tiếp kích không giới hạn mà không cần khởi tạo cẩn thận), hoặc các tế bào thần kinh của bạn chết vĩnh viễn (ReLU với thiên vị tiêu cực lớn). Việc chọn chức năng kích hoạt trực tiếp xác định xem mạng của bạn có học được hay không.
+n hiệu ứng hàm phá vỡ mối quan hệ tuyến tính. Nó thông qua các hàm không tuyến tính thay đổi các cấp đầu ra, để mạng có thể 曲 quyết định biên giới, gần gần bất kỳ hàm, thực sự tiến hành học tập. Nhưng chọn lỗi hoạt động hàm sẽ làm cho độ biến mất đến zero.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Tại sao không tuyến tính là cần thiết
+### Tại sao cần không线性 ( Tại sao không tuyến tính là cần thiết)
 
-Tỷ lệ nhân tử liệu là hợp thể. Tỷ lệ nhân một vector bằng số tử liệu A sau đó là số tử liệu B giống nhau với số nhân bằng AB. Điều này có nghĩa là xếp hàng mười lớp tuyến tính bằng một lớp tuyến tính với một số tử liệu lớn. Tất cả các tham số đó, tất cả chiều sâu đó - lãng phí. Bạn cần một cái gì đó để phá vỡ chuỗi. Đó là những gì các chức năng kích hoạt làm.
+矩阵乘法具有可组合性──向量先乘矩阵 $A$Đổi lại$B$, giá bằng gấp$AB$ Điều này có nghĩa là đống lên mười lớp đường dẫn, về mặt toán học bằng với một lớp đường dẫn có một矩阵 lớn. Tất cả các tham số và độ sâu này đều là trắng.
 
-Đây là bằng chứng. Một lớp tuyến tính tính toán f ((x) = Wx + b. Dòng hai:
+证明如下──线性层计算 $f(x) = Wx + b$❖ 堆叠两层:
 
-```
-Layer 1: h = W1 * x + b1
-Layer 2: y = W2 * h + b2
-```
-
-Thay thế:
-
-```
-y = W2 * (W1 * x + b1) + b2
-y = (W2 * W1) * x + (W2 * b1 + b2)
-y = A * x + c
+```math
+\begin{aligned}
+\text{Layer 1:} \quad h &= W_1 x + b_1 \\
+\text{Layer 2:} \quad y &= W_2 h + b_2
+\end{aligned}
 ```
 
-Một lớp. Nhập một kích hoạt không tuyến tính g() giữa các lớp:
+代入:
 
-```
-h = g(W1 * x + b1)
-y = W2 * h + b2
-```
-
-Bây giờ thay thế bị phá vỡ. W2 * g(W1 * x + b1) + b2 không thể được giảm xuống thành một chuyển đổi tuyến tính duy nhất. Mạng có thể đại diện cho các chức năng phi tuyến tính. Mỗi lớp bổ sung với một kích hoạt thêm dung lượng đại diện.
-
-### Sigmoid
-
-chức năng kích hoạt ban đầu cho mạng thần kinh.
-
-```
-sigmoid(x) = 1 / (1 + e^(-x))
+```math
+\begin{aligned}
+y &= W_2 (W_1 x + b_1) + b_2 \\
+y &= (W_2 W_1) x + (W_2 b_1 + b_2) \\
+y &= A x + c
+\end{aligned}
 ```
 
-Phạm vi sản xuất: (0, 1). Dẻo, phân biệt, lập bản đồ bất kỳ số thực nào với giá trị tương tự như xác suất.
+ vẫn chỉ có một tầng                                                                                                                                                                                                                                                            $g()$- Có thể là:
 
-Các dẫn xuất:
-
-```
-sigmoid'(x) = sigmoid(x) * (1 - sigmoid(x))
-```
-
-Giá trị tối đa của phái sinh này là 0,25, xảy ra ở x = 0. Trong sự lan rộng ngược, gradient nhân qua các lớp.
-
-```
-0.25^10 = 0.000000953674
+```math
+\begin{aligned}
+h &= g(W_1 x + b_1) \\
+y &= W_2 h + b_2
+\end{aligned}
 ```
 
-Chỉ dưới một triệu phần trăm của tín hiệu ban đầu. Đây là vấn đề biến mất của gradient. Các gradient ở các lớp ban đầu trở nên nhỏ đến nỗi trọng lượng hầu như không cập nhật. Mạng dường như học hỏi - mất mát giảm ở các lớp sau đó - nhưng các lớp đầu tiên bị đóng băng. Mạng sigmoid sâu đơn giản là không tập luyện.
+现在代进后不能合并──$W_2 g(W_1 x + b_1) + b_2$Không thể đơn giản hóa thành một thay đổi tuyến tính đơn lẻ. Vì vậy, mạng có thể biểu thị hàm không tuyến tính, mỗi lần tăng một lớp của hàm kích hoạt, sẽ tăng khả năng biểu hiện.
 
-Vấn đề bổ sung: các đầu ra sigmoid luôn tích cực (0 đến 1), có nghĩa là gradient trên trọng lượng luôn luôn là cùng một dấu hiệu.
+### S 形函数(Sigmoid)
 
-### Tanh
+Cần được sử dụng trong các hệ thống điện tử.
 
-Phiên bản trung tâm của sigmoid.
-
-```
-tanh(x) = (e^x - e^(-x)) / (e^x + e^(-x))
+```math
+\text{sigmoid}(x) = \frac{1}{1 + e^{-x}}
 ```
 
-Phạm vi sản xuất: (-1, 1). Trung tâm không, loại bỏ vấn đề zig-zag.
+输出范围:(0, 1)。平滑、可微, sẽ được mô tả bằng các số thực tế tương tự như tỷ lệ tỷ lệ.
 
-Các dẫn xuất:
+导数:
 
-```
-tanh'(x) = 1 - tanh(x)^2
-```
-
-Tiến dẫn tối đa là 1.0 ở x = 0 - tốt hơn bốn lần so với sigmoid. Nhưng vấn đề gradient biến mất vẫn tồn tại. Đối với đầu vào tích cực hoặc tiêu cực lớn, dẫn dẫn gần bằng không. Mười lớp vẫn đập nghiền gradient, ít hơn một cách hung hăng.
-
-### ReLU: Sự đột phá
-
-Định hướng đơn vị tuyến tính được phổ biến cho việc học sâu bởi Nair và Hinton vào năm 2010 (các chức năng tự nó có từ công việc năm 1969 của Fukushima), nó đã thay đổi mọi thứ.
-
-```
-relu(x) = max(0, x)
+```math
+\text{sigmoid}'(x) = \text{sigmoid}(x) \cdot (1 - \text{sigmoid}(x))
 ```
 
-Phạm vi đầu ra: [0, vô hạn).
+Số lượng dẫn$x = 0$时 đạt giá trị tối đa 0.25──反向传播中梯度会逐层相乘──十层 Sigmoid nghĩa là 梯度连续十次乘以最大0.25 的数:
 
-```
-relu'(x) = 1  if x > 0
-            0  if x <= 0
-```
-
-Không có gradient biến mất cho các đầu vào tích cực. gradient chính xác là 1, đi thẳng qua. Đó là lý do tại sao các mạng sâu trở nên có thể đào tạo - ReLU giữ lại độ lớn gradient trên các lớp.
-
-Nhưng có một chế độ thất bại: vấn đề của các tế bào thần kinh chết. Nếu đầu vào trọng lượng của một tế bào thần kinh luôn luôn âm tính (do sự thiên vị tiêu cực lớn hoặc khởi đầu trọng lượng không may), đầu ra của nó luôn luôn là không, độ nghiêng của nó luôn luôn là không, và nó không bao giờ cập nhật. Nó vĩnh viễn chết. Trong thực tế, 10-40% các tế bào thần kinh trong một mạng ReLU có thể chết trong quá trình đào tạo.
-
-### ReLU bị rò rỉ
-
-Cách đơn giản nhất để chữa trị cho các tế bào thần kinh chết.
-
-```
-leaky_relu(x) = x        if x > 0
-                alpha * x if x <= 0
+```math
+0.25^{10} = 0.000000953674
 ```
 
-Ở đó alpha là một liên tục nhỏ, thường là 0.01. Mặt tiêu cực có một độ nghiêng nhỏ thay vì không, vì vậy các tế bào thần kinh chết vẫn nhận được tín hiệu gradient và có thể phục hồi.
+Kết quả không đến một triệu tín hiệu ban đầu. Đây là vấn đề biến mất thang. Lầu cấp đầu trở nên quá nhỏ, trọng lượng gần như không được cập nhật.
 
-### GELU: Sự cố hiện đại
+Một vấn đề khác là Sigmoid 输出始终为正(0 đến 1), có nghĩa là các thang của các trọng lượng đều luôn cùng số, dẫn đến thang giảm khi đi ra khỏi đường cong hình .
 
-Gaussian Error Linear Unit. Được giới thiệu bởi Hendrycks và Gimpel vào năm 2016.
+### 双曲正切(Tanh)
 
-```
-gelu(x) = x * Phi(x)
-```
+以零为中心的Sigmoid 版本──
 
-Phi ((x) là hàm phân phối tích lũy của phân bố bình thường tiêu chuẩn.
-
-```
-gelu(x) ~= 0.5 * x * (1 + tanh(sqrt(2/pi) * (x + 0.044715 * x^3)))
+```math
+\tanh(x) = \frac{e^x - e^{-x}}{e^x + e^{-x}}
 ```
 
-GELU là mượt mà ở mọi nơi, cho phép các giá trị tiêu cực nhỏ (không giống như ReLU mà cắt cứng đến không), và có một cách giải thích xác suất: nó cân nhắc mỗi đầu vào bằng cách xác định khả năng nó tích cực dưới phân bố Gaussian.
+输出范围:(-1, 1)──以零为中心, do đó loại bỏ vấn đề về đường cong hình ──
 
-### Swish / SiLU
+导数:
 
-Tự kích hoạt được phát hiện bởi Ramachandran et al. vào năm 2017 thông qua tìm kiếm tự động.
-
-```
-swish(x) = x * sigmoid(x)
+```math
+\tanh'(x) = 1 - \tanh(x)^2
 ```
 
-Swish chính thức là x * sigmoid ((x). Google phát hiện ra nó thông qua tìm kiếm tự động trên không gian chức năng kích hoạt -- một mạng thần kinh thiết kế các phần của mạng thần kinh.
+Số lượng lớn nhất$x = 0$时为1.0,是Sigmoid's四倍――但梯度消失问题仍然存在:正负输入绝对值较大时,导数趋近零――十层仍将压缩梯度,只是程度较轻――
 
-Giống như GELU, nó mịn, không đơn điệu và cho phép các giá trị tiêu cực nhỏ. Sự khác biệt là tinh tế: Swish sử dụng sigmoid để cổng trong khi GELU sử dụng Gaussian CDF. Trong thực tế, hiệu suất gần giống nhau. Swish được sử dụng trong EfficientNet và một số mô hình thị giác. GELU thống trị trong mô hình ngôn ngữ.
+### ReLU:突破(ReLU: Sự đột phá)
 
-### Softmax: Tích hoạt đầu ra
+修正线性单元(Rectified Linear Unit,ReLU) ――Nair 和 Hinton 于 2010年将它推广到深度学习中(函数本身可追溯到福岛 1969年的工作), nó đã thay đổi mọi thứ──
 
-Không được sử dụng trong các lớp ẩn. Softmax chuyển đổi một vector của điểm số thô (logits) thành phân bố xác suất.
-
-```
-softmax(x_i) = e^(x_i) / sum(e^(x_j) for all j)
+```math
+\text{relu}(x) = \max(0, x)
 ```
 
-Mỗi đầu ra là từ 0 đến 1. Tất cả các đầu ra tổng cộng đến 1. Điều này làm cho nó trở thành kích hoạt cuối cùng tiêu chuẩn cho phân loại đa lớp. Logit lớn nhất có xác suất cao nhất, nhưng không giống như argmax, softmax có thể phân biệt và bảo tồn thông tin về sự tin cậy tương đối.
+输出范围:$[0, \infty)$✿导数 rất đơn giản:
 
-### So sánh hình dạng
+```math
+\text{relu}'(x) = \begin{cases} 1 & \text{if } x > 0 \\ 0 & \text{if } x \le 0 \end{cases}
+```
+
+Đối với các đầu vào chính xác, không xảy ra độ biến mất. Tầng chính xác là 1, chuyển tiếp trực tiếp sang sau.
+
+Nhưng có một mô hình thất bại: thần kinh chết. Nếu một số thần kinh tăng tải vào luôn luôn là tiêu cực (từ khi có sự khởi đầu trọng lượng lớn hơn hoặc không phù hợp), đầu ra luôn là không, thang độ luôn là không, cũng sẽ không bao giờ được cập nhật. Nó đã chết vĩnh viễn.
+
+### 泄漏修正线性单元(Leaky ReLU)
+
+Cách đơn giản nhất để giải quyết thần kinh tử vong.
+
+```math
+\text{leaky\_relu}(x) = \begin{cases} x & \text{if } x > 0 \\ \alpha x & \text{if } x \le 0 \end{cases}
+```
+
+Trong số đó $\alpha$là một số thường nhỏ, thường là 0.01──nửa trục tiêu có một độ nghiêng nhỏ thay vì không, do đó thần kinh tử vong vẫn có thể nhận được tín hiệu và phục hồi gradient──
+
+### GELU:现代默认选择 (GELU: Sự cố hiện đại)
+
+高斯误差线性单元(Gaussian Error Linear Unit, GELU), được đề xuất bởi Hendrycks 和 Gimpel vào năm 2016, là hàm kích hoạt cố định của BERT、GPT 和大多数现代 Transformer。
+
+```math
+\text{gelu}(x) = x \cdot \Phi(x)
+```
+
+Trong số đó $\Phi(x)$Đây là hàm phân phối tích lũy của quy trình phân phối chuẩn (standard normal distribution)
+
+```math
+\text{gelu}(x) \approx 0.5 \cdot x \cdot \left(1 + \tanh\left(\sqrt{2/\pi} \cdot (x + 0.044715 \cdot x^3)\right)\right)
+```
+
+GELU 处平滑,允许小负值(ReLU 则将负值硬截断为零), còn có lý giải xác suất: theo mỗi đầu vào trong phân bố cao斯, khả năng của nó được tăng lên.
+
+### Swish / Sigmoid 线性单元(Swish / SiLU)
+
+Ramachandran 等人 đã tìm thấy chức năng tự kiểm soát tự động trong năm 2017 thông qua tự tìm kiếm.
+
+```math
+\text{swish}(x) = x \cdot \text{sigmoid}(x)
+```
+
+Sự biểu hiện chính thức của Swish là:$x \cdot \text{sigmoid}(x)$❖ Google tìm kiếm tự động kích hoạt hàm không gian để tìm thấy nó, đó là để tạo ra các thành phần của mạng lưới thần kinh.
+
+Như GELU, nó đơn giản, không đơn giản,并允许小负值──区别很细微:Swish dùng Sigmoid 门控,GELU dùng高斯 CDF── thực tế giữa hai hiệu suất gần như giống nhau──Swish dùng EfficientNet 和部分视觉模型,GELU则主导语言模型──
+
+### Softmax:输出激活(Softmax: Tăng năng lượng)
+
+Softmax không được sử dụng cho các lớp ẩn. Nó sẽ được chuyển đổi thành phân bố tỷ lệ.
+
+```math
+\text{softmax}(x_i) = \frac{e^{x_i}}{\sum_j e^{x_j}}
+```
+
+Mỗi đầu ra đều nằm giữa 0 và 1, tất cả các đầu ra đều là 1, vì vậy nó là hầu hết các loại hàm kích hoạt cuối cùng tiêu chuẩn. Logit có khả năng đạt được tỷ lệ cao nhất, nhưng không giống với argmax, Softmax có thể nhỏ, và giữ lại thông tin tương đối đáng tin cậy.
+
+### 形形对比 (Tương tự hình)
 
 ```mermaid
 graph LR
-    subgraph "Activation Functions"
-        S["Sigmoid<br/>Range: (0,1)<br/>Saturates both ends"]
-        T["Tanh<br/>Range: (-1,1)<br/>Zero-centered"]
-        R["ReLU<br/>Range: [0,inf)<br/>Dead neurons"]
-        G["GELU<br/>Range: ~(-0.17,inf)<br/>Smooth gating"]
+    subgraph "激活函数（Activation Functions）"
+        S["Sigmoid<br/>范围：(0,1)<br/>两端饱和"]
+        T["Tanh<br/>范围：(-1,1)<br/>以零为中心"]
+        R["ReLU<br/>范围：[0,inf)<br/>神经元死亡"]
+        G["GELU<br/>范围：~(-0.17,inf)<br/>平滑门控"]
     end
-    S -->|"Vanishing gradient"| Problem["Deep networks<br/>don't train"]
-    T -->|"Less severe but<br/>still vanishes"| Problem
-    R -->|"Gradient = 1<br/>for x > 0"| Solution["Deep networks<br/>train fast"]
-    G -->|"Smooth gradient<br/>everywhere"| Solution
+    S -->|"梯度消失"| Problem["深层网络<br/>无法训练"]
+    T -->|"程度较轻但<br/>仍会消失"| Problem
+    R -->|"x > 0 时<br/>梯度 = 1"| Solution["深层网络<br/>训练快速"]
+    G -->|"处处平滑的<br/>梯度"| Solution
 ```
 
-### So sánh dòng chảy dần
+### 梯度流对比 (Giao dịch dòng chảy cấp độ)
 
 ```mermaid
 graph TD
-    Input["Input Signal"] --> L1["Layer 1"]
-    L1 --> L5["Layer 5"]
-    L5 --> L10["Layer 10"]
-    L10 --> Output["Output"]
+    Input["输入信号"] --> L1["第 1 层"]
+    L1 --> L5["第 5 层"]
+    L5 --> L10["第 10 层"]
+    L10 --> Output["输出"]
 
-    subgraph "Gradient at Layer 1"
+    subgraph "第 1 层的梯度"
         SigGrad["Sigmoid: ~0.000001"]
         TanhGrad["Tanh: ~0.001"]
         ReluGrad["ReLU: ~1.0"]
@@ -197,34 +201,34 @@ graph TD
     end
 ```
 
-### Khi nào hoạt động
+### 何時选择哪种激活 (Điều gì kích hoạt Khi nào)
 
 ```mermaid
 flowchart TD
-    Start["What are you building?"] --> Hidden{"Hidden layers<br/>or output?"}
+    Start["你在构建什么？"] --> Hidden{"隐藏层<br/>还是输出层？"}
 
-    Hidden -->|"Hidden layers"| Arch{"Architecture?"}
-    Hidden -->|"Output layer"| Task{"Task type?"}
+    Hidden -->|"隐藏层"| Arch{"架构？"}
+    Hidden -->|"输出层"| Task{"任务类型？"}
 
-    Arch -->|"Transformer / NLP"| GELU["Use GELU"]
-    Arch -->|"CNN / Vision"| ReLU["Use ReLU or Swish"]
-    Arch -->|"RNN / LSTM"| Tanh["Use Tanh"]
-    Arch -->|"Simple MLP"| ReLU2["Use ReLU"]
+    Arch -->|"Transformer / 自然语言处理（NLP）"| GELU["使用 GELU"]
+    Arch -->|"卷积神经网络（CNN）/ 视觉"| ReLU["使用 ReLU 或 Swish"]
+    Arch -->|"循环神经网络（RNN）/ 长短期记忆（LSTM）"| Tanh["使用 Tanh"]
+    Arch -->|"简单多层感知机（MLP）"| ReLU2["使用 ReLU"]
 
-    Task -->|"Binary classification"| Sigmoid["Use Sigmoid"]
-    Task -->|"Multi-class classification"| Softmax["Use Softmax"]
-    Task -->|"Regression"| Linear["Use Linear (no activation)"]
+    Task -->|"二元分类"| Sigmoid["使用 Sigmoid"]
+    Task -->|"多分类"| Softmax["使用 Softmax"]
+    Task -->|"回归"| Linear["使用线性输出（无激活）"]
 ```
 
 ```figure
 softmax-temperature
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Thực hiện tất cả các chức năng kích hoạt với các phái sinh
+### 步骤 1: thực hiện tất cả các hàm kích hoạt và các số导数(Bước 1: Thực hiện tất cả các chức năng kích hoạt với các phái sinh)
 
-Mỗi hàm lấy một float và trả lại một float. Mỗi hàm phái sinh lấy đầu vào tương tự và trả lại gradient.
+Mỗi hàm nhận được một floating point và trở lại một floating point.
 
 ```python
 import math
@@ -278,9 +282,9 @@ def softmax(xs):
     return [e / total for e in exps]
 ```
 
-### Bước 2: Hãy tưởng tượng nơi các gradient chết
+### 步骤 2:可视化梯度消失的位置(Bước 2: Hình ảnh nơi các gradient chết)
 
-Xét gradient ở 100 điểm có khoảng cách ngang từ -5 đến 5. Bác một histogram văn bản cho thấy gradient của mỗi hoạt động gần bằng không.
+Trong -5 đến 5  trung bình lấy 100 điểm tính toán gradient. Bác in văn bản trực tiếp hình, hiển thị gradient của mỗi hàm kích hoạt ở những vị trí gần như không.
 
 ```python
 def gradient_scan(name, derivative_fn, start=-5, end=5, n=100):
@@ -305,9 +309,9 @@ gradient_scan("GELU", gelu_derivative)
 gradient_scan("Swish", swish_derivative)
 ```
 
-### Bước 3: Phương pháp biến mất
+### 步骤 3:梯度消失实验(Step 3: Phương pháp biến mất của thí nghiệm)
 
-Chuyển tín hiệu về phía trước qua N lớp sử dụng sigmoid vs ReLU. đo lường cách kích hoạt lớn thay đổi.
+分别使用Sigmoid 和 ReLU,让信号前向通过N 层, đo biến đổi kích hoạt giá trị幅度.
 
 ```python
 import random
@@ -331,9 +335,9 @@ vanishing_gradient_experiment(relu, "ReLU")
 vanishing_gradient_experiment(gelu, "GELU")
 ```
 
-### Bước 4: Tận dạng Neuron chết
+### 步骤 4: Death Neuron检测器 (Phát 4: Kích thước Neuron chết)
 
-Tạo một mạng ReLU, truyền thông vào ngẫu nhiên qua nó, đếm bao nhiêu tế bào thần kinh không bao giờ phát nổ.
+创建 ReLU 网络,传进随机输入,统计 có bao nhiêu thần kinh chưa bao giờ hoạt động.
 
 ```python
 def dead_neuron_detector(n_inputs=5, hidden_size=20, n_samples=1000):
@@ -368,9 +372,9 @@ def dead_neuron_detector(n_inputs=5, hidden_size=20, n_samples=1000):
 dead_neuron_detector()
 ```
 
-### Bước 5: So sánh đào tạo - Sigmoid vs ReLU vs GELU
+### 步骤 5: huấn luyện đối với,Sigmoid、ReLU và GELU(Step 5: huấn luyện so sánh -- Sigmoid vs ReLU vs GELU)
 
-Đào tạo cùng một mạng hai lớp trên bộ dữ liệu vòng tròn (điểm bên trong vòng tròn = lớp 1, bên ngoài = lớp 0) với ba kích hoạt khác nhau. So sánh tốc độ hội tụ.
+Sử dụng ba chức năng kích hoạt khác nhau, tập trung trên tập dữ liệu hình tròn cùng một mạng hai tầng.
 
 ```python
 def make_circle_data(n=200, seed=42):
@@ -461,9 +465,9 @@ for name, losses in results.items():
     print(f"  {name:10s}: start={losses[0]:.4f} -> end={losses[-1]:.4f} (improvement: {(1 - losses[-1]/losses[0])*100:.1f}%)")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch cung cấp tất cả các loại này dưới dạng cả các dạng chức năng và mô-đun:
+PyTorch cho tất cả các hoạt động trên cung cấp hai dạng hàm và mô-đun:
 
 ```python
 import torch
@@ -489,48 +493,48 @@ model = nn.Sequential(
 )
 ```
 
-Lớp ẩn trong một biến thể: GELU. Lớp ẩn trong một CNN: ReLU. Lớp sản xuất để phân loại: softmax. Lớp sản xuất để hồi quy: không có (đường tuyến). Lớp sản xuất cho xác suất: sigmoid. Đó là nó. Bắt đầu với các mặc định này. Chỉ thay đổi chúng khi bạn có bằng chứng.
+Transformer 隐藏层用 GELU,CNN 隐藏层用 ReLU,分类输出层用 Softmax,归归输出层不用激活函数(线性),概率输出层用 Sigmoid──就这些──从这些默认选择开始,有证据时才修改──
 
-RNN và LSTM sử dụng tanh cho trạng thái ẩn và sigmoid cho cổng, nhưng nếu bạn đang xây dựng từ đầu ngày nay, bạn có thể không sử dụng RNN. Nếu các tế bào thần kinh đang chết trong mạng ReLU của bạn, hãy chuyển sang GELU. Đừng tìm ra Leaky ReLU trừ khi bạn có một lý do cụ thể - GELU giải quyết vấn đề của các tế bào thần kinh chết và cung cấp dòng chảy gradient tốt hơn.
+RNN và LSTM trong trạng thái ẩn sử dụng tanh,门控用Sigmoid; nhưng ngày nay từ thời điểm xây dựng mô hình, bạn sẽ không sử dụng RNN.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-activation-selector.md`-- một lời nhắc tái sử dụng giúp bạn chọn đúng chức năng kích hoạt cho bất kỳ kiến trúc
+本课产 出:
+- `outputs/prompt-activation-selector.md`: có thể sử dụng gợi ý từ, giúp bạn chọn tùy chỉnh tùy chỉnh cấu trúc
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện Parametric ReLU (PReLU) nơi độ nghiêng âm alpha là một tham số có thể học được. Đọc nó trên bộ dữ liệu vòng tròn và so sánh với cố định Leaky ReLU.
+1. 实现参数化 ReLU(Parametric ReLU,PReLU),让负半轴斜率 $\alpha$成为可学习参数── trên tập hợp dữ liệu hình tròn,并与固定斜率的Leaky ReLU比较──
 
-2. Thực hiện thí nghiệm gradient biến mất với 50 lớp thay vì 10. Chụp quy mô tại mỗi lớp cho sigmoid, tanh, ReLU và GELU. Ở lớp nào tín hiệu của mỗi kích hoạt hiệu quả đạt đến không?
+2. Để biến mất độ thử nghiệm từ 10 tầng biến thành 50 tầng. Chụp hình ảnh Sigmoid, Thanh, ReLU, GELU ở độ rộng của từng tầng.
 
-3. Thực hiện ELU (Exponential Linear Unit): elu(x) = x nếu x > 0, alpha * (e^x - 1) nếu x <= 0. So sánh tốc độ của các tế bào thần kinh chết với ReLU trên cùng một mạng.
+3. 实现指数线性单元(Đơn vị tuyến tính theo hàm, ELU):$x \gt 0$时 $\text{elu}(x) = x$- Tôi không biết.$x \le 0$时为 $\alpha (e^x - 1)$❖ Tương đương với tỷ lệ thần kinh tử vong của ReLU trên cùng một mạng.
 
-4. Xây dựng một "chân sát sức khỏe gradient" chạy trong thời gian đào tạo: tại mỗi thời kỳ, tính toán độ lớn gradient trung bình ở mỗi lớp. In một cảnh báo khi gradient của bất kỳ lớp nào giảm xuống dưới 0,001 hoặc vượt quá 100.
+4. 梯度健康监测器运行期间建设训练: mỗi vòng tính toán độ cao độ trung bình của từng tầng.
 
-5. Thay đổi so sánh đào tạo để sử dụng tập dữ liệu XOR từ Bài học 01 thay vì vòng tròn.
+5.  sửa đổi tập luyện so với thí nghiệm, sử dụng tập hợp dữ liệu XOR của lớp 01 thay thế tập hợp dữ liệu hình tròn.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Activation function | "The nonlinear part" | A function applied to each neuron's output that breaks linearity, enabling the network to learn nonlinear mappings |
-| Vanishing gradient | "Gradients disappear in deep networks" | Gradients shrink exponentially through layers when the activation's derivative is less than 1, making early layers untrainable |
-| Exploding gradient | "Gradients blow up" | Gradients grow exponentially through layers when the effective multiplier exceeds 1, causing unstable training |
-| Dead neuron | "A neuron that stopped learning" | A ReLU neuron whose input is permanently negative, producing zero output and zero gradient |
-| Sigmoid | "Squishes values to 0-1" | The logistic function 1/(1+e^-x), historically important but causes vanishing gradients in deep networks |
-| ReLU | "Clips negatives to zero" | max(0, x) -- the activation that made deep learning practical by preserving gradient magnitude |
-| GELU | "The transformer activation" | Gaussian Error Linear Unit, a smooth activation that weights inputs by their probability of being positive |
-| Swish/SiLU | "Self-gated ReLU" | x * sigmoid(x), discovered through automated search, used in EfficientNet |
-| Softmax | "Turns scores into probabilities" | Normalizes a vector of logits into a probability distribution where all values are in (0,1) and sum to 1 |
-| Leaky ReLU | "ReLU that doesn't die" | max(alpha*x, x) where alpha is small (0.01), preventing dead neurons by allowing small negative gradients |
-| Saturation | "The flat part of sigmoid" | Regions where an activation's derivative approaches zero, blocking gradient flow |
-| Logit | "The raw score before softmax" | The unnormalized output of the final layer before applying softmax or sigmoid |
+| 激活函数（Activation Function） | “非线性部分” | 应用于每个神经元输出的函数，打破线性关系，使网络能够学习非线性映射 |
+| 梯度消失（Vanishing Gradient） | “深层网络里的梯度消失了” | 激活函数导数小于 1 时，梯度逐层指数级缩小，导致早期层无法训练 |
+| 梯度爆炸（Exploding Gradient） | “梯度炸了” | 有效乘数超过 1 时，梯度逐层指数级增长，导致训练不稳定 |
+| 死亡神经元（Dead Neuron） | “停止学习的神经元” | 输入永久为负的 ReLU 神经元，输出与梯度均为零 |
+| S 形函数（Sigmoid） | “把值压到 0-1” | 逻辑函数 $1/(1+e^{-x})$，具有历史意义，但会导致深层网络梯度消失 |
+| 修正线性单元（ReLU） | “把负数截为零” | $\max(0, x)$，通过保留梯度幅度让深度学习变得实用的激活函数 |
+| 高斯误差线性单元（GELU） | “Transformer 的激活函数” | 按输入为正的概率对其加权的平滑激活函数 |
+| 自门控激活 / Sigmoid 线性单元（Swish/SiLU） | “自门控 ReLU” | $x \cdot \text{sigmoid}(x)$，通过自动搜索发现，用于 EfficientNet |
+| 归一化指数函数（Softmax） | “把分数变成概率” | 将 Logit 向量归一化为概率分布，每个值在 (0,1) 内且总和为 1 |
+| 泄漏修正线性单元（Leaky ReLU） | “不会死亡的 ReLU” | $\max(\alpha x, x)$，$\alpha$ 是小值（0.01），通过允许小的负向梯度防止神经元死亡 |
+| 饱和（Saturation） | “Sigmoid 平坦的部分” | 激活函数导数接近零的区域，会阻断梯度流 |
+| 未归一化分数（Logit） | “Softmax 前的原始分数” | 应用 Softmax 或 Sigmoid 之前，最后一层的未归一化输出 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Nair & Hinton, "Các đơn vị tuyến tính sửa chữa cải thiện máy Boltzmann hạn chế" (2010) - bài báo giới thiệu ReLU và cho phép đào tạo các mạng sâu
-- Hendrycks & Gimpel, "Gaussian Error Linear Units (GELUs) " (2016) -- giới thiệu chức năng kích hoạt trở thành mặc định cho các bộ chuyển đổi
-- Ramachandran et al., "Sẽ tìm các chức năng kích hoạt" (2017) -- sử dụng tìm kiếm tự động để khám phá Swish, cho thấy thiết kế kích hoạt có thể được tự động hóa
-- Glorot & Bengio, "Hiểu được sự khó khăn của việc đào tạo các mạng lưới thần kinh cấp dữ liệu sâu" (2010) - bài báo chẩn đoán biến mất / bùng nổ gradient và đề xuất Xavier khởi tạo
-- Goodfellow, Bengio, Courville, "Dân học sâu" Chương 6.3 (https://www.deeplearningbook.org/) -- xử lý nghiêm ngặt các đơn vị ẩn và chức năng kích hoạt
+- Nair 与 Hinton,修正线性单元改进受限玻尔兹曼机(Tích chỉnh đơn vị tuyến tính cải thiện Máy Boltzmann bị hạn chế)(2010): giới thiệu ReLU、让深层网络能够训练的论文
+- Hendrycks và Gimpel,高斯误差线性单元(Gaussian Error Linear Units (GELU))(2016): được đưa ra sau đó trở thành Transformer 默认选择的激活函数
+- Ramachandran 等,搜索激活函数(Searching for Activation Functions)(2017): thông qua tự động tìm kiếm tìm thấy Swish, hiển thị激活函数设计可以自动化
+- Glorot 与 Bengio,理解深度前神经网络的训练困难(Trang hiểu sự khó khăn của việc đào tạo các mạng lưới thần kinh cấp dữ liệu sâu)(2010):诊断梯度消失/爆炸并提出 Xavier 初始化的论文
+- Anh tốt, Benguio, Courville, 深度学习, 第 6.3 章https://www.deeplearningbook.org/): Báo cáo nghiêm ngặt về các đơn vị ẩn và chức năng kích hoạt

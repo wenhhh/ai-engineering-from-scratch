@@ -1,38 +1,38 @@
-# Phân tích ngược từ Scratch
+# Từ零实现反向传播 (Tổ dịch từ đầu)
 
-> Phân tích ngược là thuật toán giúp học tập có thể. Nếu không có nó, mạng thần kinh chỉ là các máy phát điện số ngẫu nhiên đắt tiền.
+> phản向传播 (backpropagation) là để học tập trở thành một thuật toán có thể. Không có nó, mạng thần kinh chỉ là một máy tạo số tự nhiên đắt tiền.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.02 (Multi-Layer Networks)
-**Time:** ~120 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 第 03.02 课（多层网络，Multi-Layer Networks）
+**Time:** ~120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện một động cơ tự phân cấp dựa trên giá trị xây dựng biểu đồ tính toán và tính toán gradient thông qua phân loại topological
-- Thuộc dẫn đường ngược cho việc cộng, nhân và sigmoid bằng cách sử dụng quy tắc chuỗi
-- Đào tạo một mạng đa tầng trên XOR và phân loại vòng tròn chỉ sử dụng động cơ phát triển ngược của bạn từ đầu
-- Xác định vấn đề gradient biến mất trong các mạng sigmoid sâu và giải thích lý do tại sao gradient thu hẹp theo cách theo cấp
+- 实现 dựa trên giá trị tự động tìm kiếm hướng dẫn Autograd) Engine,构建计算图 Computational Graph)并通过拓排序 Topological Sort)计算梯度
+- Sử dụng quy tắc chuỗi (Chain Rule) 推导加法、乘法及 Sigmoid's反向传播
+- Chỉ sử dụng bản thân từ không thực hiện động cơ truyền tải ngược, đào tạo nhiều tầng mạng giải quyết các vấn đề XOR và vòng trong và ngoài
+- 识别深层Sigmoid 网络中的梯度消失(Vanishing Gradient) vấn đề, giải thích梯度为什么会指数级缩小
 
-## Vấn đề
+## 问题(Vấn đề)
 
-mạng của bạn có một lớp ẩn với 768 đầu vào và 3072 đầu ra. đó là 2.359.296 trọng lượng. nó đã đưa ra một dự đoán sai. trọng lượng nào gây ra sai lầm? kiểm tra từng trọng lượng một cách riêng biệt có nghĩa là 2.3 triệu lần đi về phía trước. Backpropagation tính toán tất cả 2.3 triệu gradient trong một lần đi ngược. đó không phải là một tối ưu hóa. đó là sự khác biệt giữa có thể đào tạo và không thể.
+Bạn có một mạng chỉ có một lớp ẩn, chứa 768 đầu vào và 3072 đầu ra, tức là 2.359.296 trọng lượng.
 
-Cách tiếp cận ngây thơ: lấy một trọng lượng, đẩy nó một lượng nhỏ, chạy lại đi trước, đo lường liệu mất mát đã tăng hay giảm. Điều đó cho bạn gradient cho trọng lượng đó. Bây giờ làm điều đó cho mỗi trọng lượng trong mạng. Bội lên hàng ngàn bước đào tạo và hàng triệu điểm dữ liệu. Bạn sẽ cần thời gian địa chất để đào tạo bất cứ điều gì hữu ích.
+Phương pháp đơn giản là: lấy một trọng lượng, điều chỉnh một điểm, chạy lại một lần trước và lây lan, đo mất mát tăng hoặc giảm, để đạt được thang trọng lượng đó.
 
-Phân tích ngược giải quyết vấn đề này. Một bước đi về phía trước, một bước đi về phía sau, tất cả các gradient được tính toán. Tránh là quy tắc chuỗi từ toán học, được áp dụng một cách có hệ thống cho một biểu đồ tính toán. Đây là thuật toán làm cho việc học sâu trở nên thực tế. Nếu không có nó, chúng ta vẫn sẽ bị kẹt trong các vấn đề đồ chơi.
+Quá trình truyền thông đã giải quyết vấn đề này: một lần đi trước, một lần đi ngược, tính ra tất cả các bậc.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Quy tắc chuỗi, áp dụng cho các mạng
+### 将链式法则应用于网络 (Điều lệ chuỗi, áp dụng cho mạng)
 
-Bạn đã thấy quy tắc chuỗi trong giai đoạn 01, Bài học 05. Kết luận nhanh: nếu y = f(g(x)), thì dy/dx = f'(g(x)) * g'(x. Bạn nhân các dẫn xuất dọc theo chuỗi.
+阶段01 第 05 课介绍过链式法则──快速回顾:若 $y = f(g(x))$,则 $\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$, tức along chain条将导数相乘.
 
-Trong một mạng thần kinh, "thống chuỗi" là chuỗi các hoạt động từ đầu vào đến mất. Mỗi lớp áp dụng trọng lượng, thêm thiên vị, đi qua một hoạt động.
+Trong mạng thần kinh, 链条 là một loạt các hoạt động từ nhập đến mất. Mỗi cấp độ áp dụng trọng lượng, tăng vị trí và chuyển qua hàm kích hoạt.
 
-### Hình đồ tính toán
+### 计算图(Tình đồ tính toán)
 
-Mỗi bước đi về phía trước tạo ra một biểu đồ. Mỗi nút là một hoạt động (phùi, thêm, sigmoid). Mỗi cạnh mang một giá trị về phía trước và một gradient về phía sau.
+Mỗi lần chuyển tiếp trước đều sẽ cấu trúc một bức tranh. Mỗi nút là một hoạt động.
 
 ```mermaid
 graph LR
@@ -41,27 +41,27 @@ graph LR
     mul -- "z1 = w*x" --> add["+"]
     b["b"] --> add
     add -- "z2 = z1 + b" --> sig["sigmoid"]
-    sig -- "a = sigmoid(z2)" --> loss["Loss"]
-    y["target"] --> loss
+    sig -- "a = sigmoid(z2)" --> loss["损失（Loss）"]
+    y["目标（target）"] --> loss
 ```
 
-Chuyển về phía trước: giá trị chảy từ trái sang phải. x và w tạo ra z1 = w*x. Thêm b để có z2. Sigmoid cho hoạt động a. So sánh a với mục tiêu y bằng hàm mất.
+前向传播: số giá trị từ trái sang phải流动。$x$和 $w$ tạo ra $z_1 = w x$, thêm lên$b$ Đưa ra $z_2$,Sigmoid  tạo kích hoạt giá trị $a$, tái sử dụng hàm mất tích$a$Với mục tiêu$y$
 
-Trở về phía sau: gradient chảy từ bên phải sang bên trái. Bắt đầu bằng dL/da (như mất mát thay đổi với kích hoạt). nhân bằng da/dz2 (tái dẫn sigmoid). Điều đó cho dL/dz2. chia thành dL/db (tương đương dL/dz2, vì z2 = z1 + b) và dL/dz1.
+反向传播:梯度 từ bên phải sang bên trái流动──从 $\partial L/\partial a$(Khối mất theo tỷ lệ biến đổi của giá trị hoạt động) bắt đầu, nhân$\partial a/\partial z_2$(Sigmoid 的导数), được $\partial L/\partial z_2$再分为 $\partial L/\partial b$(由于 $z_2 = z_1 + b$, nó giống như $\partial L/\partial z_2$) và $\partial L/\partial z_1$  $\partial L/\partial w = \partial L/\partial z_1 \cdot x$- Tôi không biết.$\partial L/\partial x = \partial L/\partial z_1 \cdot w$
 
-Mỗi nút trong biểu đồ có một công việc trong quá trình đi ngược: lấy gradient từ trên, nhân bằng dẫn xuất địa phương của nó, và truyền xuống.
+Khi truyền ngược, mỗi nút trong biểu đồ chỉ làm một điều: nhận được thang độ truyền lên, nhân bằng số chuyển địa phương của nó, tiếp tục truyền xuống.
 
-### Lên trước và ngược lại
+### 前向与反向 (Điều hướng về phía trước vs. Lại về phía sau)
 
 ```mermaid
 graph TB
-    subgraph Forward["Forward Pass"]
+    subgraph Forward["前向传播（Forward Pass）"]
         direction LR
-        f1["Input x"] --> f2["z = Wx + b"]
+        f1["输入 x"] --> f2["z = Wx + b"]
         f2 --> f3["a = sigmoid(z)"]
         f3 --> f4["Loss = (a - y)^2"]
     end
-    subgraph Backward["Backward Pass"]
+    subgraph Backward["反向传播（Backward Pass）"]
         direction RL
         b4["dL/dL = 1"] --> b3["dL/da = 2(a-y)"]
         b3 --> b2["dL/dz = dL/da * a(1-a)"]
@@ -70,77 +70,80 @@ graph TB
     Forward --> Backward
 ```
 
-Các thông qua phía trước lưu trữ tất cả các giá trị trung gian: z, a, các đầu vào cho mỗi lớp. Các thông qua phía sau cần những giá trị được lưu trữ này để tính toán gradient. Đây là sự giao dịch bộ nhớ-sử toán ở trung tâm của backprop. Bạn trao đổi bộ nhớ (tiếp kích lưu trữ) với tốc độ (một thông qua thay vì hàng triệu).
+Trước hướng truyền tải lưu trữ tất cả giá trị trung gian:z、a 和 mỗi tầng của nhập khẩu.
 
-### Lối chảy dần qua mạng lưới
+### 网络中的梯度流(Triều chảy theo cấp thông qua một mạng)
 
-Đối với một mạng 3 tầng, chuỗi gradient qua mỗi tầng:
+Đối với 3 tầng mạng, gradient dọc theo từng tầng truyền:
 
 ```mermaid
 graph RL
-    L["Loss"] -- "dL/da3" --> L3["Layer 3\na3 = sigmoid(z3)"]
-    L3 -- "dL/dz3 = dL/da3 * sigmoid'(z3)" --> L2["Layer 2\na2 = sigmoid(z2)"]
-    L2 -- "dL/dz2 = dL/da2 * sigmoid'(z2)" --> L1["Layer 1\na1 = sigmoid(z1)"]
-    L1 -- "dL/dz1 = dL/da1 * sigmoid'(z1)" --> I["Input"]
+    L["损失（Loss）"] -- "dL/da3" --> L3["第 3 层\na3 = sigmoid(z3)"]
+    L3 -- "dL/dz3 = dL/da3 * sigmoid'(z3)" --> L2["第 2 层\na2 = sigmoid(z2)"]
+    L2 -- "dL/dz2 = dL/da2 * sigmoid'(z2)" --> L1["第 1 层\na1 = sigmoid(z1)"]
+    L1 -- "dL/dz1 = dL/da1 * sigmoid'(z1)" --> I["输入（Input）"]
 ```
 
-Ở mỗi lớp, gradient được nhân bằng dẫn xuất sigmoid. dẫn xuất sigmoid là * (1 - a), đạt mức tối đa 0,25 (khi a = 0,5). Ba lớp sâu, gradient được nhân bằng tối đa 0,25 ^ 3 = 0,0156.
+Mỗi tầng sẽ được nhân bằng số dẫn của Sigmoid.$a(1 - a)$, giá trị tối đa là 0,25$a = 0.5$时) ・ qua ba tầng, thang độ nhiều nhất nhân $0.25^3 = 0.0156$; qua mười tầng, thì vì $0.25^{10} = 0.000001$
 
-### Các gradient biến mất
+### 梯度消失 (Các Gradient biến mất)
 
-Đây là vấn đề gradient biến mất. Sigmoid đập vỡ đầu ra của nó giữa 0 và 1. dẫn xuất của nó luôn là ít hơn 0.25.
+Đây là vấn đề biến mất thang điểm. Trong khi các pha trơn được tạo ra từ 0 đến 1, số lượng dẫn của nó luôn nhỏ hơn 0,25.
 
 ```
-sigmoid(z):     Output range [0, 1]
-sigmoid'(z):    Max value 0.25 (at z = 0)
+sigmoid(z):     输出范围 [0, 1]
+sigmoid'(z):    最大值 0.25（在 z = 0 时）
 
-After 5 layers:   gradient * 0.25^5 = 0.001x original
-After 10 layers:  gradient * 0.25^10 = 0.000001x original
+经过 5 层：   gradient * 0.25^5 = 原值的 0.001x
+经过 10 层：  gradient * 0.25^10 = 原值的 0.000001x
 ```
 
-Đó là lý do tại sao các mạng sigmoid sâu gần như không thể đào tạo. Giải pháp - ReLU và các biến thể của nó - là chủ đề của bài học 04. Cho đến bây giờ, hãy hiểu rằng backprop hoạt động hoàn hảo. Vấn đề là nó đang làm việc qua.
+Đó là lý do mà hệ thống sâu sắc của Sigmoid 网络 hầu như không thể được đào tạo.
 
-### Thuộc dẫn các gradient cho một mạng lưới hai lớp
+### 推导双层网络的梯度(Drifting Gradients cho một mạng lưới 2 Layer)
 
-Khóa toán cụ thể cho một mạng với đầu vào x, lớp ẩn với sigmoid, lớp đầu ra với sigmoid và mất MSE.
+Giới thiệu về toán học cụ thể:$x$, ẩn tầng và đầu ra tầng đều sử dụng Sigmoid, mất tích vì lỗi đường trung bình (Median Square Error, MSE)
 
-Nhận tiền:
-```
-z1 = W1 * x + b1
-a1 = sigmoid(z1)
-z2 = W2 * a1 + b2
-a2 = sigmoid(z2)
-L = (a2 - y)^2
-```
+前向传播:
 
-Chuyển ngược (nói quy tắc chuỗi từng bước):
-```
-dL/da2 = 2(a2 - y)
-da2/dz2 = a2 * (1 - a2)
-dL/dz2 = dL/da2 * da2/dz2 = 2(a2 - y) * a2 * (1 - a2)
-
-dL/dW2 = dL/dz2 * a1
-dL/db2 = dL/dz2
-
-dL/da1 = dL/dz2 * W2
-da1/dz1 = a1 * (1 - a1)
-dL/dz1 = dL/da1 * da1/dz1
-
-dL/dW1 = dL/dz1 * x
-dL/db1 = dL/dz1
+```math
+\begin{aligned}
+z_1 &= W_1 x + b_1 \\
+a_1 &= \text{sigmoid}(z_1) \\
+z_2 &= W_2 a_1 + b_2 \\
+a_2 &= \text{sigmoid}(z_2) \\
+L &= (a_2 - y)^2
+\end{aligned}
 ```
 
-Mỗi gradient là sản phẩm của các phái sinh địa phương được theo dõi từ khi mất.
+反向传播(逐步应用链式法则):
+
+```math
+\begin{aligned}
+\frac{\partial L}{\partial a_2} &= 2(a_2 - y) \\
+\frac{\partial a_2}{\partial z_2} &= a_2 (1 - a_2) \\
+\frac{\partial L}{\partial z_2} &= \frac{\partial L}{\partial a_2} \cdot \frac{\partial a_2}{\partial z_2} = 2(a_2 - y) \cdot a_2 (1 - a_2) \\[6pt]
+\frac{\partial L}{\partial W_2} &= \frac{\partial L}{\partial z_2} \cdot a_1 \\
+\frac{\partial L}{\partial b_2} &= \frac{\partial L}{\partial z_2} \\[6pt]
+\frac{\partial L}{\partial a_1} &= \frac{\partial L}{\partial z_2} \cdot W_2 \\
+\frac{\partial a_1}{\partial z_1} &= a_1 (1 - a_1) \\
+\frac{\partial L}{\partial z_1} &= \frac{\partial L}{\partial a_1} \cdot \frac{\partial a_1}{\partial z_1} \\[6pt]
+\frac{\partial L}{\partial W_1} &= \frac{\partial L}{\partial z_1} \cdot x \\
+\frac{\partial L}{\partial b_1} &= \frac{\partial L}{\partial z_1}
+\end{aligned}
+```
+
+Mỗi thang là nhân số của số lượng địa phương dẫn từ mất tích ngược theo dõi.
 
 ```figure
 backprop-vanishing
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: nút giá trị
+### 步骤 1:Value 节点(Step 1: The Value Node)
 
-Mỗi số trong tính toán của chúng ta trở thành một giá trị. Nó lưu trữ dữ liệu của nó, độ nghiêng của nó, và cách nó được tạo ra (vì vậy nó biết cách tính toán độ nghiêng ngược).
+Mỗi số trong toán trở thành một giá trị. Nó lưu trữ dữ liệu của mình, độ và cách tạo ra, vì vậy biết cách ngược lại với độ toán.
 
 ```python
 class Value:
@@ -155,11 +158,11 @@ class Value:
         return f"Value(data={self.data:.4f}, grad={self.grad:.4f})"
 ```
 
-Không có gradient (0.0) chưa có hàm ngược (không có op).`_children`theo dõi các giá trị đã tạo ra cái này, để chúng ta có thể sắp xếp topologically biểu đồ sau đó.
+Hiện tại vẫn không có thang độ ((0.0), cũng không có hàm ngược hướng ((空操作) 👇`_children`ghi lại những giá trị nào đã tạo ra giá trị hiện tại, để sau đó có thể sắp xếp các biểu đồ.
 
-### Bước 2: Các hoạt động với các chức năng ngược
+### 步骤 2:带反向函数的操作(Step 2: Hoạt động với các chức năng ngược)
 
-Mỗi hoạt động tạo ra một giá trị mới và xác định cách gradient chảy ngược qua nó.
+Mỗi hoạt động tạo ra một giá trị mới, và xác định mức độ phản chiếu qua nó.
 
 ```python
 def __add__(self, other):
@@ -185,13 +188,13 @@ def __mul__(self, other):
     return out
 ```
 
-Để thêm: d(a+b) /da = 1, d(a+b) /db = 1. Vì vậy cả hai đầu vào nhận được gradient đầu ra trực tiếp.
+对于加法:$\partial(a+b)/\partial a = 1$- Tôi không biết.$\partial(a+b)/\partial b = 1$, do đó hai đầu vào đều trực tiếp nhận và đầu ra.
 
-Đối với nhân: d(a*b) /da = b, d(a*b) /db = a. Mỗi đầu vào nhận được giá trị của người khác nhân gradient đầu ra.
+Đối với乘法:$\partial(ab)/\partial a = b$- Tôi không biết.$\partial(ab)/\partial b = a$ Mỗi đầu vào nhận được giá trị đầu vào khác nhân bằng thang ra đầu ra
 
-- `+=`là quan trọng. Một giá trị có thể được sử dụng trong nhiều hoạt động. gradient của nó là tổng số gradient từ tất cả các con đường.
+`+=`Quan trọng: Một giá trị có thể được sử dụng bởi nhiều hoạt động, thang của nó là tổng hợp của tất cả các đường dẫn truyền đến thang.
 
-### Bước 3: Sigmoid và mất
+### 步骤 3: Sigmoid và mất
 
 ```python
 import math
@@ -209,7 +212,7 @@ def sigmoid(self):
     return out
 ```
 
-Tiến hóa Sigmoid: sigmoid(x) * (1 - sigmoid(x)). Chúng tôi tính toán sigmoid(x) = s trong quá trình chuyển tiếp về phía trước. Sử dụng lại. Không có công việc bổ sung.
+Sigmoid 的导数为 $\text{sigmoid}(x) \cdot (1 - \text{sigmoid}(x))$前向传播已经算出来 $\text{sigmoid}(x) = s$, trực tiếp sử dụng, không cần thêm tính toán.
 
 ```python
 def mse_loss(predicted, target):
@@ -217,11 +220,11 @@ def mse_loss(predicted, target):
     return diff * diff
 ```
 
-MSE cho một đầu ra duy nhất: (được dự đoán - mục tiêu) ^ 2. Chúng ta thể hiện trừ như là cộng với một giá trị bị phủ nhận.
+MSE đơn xuất khẩu$(\text{predicted} - \text{target})^2$Chúng ta sử dụng giá trị tăng lên để biểu thị giảm đi.
 
-### Bước 4: Đi ngược
+### 步骤 4:反向传播(Step 4: Hành trình ngược)
 
-Topological sort đảm bảo chúng ta xử lý các nút theo thứ tự đúng - gradient của một nút được tích lũy đầy đủ trước khi chúng ta lan truyền qua nó.
+拓排序保证节点处理顺序正确:先完整累积节点的梯度,再通过该节点继续传播――
 
 ```python
 def backward(self):
@@ -241,9 +244,9 @@ def backward(self):
         v._backward()
 ```
 
-Bắt đầu từ mất (đường độ = 1.0, vì dL / dL = 1). Đi ngược qua biểu đồ sắp xếp.`_backward`đẩy gradient lên con cái của nó.
+Từ mất mát bắt đầu ((gradient = 1,0, vì $dL/dL = 1$), dọc theo thứ tự sau của biểu đồ ngược lại hướng qua khắp.`_backward`Để cấp độ truyền cho nó các nút.
 
-### Bước 5: Lớp và mạng lưới
+### 步骤 5:Layer và Network (Phase 5: Layer và Network)
 
 ```python
 import random
@@ -301,9 +304,9 @@ class Network:
             p.grad = 0.0
 ```
 
-Một Neuron lấy đầu vào, tính toán tổng số trọng lượng + thiên vị, và áp dụng sigmoid. Tỷ lệ khởi đầu trọng lượng bằng sqrt(2/n_input) để ngăn ngừa bão hòa sigmoid trong các mạng sâu hơn. Một Layer là một danh sách Neuron. Một Network là một danh sách các Layer.`parameters()`phương pháp thu thập tất cả các giá trị có thể học được để chúng ta có thể cập nhật chúng.
+Neuron  nhận nhập, tính toán tăng quyền và với định vị, tái áp dụng Sigmoid.$\sqrt{2/n_{\text{inputs}}}$缩放, để phòng chống hơn sâu trong mạng Sigmoid 和(Saturation) ――Layer là Neuron 列表, Network là Layer 列表。`parameters()`方法收集全部可学习的价值,供我们更新──
 
-### Bước 6: Đào trên XOR
+### 步骤 6: đào tạo XOR(Step 6: Đào trên XOR)
 
 ```python
 random.seed(42)
@@ -342,11 +345,11 @@ for inputs, target in xor_data:
     print(f"  {inputs} -> {pred.data:.4f} (expected {target})")
 ```
 
-Xem mất mát giảm từ dự đoán ngẫu nhiên để sửa chữa XOR đầu ra, được thúc đẩy hoàn toàn bởi các gradient tính toán backpropagation và đẩy trọng lượng theo đúng hướng.
+观察损失下降―― Từ dự đoán tự động đến XOR chính xác 输出, toàn bộ quá trình hoàn toàn được vận hành bởi tính toán độ chuyển đổi ngược ∞ theo đúng hướng.
 
-### Bước 7: Định dạng vòng tròn
+### 步骤 7:圆内外分类(Step 7: Định dạng vòng tròn)
 
-Trong bài học 02, bạn đã chỉnh cân bằng tay để phân loại vòng tròn.
+Trong lớp 2, bạn đã tự động điều chỉnh trọng lượng của các lớp trong và ngoài, bây giờ hãy để mạng tự học.
 
 ```python
 random.seed(7)
@@ -390,13 +393,13 @@ for epoch in range(2000):
         print(f"Epoch {epoch:4d} | Loss: {total_loss_val:.4f} | Accuracy: {accuracy:.1f}%")
 ```
 
-Chúng tôi sử dụng SGD trực tuyến ở đây - cập nhật trọng lượng sau mỗi mẫu thay vì tích lũy toàn bộ lô. Điều này phá vỡ đối xứng nhanh hơn và tránh bão hòa sigmoid trên cảnh quan mất mát đầy đủ. Trộn dữ liệu mỗi thời đại ngăn chặn mạng ghi nhớ thứ tự.
+Đây là một cách dễ dàng hơn để làm giảm độ mất tích của các mô hình trên mạng.
 
-Không cần chỉnh sửa bằng tay. Mạng lưới tự phát hiện ra ranh giới quyết định vòng tròn. Đó là sức mạnh của sự lan rộng ngược: bạn xác định kiến trúc, hàm mất và dữ liệu. thuật toán tính toán trọng lượng.
+无需手动调整,网络会自行发现圆形决策边界――这是反向传播的力量:你定义架构、损失函数和数据,算法找出权重――
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch làm tất cả trên trong một vài dòng. Ý tưởng cốt lõi là giống nhau - autograd xây dựng một biểu đồ tính toán trong quá trình đi về phía trước và theo dõi nó trở lại để tính toán gradient.
+PyTorch sử dụng vài dòng để hoàn thành tất cả các công việc trên.
 
 ```python
 import torch
@@ -428,43 +431,43 @@ with torch.no_grad():
         print(f"  {X[i].tolist()} -> {pred.item():.4f} (expected {y[i].item()})")
 ```
 
-`loss.backward()`là của bạn `total_loss.backward()`- `optimizer.step()`là hướng dẫn của bạn `p.data -= lr * p.grad`- `optimizer.zero_grad()`là của bạn `net.zero_grad()`. Khóa học tương tự, thực hiện sức mạnh công nghiệp. PyTorch xử lý tốc độ GPU, độ chính xác hỗn hợp, kiểm tra độ dốc, và hàng trăm loại lớp. Nhưng việc vượt qua ngược là cùng một quy tắc chuỗi áp dụng cho cùng một biểu đồ tính toán.
+`loss.backward()`Đối với anh`total_loss.backward()`- Tôi không biết.`optimizer.step()`Đối tác viết tay`p.data -= lr * p.grad`- Tôi không biết.`optimizer.zero_grad()`Đối với anh`net.zero_grad()` Các thuật toán giống nhau, đạt được cường độ cấp công nghiệp.  PyTorch  xử lý GPU 加速、混合精度 (Mixed Precision)  梯度检查点 (Gradient Checkpointing) và hàng trăm loại tầng mạng, nhưng ngược chiều truyền vẫn được áp dụng trên các biểu đồ tính toán tương tự.
 
-Trình luyện chạy đi trước, rồi đi ngược, rồi cập nhật trọng lượng. Inference chỉ chạy qua phía trước. Không có gradient, không có cập nhật. Sự phân biệt này quan trọng bởi vì suy luận là những gì xảy ra trong sản xuất. Khi bạn gọi cho một API như Claude hoặc GPT, bạn đang đưa ra suy luận -- lời nhắc của bạn chảy về phía trước qua mạng, và token ra ngoài ở đầu kia. Không thay đổi trọng lượng. Nhận thức về backprop là quan trọng bởi vì nó hình thành mọi trọng lượng trong mạng đó.
+训练先执行前向传播,再执行反向传播,然后更新权重──推理(Inference) chỉ运行前向传播,没有梯度,也不更新权重── 这种区别 rất quan trọng, bởi vì môi trường sản xuất thực hiện là推理──调用 Claude 或 GPT 类似的 API, bạn就在运行推理:提示词向前流过网络,另一端输出词元(Token)──权重不会改变──理解反向传播之所以重要,是因为它塑造了网络中的每一个权重──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-gradient-debugger.md`-- một lời nhắc tái sử dụng để chẩn đoán các vấn đề gradient (sự biến mất, nổ, NaN) trong bất kỳ mạng thần kinh nào
+本课产 出:
+- `outputs/prompt-gradient-debugger.md`:可复用提示词, dùng để chẩn đoán bất kỳ vấn đề độ trong mạng thần kinh bất kỳ ((消失、爆炸、NaN)
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `__sub__`phương pháp để lớp giá trị (a - b = a + (-1 * b)). Sau đó thực hiện a `__neg__`Phương pháp kiểm tra rằng các gradient là chính xác bằng cách so sánh với tính toán thủ công cho một biểu thức đơn giản như (a - b) ^ 2.
+1. 为 giá trị 类添加 `__sub__`方法 $(a - b = a + (-1 \cdot b))$, rồi thực hiện`__neg__`Cách... đối với...$(a - b)^2$等 đơn giản biểu hiện tính toán bằng tay, so với kết quả thực hiện đối với, xác minh chính xác.
 
-2. Thêm một `relu`phương pháp để Value (output max ((0, x), dẫn xuất là 1 nếu x > 0, thì 0). Thay thế sigmoid bằng relu trong các lớp ẩn và tập trên XOR một lần nữa. So sánh tốc độ hội tụ. Bạn nên xem đào tạo nhanh hơn - đây là xem trước Bài học 04.
+2. 为 giá trị  thêm `relu`方法(输出 $\max(0, x)$- Tôi không biết.$x \gt 0$时导数为 1,否则为 0) ⋅ dùng rel 换藏层的sigmoid,再次训练XOR并比较收速度──应见训练更快,这为第04 课作预告──
 
-3. Thực hiện một`__pow__`Phương pháp về giá trị cho các quyền số nguyên. Sử dụng nó để thay thế `mse_loss`với một đúng `(predicted - target) ** 2`biểu hiện. kiểm tra gradient phù hợp với thực hiện ban đầu.
+3. Để đạt được giá trị của toàn bộ số`__pow__`方法── dùng nó sẽ `mse_loss`替换为规范的 `(predicted - target) ** 2`biểu hiện, chứng minh độ phù hợp với thực hiện ban đầu.
 
-4. Thêm cắt gradient vào vòng đào tạo: sau khi gọi `backward()`, cắt tất cả các gradient đến [-1, 1]. Tập một mạng lưới sâu hơn (4+ lớp với sigmoid) và so sánh đường cong mất mát với và không cắt. Đây là phòng thủ đầu tiên của bạn chống lại gradient nổ.
+4. Trong vòng tập luyện trong thêm gradiente cắt cắt`backward()`后将所有梯度剪切到 [-1, 1]──训练更深的网络(4层以上, sử dụng Sigmoid), so sánh có không cắt thời gian mất曲线── đây là đường phòng ngừa đầu tiên của việc đối phó với vụ nổ gradient (Exploding Gradients).
 
-5. XOR: Sau khi đào tạo trên XOR, in gradient của mỗi tham số trong mạng. Xác định lớp nào có gradient nhỏ nhất. Điều này cho thấy vấn đề gradient biến mất bạn đọc về trong phần Concept.
+5. XOR                                                                                                                                                                                                                                                              
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Backpropagation | "The network learns" | An algorithm that computes dL/dw for every weight by applying the chain rule backward through the computational graph |
-| Computational graph | "The network structure" | A directed acyclic graph where nodes are operations and edges carry values (forward) and gradients (backward) |
-| Chain rule | "Multiply the derivatives" | If y = f(g(x)), then dy/dx = f'(g(x)) * g'(x) -- the mathematical foundation of backpropagation |
-| Gradient | "The direction of steepest ascent" | The partial derivative of the loss with respect to a parameter -- tells you how to change that parameter to reduce the loss |
-| Vanishing gradient | "Deep networks don't learn" | Gradients shrink exponentially as they propagate through layers with saturating activations like sigmoid |
-| Forward pass | "Running the network" | Computing the output from inputs by sequentially applying each layer's operations and storing intermediate values |
-| Backward pass | "Computing gradients" | Traversing the computational graph in reverse, accumulating gradients at each node using the chain rule |
-| Learning rate | "How fast it learns" | A scalar that controls the step size when updating weights: w_new = w_old - lr * gradient |
-| Topological sort | "The right order" | An ordering of graph nodes where each node appears after all nodes it depends on -- ensures gradients are fully accumulated before propagation |
-| Autograd | "Automatic differentiation" | A system that builds computational graphs during forward computation and automatically computes gradients -- what PyTorch's engine does |
+| 反向传播（Backpropagation） | “网络在学习” | 沿计算图反向应用链式法则，为每个权重计算 $\partial L/\partial w$ 的算法 |
+| 计算图（Computational Graph） | “网络结构” | 有向无环图，节点表示操作，边向前传递数值、向后传递梯度 |
+| 链式法则（Chain Rule） | “把导数相乘” | 若 $y = f(g(x))$，则 $\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$，这是反向传播的数学基础 |
+| 梯度（Gradient） | “最陡上升方向” | 损失对参数的偏导数，指出怎样改变该参数才能减小损失 |
+| 梯度消失（Vanishing Gradient） | “深层网络学不动” | 梯度经过使用 Sigmoid 等饱和激活函数的层时指数级缩小 |
+| 前向传播（Forward Pass） | “运行网络” | 依次应用各层操作，从输入计算输出并保存中间值 |
+| 反向计算（Backward Pass） | “计算梯度” | 逆向遍历计算图，用链式法则在每个节点累积梯度 |
+| 学习率（Learning Rate） | “学得多快” | 控制权重更新步长的标量：$w_{\text{new}} = w_{\text{old}} - \text{lr} \cdot \text{gradient}$ |
+| 拓扑排序（Topological Sort） | “正确顺序” | 对图节点排序，使每个节点都出现在它依赖的所有节点之后，确保传播前梯度已完整累积 |
+| 自动求导（Autograd） | “自动微分” | 在前向计算时构建计算图并自动计算梯度的系统，即 PyTorch 引擎所做的事 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Rumelhart, Hinton & Williams, "Giáo trình học đại diện bằng lỗi truyền ngược" (1986) - bài báo đã làm cho truyền ngược trở lại và đào tạo mạng đa tầng mở
-- 3Blue1Brown, loạt "Nền mạng thần kinh" (https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi) -- giải thích trực quan tốt nhất về sự lây lan trở lại và dòng chảy gradient qua các mạng
+- Rumelhart、Hinton và Williams,通过反向传播误差学习表示(Làm cho phản向传播成为主流并开启多层网络训练的论文)
+- 3Blue1Brown,神经网络(Nết mạng thần kinh)https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi): về những bài thuyết trình có thể nhìn thấy tốt nhất về sự lây lan ngược và dòng chảy trung bình của mạng

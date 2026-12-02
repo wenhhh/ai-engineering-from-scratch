@@ -1,82 +1,82 @@
-# Lịch học và làm ấm
+# Học tập tỷ lệ调度与预热(Tỷ lệ học tập và Tháp ấm)
 
-> Tốc độ học tập là một siêu tham số quan trọng nhất. Không phải kiến trúc, không phải kích thước tập dữ liệu, không phải chức năng kích hoạt, tốc độ học tập. Nếu bạn không điều chỉnh gì khác, điều chỉnh này.
+> Điều quan trọng nhất là tỷ lệ học tập. Không phải cấu trúc, không phải tập dữ liệu lớn, cũng không phải hàm kích hoạt, là tỷ lệ học tập.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.06 (Optimizers), Lesson 03.08 (Weight Initialization)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.06 课（优化器，Optimizers），第 03.08 课（权重初始化，Weight Initialization）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện các lịch trình học tập liên tục, phân rã từng bước, gia tăng co-sin, ấm lên + co-sin và tốc độ học tập 1 chu kỳ từ đầu
-- Hiển thị ba chế độ thất bại trong việc lựa chọn tốc độ học tập: chênh lệch (quá cao), trì hoãn (quá thấp) và dao động (không phân rã)
-- Giải thích tại sao sự ấm áp là cần thiết cho những người cải thiện dựa trên Adam và làm thế nào nó ổn định việc đào tạo sớm
-- So sánh tốc độ hội tụ trong tất cả năm lịch trình trên cùng một nhiệm vụ và chọn một phù hợp cho một ngân sách đào tạo nhất định
+- Từ zero thực hiện恒定、阶梯衰减、余弦退火、预热加余弦以及单周期(1周期) tỷ lệ học tập điều chỉnh
+- 演示学习率选择的三种失效模式:发散(过高) 停滞(过低) 以及振荡(不衰减)
+- 解释 dựa trên Adam 优化器为何需要预热(Warmup),以及预热如何稳定早期训练
+- Trong cùng nhiệm vụ so sánh tốc độ thu nhập của 5 điều chỉnh, cho một số khóa học ngân sách chọn đúng chương trình
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Đặt tốc độ học tập là 0.1. Trình luyện khác nhau -- mất mát nhảy vô hạn trong 3 bước. Đặt nó là 0.0001. Trình luyện xẻo - sau 100 thời đại, mô hình hầu như không di chuyển từ ngẫu nhiên. Đặt nó là 0.01. Trình luyện hoạt động trong 50 thời đại, sau đó mất mát dao động xung quanh mức tối thiểu nó không bao giờ đạt được bởi vì các bước quá lớn.
+Tỷ lệ học tập được đặt là 0,1, tập phát triển, 3 bước trong mất mát tăng lên vô hạn. Setting là 0,0001, tập chậm trượt, 100 vòng sau mô hình vẫn gần như dừng lại ở trạng thái tự nhiên. Setting là 0,01, 50 vòng trước tập bình thường, sau đó mất mát là không thể đạt được giá trị tối thiểu xung quanh buo xung quanh, vì bước quá lớn.
 
-Tốc độ học tập tối ưu không phải là một sự ổn định. Nó thay đổi trong quá trình đào tạo. Đầu tiên, bạn muốn các bước lớn để phủ mặt đất nhanh chóng. Cuối buổi đào tạo, bạn muốn các bước nhỏ để ổn định thành một mức tối thiểu sắc nét. Sự khác biệt giữa mô hình 90% chính xác và mô hình 95% chính xác thường chỉ là lịch trình.
+Tỷ lệ học tốt nhất không phải là con số thường, mà thay đổi theo cách đào tạo.
 
-Mỗi mô hình lớn được xuất bản trong ba năm qua sử dụng một lịch trình tốc độ học tập. Llama 3 sử dụng đỉnh lr = 3e-4 với 2000 bước nóng lên và sự phân rã cosine đến 3e-5. GPT-3 sử dụng lr = 6e-4 với nóng lên hơn 375 triệu token.
+过去三年发表的每个主要模型都使用学习率调度──Llama 3 使用峰值 lr=3e-4、2000步预热,再余弦衰减至3e-5──GPT-3 使用 lr=6e-4,在前3.75亿词元上预热──这些选择不是随意,而是花费数百万美元的大规模超参数搜索结果──
 
-Bạn cần phải hiểu lịch trình vì các mặc định sẽ không làm việc cho vấn đề của bạn. Khi bạn điều chỉnh một mô hình được đào tạo trước, lịch trình đúng là khác với đào tạo từ đầu. Khi bạn tăng kích thước lô, thời gian ấm lên cần phải thay đổi. Khi đào tạo nghỉ ở bước 10.000, bạn cần biết liệu đó là một vấn đề lịch trình hay gì khác.
+Bạn cần hiểu điều chỉnh, vì giá trị mặc định không nhất thiết phù hợp với vấn đề của bạn. Mô hình điều chỉnh chuẩn bị cần điều chỉnh khác với từ 0; tăng lượng lớn, thời gian dự kiến cũng cần thay đổi; Khi 10,000 bước đào tạo thất bại, bạn phải quyết định vấn đề từ điều chỉnh hay các yếu tố khác.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Tốc độ học tập liên tục
+### 恒定学习率(Tỷ lệ học tập liên tục)
 
-Cách đơn giản nhất là chọn một con số, sử dụng nó cho từng bước.
+Cách đơn giản nhất: chọn một số, mỗi bước đều sử dụng nó.
 
-```
-lr(t) = lr_0
-```
-
-Nó hiếm khi tối ưu. Nó hoặc quá cao cho cuối tập luyện (sự dao động xung quanh mức tối thiểu) hoặc quá thấp cho sự bắt đầu (sự tính toán lãng phí trên các bước nhỏ).
-
-### Bước phân rã
-
-Cách thức cũ từ thời đại ResNet: Giảm tốc độ học tập bằng một nhân tố (thường là 10 lần) ở thời kỳ cố định.
-
-```
-lr(t) = lr_0 * gamma^(floor(epoch / step_size))
+```math
+\text{lr}(t) = \text{lr}_0
 ```
 
-Ở đó gamma = 0,1 và step_size = 30, nghĩa là: lr giảm 10x mỗi 30 thời kỳ. ResNet-50 sử dụng điều này -- lr = 0,1, giảm 10x ở thời kỳ 30, 60, và 90.
+Nó rất ít có lợi nhất: hoặc quá cao trong giai đoạn huấn luyện sau đó, hoặc quá thấp trong giai đoạn đầu tiên, hoặc quá thấp trong giai đoạn đầu tiên.
 
-Vấn đề: điểm suy giảm tối ưu phụ thuộc vào bộ dữ liệu và kiến trúc. Hãy chuyển sang một vấn đề khác và bạn cần phải điều chỉnh lại khi nào để giảm.
+### 阶梯衰减 (Phần phân rã)
 
-### Cosine Annealing
+Phương pháp truyền thống của ResNet 时代, giảm tỷ lệ học tập theo tỷ lệ cố định, thường giảm 10 lần.
 
-Sự suy giảm trơn tru từ tốc độ học tập tối đa xuống tối thiểu, theo đường cong cosine:
-
-```
-lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T))
+```math
+\text{lr}(t) = \text{lr}_0 \cdot \gamma^{\lfloor \text{epoch} / \text{step\_size} \rfloor}
 ```
 
-Ở đó t là bước hiện tại và T là tổng số bước.
+$\gamma = 0.1$、step_size = 30 nghĩa là mỗi 30 vòng sẽ giảm xuống 1/10 của nguyên thủy.
 
-Tại t=0, thuật ngữ cosine là 1, vì vậy lr = lr_max. Tại t=T, thuật ngữ cosine là -1, vì vậy lr = lr_min. Sự phân rã là nhẹ nhàng lúc đầu, tăng tốc ở giữa, và trở nên nhẹ nhàng lại gần cuối.
+问题是最优衰减时点取决于数据集和架构――另一个问题就需要重新调节何时下降――换换很突然,学习率的变化可能导致损失峰峰――
 
-Đây là mặc định cho hầu hết các khóa đào tạo hiện đại. Không có các siêu tham số để điều chỉnh vượt quá lr_max và lr_min. Hình dạng cosine phù hợp với quan sát thực nghiệm rằng hầu hết các học tập xảy ra giữa đào tạo - bạn muốn kích thước bước hợp lý trong thời gian quan trọng đó.
+### 余弦退火(Cosine Annealing)
 
-### Sự ấm áp: Tại sao bạn bắt đầu nhỏ
+沿余弦曲线 từ tỷ lệ học tập tối đa bình滑衰减 đến giá trị tối thiểu:
 
-Adam và các trình tối ưu hóa thích ứng khác duy trì ước tính chạy của trung bình và biến thể gradient. Ở bước 0, những ước tính này được khởi tạo thành không.
-
-Warmup sửa chữa điều này. Bắt đầu với một tốc độ học tập nhỏ (thường là lr_max / warmup_steps hoặc thậm chí là không) và tăng lên lr_max theo đường thẳng qua các bước N đầu tiên.
-
-```
-lr(t) = lr_max * (t / warmup_steps)     for t < warmup_steps
+```math
+\text{lr}(t) = \text{lr}_{\min} + 0.5 \cdot (\text{lr}_{\max} - \text{lr}_{\min}) \cdot \left(1 + \cos\left(\frac{\pi t}{T}\right)\right)
 ```
 
-LMA 3 được đào tạo với khoảng 1,8 nghìn tỷ token và được nóng lên cho 2000 bước. GPT-3 đã nóng lên hơn 375 triệu token.
+Trong số đó $t$Vì số bước trước,$T$Vì tất cả các bước.
 
-### Sự nóng lên tuyến tính + sự phân rã của cosine
+$t=0$时,余弦项为 1, do đó $\text{lr} = \text{lr} _{\max}$-$t=T$时,余弦项为 -1, do đó $\text{lr} = \text{lr} _{\min}$ bắt đầu thời gian suy giảm bình tĩnh, giữa gia tăng, gần kết thúc một lần nữa suy giảm
 
-Đường mặc định hiện đại. tăng lên tuyến tính, sau đó phân hủy với cosine:
+Đây là một trong những nhiệm vụ đào tạo hiện đại nhất.$\text{lr} _{\max}$和 $\text{lr} _{\min}$Ngoài ra, không cần phải điều chỉnh các siêu参数.
+
+### 预热:为什么从小步开始(Warmup: Tại sao bạn bắt đầu nhỏ)
+
+Adam và các thiết bị tự thích ứng khác Ưu điểm chuyển động của trung bình và chênh lệch thang độ.
+
+预热解决了这一点. 首先使用很小的学习率,通常为 lr_max / warmup_steps,甚至为零,再在前 $N$步线性升至 $\text{lr}_{\max}$ đạt được tỷ lệ học tập hoàn chỉnh, số liệu thống kê của Adam đã ổn định
+
+```math
+\text{lr}(t) = \text{lr}_{\max} \cdot \frac{t}{\text{warmup\_steps}} \quad \text{for } t < \text{warmup\_steps}
+```
+
+典型预热时长为总训练步数的 1-5%──Llama 3 dùng khoảng 1.8 tỷ từ元训练,预热 2000步──GPT-3 在前 3.75 tỷ từ元上预热──
+
+### 线性预热加余弦衰减(Liniary Warmup + Cosine Decay)
+
+现代默认方案:先线性升高,再余弦衰减:
 
 ```
 if t < warmup_steps:
@@ -86,69 +86,69 @@ else:
     lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * progress))
 ```
 
-Đây là những gì Llama, GPT, PaLM và hầu hết các biến đổi hiện đại sử dụng. Sự nóng lên ngăn ngừa sự bất ổn sớm. Sự phân hủy cosine đặt mô hình vào mức tối thiểu tốt.
+Llama、GPT、PaLM 和多数现代 Transformer 都使用它──预热防止早期不稳定,余弦衰减使模型落在良好的最小值──
 
-### Chính sách chu kỳ 1
+### 单周期策略(1 chu kỳ Chính sách)
 
-Phát hiện của Leslie Smith (2018): tăng tốc độ học tập từ giá trị thấp lên giá trị cao trong nửa đầu đào tạo, sau đó tăng nó lại trong nửa sau.
+Leslie Smith trong năm 2018 phát hiện ra: nửa đầu tập luyện sẽ tăng tỷ lệ học từ giá trị thấp lên giá trị cao, nửa cuối lại giảm xuống.
 
-Lý thuyết: tốc độ học tập cao hoạt động như một sự điều chỉnh bằng cách thêm tiếng ồn vào quỹ đạo tối ưu hóa. Mô hình khám phá nhiều hơn về cảnh quan mất mát trong giai đoạn tăng lên, tìm thấy bể bể tốt hơn.
+理论是: High learning rate towards optimization轨迹加入噪音,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起
 
 ```
-Phase 1 (0 to T/2):    lr ramps from lr_max/25 to lr_max
-Phase 2 (T/2 to T):    lr ramps from lr_max to lr_max/10000
+阶段 1（0 到 T/2）：学习率从 lr_max/25 升至 lr_max
+阶段 2（T/2 到 T）：学习率从 lr_max 降至 lr_max/10000
 ```
 
-1cycle thường chạy nhanh hơn coisinetching cho một ngân sách tính toán cố định.
+固定计算预算下,1周期 往往比余弦退火训练更快──代价是必须提前知道总步数──
 
-### Các hình dạng lịch trình
+### 调度形状(Tình hình lịch trình)
 
 ```mermaid
 graph LR
-    subgraph "Constant"
+    subgraph "恒定（Constant）"
         C1["lr"] --- C2["lr"] --- C3["lr"]
     end
 
-    subgraph "Step Decay"
+    subgraph "阶梯衰减（Step Decay）"
         S1["0.1"] --- S2["0.1"] --- S3["0.01"] --- S4["0.001"]
     end
 
-    subgraph "Cosine Annealing"
-        CS1["lr_max"] --> CS2["gradual"] --> CS3["steep"] --> CS4["lr_min"]
+    subgraph "余弦退火（Cosine Annealing）"
+        CS1["lr_max"] --> CS2["缓慢"] --> CS3["陡峭"] --> CS4["lr_min"]
     end
 
-    subgraph "Warmup + Cosine"
-        WC1["0"] --> WC2["lr_max"] --> WC3["cosine"] --> WC4["lr_min"]
+    subgraph "预热加余弦（Warmup + Cosine）"
+        WC1["0"] --> WC2["lr_max"] --> WC3["余弦"] --> WC4["lr_min"]
     end
 ```
 
-### Hình ảnh dòng chảy quyết định
+### 决策流程图(Tình trình xử lý quyết định)
 
 ```mermaid
 flowchart TD
-    Start["Choosing a LR schedule"] --> Know{"Know total<br/>training steps?"}
+    Start["选择学习率调度"] --> Know{"知道训练<br/>总步数吗？"}
 
-    Know -->|"Yes"| Budget{"Compute budget?"}
-    Know -->|"No"| Constant["Use constant LR<br/>with manual decay"]
+    Know -->|"是"| Budget{"计算预算？"}
+    Know -->|"否"| Constant["使用恒定学习率<br/>配合手动衰减"]
 
-    Budget -->|"Large (days/weeks)"| WarmCos["Warmup + Cosine Decay<br/>(Llama/GPT default)"]
-    Budget -->|"Small (hours)"| OneCycle["1cycle Policy<br/>(fastest convergence)"]
-    Budget -->|"Moderate"| Cosine["Cosine Annealing<br/>(safe default)"]
+    Budget -->|"大（数天/数周）"| WarmCos["预热加余弦衰减<br/>（Llama/GPT 默认）"]
+    Budget -->|"小（数小时）"| OneCycle["单周期策略（1cycle）<br/>（收敛最快）"]
+    Budget -->|"中等"| Cosine["余弦退火<br/>（稳妥默认）"]
 
-    WarmCos --> Warmup["Warmup = 1-5% of steps"]
-    OneCycle --> FindLR["Find lr_max with LR range test"]
-    Cosine --> MinLR["Set lr_min = lr_max / 10"]
+    WarmCos --> Warmup["预热 = 步数的 1-5%"]
+    OneCycle --> FindLR["通过学习率范围测试找 lr_max"]
+    Cosine --> MinLR["设置 lr_min = lr_max / 10"]
 ```
 
-### Số thực từ các mô hình được xuất bản
+### 已发表模型的实际数值(Tài thực từ các mô hình được xuất bản)
 
 ```mermaid
 graph TD
-    subgraph "Published LR Configs"
-        L3["Llama 3 (405B)<br/>Peak: 3e-4<br/>Warmup: 2000 steps<br/>Schedule: Cosine to 3e-5"]
-        G3["GPT-3 (175B)<br/>Peak: 6e-4<br/>Warmup: 375M tokens<br/>Schedule: Cosine to 0"]
-        R50["ResNet-50<br/>Peak: 0.1<br/>Warmup: none<br/>Schedule: Step decay x0.1 at 30,60,90"]
-        B["BERT (340M)<br/>Peak: 1e-4<br/>Warmup: 10K steps<br/>Schedule: Linear decay"]
+    subgraph "已发表的学习率配置"
+        L3["Llama 3 (405B)<br/>峰值：3e-4<br/>预热：2000 步<br/>调度：余弦衰减至 3e-5"]
+        G3["GPT-3 (175B)<br/>峰值：6e-4<br/>预热：375M 词元<br/>调度：余弦衰减至 0"]
+        R50["ResNet-50<br/>峰值：0.1<br/>无预热<br/>调度：第 30、60、90 轮阶梯衰减 x0.1"]
+        B["BERT (340M)<br/>峰值：1e-4<br/>预热：10K 步<br/>调度：线性衰减"]
     end
 ```
 
@@ -156,11 +156,11 @@ graph TD
 lr-schedule
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Đặt lịch trình hoạt động
+### 步骤 1:调度函数(Step 1: Chế độ chức năng)
 
-Mỗi hàm thực hiện bước hiện tại và trả lại tốc độ học tập ở bước đó.
+Mỗi hàm nhận được số bước trước, trở lại tỷ lệ học của bước này.
 
 ```python
 import math
@@ -198,9 +198,9 @@ def one_cycle_schedule(step, lr=0.01, total_steps=1000, **kwargs):
         return lr * (1 - progress) + (lr / 10000) * progress
 ```
 
-### Bước 2: Hãy xem trước tất cả các lịch trình
+### 步骤 2:可视化全部调度(Bước 2: Hình ảnh tất cả các lịch trình)
 
-In một biểu đồ dựa trên văn bản cho thấy mỗi lịch trình phát triển theo cách đào tạo.
+印文本图, trình bày các调度 làm thế nào để thay đổi theo cách đào tạo.
 
 ```python
 def visualize_schedule(name, schedule_fn, total_steps=500, **kwargs):
@@ -218,9 +218,9 @@ def visualize_schedule(name, schedule_fn, total_steps=500, **kwargs):
         print(f"  Step {s:4d}: lr={lr_val:.6f} {bar}")
 ```
 
-### Bước 3: Mạng lưới đào tạo
+### 步骤 3: training网络(Step 3: Mạng lưới đào tạo)
 
-Một mạng lưới hai tầng đơn giản trên bộ dữ liệu vòng tròn, giống như các bài học trước đây, nhưng bây giờ chúng tôi thay đổi lịch trình.
+Sử dụng các mạng đơn giản hai tầng và tập dữ liệu hình tròn giống như các lớp trước, nhưng bây giờ thay đổi điều chỉnh.
 
 ```python
 import random
@@ -304,9 +304,9 @@ def train_with_schedule(schedule_fn, schedule_name, data, epochs=300, base_lr=0.
     return epoch_losses
 ```
 
-### Bước 4: So sánh tất cả các lịch trình
+### 步骤 4: Bước 4: So sánh tất cả các lịch trình)
 
-Tập luyện cùng một mạng với mỗi lịch trình và so sánh hành vi mất mát cuối cùng và hội tụ.
+Sử dụng mỗi loại tập luyện điều chỉnh giống nhau, so sánh hành vi mất mát và nhận được cuối cùng.
 
 ```python
 def compare_schedules(data):
@@ -328,9 +328,9 @@ def compare_schedules(data):
         print(f"{name:<20} {losses[0]:>12.6f} {losses[mid_idx]:>12.6f} {losses[-1]:>12.6f} {best:>12.6f}")
 ```
 
-### Bước 5: LR quá cao vs quá thấp
+### 步骤 5: tỷ lệ học quá cao với quá thấp (Làm 5: LR quá cao với quá thấp)
 
-Hiển thị ba chế độ thất bại: quá cao (sự phân lập), quá thấp (crawling), và chỉ đúng.
+演示三种情况:过高(发散) 过低(缓慢爬行)以及恰当──
 
 ```python
 def lr_sensitivity(data):
@@ -358,9 +358,9 @@ def lr_sensitivity(data):
         print(f"  {lr:>10.4f} {start:>12.6f} {end_str:>12} {status:>15}")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch cung cấp các lập trình viên trong `torch.optim.lr_scheduler`- Có thể là:
+PyTorch ở `torch.optim.lr_scheduler`中提供调度器:
 
 ```python
 import torch
@@ -377,7 +377,7 @@ for step in range(1000):
     scheduler.step()
 ```
 
-Đối với warmup + cosine, sử dụng một lập trình lambda hoặc `get_cosine_schedule_with_warmup`từ HuggingFace:
+预热加余弦 có thể sử dụng lambda 调度器, hoặc HuggingFace của `get_cosine_schedule_with_warmup`- Có thể là:
 
 ```python
 from transformers import get_cosine_schedule_with_warmup
@@ -389,43 +389,43 @@ scheduler = get_cosine_schedule_with_warmup(
 )
 ```
 
-Chức năng HuggingFace là điều mà hầu hết các kịch bản chỉnh sửa tinh tế Llama và GPT sử dụng. Khi nghi ngờ, sử dụng warmup + cosine với warmup = 3-5% tổng bước. Nó hoạt động cho hầu hết mọi thứ.
+多数 Llama 和 GPT 微调脚本都使用这个 HuggingFace 函数──不确定时,使用预热加余弦,预热占总步数的 3-5%, nó hầu như phù hợp với tất cả các tình huống──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-lr-schedule-advisor.md`-- một lời nhắc đề nghị đúng lịch trình học tập và các siêu tham số cho thiết lập đào tạo của bạn
+本课产 出:
+- `outputs/prompt-lr-schedule-advisor.md`Theo thiết lập tập luyện đề xuất tỷ lệ học tập phù hợp điều chỉnh và siêu参数
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện phân rã theo hàm số: lr(t) = lr_0 * gamma^t nơi gamma = 0,999. So sánh với cosine annealing trên bộ dữ liệu vòng tròn.
+1. 实现指数衰减 ():$\text{lr}(t) = \text{lr}_0 \cdot \gamma^t$, trong số đó $\gamma = 0.999$                                                                                                                                                                                                                                                              
 
-2. Thực hiện thử nghiệm phạm vi tốc độ học tập (Leslie Smith): tập luyện vài trăm bước trong khi tăng theo tỉ lệ tăng từ 1e-7 đến 1.
+2. 实现学习率范围测试(LR Range Test, Leslie Smith): tập luyện hàng trăm bước, đồng thời sẽ tăng tỷ lệ học từ 1e-7 chỉ số lên 1― vẽ mối quan hệ giữa mất mát và tỷ lệ học.
 
-3. Tập luyện với warmup + cosine nhưng thay đổi thời gian làm nóng: 0%, 1%, 5%, 10%, 20% tổng bước. Tìm điểm ngọt ngào nơi tập luyện ổn định nhất.
+3. Sử dụng bài tập pre-热加弦, phân biệt để cho dự đoán chiếm tổng số bước 0% ⁄1% ⁄5% ⁄10% ⁄20%, tìm ra thời gian thích hợp nhất cho bài tập.
 
-4. Thực hiện cosine annealing với khởi động lại ấm (SGDR): thiết lập lại tốc độ học tập để lr_max mỗi bước T và phân rã một lần nữa. So sánh với cosine tiêu chuẩn trong một cuộc tập luyện dài hơn.
+4. 实现带热重启的余弦退火(SGDR): mỗi $T$步将学习率重置为 $\text{lr}_{\max}$, tái suy giảm. Trong nhiệm vụ đào tạo dài hơn so với các chuẩn余弦.
 
-5. Xây dựng một "chúng phẫu thuật lịch trình" theo dõi mất tập luyện và tự động chuyển từ ấm lên cosine khi mất ổn định, và giảm lr nếu mất cao nguyên quá lâu.
+5. Xây dựng 调度调调整器, giám sát tập luyện mất mát, tự động chuyển đổi từ nhiệt trước khi mất mát ổn định đến còn lại, và trong thời gian trên nền tảng kéo dài quá lâu giảm lr.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Learning rate | "How fast the model learns" | The scalar that multiplies the gradient to determine the parameter update size |
-| Schedule | "Change the LR over time" | A function that maps training step to learning rate, designed to optimize convergence |
-| Warmup | "Start with a small LR" | Linearly ramping the LR from near-zero to the target value over the first N steps to stabilize optimizer statistics |
-| Cosine annealing | "Smooth LR decay" | Decreasing the LR following a cosine curve from lr_max to lr_min over training |
-| Step decay | "Drop LR at milestones" | Multiplying the LR by a factor (usually 0.1) at fixed epoch intervals |
-| 1cycle policy | "Up then down" | Leslie Smith's method of ramping LR up then down in a single cycle for faster convergence |
-| LR range test | "Find the best learning rate" | Training briefly while increasing LR to find the value where loss starts diverging |
-| Cosine with warm restarts | "Reset and repeat" | Periodically resetting the LR to lr_max and decaying again (SGDR) |
-| Eta min | "The floor for the LR" | The minimum learning rate that the schedule decays to |
-| Peak learning rate | "The maximum LR" | The highest LR reached during training, typically after warmup |
+| 学习率（Learning Rate） | “模型学得多快” | 乘以梯度以确定参数更新大小的标量 |
+| 调度（Schedule） | “随时间改变学习率” | 将训练步数映射到学习率、旨在优化收敛的函数 |
+| 预热（Warmup） | “从小学习率开始” | 前 $N$ 步将学习率从接近零线性升至目标值，以稳定优化器统计 |
+| 余弦退火（Cosine Annealing） | “平滑衰减学习率” | 训练期间沿余弦曲线将学习率从 $\text{lr} _{\max}$ 降至 $\text{lr} _{\min}$ |
+| 阶梯衰减（Step Decay） | “在里程碑降低学习率” | 每隔固定轮次将学习率乘以一个因子，通常为 0.1 |
+| 单周期策略（1cycle Policy） | “先升后降” | Leslie Smith 提出的学习率单周期升降方法，用于更快收敛 |
+| 学习率范围测试（LR Range Test） | “找出最佳学习率” | 短暂训练并不断提高学习率，找出损失开始发散的值 |
+| 带热重启的余弦调度（Cosine with Warm Restarts） | “重置再重复” | 定期将学习率重置为 $\text{lr} _{\max}$，然后再次衰减（SGDR） |
+| 最小学习率（Eta Min） | “学习率下限” | 调度衰减到的最小学习率 |
+| 峰值学习率（Peak Learning Rate） | “最大学习率” | 训练期间达到的最高学习率，通常在预热结束时达到 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Loshchilov & Hutter, "SGDR: Stochastic Gradient Descent with Warm Restarts" (2017) -- giới thiệu cosine annealing và warm restarts
-- Smith, "Super-Convergence: Trình đào tạo rất nhanh của mạng thần kinh sử dụng tỷ lệ học tập lớn" (2018) -- bài báo chính sách 1 vòng
-- Touvron et al., "Llama 2: Open Foundation and Fine-Tuned Chat Models" (2023) -- ghi lại lịch trình ấm lên + cosine được sử dụng ở quy mô
-- Goyal et al., "Sự chính xác, Sản lượng nhỏ lớn SGD: đào tạo ImageNet trong 1 giờ" (2017) -- quy tắc quy mô tuyến tính và nóng lên cho đào tạo hàng lớn
+- Loshchilov và Hutter,SGDR:带热重启的随机梯度下降(SGDR: Stochastic Gradient Descent with Warm Restarts)(2017):提出余弦退火和热重启
+- Smith, siêu cấp收: sử dụng tỷ lệ học đại học 快速训练神经网络(Super-Convergence: Trình luyện rất nhanh của mạng thần kinh sử dụng tỷ lệ học tập lớn)(2018)::1cycle 策略论文
+- Touvron 等,Llama 2: mở cơ sở mô hình với mô hình trò chuyện nhỏ Llama 2: Open Foundation và mô hình trò chuyện được điều chỉnh tốt)(2023):记录大规模训练使用的预热加余弦调度
+- Goyal 等,精确 大批量 SGD:一小时训练 ImageNet(Sự chính xác, Lớn Minibatch SGD: Training ImageNet trong 1 giờ)(2017):
