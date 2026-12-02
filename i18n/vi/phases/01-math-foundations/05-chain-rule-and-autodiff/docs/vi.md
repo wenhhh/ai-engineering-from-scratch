@@ -1,150 +1,152 @@
-# Quy tắc chuỗi & phân biệt tự động
+# 链式法则与自动微分(Chain Rule & Automatic Differentiation)
 
-> Quy tắc chuỗi là động cơ đằng sau mỗi mạng thần kinh học được.
+> Mỗi người có thể học được mạng lưới thần kinh, phía sau đều không mở chuỗi quy tắc (Chain Rule)
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 1, Lesson 04 (Derivatives & Gradients)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1，第 04 课（导数与梯度（Derivatives & Gradients））
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một động cơ tự động cấp thấp nhất (kiểu giá trị) ghi lại hoạt động và tính toán độ sốc thông qua chế độ tự động ngược
-- Thực hiện các đường đi về phía trước và ngược qua biểu đồ tính toán bằng cách sử dụng phân loại topological
-- XOR xây dựng và huấn luyện một perceptron đa lớp chỉ sử dụng động cơ tự động từ đầu
-- Kiểm tra độ chính xác tự động bằng cách kiểm tra gradient đối với sự khác biệt số hữu hạn
+- 构建最小自动求导(Autograd) động cơ, sử dụng Value 类记录运算,并通过反向模式自动微分(Reverse-Mode Autodiff)计算梯度
+- 使用拓排序(Topological Sort),实现计算图(Computational Graph) của tiền向计算和反向传播
+- Chỉ sử dụng động cơ tự động tìm kiếm từ zero thực hiện, xây dựng nhiều tầng cảm nhận máy ((Multi-Layer Perceptron,MLP)并训练 nó học khác hoặc ((XOR)
+- 用数值有限差分(Finite Differences) thực hiện kiểm tra độ độ (Gradient Checking),验证自动微分的正确性
 
-## Vấn đề
+## Để giải quyết vấn đề (The Problem)
 
-Bạn có thể tính toán các phái sinh của các hàm đơn giản. Nhưng một mạng thần kinh không phải là một hàm đơn giản. Nó là hàng trăm hàm được tạo thành với nhau: tử liệu nhân, thêm thiên vị, áp dụng kích hoạt, tử liệu nhân lần nữa, softmax, mất entropy chéo.
+Bạn sẽ tìm ra các chỉ dẫn của hàm đơn giản. Nhưng mạng thần kinh không phải là một hàm đơn giản, mà là sự hợp nhất của hàng trăm hàm:矩阵乘法,加偏置, ứng dụng kích hoạt hàm, tái tiến hành矩阵乘法,Softmax,交叉损失, Cross-Entropy Loss,输出 là kết quả của hàm tập hợp.
 
-Để đào tạo mạng, bạn cần gradient của sự mất liên quan đến mỗi trọng lượng. Làm điều này bằng tay là không thể cho hàng triệu tham số. Làm nó về số (các khác biệt hữu hạn) là quá chậm.
+训练网络需要寻求损失对每一个权重梯度――面对数百万参数,手数算不可能完成;用数值方法(有限差分)计算又太慢――
 
-Quy tắc chuỗi cho bạn toán học. phân biệt tự động cho bạn thuật toán. Cùng với nhau chúng cho phép bạn tính toán gradient chính xác thông qua các thành phần tùy tiện của các hàm trong thời gian tương xứng với một lần đi trước duy nhất.
+链式法则提供数学依据, tự động微分提供计算算法──两者结合,可对任意函数复合计算精确梯度,耗时与一次前向计算成正比──
 
-Đây là cách PyTorch, TensorFlow và JAX hoạt động. Bạn sẽ xây dựng một phiên bản miniatur từ đầu.
+PyTorch、TensorFlow 和 JAX đều dựa trên nó.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Quy tắc chuỗi
+### 链式法则(Định luật chuỗi)
 
-Nếu`y = f(g(x))`, dẫn xuất của `y`đối với `x`là:
+Nếu$y = f(g(x))$,则 $y$Đối với$x$导数为:
 
-```
-dy/dx = dy/dg * dg/dx = f'(g(x)) * g'(x)
-```
-
-Bội số các phái sinh dọc theo chuỗi. Mỗi liên kết đóng góp phái sinh địa phương của nó.
-
-Ví dụ: `y = sin(x^2)`
-
-```
-g(x) = x^2       g'(x) = 2x
-f(g) = sin(g)     f'(g) = cos(g)
-
-dy/dx = cos(x^2) * 2x
+```math
+\frac{dy}{dx} = \frac{dy}{dg} \cdot \frac{dg}{dx} = f'(g(x)) \cdot g'(x)
 ```
 
-Đối với các thành phần sâu hơn, chuỗi mở rộng:
+Dọc theo chuỗi phức hợp sẽ dẫn số bước nhân, mỗi vòng đóng góp số dẫn bộ của mình.
 
+Ví dụ:$y = \sin(x^2)$
+
+```math
+\begin{aligned}
+g(x) &= x^2 \qquad & g'(x) &= 2x \\
+f(g) &= \sin(g) \qquad & f'(g) &= \cos(g) \\[4pt]
+\frac{dy}{dx} &= \cos(x^2) \cdot 2x
+\end{aligned}
 ```
-y = f(g(h(x)))
 
-dy/dx = f'(g(h(x))) * g'(h(x)) * h'(x)
+Khi số lượng tầng phức hợp tăng lên, chuỗi cũng kéo dài:
+
+```math
+\begin{aligned}
+y &= f(g(h(x))) \\[4pt]
+\frac{dy}{dx} &= f'(g(h(x))) \cdot g'(h(x)) \cdot h'(x)
+\end{aligned}
 ```
 
-Mỗi lớp trong một mạng thần kinh là một liên kết trong chuỗi này.
+Mỗi tầng của mạng thần kinh, đều là một phần của chuỗi này.
 
-### Hình đồ tính toán
+### 计算图(Kết đồ tính toán)
 
-Một biểu đồ tính toán làm cho quy tắc chuỗi hình ảnh. Mỗi hoạt động trở thành một nút. Dữ liệu chảy về phía trước thông qua biểu đồ.
+计算图把链式法则可视化: mỗi vận算 đối ứng với một nút.
 
-**Forward pass (compute values):**
+**前向计算（Forward Pass）：计算数值**
 
 ```mermaid
 graph TD
-    x1["x1 = 2"] --> mul["* (multiply)"]
+    x1["x1 = 2"] --> mul["* 乘法（Multiply）"]
     x2["x2 = 3"] --> mul
-    mul -->|"a = 6"| add["+ (add)"]
+    mul -->|"a = 6"| add["+ 加法（Add）"]
     b["b = 1"] --> add
     add -->|"c = 7"| relu["relu"]
-    relu -->|"y = 7"| y["output y"]
+    relu -->|"y = 7"| y["输出 y"]
 ```
 
-**Backward pass (compute gradients):**
+**反向传播（Backward Pass）：计算梯度**
 
 ```mermaid
 graph TD
-    dy["dy/dy = 1"] -->|"relu'(c)=1 since c>0"| dc["dy/dc = 1"]
+    dy["dy/dy = 1"] -->|"c>0，因此 relu'(c)=1"| dc["dy/dc = 1"]
     dc -->|"dc/da = 1"| da["dy/da = 1"]
     dc -->|"dc/db = 1"| db["dy/db = 1"]
     da -->|"da/dx1 = x2 = 3"| dx1["dy/dx1 = 3"]
     da -->|"da/dx2 = x1 = 2"| dx2["dy/dx2 = 2"]
 ```
 
-Việc đi ngược áp dụng quy tắc chuỗi tại mỗi nút, lan truyền gradient từ đầu ra vào đầu vào.
+Trở lại truyền tải trong mỗi nút ứng dụng quy tắc chuỗi, đưa thang từ đầu ra truyền vào nhập.
 
-### Phương thức tiến ngược
+### 前向模式与反向模式 (Phương thức tiến ngược)
 
-Có hai cách để áp dụng quy tắc chuỗi thông qua biểu đồ.
+Trong phép tính, có hai cách.
 
-**Forward mode**bắt đầu từ các đầu vào và đẩy các phái sinh về phía trước.`dx/dx = 1`và lây lan thông qua mỗi hoạt động. tốt khi bạn có ít đầu vào và nhiều đầu ra.
+**前向模式（Forward Mode）**Từ nhập xuất, sẽ dẫn số hướng tới truyền đi.$dx/dx = 1$, tiếp theo qua các hoạt động. Nó phù hợp với tình huống nhập ít hơn.
 
-```
-Forward mode: seed dx/dx = 1, propagate forward
+```text
+前向模式（Forward Mode）：以 dx/dx = 1 为种子，向前传播
 
   x = 2       (dx/dx = 1)
   a = x^2     (da/dx = 2x = 4)
   y = sin(a)  (dy/dx = cos(a) * da/dx = cos(4) * 4 = -2.615)
 ```
 
-**Reverse mode**bắt đầu ở đầu ra và kéo gradient ngược lại.`dy/dy = 1`và lan truyền qua mỗi hoạt động ngược lại. tốt khi bạn có nhiều đầu vào và ít đầu ra.
+**反向模式（Reverse Mode）**Từ xuất phát, sẽ được truyền tải từ bước lên bước.$dy/dy = 1$, tái ngược qua các vận chuyển. Nó phù hợp với tình huống nhập nhiều, xuất ít.
 
-```
-Reverse mode: seed dy/dy = 1, propagate backward
+```text
+反向模式（Reverse Mode）：以 dy/dy = 1 为种子，向后传播
 
   y = sin(a)  (dy/dy = 1)
   a = x^2     (dy/da = cos(a) = cos(4) = -0.654)
   x = 2       (dy/dx = dy/da * da/dx = -0.654 * 4 = -2.615)
 ```
 
-Các mạng thần kinh có hàng triệu đầu vào (năng lượng) và một đầu ra (sự mất mát). chế độ ngược tính toán tất cả các gradient trong một lần đi ngược.
+Các mạng lưới thần kinh có hàng triệu đầu vào, nhưng chỉ có một đầu ra, nhưng chỉ cần một lần ngược chiều truyền thông để có thể tính toán tất cả các thang độ.
 
-| Mode | Seed | Direction | Best when |
+| 模式 | 种子 | 方向 | 适用情况 |
 |------|------|-----------|-----------|
-| Forward | `dx_i/dx_i = 1` | Input to output | Few inputs, many outputs |
-| Reverse | `dy/dy = 1` | Output to input | Many inputs, few outputs (neural nets) |
+| 前向模式（Forward Mode） | $dx_i/dx_i = 1$ | 从输入到输出 | 输入少、输出多 |
+| 反向模式（Reverse Mode） | $dy/dy = 1$ | 从输出到输入 | 输入多、输出少，例如神经网络 |
 
-### Số hai cho chế độ đi trước
+### 用对偶数实现前向模式 (Từ 2 đến 3),
 
-Phương thức đi trước có thể được thực hiện đẹp đẽ với số hai.`a + b*epsilon`nơi `epsilon^2 = 0`- Tôi không biết.
+借助对偶数 (Duple Numbers), mô hình hướng trước có thể thực hiện rất đơn giản.$a + b\epsilon$, trong số đó $\epsilon^2 = 0$
 
-```
-Dual number: (value, derivative)
+```text
+对偶数（Dual Number）：（数值，导数）
 
-(2, 1) means: value is 2, derivative w.r.t. x is 1
+(2, 1) 表示：数值为 2，对 x 的导数为 1
 
-Arithmetic rules:
+算术运算规则：
   (a, a') + (b, b') = (a+b, a'+b')
   (a, a') * (b, b') = (a*b, a'*b + a*b')
   sin(a, a')         = (sin(a), cos(a)*a')
 ```
 
-Cây biến đầu vào với dẫn xuất 1. dẫn xuất tự động lan truyền thông qua mỗi hoạt động.
+Đặt số dẫn của các biến nhập thành 1, số dẫn thông tin sẽ tự động truyền thông qua mỗi vận hành.
 
-### Xây dựng một động cơ Autograd
+### 构建自动求导引擎(Autograd Engine)
 
-Một động cơ tự động cần ba thứ:
+Máy tự động dẫn đường cần ba phần:
 
-1. **Value wrapping.**Bị gói mọi số trong một đối tượng lưu trữ giá trị và độ nghiêng của nó.
-2. **Graph recording.**Mỗi hoạt động ghi lại đầu vào của nó và chức năng gradient địa phương.
-3. **Backward pass.**Topological sắp xếp biểu đồ, sau đó đi nó ngược lại, áp dụng quy tắc chuỗi tại mỗi nút.
+1. **数值封装（Value Wrapping）。**Để mỗi số được đóng gói thành đối tượng, lưu trữ giá trị số và độ.
+2. **计算图记录（Graph Recording）。**Mỗi lần nhập hồ sơ vận hành, cũng như hàm của tính toán ở địa phương gradient.
+3. **反向传播（Backward Pass）。**Để tính toán biểu đồ thực hiện các thứ tự, tái theo các thứ tự ngược lại, trong mỗi các chi tiết ứng dụng các quy tắc chuỗi.
 
-Đây chính xác là PyTorch.`autograd`- Có.`torch.Tensor`lớp gói các giá trị, ghi lại các hoạt động khi `requires_grad=True`, và tính toán gradient khi bạn gọi`.backward()`- Tôi không biết.
+PyTorch của `autograd`Làm đúng là những điều này.`torch.Tensor`类封装数值; cài đặt `requires_grad=True`时记录运算;调用 `.backward()`时计算梯度――
 
-### Làm thế nào PyTorch Autograd hoạt động dưới nắp
+### Cơ chế nội bộ của PyTorch
 
-Khi bạn viết mã PyTorch:
+Khi bạn viết như thế này PyTorch 代码时:
 
 ```python
 x = torch.tensor(2.0, requires_grad=True)
@@ -153,23 +155,23 @@ y.backward()
 print(x.grad)  # 7.0 = 2*x + 3 = 2*2 + 3
 ```
 
-PyTorch bên trong:
+PyTorch 内部会:
 
-1. Tạo ra một `Tensor`nút cho `x`với `requires_grad=True`
-2. Mỗi hoạt động (`**`- `*`- `+`) tạo ra một nút mới và ghi lại hàm ngược
-3. `y.backward()`kích hoạt chế độ ngược tự động thông qua biểu đồ ghi
-4. Mỗi nút của nó`grad_fn`tính toán gradient địa phương và chuyển chúng sang các nút bậc cha
-5. Các gradient tích lũy trong `.grad`thuộc tính thông qua bổ sung (không thay thế)
+1. Vì vậy`x` tạo ra một thiết lập `requires_grad=True`của `Tensor`节点
+2. Mỗi lần vận hành`**``*``+`) đều tạo ra các node mới,并 ghi lại các hàm tính toán ngược
+3. 调用 `y.backward()`, theo ghi chép tính toán hình ảnh xúc tác ngược chiều mô hình tự động phân tích
+4. Mỗi điểm của nó`grad_fn`计算局部梯度,并把梯度传给父节点
+5. 通过加法将梯度累积到 `.grad`属性中, thay vì phủ phủ giá trị cũ
 
-Chữ đồ họa là động (định nghĩa theo chạy). Chữ đồ họa mới được xây dựng trên mỗi bước đi về phía trước.
+Đây là một biểu đồ động thái (Dynamic Graph),即运行时定义 (Definition-by-Run): mỗi lần tiến lên tính toán đều sẽ được xây dựng lại.
 
 ```figure
 chain-rule
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Kiểu giá trị
+### 第 1 步: Giá trị 类
 
 ```python
 class Value:
@@ -184,9 +186,9 @@ class Value:
         return f"Value(data={self.data:.4f}, grad={self.grad:.4f})"
 ```
 
-Mỗi người`Value`lưu trữ dữ liệu số của nó, độ nghiêng của nó (trước đầu là không), một hàm ngược, và chỉ dẫn đến các nút trẻ em đã tạo ra nó.
+Mỗi người`Value`保存数值、梯度(初始为零)、反向计算函数, cũng như chỉ dẫn đến các nút của các hàm tạo ra giá trị này.
 
-### Bước 2: Các hoạt động toán học với theo dõi gradient
+### Bước 2: hỗ trợ kế toán theo dõi
 
 ```python
     def __add__(self, other):
@@ -215,9 +217,9 @@ Mỗi người`Value`lưu trữ dữ liệu số của nó, độ nghiêng của
         return out
 ```
 
-Mỗi hoạt động tạo ra một kết thúc biết cách tính toán gradient địa phương và nhân bằng gradient trên dòng (`out.grad`).`+=`xử lý trường hợp một giá trị được sử dụng trong nhiều hoạt động.
+Mỗi vận算 tạo một đóng gói, chịu trách nhiệm tính toán phần phần thang,并乘以上游梯度`out.grad` sử dụng`+=`, để xử lý tình huống tham gia nhiều hoạt động cùng một giá trị.
 
-### Bước 3: Đi ngược
+### 第 3 步:反向传播 (trước đi ngược)
 
 ```python
     def backward(self):
@@ -236,11 +238,11 @@ Mỗi hoạt động tạo ra một kết thúc biết cách tính toán gradien
             v._backward()
 ```
 
-Phân loại topological đảm bảo gradient của mỗi nút được tính toán đầy đủ trước khi nó lây lan cho con cái của nó.
+拓排序 đảm bảo từng node có độ thang máy được tính toán hoàn chỉnh, chỉ tiếp tục truyền cho các node của nó.$dy/dy = 1$(■)
 
-### Bước 4: Nhiều hoạt động hơn cho một động cơ hoàn chỉnh
+### Bước 4: Các vận chuyển khác cần thiết cho động cơ
 
-Các lớp giá trị cơ bản xử lý cộng, nhân và relu. Một động cơ tự động thực sự cần nhiều hơn. Dưới đây là các hoạt động bạn cần để xây dựng mạng thần kinh:
+基础 Giá trị 类 hỗ trợ gia tăng, nhân hóa và relu.
 
 ```python
     def __neg__(self):
@@ -295,22 +297,22 @@ Các lớp giá trị cơ bản xử lý cộng, nhân và relu. Một động c
         return out
 ```
 
-**Why each operation matters:**
+**各项运算的作用：**
 
-| Operation | Backward rule | Used in |
+| 运算 | 反向计算规则 | 用途 |
 |-----------|--------------|---------|
-| `__sub__` | Reuses add + neg | Loss computation (pred - target) |
-| `__pow__` | n * x^(n-1) | Polynomial activations, MSE (error^2) |
-| `__truediv__` | Reuses mul + pow(-1) | Normalization, learning rate scaling |
-| `exp` | exp(x) * upstream | Softmax, log-likelihood |
-| `log` | (1/x) * upstream | Cross-entropy loss, log probabilities |
-| `tanh` | (1 - tanh^2) * upstream | Classic activation function |
+| `__sub__` | 复用加法与取负运算 | 损失计算（pred - target） |
+| `__pow__` | $n \cdot x^{n-1}$ | 多项式激活函数、均方误差（MSE，$\text{error}^2$） |
+| `__truediv__` | 复用乘法与 pow(-1) | 归一化（Normalization）、学习率缩放 |
+| `exp` | $\exp(x) \cdot \text{upstream}$ | Softmax、对数似然（Log-Likelihood） |
+| `log` | $(1/x) \cdot \text{upstream}$ | 交叉熵损失、对数概率 |
+| `tanh` | $(1 - \tanh^2) \cdot \text{upstream}$ | 经典激活函数（Activation Function） |
 
-Phần thông minh:`__sub__`và `__truediv__`được định nghĩa theo các hoạt động hiện có. Họ nhận được gradient chính xác miễn phí vì quy tắc chuỗi được tạo ra thông qua các hoạt động cộng/mul/pow cơ bản.
+Điều quan trọng là:`__sub__`和 `__truediv__`Các quy tắc của chuỗi được định nghĩa bằng các quy tắc của các quy tắc của các quy tắc của các quy tắc khác, vì vậy không cần phải viết các quy tắc khác, cũng có thể có được một mức độ chính xác.
 
-### Bước 5: Mini MLP từ đầu
+### 第5 步: Từ零构建微型多层感知机 (MLP)
 
-Với lớp giá trị hoàn chỉnh, bạn có thể xây dựng một mạng lưới thần kinh không PyTorch, không NumPy, chỉ có giá trị và quy tắc chuỗi.
+Có một loại giá trị hoàn chỉnh, có thể xây dựng mạng lưới thần kinh. Không cần PyTorch, cũng không cần NumPy, chỉ cần giá trị và các quy tắc chuỗi.
 
 ```python
 import random
@@ -350,9 +352,9 @@ class MLP:
         return [p for layer in self.layers for p in layer.parameters()]
 ```
 
-A `Neuron`tính toán`tanh(w1*x1 + w2*x2 + ... + b)`. A `Layer`là một danh sách các tế bào thần kinh.`MLP`Mỗi trọng lượng là một`Value`, vì vậy gọi `loss.backward()`truyền gradient đến mọi tham số.
+`Neuron`计算 `tanh(w1*x1 + w2*x2 + ... + b)``Layer`là một nhóm thần kinh,`MLP`Để nhiều tầng xếp chồng lên. Mỗi trọng lượng là một.`Value`, vì vậy调用`loss.backward()`Chúng ta sẽ truyền tải gradient đến từng parameter.
 
-**Training on XOR:**
+**在异或（XOR）数据上训练：**
 
 ```python
 random.seed(42)
@@ -381,11 +383,11 @@ for x, y in zip(xs, ys):
     print(f"  input={x}  target={y:2d}  pred={model(x).data:6.3f}")
 ```
 
-Đây là micrograd. Một vòng đào tạo mạng thần kinh hoàn chỉnh trong Python tinh khiết với sự phân biệt tự động.
+Đây là micrograd: sử dụng Python và tự động để thực hiện toàn bộ vòng đào tạo mạng thần kinh.
 
-### Bước 6: Kiểm tra độ
+### 第 6 步: 梯度检查 (Phác minh độ)
 
-Làm sao bạn biết tự định nghĩa của mình là đúng? So sánh nó với các phái sinh số. Đây là kiểm tra gradient.
+Làm thế nào để xác nhận tự động phân tích thực hiện đúng?
 
 ```python
 def gradient_check(build_expr, x_val, h=1e-7):
@@ -402,7 +404,7 @@ def gradient_check(build_expr, x_val, h=1e-7):
     return autodiff_grad, numerical_grad, diff
 ```
 
-Hãy thử nó bằng một biểu hiện phức tạp:
+Sử dụng một biểu hiện phức tạp để thực hiện test:
 
 ```python
 def expr(x):
@@ -415,18 +417,18 @@ print(f"Difference: {diff:.2e}")
 # Difference should be < 1e-5
 ```
 
-Kiểm tra độ cao là điều cần thiết khi thực hiện các hoạt động mới. Nếu thẻ ngược của bạn có lỗi, kiểm tra số sẽ bắt được nó. Mỗi thực hiện sâu học nghiêm trọng chạy kiểm tra độ cao trong quá trình phát triển.
+Khi tính toán mới, kiểm tra độ không thể thiếu. Khi có sai lầm truyền ngược, kiểm tra số có thể tìm thấy nó.
 
-**When to use gradient checking:**
+**什么时候使用梯度检查：**
 
-| Situation | Do gradient check? |
+| 场景 | 是否进行梯度检查 |
 |-----------|-------------------|
-| Adding a new operation to your autograd | Yes, always |
-| Debugging a training loop that won't converge | Yes, check gradients first |
-| Production training | No, too slow (2x forward passes per parameter) |
-| Unit tests for autograd code | Yes, automate it |
+| 为自动求导引擎增加新运算 | 是，每次都要检查 |
+| 调试无法收敛的训练循环 | 是，先检查梯度 |
+| 生产训练 | 否，太慢，每个参数需要两次前向计算 |
+| 自动求导代码的单元测试（Unit Test） | 是，应自动执行 |
 
-### Bước 7: Kiểm tra tính toán thủ công
+### 第7 步: với kết quả tính toán
 
 ```python
 x1 = Value(2.0)
@@ -442,12 +444,12 @@ print(f"dy/dx1 = {x1.grad}")   # 3.0 (= x2)
 print(f"dy/dx2 = {x2.grad}")   # 2.0 (= x1)
 ```
 
-Kiểm tra thủ công: `y = relu(x1*x2 + 1)`Từ đó`x1*x2 + 1 = 7 > 0`, relu là danh tính.
-`dy/dx1 = x2 = 3`- `dy/dx2 = x1 = 2`- Động cơ phù hợp.
+n tính hạt nhân:`y = relu(x1*x2 + 1)`Vì vậy`x1*x2 + 1 = 7 > 0`, relu ở đây bằng với các hàm khác nhau.
+`dy/dx1 = x2 = 3`- Tôi không biết.`dy/dx2 = x1 = 2`◊ kết quả của động cơ phù hợp với số liệu.
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-### Kiểm tra với PyTorch
+### 与 PyTorch 核对
 
 ```python
 import torch
@@ -463,9 +465,9 @@ print(f"PyTorch dy/dx1 = {x1.grad.item()}")  # 3.0
 print(f"PyTorch dy/dx2 = {x2.grad.item()}")  # 2.0
 ```
 
-Động cơ của bạn tính toán kết quả tương tự như PyTorch bởi vì toán học là tương tự: tự động chuyển đổi theo chế độ ngược qua quy tắc chuỗi.
+梯度一致──你的引擎与 PyTorch 得到相同的结果,因为采用相同的数学方法:通过链式法则实现反向模式自动微分──
 
-### Một biểu hiện phức tạp hơn
+### Khái niệm phức tạp hơn
 
 ```python
 a = Value(2.0)
@@ -479,43 +481,53 @@ print(f"df/db = {b.grad}")  #  2.0 (= a)
 print(f"df/dc = {c.grad}")  #  1.0
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-autodiff.md`-- một kỹ năng xây dựng và debugging hệ thống autograd
-- `code/autodiff.py`-- một động cơ tự động tối thiểu bạn có thể mở rộng
+本课产 出:
+- `outputs/skill-autodiff.md`: Để xây dựng và điều chỉnh kỹ năng tự động tìm kiếm hệ thống dẫn đường
+- `code/autodiff.py`: Bộ động cơ tự động dẫn đường tối thiểu có thể tiếp tục mở rộng
 
-Các lớp giá trị được xây dựng ở đây là nền tảng cho vòng đào tạo mạng thần kinh trong giai đoạn 3.
+Trong đó, các loại giá trị được xây dựng, là cơ sở của vòng tròn đào tạo mạng lưới thần kinh giai đoạn 3.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm `__pow__`để bạn có thể tính toán`x ** n`- Hãy kiểm tra.`d/dx(x^3)``x=2`=`12.0`- Tôi không biết.
+1. 为 giá trị 类添加 `__pow__`, để hỗ trợ nó`x ** n`❖ 验证$\frac{d}{dx}(x^3)$Trong $x=2$时等于 `12.0`
 
-2. Thêm `tanh`làm chức năng kích hoạt.`tanh'(0) = 1`và `tanh'(2) = 0.0707`(các khoảng).
+2. 添加激活函数 `tanh`❖ 验证$\tanh'(0) = 1$, và$\tanh'(2) = 0.0707$(đáng gần)
 
-3. Xây dựng một biểu đồ tính toán cho một tế bào thần kinh duy nhất: `y = relu(w1*x1 + w2*x2 + b)`- Xét tất cả 5 gradient và xác minh với PyTorch.
+3. Để tạo ra một bộ thần kinh đơn lẻ:`y = relu(w1*x1 + w2*x2 + b)`△计算全部五个梯度,并与 PyTorch 核对──
 
-4. Thực hiện tự động định dạng hướng trước sử dụng hai số.`Dual`lớp và xác minh nó cung cấp các phái sinh tương tự như động cơ chế ngược của bạn.
+4. Sử dụng đối số đôi để thực hiện mô hình hướng trước tự động nhỏ phân.`Dual`类, xác minh nó cung cấp cùng một số hướng dẫn với động cơ phản chiều
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。** `Value`Trung đã định nghĩa `__pow__`❖ đọc nó `_backward`, xác nhận nó được áp dụng cho truyền tải .$n x^{n-1}$ vận hành`x = Value(2.0)``y = x ** 3``y.backward()`- Tôi không biết.`x.grad`必须为 12.0 ⋅
+
+**练习 2。**Trong `_backward`中使用 $\tanh'(x) = 1 - \tanh(x)^2$ Với những điểm khác biệt hạn chế của riêng bạn$\frac{\tanh(x + h) - \tanh(x - h)}{2h}$ tiến hành kiểm tra, trong $x = 0$和 $x = 2$处必须一致.
+
+**练习 3。**用 `Value`Thiết kế đối tượng`w1*x1 + w2*x2 + b`, ứng dụng `relu`, tái调用 `backward`◊ với PyTorch đối với trước tay kiểm tra: nếu `relu`của nhập vào vì chính xác,`w1``x1`Nếu vì负, thì tất cả 5 thang đều là 0
+
+**练习 4。**Trong mỗi `Dual`Trung lưu trữ một số giá trị và một số dẫn, nhân cách sử dụng nhân số quy tắc $(a, a')(b, b') = (ab, a'b + ab')$ sẽ được định lượng nhập được đặt là 1, đối với kết quả so sánh cùng một hàm với động cơ kiểu ngược`x.grad`
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Chain rule | "Multiply the derivatives" | The derivative of composed functions equals the product of each function's local derivative, evaluated at the right point |
-| Computational graph | "The network diagram" | A directed acyclic graph where nodes are operations and edges carry values (forward) or gradients (backward) |
-| Forward mode | "Push derivatives forward" | Autodiff that propagates derivatives from inputs to outputs. One pass per input variable. |
-| Reverse mode | "Backpropagation" | Autodiff that propagates gradients from outputs to inputs. One pass per output variable. |
-| Autograd | "Automatic gradients" | A system that records operations on values, builds a graph, and computes exact gradients via the chain rule |
-| Dual numbers | "Value plus derivative" | Numbers of the form a + b*epsilon (epsilon^2 = 0) that carry derivative information through arithmetic |
-| Topological sort | "Dependency order" | Ordering graph nodes so every node comes after all its dependencies. Required for correct gradient propagation. |
-| Gradient accumulation | "Add, don't replace" | When a value feeds into multiple operations, its gradient is the sum of all incoming gradient contributions |
-| Dynamic graph | "Define by run" | A computation graph rebuilt on every forward pass, allowing Python control flow inside models (PyTorch style) |
-| Gradient checking | "Numerical verification" | Comparing autodiff gradients against numerical finite-difference gradients to verify correctness. Essential for debugging. |
-| MLP | "Multi-layer perceptron" | A neural network with one or more hidden layers of neurons. Each neuron computes a weighted sum plus bias, then applies an activation function. |
-| Neuron | "Weighted sum + activation" | The basic unit: output = activation(w1*x1 + w2*x2 + ... + b). The weights and bias are learnable parameters. |
+| 链式法则（Chain Rule） | “把导数乘起来” | 复合函数的导数等于各函数在相应位置的局部导数之积 |
+| 计算图（Computational Graph） | “网络结构图” | 一张有向无环图，节点表示运算，边传递前向数值或反向梯度 |
+| 前向模式（Forward Mode） | “把导数往前推” | 从输入向输出传播导数的自动微分方式，每个输入变量需要遍历一次 |
+| 反向模式（Reverse Mode） | “反向传播” | 从输出向输入传播梯度的自动微分方式，每个输出变量需要遍历一次 |
+| 自动求导（Autograd） | “自动算梯度” | 记录数值上的运算、构建计算图，并通过链式法则计算精确梯度的系统 |
+| 对偶数（Dual Numbers） | “数值加上导数” | 形如 $a + b\epsilon$（$\epsilon^2 = 0$）的数，使算术运算能够携带导数信息 |
+| 拓扑排序（Topological Sort） | “按依赖顺序排列” | 将图节点排序，使每个节点都位于它依赖的所有节点之后，这是正确传播梯度的前提 |
+| 梯度累积（Gradient Accumulation） | “相加，不覆盖” | 一个值被多个运算使用时，它的梯度等于各条路径传来的梯度贡献之和 |
+| 动态图（Dynamic Graph） | “运行时定义” | 每次前向计算重新构建的计算图，允许在模型内部使用 Python 控制流，PyTorch 就采用这种方式 |
+| 梯度检查（Gradient Checking） | “用数值方法核验” | 将自动微分梯度与有限差分得到的数值梯度比较，验证正确性，是重要的调试手段 |
+| 多层感知机（Multi-Layer Perceptron，MLP） | “有多个层的感知机” | 含一个或多个神经元隐藏层的网络；每个神经元先求加权和并加偏置，再应用激活函数 |
+| 神经元（Neuron） | “加权求和，再激活” | 基本计算单元：$\text{output} = \text{activation}(w_1 x_1 + w_2 x_2 + \cdots + b)$，权重和偏置都是可学习参数 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [3Blue1Brown: Backpropagation calculus](https://www.youtube.com/watch?v=tIeHLnjs5U8)-- giải thích trực quan về quy tắc chuỗi trong mạng thần kinh
-- [PyTorch Autograd mechanics](https://pytorch.org/docs/stable/notes/autograd.html)-- cách hệ thống thực sự hoạt động
-- [Baydin et al., Automatic Differentiation in Machine Learning: a Survey](https://arxiv.org/abs/1502.05767)-- tham chiếu toàn diện
+- [3Blue1Brown：反向传播的微积分（Backpropagation Calculus）](https://www.youtube.com/watch?v=tIeHLnjs5U8): dùng khả quan giải thích quy tắc chuỗi trong mạng thần kinh
+- [PyTorch 自动求导机制（Autograd Mechanics）](https://pytorch.org/docs/stable/notes/autograd.html): thực tế hệ thống làm việc
+- [机器学习中的自动微分：综述（Automatic Differentiation in Machine Learning: A Survey）](https://arxiv.org/abs/1502.05767): toàn diện của học thuật tổng quát

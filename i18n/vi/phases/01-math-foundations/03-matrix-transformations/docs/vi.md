@@ -1,62 +1,62 @@
-# Các biến đổi matrix
+# 矩阵变换(Matrix Transformations)
 
-> Một matrix là một máy tạo ra không gian, học được nó làm gì cho mọi điểm, và bạn hiểu được toàn bộ sự biến đổi.
+> 矩阵就像一个重塑空间的机器―― hiểu nó hoạt động như thế nào trên mỗi điểm, cũng như hiểu toàn bộ sự thay đổi――
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lessons 01-02 (Linear Algebra Intuition, Vectors & Matrices Operations)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 01–02 课（线性代数直觉、向量与矩阵运算）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng các matrices xoay, quy mô, cắt và phản xạ và áp dụng chúng cho các điểm 2D và 3D
-- Sắp xếp nhiều biến đổi bằng cách nhân tử và xác minh rằng thứ tự quan trọng
-- Xét các giá trị riêng và vector riêng của các matrices 2x2 từ phương trình đặc trưng
-- Giải thích lý do tại sao các giá trị riêng xác định hướng PCA, ổn định RNN và hành vi nhóm phân loại quang phổ
+- 构造旋转( quay) 缩放(Scaling) 剪切(Cắt) và反射(Reflection)矩阵,并将其应用于二维、三维点
+- Thông qua矩阵乘法复合多变,并验证顺序会影响结果
+- Từ đặc điểm方程 (charakteristic equation) tìm ra 2x2 矩阵的特征值 (Eigenvalue) 和特征向量 (Eigenvector)
+- 解释 đặc tính giá trị vì sao có thể quyết định các thành phần chính phân tích (PCA) hướng, vòng dây thần kinh mạng (RNN) ổn định và phân cluster (Spectral clustering) hành vi
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đọc về PCA và thấy "đ tìm các vector chính của matrix covariance". Bạn đọc về sự ổn định của mô hình và thấy "đánh giá xem tất cả các giá trị chính có kích thước nhỏ hơn 1 không". Bạn đọc về tăng dữ liệu và thấy "được áp dụng một xoay ngẫu nhiên". Không có điều gì trong những điều này có ý nghĩa cho đến khi bạn hiểu những gì các matrix làm cho không gian theo hình học.
+Khi đọc PCA, bạn sẽ thấy  tìm kiếm các mô hình của mô hình khác nhau, bạn sẽ thấy các mô hình kiểm tra các mô hình có nhỏ hơn 1 , bạn sẽ thấy các mô hình của các mô hình khác nhau có nhỏ hơn 1 , bạn sẽ thấy các ứng dụng tự động xoay . Nếu bạn không hiểu mô hình hoạt động như thế nào trên không gian, những câu nói này rất khó hiểu.
 
-Các matrix không chỉ là lưới số. Chúng là máy không gian. Một matrix quay quay điểm. Một matrix quy mô kéo dài chúng. Một matrix cắt nghiêng chúng. Mỗi biến đổi một mạng thần kinh áp dụng cho dữ liệu là một trong những hoạt động này hoặc một thành phần của chúng. Bài học này làm cho các hoạt động đó cụ thể.
+矩阵 không chỉ là một biểu đồ số, mà là một công cụ của không gian hoạt động. 矩阵 quay quay để chuyển điểm, thu nhỏ vị trí của矩阵 kéo dài, cắt矩阵 làm cho nó nghiêng.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Các biến đổi như các matrices
+### 用矩阵表示变换(Tái biến như các matrices)
 
-Mỗi biến đổi tuyến tính trong 2D có thể được viết như một matrix 2x2. Matrix cho bạn biết chính xác các vector cơ sở [1, 0] và [0, 1] kết thúc ở đâu. Mọi thứ khác tiếp theo.
+Mỗi thay đổi đường trong không gian hai chiều có thể được viết thành 2x2 矩阵──矩阵 rõ ràng nói với bạn, chuyển động cơ bản [1, 0] 和 [0, 1] 最终移到哪里, thay đổi các điểm khác được xác định bởi đây──
 
 ```mermaid
 graph LR
-    subgraph Before["Standard Basis"]
-        e1["e1 = [1, 0] (along x)"]
-        e2["e2 = [0, 1] (along y)"]
+    subgraph Before["标准基（Standard Basis）"]
+        e1["e1 = [1, 0]（沿 x 轴）"]
+        e2["e2 = [0, 1]（沿 y 轴）"]
     end
-    subgraph Transform["Matrix M"]
-        M["M = columns are new basis vectors"]
+    subgraph Transform["矩阵 M"]
+        M["M 的各列是变换后的基向量"]
     end
-    subgraph After["After Transformation M"]
-        e1p["e1' = new x-basis"]
-        e2p["e2' = new y-basis"]
+    subgraph After["经过变换 M"]
+        e1p["e1' = 新的 x 方向基向量"]
+        e2p["e2' = 新的 y 方向基向量"]
     end
     e1 --> M --> e1p
     e2 --> M --> e2p
 ```
 
-### Chuyển đổi
+### Chuyển (trình quay)
 
-Một vòng quay 2D bằng góc theta giữ cho khoảng cách và góc nguyên vẹn. Nó di chuyển mọi điểm dọc theo một vòng cung tròn.
+Trong 2 chiều không gian quay$\theta$角, sẽ giữ khoảng cách với góc không thay đổi, để mỗi điểm di chuyển dọc theo vòng vòng.
 
 ```mermaid
 graph LR
-    subgraph Before["Before Rotation"]
+    subgraph Before["旋转前"]
         A["A(2, 1)"]
         B["B(0, 2)"]
     end
-    subgraph Rot["Rotate 45 degrees"]
+    subgraph Rot["旋转 45 度（Rotation）"]
         R["R(θ) = [[cos θ, -sin θ], [sin θ, cos θ]]"]
     end
-    subgraph After["After Rotation"]
+    subgraph After["旋转后"]
         Ap["A'(0.71, 2.12)"]
         Bp["B'(-1.41, 1.41)"]
     end
@@ -64,36 +64,30 @@ graph LR
     B --> R --> Bp
 ```
 
-Trong 3D, bạn xoay quanh một trục. Mỗi trục có trục xoay riêng của nó:
+Ba chiều xoay quanh một trục nào đó được thực hiện, mỗi trục có một mô hình xoay đối với:
 
-```
-Rz(theta) = | cos  -sin  0 |     Rotate around z-axis
-            | sin   cos  0 |     (x-y plane spins, z stays)
-            |  0     0   1 |
-
-Rx(theta) = | 1   0     0    |   Rotate around x-axis
-            | 0  cos  -sin   |   (y-z plane spins, x stays)
-            | 0  sin   cos   |
-
-Ry(theta) = |  cos  0  sin |     Rotate around y-axis
-            |   0   1   0  |     (x-z plane spins, y stays)
-            | -sin  0  cos |
+```math
+\begin{aligned}
+R_z(\theta) &= \begin{bmatrix} \cos\theta & -\sin\theta & 0 \\ \sin\theta & \cos\theta & 0 \\ 0 & 0 & 1 \end{bmatrix} \quad \text{Rotate around z-axis (x-y plane spins, z stays)} \\[6pt]
+R_x(\theta) &= \begin{bmatrix} 1 & 0 & 0 \\ 0 & \cos\theta & -\sin\theta \\ 0 & \sin\theta & \cos\theta \end{bmatrix} \quad \text{Rotate around x-axis (y-z plane spins, x stays)} \\[6pt]
+R_y(\theta) &= \begin{bmatrix} \cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta \end{bmatrix} \quad \text{Rotate around y-axis (x-z plane spins, y stays)}
+\end{aligned}
 ```
 
-### Tăng quy mô
+### 缩放(Scaling)
 
-Scaling kéo dài hoặc nén dọc theo mỗi trục độc lập.
+缩放沿每条坐标轴分别拉伸或压缩──
 
 ```mermaid
 graph LR
-    subgraph Before["Before Scaling"]
+    subgraph Before["缩放前"]
         A["A(2, 1)"]
         B["B(0, 2)"]
     end
-    subgraph Scale["Scale sx=2, sy=0.5"]
+    subgraph Scale["缩放（Scaling），sx=2, sy=0.5"]
         S["S = [[2, 0], [0, 0.5]]"]
     end
-    subgraph After["After Scaling"]
+    subgraph After["缩放后"]
         Ap["A'(4, 0.5)"]
         Bp["B'(0, 1)"]
     end
@@ -101,144 +95,144 @@ graph LR
     B --> S --> Bp
 ```
 
-### Trẻ
+### 剪切(Chiaving)
 
-Việc cắt nghiêng một trục trong khi giữ trục kia cố định. Nó biến hình chữ nhật thành song song.
+剪切使一条坐标轴倾斜,另一条保持不变,将矩形变为平行四边形──
 
 ```mermaid
 graph LR
-    subgraph Before["Before Shear"]
+    subgraph Before["剪切前"]
         A["A(1, 0)"]
         B["B(0, 1)"]
     end
-    subgraph Shear["Shear in x, k=1"]
+    subgraph Shear["沿 x 剪切（Shear），k=1"]
         Sh["Shx = [[1, k], [0, 1]]"]
     end
-    subgraph After["After Shear"]
-        Ap["A(1, 0) unchanged"]
-        Bp["B'(1, 1) shifted"]
+    subgraph After["剪切后"]
+        Ap["A(1, 0) 不变"]
+        Bp["B'(1, 1) 发生偏移"]
     end
     A --> Sh --> Ap
     B --> Sh --> Bp
 ```
 
-Các matrices cắt:
-- `Shx = [[1, k], [0, 1]]`thay đổi x bằng k * y
-- `Shy = [[1, 0], [k, 1]]`thay đổi y bằng k * x
+剪切矩阵:
+- `Shx = [[1, k], [0, 1]]`使 $x$偏移 $k \cdot y$
+- `Shy = [[1, 0], [k, 1]]`使 $y$偏移 $k \cdot x$
 
-### Nhận xét
+### 反射(Tình ảnh)
 
-Nhấp phản chiếu các điểm qua một trục hoặc đường.
+phản xạ sẽ điểm về một số trục trục hoặc đường thẳng
 
 ```mermaid
 graph LR
-    subgraph Before["Before Reflection"]
+    subgraph Before["反射前"]
         A["A(2, 1)"]
     end
-    subgraph Reflect["Reflect across y-axis"]
+    subgraph Reflect["关于 y 轴反射（Reflection）"]
         R["[[-1, 0], [0, 1]]"]
     end
-    subgraph After["After Reflection"]
+    subgraph After["反射后"]
         Ap["A'(-2, 1)"]
     end
     A --> R --> Ap
 ```
 
-Các matrix phản xạ:
-- Nhấp vào trục y: `[[-1, 0], [0, 1]]`
-- Nhấp vào trục x: `[[1, 0], [0, -1]]`
+反射矩阵:
+- 关于 y 轴反射:`[[-1, 0], [0, 1]]`
+- 关于 x 轴反射:`[[1, 0], [0, -1]]`
 
-### Thành phần: chuyển đổi chuỗi
+### 复合:串联多个变换(Sự cấu trúc: chuyển đổi chuỗi)
 
-Sử dụng biến đổi A sau đó là B giống như nhân các matrices của chúng: `result = B @ A @ point`Trò quay sau đó quy mô sẽ đưa ra kết quả khác với quy mô sau đó quay.
-
-```mermaid
-graph LR
-    subgraph Path1["Rotate 90 then Scale (2, 0.5)"]
-        P1["(1, 0)"] -->|"Rotate 90"| P2["(0, 1)"] -->|"Scale"| P3["(0, 0.5)"]
-    end
-```
-
-Thành phần: `S @ R = [[0, -2], [0.5, 0]]`
+Trước tiên ứng dụng thay đổi A, tái ứng dụng B, bằng giá để nhân các mô hình của chúng:`result = B @ A @ point`◊ Định trình rất quan trọng, đầu vòng quay và tái quy mô, khác với kết quả đầu vòng quay và tái quy mô.
 
 ```mermaid
 graph LR
-    subgraph Path2["Scale (2, 0.5) then Rotate 90"]
-        Q1["(1, 0)"] -->|"Scale"| Q2["(2, 0)"] -->|"Rotate 90"| Q3["(0, 2)"]
+    subgraph Path1["先旋转 90 度，再按 (2, 0.5) 缩放"]
+        P1["(1, 0)"] -->|"旋转 90 度"| P2["(0, 1)"] -->|"缩放"| P3["(0, 0.5)"]
     end
 ```
 
-Thành phần: `R @ S = [[0, -0.5], [2, 0]]`
+复合矩阵:`S @ R = [[0, -2], [0.5, 0]]`
 
-Kết quả khác nhau. nhân số tử hình không phải là chuyển đổi.
-
-### Giá trị và vector riêng
-
-Hầu hết các vector thay đổi hướng khi một matrix chạm vào chúng. Eigenvectors là đặc biệt: matrix chỉ quy mô chúng, không bao giờ xoay chúng.
-
+```mermaid
+graph LR
+    subgraph Path2["先按 (2, 0.5) 缩放，再旋转 90 度"]
+        Q1["(1, 0)"] -->|"缩放"| Q2["(2, 0)"] -->|"旋转 90 度"| Q3["(0, 2)"]
+    end
 ```
+
+复合矩阵:`R @ S = [[0, -0.5], [2, 0]]`
+
+Kết quả khác nhau, bởi vì矩阵乘法不满足交换律 (đối biến)
+
+### Đặc tính giá trị và đặc tính khối lượng (Eigenvalues and eigenvectors)
+
+Hầu hết các khối lượng qua các mô hình thay đổi sau khi thay đổi hướng.
+
+```text
 A @ v = lambda * v
 
-v is the eigenvector (direction that survives)
-lambda is the eigenvalue (how much it stretches)
+v 是特征向量（变换后保留的方向）
+lambda 是特征值（缩放倍数）
 
-Example: A = | 2  1 |
+示例：A = | 2  1 |
              | 1  2 |
 
-Eigenvector [1, 1] with eigenvalue 3:
-  A @ [1,1] = [3, 3] = 3 * [1, 1]     (same direction, scaled by 3)
+特征向量 [1, 1]，对应特征值 3：
+  A @ [1,1] = [3, 3] = 3 * [1, 1]     （方向相同，放大 3 倍）
 
-Eigenvector [1, -1] with eigenvalue 1:
-  A @ [1,-1] = [1, -1] = 1 * [1, -1]  (same direction, unchanged)
+特征向量 [1, -1]，对应特征值 1：
+  A @ [1,-1] = [1, -1] = 1 * [1, -1]  （方向相同，保持不变）
 ```
 
-Các hình tử liệu kéo dài không gian bằng 3x dọc theo [1, 1] và giữ cho [1, -1] không thay đổi.
+矩阵沿 [1, 1] 方向将空间拉伸为 3 倍,沿 [1, -1] 方向则保持不变──其他方向都是这两方向的组合──
 
-### Thành phần của nó
+### 特征分解(Tân trọng phân bố)
 
-Nếu một matrix có n vector tự độc lập tuyến tính, nó có thể bị phân hủy:
+Nếu một矩阵 có$n$个线性无关特征向量, có thể được phân giải như sau:
 
-```
+```text
 A = V @ D @ V^(-1)
 
-V = matrix whose columns are eigenvectors
-D = diagonal matrix of eigenvalues
-V^(-1) = inverse of V
+V = 各列为特征向量的矩阵
+D = 由特征值组成的对角矩阵
+V^(-1) = V 的逆矩阵
 
-This says: rotate into eigenvector coordinates, scale along each axis, rotate back.
+含义：旋转到特征向量坐标系，沿各轴缩放，再旋转回来。
 ```
 
-### Tại sao giá trị bản chất quan trọng
+### Tại sao tính chất giá trị rất quan trọng (Why eigenvalues matter)
 
-**PCA.**Các vector chính của matrix tính biến là các thành phần chính. các giá trị chính cho bạn biết mỗi thành phần nắm bắt được sự biến động bao nhiêu.
+**主成分分析（PCA）。**协方差矩阵 (Covariance Matrix) 的特征向量就是主成分 (Tax: )                                                                                                                                                                                                                                                $k$个,就完成降维(Dimensionality reduction)
 
-**Stability.**Trong các mạng tái phát và hệ thống động, các giá trị tự với độ lớn > 1 gây ra các đầu ra nổ. độ lớn < 1 gây ra chúng biến mất. Đây là vấn đề biến mất / bùng nổ gradient được nêu trong một câu.
+**稳定性（Stability）。**Trong hệ thống động lực và mạng vòng tròn, mô hình lớn hơn 1 có giá trị đặc trưng sẽ làm cho sản lượng bùng nổ, mô hình nhỏ hơn 1 có thể làm cho sản lượng biến mất.
 
-**Spectral methods.**Các mạng lưới thần kinh đồ họa sử dụng giá trị riêng của ma trận lân cận. Nhóm phân tử quang phổ sử dụng giá trị riêng của Laplacian. Các vector riêng cho thấy cấu trúc của đồ họa.
+**谱方法（Spectral methods）。**图神经网络 (图神经网络) 图神经网络 (图神经网络) 图向量 (图向量) 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的结构 图的
 
-### Định nghĩa là yếu tố quy mô khối lượng
+### 行列式作为体积缩放因子 (Determinant như yếu tố quy mô khối lượng)
 
-Các định đo của một số liệu chuyển hóa cho bạn biết nó quy mô bao nhiêu diện tích (2D) hoặc khối lượng (3D).
+变换矩阵的行列式 (Determinant) cho thấy nó đối với độ thu nhỏ của 2 chiều diện tích hoặc 3 chiều diện tích.
 
-```
-det = 1:   area preserved (rotation)
-det = 2:   area doubled
-det = 0:   space crushed to lower dimension (singular)
-det = -1:  area preserved but orientation flipped (reflection)
+```text
+det = 1:   面积保持不变（旋转）
+det = 2:   面积变为两倍
+det = 0:   空间压缩到更低维度（奇异）
+det = -1:  面积不变，但定向翻转（反射）
 
-| det(Rotation) | = 1        (always)
+| det(Rotation) | = 1        （始终如此）
 | det(Scale sx, sy) | = sx * sy
-| det(Shear) | = 1           (area preserved)
-| det(Reflection) | = -1     (orientation flipped)
+| det(Shear) | = 1           （面积不变）
+| det(Reflection) | = -1     （定向翻转）
 ```
 
 ```figure
 matrix-transform
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Các matrices chuyển đổi từ đầu (Python)
+### 步骤 1: Từ零实现变换矩阵(Tái hình chuyển đổi từ đầu, Python)
 
 ```python
 import math
@@ -289,7 +283,7 @@ reflected = mat_vec_mul(reflection_y(), [2.0, 1.0])
 print(f"Reflect (2,1) across y: ({reflected[0]:.1f}, {reflected[1]:.1f})")
 ```
 
-### Bước 2: Thành phần của các biến đổi
+### 步骤 2:变换的复合(Sự cấu trúc của các biến đổi)
 
 ```python
 R = rotation_2d(math.pi / 2)
@@ -307,9 +301,9 @@ print(f"Scale then rotate 90: ({result2[0]:.2f}, {result2[1]:.2f})")
 print(f"Same? {result1 == result2}")
 ```
 
-### Bước 3: Giá trị riêng từ đầu (2x2)
+### 步骤 3: Từ零计算特征值(Tầm giá trị từ đầu,2x2)
 
-Đối với một matrix 2x2 `[[a, b], [c, d]]`, giá trị riêng giải quyết phương trình đặc trưng: `lambda^2 - (a+d)*lambda + (ad - bc) = 0`- Tôi không biết.
+Đối với 2x2 矩阵 `[[a, b], [c, d]]`, Chánh giá là Chánh giá của Chánh giá$\lambda^2 - (a+d)\lambda + (ad - bc) = 0$Đánh giá của nó.
 
 ```python
 def eigenvalues_2x2(matrix):
@@ -354,7 +348,7 @@ for val in vals:
     print(f"    l*v = {[round(x,4) for x in scaled]}")
 ```
 
-### Bước 4: Định nghĩa là yếu tố quy mô khối lượng
+### 步骤 4:行列式作为体积缩放因子 (định nghĩa là yếu tố quy mô khối lượng)
 
 ```python
 def det_2x2(matrix):
@@ -370,9 +364,9 @@ print(f"det(singular)     = {det_2x2(singular):.1f}")
 print("Singular: columns are proportional, space collapses to a line.")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-NumPy xử lý tất cả những điều này với các thói quen tối ưu hóa.
+NumPy 通过优化过的例程完成上述全部操作.
 
 ```python
 import numpy as np
@@ -411,7 +405,7 @@ print(f"Original:\n{B}")
 print(f"Reconstructed:\n{reconstructed}")
 ```
 
-### Chuyển đổi 3D với NumPy
+### Sử dụng NumPy  tiến hành三维旋转(3D quay với NumPy)
 
 ```python
 def rotation_3d_z(theta):
@@ -431,35 +425,43 @@ print(f"Rotate 90 around z: {np.round(rotated_z, 4)}")
 print(f"Rotate 90 around x: {np.round(rotated_x, 4)}")
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này xây dựng nền tảng hình học cho PCA (Phase 2) và phân tích trọng lượng mạng thần kinh. Mã eigenvalue / eigenvector được xây dựng ở đây là cùng một thuật toán hỗ trợ giảm chiều kích, phân nhóm quang phổ và phân tích ổn định trong các hệ thống ML sản xuất.
+Bài học này được tiến hành trong giai đoạn 2 của PCA và phân tích trọng lượng mạng thần kinh để xây dựng cơ sở quan học.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Lấy xoay, quy mô và cắt lên một hình vuông đơn vị (vùng góc ở [0,0], [1,0], [1,1], [0,1]). Bác in các góc biến đổi cho mỗi góc.
+1. Đối với đơn vị hình chữ nhật ứng dụng xoay, thu nhỏ và cắt, bốn đỉnh điểm phân biệt thành [0,0]、[1,0]、[1,1]、[0,1]── in mỗi biến đổi sau đỉnh điểm,并验证旋转保持顶点间距离不变──
 
-2. Tìm các giá trị riêng của các mã số [[4, 2], [1, 3]] bằng tay bằng cách sử dụng phương trình đặc trưng. Sau đó xác minh bằng hàm từ đầu và với NumPy.
+2. Sử dụng tính năng phương trình tính toán矩阵 [4, 2], [1, 3]] của tính năng giá trị, tái sử dụng từ zero thực hiện của hàm và NumPy 验证。
 
-3. Tạo một cấu trúc gồm ba biến đổi (đối tròn 30 độ, đo bằng [1,5, 0,8], cắt bằng kx=0,3) và áp dụng nó cho 8 điểm được sắp xếp trong một vòng tròn. Bác trước và sau các phối hợp. Xét định số của các matrix được tạo thành và xác minh nó bằng với sản phẩm của các định số riêng lẻ.
+3. 复合三个变换: xoay 30 度、按 [1.5, 0.8] 缩放、以 kx=0.3 剪切──将复合变换应用于沿周排列的8个点,印变前后的坐标──计算复合矩阵的行列式,验证其等于各矩阵行列式的乘积──
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**Sử dụng `mat_vec_mul`sẽ`rotation_2d``scaling_2d`和 `shearing_2d`Các phân biệt được sử dụng cho mỗi điểm trên. Đối với chuyển đổi, phân biệt được tính toán chuyển đổi trước và sau 4 条 về chiều dài đường góc, mỗi điều phải giữ không thay đổi.
+
+**练习 2。**写出特征方程 $\lambda^2 - (\text{trace})\lambda + \det = 0$Và tìm giải pháp. kiểm tra hai gốc và liệu nó có bằng với dấu vết không (7)`eigenvalues_2x2`和 `np.linalg.eigvals`Kết quả đối với:
+
+**练习 3。**构造这三个矩阵(剪切使用 `shearing_2d(0.3, 0)`), theo ứng dụng顺序使用 `mat_mul`相乘,并将结果应用于 8 个点 $(\cos\theta, \sin\theta)$ Chuyển và cắt các đường tròn đều là 1, do đó phức hợp các矩阵`det_2x2` phải bằng $1.5 \times 0.8 = 1.2$
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Rotation matrix | "Spins things" | An orthogonal matrix that moves points along circular arcs while preserving distances and angles. Determinant is always 1. |
-| Scaling matrix | "Makes things bigger" | A diagonal matrix that stretches or compresses independently along each axis. Determinant is the product of scale factors. |
-| Shearing matrix | "Slants things" | A matrix that shifts one coordinate proportionally to another, turning rectangles into parallelograms. Determinant is 1. |
-| Reflection | "Mirrors things" | A matrix that flips space across an axis or plane. Determinant is -1. |
-| Composition | "Do two things" | Multiplying transformation matrices to chain operations. Order matters: B @ A means apply A first, then B. |
-| Eigenvector | "Special direction" | A direction that the matrix only scales, never rotates. The transformation's fingerprint. |
-| Eigenvalue | "How much it stretches" | The scalar factor by which the matrix scales its eigenvector. Can be negative (flip) or complex (rotation). |
-| Eigendecomposition | "Break the matrix apart" | Writing a matrix as V @ D @ V^(-1), separating it into its fundamental scaling directions and magnitudes. |
-| Determinant | "A single number from a matrix" | The factor by which the transformation scales area (2D) or volume (3D). Zero means the transformation is irreversible. |
-| Characteristic equation | "Where eigenvalues come from" | det(A - lambda * I) = 0. The polynomial whose roots are the eigenvalues. |
+| 旋转矩阵（Rotation matrix） | “把东西转动” | 使点沿圆弧移动、保持距离与角度不变的正交矩阵，行列式始终为 1。 |
+| 缩放矩阵（Scaling matrix） | “把东西放大” | 沿各轴独立拉伸或压缩的对角矩阵，行列式等于缩放因子的乘积。 |
+| 剪切矩阵（Shearing matrix） | “让东西倾斜” | 让一个坐标按另一个坐标成比例偏移，使矩形变为平行四边形的矩阵，行列式为 1。 |
+| 反射（Reflection） | “镜像翻转” | 将空间关于某条轴或某个平面翻转的矩阵，行列式为 -1。 |
+| 复合（Composition） | “做两件事” | 通过变换矩阵相乘串联操作，顺序重要：B @ A 表示先应用 A，再应用 B。 |
+| 特征向量（Eigenvector） | “特殊方向” | 矩阵只会缩放、不使其旋转的方向，体现变换的特征。 |
+| 特征值（Eigenvalue） | “拉伸多少” | 矩阵缩放其特征向量的标量因子，可以为负数（翻转）或复数（旋转）。 |
+| 特征分解（Eigendecomposition） | “拆开矩阵” | 将矩阵写成 $V D V^{-1}$，分离其基本缩放方向与缩放量。 |
+| 行列式（Determinant） | “矩阵算出的一个数” | 变换对二维面积或三维体积的缩放因子，为零表示变换不可逆。 |
+| 特征方程（Characteristic equation） | “特征值从哪里来” | $\det(A - \lambda I) = 0$，其多项式的根就是特征值。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [3Blue1Brown: Linear Transformations](https://www.3blue1brown.com/lessons/linear-transformations)-- trực giác thị giác về cách các trền tạo định hình lại không gian
-- [3Blue1Brown: Eigenvectors and Eigenvalues](https://www.3blue1brown.com/lessons/eigenvalues)-- giải thích trực quan tốt nhất về ý nghĩa của các vector tự
-- [MIT 18.06 Lecture 21: Eigenvalues and Eigenvectors](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)- Điều trị cổ điển của Gilbert Strang
+- [3Blue1Brown：线性变换（Linear Transformations）](https://www.3blue1brown.com/lessons/linear-transformations): trực quan hiển thị矩阵 làm thế nào để tái tạo không gian
+- [3Blue1Brown：特征向量与特征值（Eigenvectors and Eigenvalues）](https://www.3blue1brown.com/lessons/eigenvalues)Thông qua hình ảnh giải thích đặc điểm của khối lượng
+- [MIT 18.06 第 21 讲：特征值与特征向量（Eigenvalues and Eigenvectors）](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)Bài viết cổ điển của Gilbert Strang

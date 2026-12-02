@@ -1,266 +1,284 @@
-# Thi suất và phân phối
+# 概率与分布 (khả năng và phân phối)
 
-> Khả năng là ngôn ngữ AI sử dụng để thể hiện sự không chắc chắn.
+> 概率 là AI biểu hiện không chắc chắn sử dụng ngôn ngữ.
 
 **Type:** Learn
 **Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-04
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 01–04 课
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện PMF và PDF từ đầu cho phân phối Bernoulli, categorical, Poisson, đồng nhất và bình thường
-- Xét giá trị dự kiến, sự khác biệt và sử dụng định lý giới hạn trung tâm để giải thích lý do tại sao người Gauss chiếm ưu thế
-- Xây dựng các hàm softmax và log-softmax bằng thủ thuật ổn định số (từ logit max)
-- Xét mất tích entropy chéo từ logits và kết nối nó với xác suất log âm
+- Từ zero thực hiện phân bố phân bố phân bố phân loại phân bố ưa thích phân bố ưa thích phân bố và phân bố đúng trạng thái hàm lượng xác suất (Problemity Mass Function, PMF) và hàm mật độ xác suất (Problemity Density Function, PDF)
+- 计算期望值与方差,并用中心极限理(Central Limit Theorem,CLT) giải thích phân bố cao vì sao thường thấy
+- Sử dụng số giá trị ổn định kỹ thuật( giảm logit lớn nhất) cấu trúc softmax và log-softmax  hàm
+- Từ 逻辑值 (Logits)计算交叉损失 (Cross-entropy Loss),并将其与负对数似然 (Negative Log-probability) liên kết
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các sản phẩm phân loại `[0.03, 0.91, 0.06]`Một mô hình ngôn ngữ chọn từ tiếp theo từ 50.000 ứng viên. mô hình phân tán tạo ra hình ảnh bằng cách lấy mẫu từ phân phối được học. Tất cả những điều này là xác suất trong hành động.
+分类器输出 `[0.03, 0.91, 0.06]`◊ ngôn ngữ mô hình từ 50.000 个候选词 chọn một từ. ◊ phổ biến mô hình thông qua các mô hình từ phân bố học được để tạo ra hình ảnh.
 
-Mỗi dự đoán mà mô hình đưa ra là phân bố xác suất. Mỗi hàm mất mát đo lường sự phân bố dự đoán xa như thế nào so với sự phân bố thực. Mỗi bước đào tạo điều chỉnh các tham số để làm cho một phân bố trông giống như một phân bố khác hơn. Nếu không có xác suất, bạn không thể đọc một bài báo ML duy nhất, sửa lỗi một mô hình duy nhất, hoặc hiểu tại sao mất mát đào tạo của bạn là NaN.
+Mỗi dự đoán được thực hiện bởi mô hình là một phân bố xác suất. Mỗi hàm mất đều trong việc đo khoảng cách giữa phân bố dự đoán và phân bố thực tế. Mỗi bước tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập
 
-## Khái niệm
+## 概念(The Concept)
 
-### Sự kiện, không gian mẫu và khả năng
+### 事件、样本空间与概率 (Thực hiện, Không gian mẫu, và xác suất)
 
-Không gian mẫu S là tập hợp tất cả các kết quả có thể. Một sự kiện là một bộ phận của không gian mẫu.
+样本空间(Tầm mẫu không gian)$S$là tất cả các kết quả có thể được kết quả.
 
 ```
-Coin flip:
+抛硬币：
   S = {H, T}
   P(H) = 0.5,  P(T) = 0.5
 
-Single die roll:
+掷一次骰子：
   S = {1, 2, 3, 4, 5, 6}
   P(even) = P({2, 4, 6}) = 3/6 = 0.5
 ```
 
-Ba định nghĩa định nghĩa xác suất:
-1. P(A) >= 0 cho bất kỳ sự kiện nào A
-2. P(S) = 1 (một cái gì đó luôn xảy ra)
-3. P(A hoặc B) = P(A) + P(B) khi A và B không thể xảy ra cả hai
+三条公理 định nghĩa toàn bộ hệ thống概率:
+1. Đối với bất kỳ sự kiện nào$A$- Tôi không biết.$P(A) \ge 0$
+2. $P(S) = 1$(Nói có kết quả xảy ra)
+3. Khi đó$A$和 $B$Không thể xảy ra cùng lúc,$P(A \text{ or } B) = P(A) + P(B)$
 
-Mọi thứ khác (định lý Bayes, kỳ vọng, phân phối) đều theo sau ba quy tắc này.
+Tất cả các nội dung còn lại của Bayesian định lý, mong muốn, phân bố đều được dẫn dắt bởi những quy tắc này.
 
-### Có thể có điều kiện và độc lập
+### 条件概率与独立性 (Đáng lẽ và độc lập)
 
-P ((A) là xác suất của A cho rằng B đã xảy ra.
+$P(A \mid B)$là trong $B$được diễn ra $A$概率 xảy ra
 
 ```
 P(A|B) = P(A and B) / P(B)
 
-Example: deck of cards
+示例：一副扑克牌
   P(King | Face card) = P(King and Face card) / P(Face card)
                       = (4/52) / (12/52)
                       = 4/12 = 1/3
 ```
 
-Hai sự kiện độc lập khi biết một không nói gì về người khác:
+Nếu biết một sự kiện có xảy ra hay không, không thể cung cấp thông tin về sự kiện khác, thì hai sự kiện này là độc lập với nhau:
 
+```math
+\begin{aligned}
+\text{Independent:} \quad & P(A \mid B) = P(A) \\
+\text{Equivalent to:} \quad & P(A \text{ and } B) = P(A) \cdot P(B)
+\end{aligned}
 ```
-Independent:   P(A|B) = P(A)
-Equivalent to: P(A and B) = P(A) * P(B)
-```
 
-Việc đánh tiền xu là độc lập, và việc rút thẻ mà không có người thay thế thì không.
+Nhiều lần ném tiền tệ lẫn nhau độc lập.
 
-### Vận động cơ lượng xác suất so với Vận động mật độ xác suất
+### 概率质量函数与概率密度函数(Tương lai hàm khối lượng so với hàm mật độ xác suất)
 
-Các biến ngẫu nhiên nhỏ có hàm khối lượng xác suất (PMF). Mỗi kết quả có xác suất cụ thể mà bạn có thể đọc trực tiếp.
+离散随机变量使用概率质量函数 (PMF) ⋅ mỗi kết quả có một xác suất cụ thể có thể trực tiếp đọc được ⋅
 
 ```
 PMF: P(X = k)
 
-Fair die:
+公平骰子：
   P(X = 1) = 1/6
   P(X = 2) = 1/6
   ...
   P(X = 6) = 1/6
 
-  Sum of all probabilities = 1
+  所有概率之和 = 1
 ```
 
-Các biến ngẫu nhiên liên tục có hàm mật độ xác suất (PDF). mật độ tại một điểm không phải là xác suất.
+连续随机变量使用概率密度函数 (PDF) ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅                                                                                                                                                                                                        
 
 ```
 PDF: f(x)
 
 P(a <= X <= b) = integral of f(x) from a to b
 
-f(x) can be greater than 1 (density, not probability)
+f(x) 可以大于 1（它是密度，不是概率）
 integral from -inf to +inf of f(x) dx = 1
 ```
 
-Sự phân biệt này quan trọng trong ML. Các sản phẩm phân loại là PMF (các lựa chọn riêng biệt).
+Đây là một sự khác biệt rất quan trọng trong học máy.
 
-### Phân phối chung
+### 常见分布(Các phân phối chung)
 
-**Bernoulli:**Một thử nghiệm, hai kết quả.
+**伯努利分布（Bernoulli）：**Một thử nghiệm, hai kết quả.
 
-```
-P(X = 1) = p
-P(X = 0) = 1 - p
-Mean = p,  Variance = p(1-p)
-```
-
-**Categorical:**Một thử nghiệm, k kết quả. Mô hình phân loại đa lớp (tạo ra tối đa mềm).
-
-```
-P(X = i) = p_i,  where sum of p_i = 1
-Example: P(cat) = 0.7,  P(dog) = 0.2,  P(bird) = 0.1
+```math
+\begin{aligned}
+P(X = 1) &= p \\
+P(X = 0) &= 1 - p \\
+\text{Mean} = p, &\quad \text{Variance} = p(1-p)
+\end{aligned}
 ```
 
-**Uniform:**được sử dụng để khởi tạo ngẫu nhiên.
+**类别分布（Categorical）：**Một lần thử nghiệm,$k$种结果──用于多类建模(softmax 输出)
 
-```
-Discrete: P(X = k) = 1/n for k in {1, ..., n}
-Continuous: f(x) = 1/(b-a) for x in [a, b]
+```math
+\begin{aligned}
+& P(X = i) = p_i, \quad \text{where } \textstyle\sum_i p_i = 1 \\
+& \text{Example: } P(\text{cat}) = 0.7, \quad P(\text{dog}) = 0.2, \quad P(\text{bird}) = 0.1
+\end{aligned}
 ```
 
-**Normal (Gaussian):**đường cong chuông. được định nghĩa bằng trung bình (mu) và biến số (sigma^2).
+**均匀分布（Uniform）：**Tất cả kết quả đều có thể.
+
+```math
+\begin{aligned}
+\text{Discrete:} \quad & P(X = k) = 1/n \text{ for } k \in \lbrace 1, \ldots, n \rbrace \\
+\text{Continuous:} \quad & f(x) = 1/(b-a) \text{ for } x \in [a, b]
+\end{aligned}
+```
+
+**正态分布（Normal，又称 Gaussian，高斯分布）：**钟形曲线,由均值($\mu$) và quan trọng$\sigma^2$(văn số hóa).
 
 ```
 f(x) = (1 / sqrt(2*pi*sigma^2)) * exp(-(x - mu)^2 / (2*sigma^2))
 
-Standard normal: mu = 0, sigma = 1
-  68% of data within 1 sigma
-  95% within 2 sigma
-  99.7% within 3 sigma
+标准正态分布：mu = 0, sigma = 1
+  68% 的数据位于均值两侧 1 sigma 内
+  95% 位于 2 sigma 内
+  99.7% 位于 3 sigma 内
 ```
 
-**Poisson:**Số lượng các sự kiện hiếm trong một khoảng thời gian cố định.
+**泊松分布（Poisson）：**Số lần xảy ra các sự kiện hiếm trong khu vực cố định.
 
-```
-P(X = k) = (lambda^k * e^(-lambda)) / k!
-Mean = lambda,  Variance = lambda
-```
-
-### Giá trị dự kiến và sự khác biệt
-
-Giá trị dự kiến là kết quả trung bình trọng lượng.
-
-```
-Discrete:   E[X] = sum of x_i * P(X = x_i)
-Continuous: E[X] = integral of x * f(x) dx
+```math
+\begin{aligned}
+P(X = k) &= \frac{\lambda^k e^{-\lambda}}{k!} \\
+\text{Mean} = \lambda, &\quad \text{Variance} = \lambda
+\end{aligned}
 ```
 
-Các biện pháp biến thể được trải rộng xung quanh trung bình.
+### 期望值与方差 (Tầm giá và biến động)
 
+期望值 (Xí trị dự kiến) là trung bình tăng giá của các kết quả.
+
+```math
+\begin{aligned}
+\text{Discrete:} \quad & \mathbb{E}[X] = \sum_i x_i \, P(X = x_i) \\
+\text{Continuous:} \quad & \mathbb{E}[X] = \int x \, f(x) \, dx
+\end{aligned}
 ```
-Var(X) = E[(X - E[X])^2] = E[X^2] - (E[X])^2
-Standard deviation = sqrt(Var(X))
+
+方差 (Variance) đo dữ liệu xung quanh mức độ phân tán của giá trị trung bình.
+
+```math
+\begin{aligned}
+\mathrm{Var}(X) &= \mathbb{E}[(X - \mathbb{E}[X])^2] = \mathbb{E}[X^2] - (\mathbb{E}[X])^2 \\
+\text{Standard deviation} &= \sqrt{\mathrm{Var}(X)}
+\end{aligned}
 ```
 
-Trong ML, giá trị dự kiến xuất hiện như hàm mất (sự mất trung bình trên phân phối dữ liệu).
+Trong học máy, giá trị mong đợi biểu hiện như hàm mất (trong phân bố dữ liệu)  Phân biệt phản ánh độ ổn định của mô hình  Phân biệt độ lớn có nghĩa là tập luyện tiếng ồn lớn 
 
-### Phân phối chung và biên giới
+### 联合分布与边缘分布 (Tân bố chung và biên)
 
-Một phân phối chung P ((X, Y) mô tả hai biến ngẫu nhiên cùng nhau.
+联合分布(Tân phối chung)$P(X, Y)$Đồng thời mô tả hai biến động tự nhiên.
 
-Ví dụ về PMF chung (X = thời tiết, Y = dù):
+联合 PMF示例($X$= 天气,$Y$= 是否带):
 
-| | Y=0 (no umbrella) | Y=1 (umbrella) | Marginal P(X) |
+| | $Y=0$（不带伞） | $Y=1$（带伞） | 边缘分布 $P(X)$ |
 |---|---|---|---|
-| X=0 (sun) | 0.40 | 0.10 | P(X=0) = 0.50 |
-| X=1 (rain) | 0.05 | 0.45 | P(X=1) = 0.50 |
-| **Marginal P(Y)** | P(Y=0) = 0.45 | P(Y=1) = 0.55 | 1.00 |
+| $X=0$（晴天） | 0.40 | 0.10 | $P(X=0) = 0.50$ |
+| $X=1$（雨天） | 0.05 | 0.45 | $P(X=1) = 0.50$ |
+| **边缘分布 $P(Y)$** | $P(Y=0) = 0.45$ | $P(Y=1) = 0.55$ | 1.00 |
 
-Phân bố biên cộng lại biến khác:
+边缘分布 (Rải phân phối biên) qua một biến đổi khác và sẽ biến mất:
 
-```
-P(X = x) = sum over all y of P(X = x, Y = y)
-```
-
-Tổng hàng và cột trong bảng trên là biên giới.
-
-### Tại sao sự phân phối bình thường xuất hiện khắp nơi
-
-Định lý giới hạn trung tâm: tổng (hoặc trung bình) của nhiều biến ngẫu nhiên độc lập hội tụ với phân bố bình thường, bất kể phân bố ban đầu.
-
-```
-Roll 1 die:  uniform distribution (flat)
-Average of 2 dice:  triangular (peaked)
-Average of 30 dice: nearly perfect bell curve
-
-This works for ANY starting distribution.
+```math
+P(X = x) = \sum_{y} P(X = x, Y = y)
 ```
 
-Đây là lý do tại sao:
-- Các lỗi đo lường là bình thường (nhiều nguồn độc lập nhỏ)
-- Các khởi tạo trọng lượng trong mạng thần kinh sử dụng phân phối bình thường
-- Âm thanh gradient trong SGD là bình thường (tổng số các gradient mẫu)
-- Phân bố bình thường là phân bố entropy tối đa cho một trung bình và sự biến động nhất định
+Tổng của mỗi dòng trên và mỗi dòng là phân bố bên cạnh.
 
-### Khoản log
+### 正态分布为何无处不在 (Tại sao phân phối bình thường xuất hiện ở khắp mọi nơi)
 
-Những xác suất nguyên liệu gây ra các vấn đề số.
+Trung tâm tối đa định nghĩa: giá trị trung bình của nhiều biến tự do từ cùng một phân bố, trong trung tâm hóa và theo$\sqrt{n}$Sau khi thu nhỏ, miễn là sự khác biệt về phân bố ban đầu có giới hạn, bất kể hình dạng của nó là gì, đều sẽ gần với phân bố chính xác.
 
 ```
-P(sentence) = P(word1) * P(word2) * ... * P(word_n)
-            = 0.01 * 0.003 * 0.02 * ...
-            -> 0.0 (underflow after ~30 terms)
+掷 1 个骰子：均匀分布（平坦）
+2 个骰子的平均值：三角形分布（有峰）
+30 个骰子的平均值：近乎完美的钟形曲线
+
+只要方差有限，这对任意初始分布都成立。
 ```
 
-Log xác suất sửa chữa điều này.
+Điều này giải thích tại sao:
+- 测量差差近似 tuân theo phân bố đúng dạng (từ nhiều nguồn nhỏ và độc lập)
+- Sự khởi động quyền lực của mạng thần kinh sử dụng phân bố đúng trạng thái
+- 随机梯度下降(Stochastic Gradient Descent,SGD) của 梯度噪音 gần như tuân theo phân bố正态(许多样本梯度之和)
+- Trong một định giá trung bình và sự khác biệt, phân bố đúng dạng là phân bố lớn nhất
 
+### đối với số概率 (Log Probabilities)
+
+Sự xác suất ban đầu sẽ mang lại các vấn đề số.
+
+```math
+\begin{aligned}
+P(\text{sentence}) &= P(\text{word}_1) \cdot P(\text{word}_2) \cdot \ldots \cdot P(\text{word}_n) \\
+&= 0.01 \cdot 0.003 \cdot 0.02 \cdot \ldots \\
+&\to 0.0 \quad \text{(underflow after } \sim 30 \text{ terms)}
+\end{aligned}
 ```
-log P(sentence) = log P(word1) + log P(word2) + ... + log P(word_n)
-                = -4.6 + -5.8 + -3.9 + ...
-                -> finite number (no underflow)
+
+Đối với số xác suất giải quyết vấn đề:乘法 biến thành加法.
+
+```math
+\begin{aligned}
+\log P(\text{sentence}) &= \log P(\text{word}_1) + \log P(\text{word}_2) + \ldots + \log P(\text{word}_n) \\
+&= -4.6 + -5.8 + -3.9 + \ldots \\
+&\to \text{finite number (no underflow)}
+\end{aligned}
 ```
 
 Quy tắc:
-- log(a * b) = log(a) + log(b)
-- xác suất log luôn là <= 0 (vì 0 < P <= 1)
-- Thêm âm tính = ít khả năng
-- Thiệt hại giao hợp là xác suất log âm của lớp chính xác
+- $\log(a \cdot b) = \log(a) + \log(b)$
+- Đối với tỷ lệ$\le 0$( vì $0 < P \le 1$(văn)
+- Số giá trị越负, khả năng xảy ra越小
+- 交叉损失就是正确类别概率的负对数
 
-### Softmax như một phân phối xác suất
+### 作为概率分布的软max(Softmax như một phân phối xác suất)
 
-Các mạng thần kinh phát ra điểm số thô (logits). Softmax chuyển đổi chúng thành phân bố xác suất hợp lệ.
+神经网络输出原始分分(logits) ――Softmax sẽ chuyển chúng thành phân bố xác suất hiệu quả―
 
 ```
 softmax(z_i) = exp(z_i) / sum(exp(z_j) for all j)
 
-Properties:
-  - All outputs are in (0, 1)
-  - All outputs sum to 1
-  - Preserves relative ordering of inputs
-  - exp() amplifies differences between logits
+性质：
+  - 所有输出都位于 (0, 1)
+  - 所有输出之和为 1
+  - 保留输入的相对大小顺序
+  - exp() 放大 logits 之间的差异
 ```
 
-Trù mềmmax: trừ logit tối đa trước khi tăng số để ngăn chặn quá tải.
+Softmax 技巧:Từ số trước khi yêu cầu giảm logit tối đa, để ngăn chặn tràn.
 
 ```
 z = [100, 101, 102]
-exp(102) = overflow
+exp(102) = 溢出
 
 z_shifted = z - max(z) = [-2, -1, 0]
-exp(0) = 1  (safe)
+exp(0) = 1（安全）
 
-Same result, no overflow.
+结果相同，但不会溢出。
 ```
 
-Log-softmax kết hợp softmax và log cho sự ổn định số. PyTorch sử dụng điều này bên trong để mất entropy chéo.
+Log-softmax sẽ hợp tác với log 合并, để đạt được tính ổn định số lượng. PyTorch sử dụng nó trong máy tính giao dịch.
 
-### Tiêu chuẩn
+### 采样(Phác mẫu)
 
-Phân tích mẫu có nghĩa là rút ra các giá trị ngẫu nhiên từ phân phối.
-- Thả các mẫu ngẫu nhiên mà các tế bào thần kinh để nới
-- Dữ liệu tăng cường mẫu biến đổi ngẫu nhiên
-- Các mô hình ngôn ngữ lấy mẫu token tiếp theo từ phân phối dự đoán
-- Các mô hình phân phối lấy mẫu tiếng ồn và dần dần tiêu diệt
+采样指从分布中抽取随机值── 在机器学习中:
+- 随机失活(Dropout)随机选择要置零 神经元
+- 数据增强(Data Augmentation) 采样随机变换
+- 语言模型从预测分布中采样下一个词元(Token)
+- 扩散模型采样噪音,再逐步去噪音
 
-Việc lấy mẫu từ phân phối tùy tiện đòi hỏi các kỹ thuật như lấy mẫu biến đổi ngược, lấy mẫu từ chối hoặc thủ thuật tái định đo (chỉ được sử dụng trong VAEs).
+Từ bất kỳ phân bố phân bố như vậy cần phải ngược biến đổi như vậy.
 
 ```figure
 gaussian-pdf
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Các cơ sở xác suất
+### 第 1 步:概率基础(Bước 1: Cơ sở xác suất)
 
 ```python
 import math
@@ -282,7 +300,7 @@ p_king_given_face = conditional_probability(4/52, 12/52)
 print(f"P(King | Face card) = {p_king_given_face:.4f}")
 ```
 
-### Bước 2: PMF và PDF từ đầu
+### 第 2 步: từ零实现 PMF 和 PDF(Bước 2: PMF và PDF từ đầu)
 
 ```python
 def bernoulli_pmf(k, p):
@@ -305,7 +323,7 @@ def normal_pdf(x, mu, sigma):
     return coeff * math.exp(exponent)
 ```
 
-### Bước 3: Giá trị dự kiến và sự khác biệt
+### 第3 步:期望值与方差 (Phase 3: Giá trị dự kiến và sự khác biệt)
 
 ```python
 def expected_value(values, probabilities):
@@ -322,7 +340,7 @@ var = variance(die_values, die_probs)
 print(f"Die: E[X] = {mu:.4f}, Var(X) = {var:.4f}, SD = {var**0.5:.4f}")
 ```
 
-### Bước 4: Tiêu mẫu từ phân phối
+### 第 4 步: từ phân bố中采样(Bước 4: lấy mẫu từ phân phối)
 
 ```python
 def sample_bernoulli(p, n=1):
@@ -353,7 +371,7 @@ def sample_normal_box_muller(mu, sigma, n=1):
     return samples
 ```
 
-### Bước 5: Softmax và xác suất log
+### 第 5 步:Softmax 与对数概率 (Phase 5: Softmax và xác suất log)
 
 ```python
 def softmax(logits):
@@ -374,7 +392,7 @@ def cross_entropy_loss(logits, target_index):
     return -log_probs[target_index]
 ```
 
-### Bước 6: Phương pháp giới hạn trung tâm
+### 第 6 步:演示中心极限定理(Bước 6: Bước 6: Bước chứng minh định lý giới hạn trung ương)
 
 ```python
 def demonstrate_clt(dist_fn, n_samples, n_averages):
@@ -385,7 +403,7 @@ def demonstrate_clt(dist_fn, n_samples, n_averages):
     return averages
 ```
 
-### Bước 7: Hình ảnh
+### 第7 步:可视化(Bước 7: Khán hình)
 
 ```python
 import matplotlib.pyplot as plt
@@ -395,11 +413,11 @@ ys = [normal_pdf(x, mu, sigma) for x, mu, sigma in ...]
 plt.plot(xs, ys)
 ```
 
-Các thực hiện đầy đủ với tất cả các hình ảnh hóa là trong `code/probability.py`- Tôi không biết.
+ hoàn toàn thực hiện và tất cả những gì có thể nhìn thấy`code/probability.py`
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với NumPy và SciPy, tất cả trên đều là một dòng:
+Sử dụng NumPy và SciPy, các chức năng trên có thể được thực hiện bằng một đường调用:
 
 ```python
 import numpy as np
@@ -418,41 +436,51 @@ print(f"Softmax: {probs}")
 print(f"Log-softmax: {log_probs}")
 ```
 
-Anh đã xây dựng những cái này từ đầu rồi, giờ anh biết những gì thư viện gọi đang làm.
+Bạn đã thực hiện những chức năng này từ không. Bây giờ bạn biết những thứ này được sử dụng để làm gì.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện lấy mẫu biến đổi ngược cho phân bố theo hàm số. Kiểm tra bằng cách lấy mẫu 10.000 giá trị và so sánh histogram với PDF thực.
+1. 实现 chỉ số phân bố của ngược thay đổi thay đổi 采样;; 采样 10.000 个值, sẽ trực tiếp hình ảnh với thực PDF so sánh để xác minh kết quả;;
 
-2. Xây dựng một bảng phân phối chung cho hai con số đốm có tải, tính toán các phân phối biên và kiểm tra xem các con số đốm có độc lập hay không.
+2. Vì hai 子 có phân bố kết hợp cấu trúc ︎ phân bố biên giới tính toán,并 kiểm tra xem hai 子 có độc lập không︎
 
-3. Xét mất lượng entropy chéo cho một phân loại 5 lớp xuất logits `[2.0, 0.5, -1.0, 3.0, 0.1]`khi lớp đúng là chỉ số 3. Sau đó xác minh câu trả lời của bạn với PyTorch `nn.CrossEntropyLoss`- Tôi không biết.
+3. Một 5 phân loại máy phát logits `[2.0, 0.5, -1.0, 3.0, 0.1]`,正确类别索引为 3――计算交叉损失, tái sử dụng PyTorch 的 `nn.CrossEntropyLoss`验证答案──
 
-4. Viết một hàm lấy danh sách xác suất log và trả lại chuỗi có khả năng nhất, tổng xác suất log và xác suất nguyên thô tương đương.
+4.  biên tập hàm, nhận danh sách xác suất số, trả lại chuỗi có thể nhất 总对数概率以及等价的原始概率──使用含50个词且每个词概率均为0.01个句子测试──
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**Từ phân bố trung bình `u`, rồi quay lại$-\ln(1 - u) / \lambda$◊ kiểm tra liệu giá trị trung bình mẫu có gần $1/\lambda$, cũng như các hộp có phù hợp không$\lambda e^{-\lambda x}$
+
+**练习 2。**Hãy điền vào một biểu đồ 6x6 để mỗi đơn vị đều có tỷ lệ và tất cả các đơn vị đều có tỷ lệ 1, rồi bạn sẽ dùng`joint_to_marginals` Sử dụng`check_independence`Chỉ khi mỗi đơn vị đều bằng với hai phần xác suất của nó, hai phần được độc lập với nhau.
+
+**练习 3。**Đối với các logits  ứng dụng `softmax`, rồi lấy chỉ số 3 phần xác suất của $-\ln$Kết quả phải gần 0.421, đó là đúng.`nn.CrossEntropyLoss`Đối với cùng các logic và mục tiêu cho giá trị.
+
+**练习 4。**Để tăng tỷ lệ xác suất số, đừng tăng tỷ lệ xác suất nguyên thủy. Đối với 50 tỷ lệ xác suất là 0.01 từ, tổng và phải là$50 \ln(0.01) \approx -230.26$, nguyên始概率为$10^{-100}$
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Sample space | "All the possibilities" | The set S of every possible outcome of an experiment |
-| PMF | "The probability function" | A function that gives the exact probability of each discrete outcome, summing to 1 |
-| PDF | "The probability curve" | A density function for continuous variables. Integrate it over an interval to get probability |
-| Conditional probability | "Probability given something" | P(A\|B) = P(A and B) / P(B). The foundation of Bayesian thinking and Bayes' theorem |
-| Independence | "They don't affect each other" | P(A and B) = P(A) * P(B). Knowing one event tells you nothing about the other |
-| Expected value | "The average" | The probability-weighted sum of all outcomes. The loss function is an expected value |
-| Variance | "How spread out" | The expected squared deviation from the mean. High variance = noisy, unstable estimates |
-| Normal distribution | "The bell curve" | f(x) = (1/sqrt(2*pi*sigma^2)) * exp(-(x-mu)^2/(2*sigma^2)). Appears everywhere due to the CLT |
-| Central Limit Theorem | "Averages become normal" | The mean of many independent samples converges to a normal distribution regardless of the source |
-| Joint distribution | "Two variables together" | P(X, Y) describes the probability of every combination of X and Y outcomes |
-| Marginal distribution | "Sum out the other variable" | P(X) = sum_y P(X, Y). Recovers one variable's distribution from the joint |
-| Log probability | "Log of the probability" | log P(x). Turns products into sums, preventing numerical underflow in long sequences |
-| Softmax | "Turn scores into probabilities" | softmax(z_i) = exp(z_i) / sum(exp(z_j)). Maps real-valued logits to a valid probability distribution |
-| Cross-entropy | "The loss function" | -sum(p_true * log(p_predicted)). Measures how different two distributions are. Lower is better |
-| Logits | "Raw model outputs" | Unnormalized scores before softmax. Named after the logistic function |
-| Sampling | "Drawing random values" | Generating values according to a probability distribution. How models generate output |
+| 样本空间（Sample Space） | “所有可能性” | 一次试验所有可能结果组成的集合 $S$ |
+| 概率质量函数（PMF） | “概率函数” | 给出每个离散结果确切概率的函数，所有概率之和为 1 |
+| 概率密度函数（PDF） | “概率曲线” | 连续变量的密度函数，对区间积分才得到概率 |
+| 条件概率（Conditional Probability） | “已知某事的概率” | $P(A \mid B) = P(A \text{ and } B) / P(B)$。贝叶斯思维和贝叶斯定理的基础 |
+| 独立性（Independence） | “互不影响” | $P(A \text{ and } B) = P(A) \cdot P(B)$。知道一个事件并不能提供另一个事件的信息 |
+| 期望值（Expected Value） | “平均值” | 所有结果按概率加权的和。损失函数就是一种期望值 |
+| 方差（Variance） | “分散程度” | 与均值偏差的平方的期望。方差大意味着估计噪声大、不稳定 |
+| 正态分布（Normal Distribution） | “钟形曲线” | $f(x) = (1/\sqrt{2\pi\sigma^2}) \cdot \exp(-(x-\mu)^2/(2\sigma^2))$。由于 CLT 而随处可见 |
+| 中心极限定理（Central Limit Theorem） | “平均值趋于正态” | 许多独立样本在中心化并缩放后的均值，对任意具有有限方差的源分布都趋近于正态分布 |
+| 联合分布（Joint Distribution） | “把两个变量放在一起” | $P(X, Y)$ 描述 $X$ 和 $Y$ 各结果组合的概率 |
+| 边缘分布（Marginal Distribution） | “对另一个变量求和消去” | $P(X) = \sum_y P(X, Y)$。从联合分布恢复单个变量的分布 |
+| 对数概率（Log Probability） | “概率的对数” | $\log P(x)$。将乘积转为求和，防止长序列中的数值下溢 |
+| Softmax | “把得分转为概率” | $\text{softmax}(z_i) = \exp(z_i) / \sum_j \exp(z_j)$。把实数 logits 映射为有效概率分布 |
+| 交叉熵（Cross-entropy） | “损失函数” | $-\sum p_{\text{true}} \cdot \log(p_{\text{predicted}})$。衡量两个分布的差异，越小越好 |
+| 逻辑值（Logits） | “模型的原始输出” | softmax 之前未归一化的得分，名称来自逻辑斯谛函数 |
+| 采样（Sampling） | “抽取随机值” | 按概率分布生成数值，是模型生成输出的方式 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [3Blue1Brown: But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo)- bằng chứng trực quan về lý do tại sao trung bình trở nên bình thường
-- [Stanford CS229 Probability Review](https://cs229.stanford.edu/section/cs229-prob.pdf)- tham chiếu ngắn gọn bao gồm tất cả mọi thứ ở đây và nhiều hơn nữa
-- [The Log-Sum-Exp Trick](https://gregorygundersen.com/blog/2020/02/09/log-sum-exp/)- tại sao sự ổn định số lượng quan trọng và làm thế nào để đạt được nó
+- [3Blue1Brown：中心极限定理究竟是什么？](https://www.youtube.com/watch?v=zeJD6dqJ5lo)- giá trị trung bình xu hướng về chứng minh khả quan của trạng thái chính xác
+- [Stanford CS229 概率复习](https://cs229.stanford.edu/section/cs229-prob.pdf)- 简明参考资料,覆盖本课及更多内容
+- [对数求和指数技巧（Log-Sum-Exp Trick）](https://gregorygundersen.com/blog/2020/02/09/log-sum-exp/)- Sự ổn định số là gì và làm thế nào để đạt được nó

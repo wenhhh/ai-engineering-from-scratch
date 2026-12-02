@@ -1,125 +1,122 @@
-# Các vector, matrix & Operations
+# 向量、矩阵与运算 ((Vêctơ, Matrix & Operations)
 
-> Mỗi mạng thần kinh chỉ là sự nhân số của một số matrix với các bước bổ sung.
+> Trọng tâm của mạng thần kinh là mô hình nhân, thêm vào một số bước khác.
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lesson 01 (Linear Algebra Intuition)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một lớp Matrix với các hoạt động thông minh về các yếu tố, nhân số matrix, chuyển giao, xác định và ngược lại
-- Hóa ra sự nhân nhân bằng các yếu tố và sự nhân tử và giải thích khi nào mỗi ứng dụng
-- Thực hiện một lớp mạng thần kinh dày đặc duy nhất (`relu(W @ x + b)`) chỉ sử dụng lớp Matrix từ đầu
-- Giải thích các quy tắc phát sóng và cách việc bổ sung thiên vị hoạt động trong các khung mạng thần kinh
+- 构建 Matrix 类, hỗ trợ từng yếu tố运算 (Element-wise operation) 矩阵乘法、转置、行列式和逆矩阵
+- 区分 từng yếu tố乘法 và矩阵乘法, và giải thích các trường hợp ứng dụng của riêng mình
+- Chỉ sử dụng từ zero thực hiện của Matrix 类, xây dựng một toàn kết nối tầng mạng thần kinh (Dens layer), tức là`relu(W @ x + b)`
+- 解释广播(Broadcasting) quy tắc, cũng như hệ thống mạng lưới thần kinh làm thế nào để hoàn thành định vị加法
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn muốn xây dựng một mạng lưới thần kinh. Bạn đọc mã và thấy điều này:
+Bạn muốn xây dựng một mạng lưới thần kinh, đọc code và thấy đoạn này:
 
-```
+```text
 output = activation(weights @ input + bias)
 ```
 
-Đó là`@`là nhân tử liệu.`weights`là một matrix.`input`nếu bạn không biết các hoạt động đó làm gì, đường này là phép thuật. nếu bạn biết, nó là toàn bộ chuyển tiếp về phía trước của một lớp trong ba hoạt động.
+Trong số đó `@`表示矩阵乘法,`weights`Đúng là một cái cột,`input`Nếu không hiểu những vận hành này, thì mã này giống như ma thuật; hiểu sau đó sẽ thấy, nó sử dụng ba bước vận hành để hoàn thành toàn bộ chuyển tiếp của mạng lưới.
 
-Mỗi hình ảnh mà mô hình của bạn xử lý là một matrix của các giá trị pixel. Mỗi từ nhúng là một vector. Mỗi lớp của mỗi mạng thần kinh là một sự chuyển đổi matrix. Bạn không thể xây dựng hệ thống AI mà không biết matrix một cách thông thạo, giống như bạn không thể viết mã mà không hiểu các biến.
+Mỗi hình ảnh trong mô hình xử lý là một mô hình mô hình, mỗi từ được nhúng vào (word embedding) là một mô hình, mỗi lớp mạng thần kinh đều liên quan đến một mô hình thay đổi. Không quen thuộc với mô hình vận hành là không thể xây dựng AI  hệ thống, giống như không hiểu biến số là không thể lập trình.
 
-Bài học này giúp bạn có sự thịnh vượng từ đầu.
+Bài học này sẽ được thực hiện từ không, giúp bạn có kỹ năng nắm bắt những hoạt động này.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Các vector: danh sách số được sắp xếp
+### 向量:有序数字列表(Vêctor: danh sách số được sắp xếp)
 
-Một vector là một danh sách số với một hướng và quy mô. Trong AI, vector đại diện cho các điểm dữ liệu, tính năng hoặc tham số.
+向量 (向量) là một chuỗi có thứ tự, có chiều hướng và mô hình.
 
-```
-v = [3, 4]        -- a 2D vector
-w = [1, 0, -2]    -- a 3D vector
-```
-
-Một vector 2D `[3, 4]`chỉ ra các phối hợp (3, 4) trên một máy bay. chiều dài (lượng lớn) của nó là 5 (lối ba - 3-4 - 5).
-
-### Matrix: lưới số
-
-Một matrix là một lưới 2D. Dòng và cột. Một m x n matrix có m hàng và n cột.
-
-```
-A = | 1  2  3 |     -- 2x3 matrix (2 rows, 3 columns)
-    | 4  5  6 |
+```text
+v = [3, 4]        -- 二维向量
+w = [1, 0, -2]    -- 三维向量
 ```
 
-Trong mạng thần kinh, các matrices trọng lượng chuyển đổi các vector đầu vào thành vector đầu ra. Một lớp có 784 đầu vào và 128 đầu ra sử dụng một matrices trọng lượng 128x784.
+2 chiều`[3, 4]`Đường dài của nó, cũng là hình dài, là 5, đối với chiều dài 3-4-5 直角三角形.
 
-### Tại sao hình dạng quan trọng
+### 矩阵:二维数字网格 (đường số)
 
-Sự nhân số của matrix có một quy tắc nghiêm ngặt:`(m x n) @ (n x p) = (m x p)`- Các kích thước bên trong phải phù hợp.
+矩阵(Matrix) được tạo thành bởi các行和列.$m \times n$矩阵 có $m$Đi,$n$列──
 
+```math
+A = \begin{bmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{bmatrix} \quad \text{2x3 matrix (2 rows, 3 columns)}
 ```
+
+Trong mạng thần kinh, khối trọng lượng sẽ chuyển đổi khối lượng nhập thành khối lượng ra. Một có 784 khối lượng nhập 128 khối lượng ra.
+
+### Tại sao hình dạng rất quan trọng (Why shapes matter)
+
+Có những quy tắc nghiêm ngặt:`(m x n) @ (n x p) = (m x p)`, nội bộ kích thước phải phù hợp.
+
+```text
 (128 x 784) @ (784 x 1) = (128 x 1)
-  weights       input       output
+  权重          输入        输出
 
-Inner dimensions: 784 = 784  -- valid
+内侧维度： 784 = 784  -- 合法
 ```
 
-Nếu bạn nhận được một sai lầm không phù hợp hình dạng trong PyTorch, đây là lý do tại sao.
+PyTorch báo cáo hình dạng không phù hợp khi sai lầm, thường là liên quan đến quy tắc này.
 
-### Bản đồ hoạt động
+### 运算速览(Khét hoạt động)
 
-| Operation | What it does | Neural network use |
+| 运算 | 作用 | 神经网络中的用途 |
 |-----------|-------------|-------------------|
-| Addition | Element-wise combine | Adding bias to output |
-| Scalar multiply | Scale every element | Learning rate * gradients |
-| Matrix multiply | Transform vectors | Layer forward pass |
-| Transpose | Flip rows and columns | Backpropagation |
-| Determinant | Single number summary | Checking invertibility |
-| Inverse | Undo a transformation | Solving linear systems |
-| Identity | Do-nothing matrix | Initialization, residual connections |
+| 加法（Addition） | 逐元素相加 | 为输出添加偏置（Bias） |
+| 标量乘法（Scalar multiply） | 缩放每个元素 | 学习率乘以梯度 |
+| 矩阵乘法（Matrix multiply） | 变换向量 | 网络层前向传播 |
+| 转置（Transpose） | 交换行与列 | 反向传播（Backpropagation） |
+| 行列式（Determinant） | 用一个数概括矩阵的性质 | 检查可逆性（Invertibility） |
+| 逆矩阵（Inverse） | 撤销变换 | 求解线性方程组 |
+| 单位矩阵（Identity） | 不改变输入的矩阵 | 初始化、残差连接（Residual connection） |
 
-### Sự nhân từ các yếu tố so với số tử
+### 逐元素乘法与矩阵乘法 (trong số tử số)
 
-Sự phân biệt này thường khiến người mới bắt đầu gặp khó khăn.
+Người học đầu tiên thường xuyên đụng độ hai phương pháp này.
 
-Điểm yếu tố: nhân các vị trí phù hợp. Cả hai matrices phải có cùng hình dạng.
+逐元素乘法: sẽ đối với các nguyên tố ở vị trí của mình, hai矩阵 phải có hình dạng giống nhau.
 
-```
-| 1  2 |   | 5  6 |   | 5  12 |
-| 3  4 | * | 7  8 | = | 21 32 |
-```
-
-Tần số tử liệu: sản phẩm điểm của các hàng và cột.
-
-```
-| 1  2 |   | 5  6 |   | 1*5+2*7  1*6+2*8 |   | 19  22 |
-| 3  4 | @ | 7  8 | = | 3*5+4*7  3*6+4*8 | = | 43  50 |
+```math
+\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} * \begin{bmatrix} 5 & 6 \\ 7 & 8 \end{bmatrix} = \begin{bmatrix} 5 & 12 \\ 21 & 32 \end{bmatrix}
 ```
 
-Các hoạt động khác nhau, kết quả khác nhau, quy tắc khác nhau.
+矩阵乘法:计算行与列的点积 (năm), bên trong dimension phải phù hợp.
 
-### Truyền thông
-
-Khi bạn thêm một vector thiên vị vào một số lượng đầu ra, các hình dạng không phù hợp.
-
+```math
+\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} @ \begin{bmatrix} 5 & 6 \\ 7 & 8 \end{bmatrix} = \begin{bmatrix} 1 \cdot 5 + 2 \cdot 7 & 1 \cdot 6 + 2 \cdot 8 \\ 3 \cdot 5 + 4 \cdot 7 & 3 \cdot 6 + 4 \cdot 8 \end{bmatrix} = \begin{bmatrix} 19 & 22 \\ 43 & 50 \end{bmatrix}
 ```
+
+两者是不同的运算,结果不同,规则也不同.
+
+### 广播(Tác phẩm phát sóng)
+
+Khi đưa các biến số chuyển hướng lên các mô hình đầu ra, hai hình dạng không giống nhau.
+
+```text
 | 1  2  3 |   +   [10, 20, 30]
 | 4  5  6 |
 
-Broadcasting stretches the vector across rows:
+广播将该向量扩展到各行：
 
 | 1  2  3 |   | 10  20  30 |   | 11  22  33 |
 | 4  5  6 | + | 10  20  30 | = | 14  25  36 |
 ```
 
-Mỗi khung hiện đại tự động làm điều này. hiểu nó ngăn ngừa sự nhầm lẫn khi hình dạng dường như sai nhưng mã chạy.
+现代框架都会自动完成这个操作――理解广播后,面对形状看似不匹配,代码却能运行情况,就不会困惑――
 
 ```figure
 vector-projection
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: lớp vector
+### 步骤 1:向量类(Vêctor class)
 
 ```python
 class Vector:
@@ -146,7 +143,7 @@ class Vector:
         return sum(x ** 2 for x in self.data) ** 0.5
 ```
 
-### Bước 2: lớp matrix với các hoạt động cốt lõi
+### 步骤 2: hỗ trợ các mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô hình mô mô mô mô hình mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô mô
 
 ```python
 class Matrix:
@@ -230,7 +227,7 @@ class Matrix:
         ])
 ```
 
-### Bước 3: Hãy xem nó hoạt động
+### 步骤 3:运行验证(Xem nó hoạt động)
 
 ```python
 A = Matrix([[1, 2], [3, 4]])
@@ -246,7 +243,7 @@ I = Matrix.identity(2)
 print("A @ A^-1 =", A.matmul(A.inverse_2x2()).data)
 ```
 
-### Bước 4: Kết nối với mạng lưới thần kinh
+### 步骤 4: kết nối với mạng thần kinh (connect to neural networks)
 
 ```python
 import random
@@ -270,11 +267,11 @@ print(f"Output shape: {output.shape}")
 print(f"Output: {output.data}")
 ```
 
-Đây là một lớp dày đặc đơn:`output = relu(W @ x + b)`Mỗi lớp dày đặc trong mỗi mạng thần kinh đều làm điều này.
+Đây là một tầng kết nối toàn diện:`output = relu(W @ x + b)`❖ Mỗi tầng kết nối trong mạng thần kinh đều thực hiện loại tính toán này.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-NumPy làm mọi thứ ở trên trong ít đường và các thứ tự lớn hơn nhanh hơn.
+NumPy sử dụng ít mã hơn để hoàn thành tất cả các hoạt động trên, tốc độ cũng có thể nâng cao nhiều cấp số.
 
 ```python
 import numpy as np
@@ -299,9 +296,9 @@ print(f"\nNeural network layer: {weights.shape} @ {inputs.shape} = {output.shape
 print(f"Output:\n{output}")
 ```
 
-- `@`operator trong Python call `__matmul__`NumPy thực hiện nó với các thói quen BLAS tối ưu được viết bằng C và Fortran.
+Python của `@`运算符调用 `__matmul__`◊NumPy  thông qua C và Fortran 编写、经过优化的基础线性代数子程序(BLAS) thực hiện nó。 toán học tính toán giống nhau, tốc độ có thể nhanh hơn 100 lần。
 
-Truyền thông trong NumPy:
+NumPy 中的广播:
 
 ```python
 matrix = np.array([[1, 2, 3], [4, 5, 6]])
@@ -309,38 +306,46 @@ bias = np.array([10, 20, 30])
 print(matrix + bias)
 ```
 
-NumPy tự động phát sóng sự thiên vị 1D qua cả hai hàng. Đây là cách việc bổ sung thiên vị hoạt động trong mọi khung mạng thần kinh.
+NumPy tự động sẽ có một chiều lệch định vị phát sóng đến hai đường.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này tạo ra một lời nhắc để dạy các hoạt động matrix thông qua trực giác hình học.`outputs/prompt-matrix-operations.md`- Tôi không biết.
+本课产出一个提示词,通过几何直觉讲授矩阵运算,见`outputs/prompt-matrix-operations.md`
 
-Các lớp Matrix được xây dựng ở đây là nền tảng cho các hệ thống mạng lưới thần kinh nhỏ chúng tôi xây dựng trong giai đoạn 3, Bài học 10.
+Các lớp Matrix được xây dựng trong đó sẽ trở thành cơ sở của khung mạng thần kinh nhỏ trong giai đoạn 3 thứ 10 của lớp.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Verify the inverse.**Tăng nhiều`A @ A.inverse_2x2()`và xác nhận bạn có được các mã số danh tính. thử với ba mã số 2x2 khác nhau.
+1. **验证逆矩阵。**计算 `A @ A.inverse_2x2()`, xác nhận được đơn vị矩阵. Sử dụng ba thử 2x2矩阵.
 
-2. **Implement 3x3 inverse.**Lớn thêm lớp Matrix để tính toán ngược cho các matrices 3x3 bằng cách sử dụng phương pháp adjugate.`np.linalg.inv`- Tôi không biết.
+2. **实现 3x3 逆矩阵。**扩展 Matrix 类, sử dụng kèm theo矩阵法(Adjugate method) tính toán 3x3 矩阵的逆,并与NumPy 的 `np.linalg.inv`Đối với các bài kiểm tra.
 
-3. **Build a two-layer network.**Sử dụng chỉ lớp Matrix của bạn (không có NumPy), tạo một mạng thần kinh hai lớp: đầu vào (3) -> ẩn (4) -> đầu ra (2). Tạo ra các trọng lượng ngẫu nhiên, chạy một bước đi về phía trước và xác minh tất cả các hình dạng đều chính xác.
+3. **构建两层网络。**Chỉ sử dụng Matrix riêng của mình, không sử dụng NumPy, tạo hai tầng mạng thần kinh:输入 (3) -> 隐藏层 (4) -> 输出 (2)。随机初始化权重,执行一次前向传播,并验证所有形状。
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**Đối với ba khối phân biệt tính toán`A @ A.inverse_2x2()`, và `1e-9`Trong phạm vi dung lượng khác nhau sẽ so sánh mỗi yếu tố với đơn vị矩阵. Đối với các đường thẳng là 0 của矩阵, ví dụ như [[1, 2], [2, 4]]`inverse_2x2`会抛出`ValueError`, đây là kết quả mong đợi.
+
+**练习 2。**Trước tiên tính toán 3x3 余子式矩阵, chuyển đặt được kèm theo矩阵, tái định từng yếu tố trừ thành `determinant()`❖ kiểm tra`A @ A_inv`Có phải có một đơn vị mô hình, và mỗi yếu tố trong `1e-9`Trong`np.linalg.inv(A)`Một chiều.
+
+**练习 3。**相乘前先写出每个矩阵的形状:`W1`là 4x3,`W2`là 2x4, với`demo_neural_network_layer`Một致──3x1 của các đầu vào phải được 4x1 của các khối lượng ẩn và 2x1 của các đầu ra──
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Vector | "An arrow" | An ordered list of numbers. In AI: a point in high-dimensional space. |
-| Matrix | "A table of numbers" | A linear transformation. It maps vectors from one space to another. |
-| Matrix multiply | "Just multiply the numbers" | Dot products between every row of the first matrix and every column of the second. Order matters. |
-| Transpose | "Flip it" | Swap rows and columns. Turns an m x n matrix into n x m. Critical in backpropagation. |
-| Determinant | "Some number from the matrix" | Measures how much the matrix scales area (2D) or volume (3D). Zero means the transformation crushes a dimension. |
-| Inverse | "Undo the matrix" | The matrix that reverses the transformation. Only exists when the determinant is not zero. |
-| Identity matrix | "The boring matrix" | The matrix equivalent of multiplying by 1. Used in residual connections (ResNets). |
-| Broadcasting | "Magic shape fixing" | Stretching a smaller array to match a larger one by repeating along missing dimensions. |
-| Element-wise | "Regular multiplication" | Multiply matching positions. Both arrays must have the same shape (or be broadcastable). |
+| 向量（Vector） | “一支箭头” | 一列有序数字；在 AI 中表示高维空间中的一个点。 |
+| 矩阵（Matrix） | “一张数字表” | 一种线性变换，将向量从一个空间映射到另一个空间。 |
+| 矩阵乘法（Matrix multiply） | “把数字乘起来” | 第一个矩阵的每一行与第二个矩阵的每一列分别求点积，顺序不能随意交换。 |
+| 转置（Transpose） | “翻过来” | 交换行和列，将 $m \times n$ 矩阵变为 $n \times m$，在反向传播中不可或缺。 |
+| 行列式（Determinant） | “从矩阵算出的某个数” | 衡量矩阵对二维面积或三维体积的缩放程度。为零意味着变换压缩掉了一个维度。 |
+| 逆矩阵（Inverse） | “撤销矩阵操作” | 逆转原变换的矩阵，只在行列式非零时存在。 |
+| 单位矩阵（Identity matrix） | “没什么作用的矩阵” | 相当于数字运算中的乘以 1，用于残差网络（ResNet）的残差连接。 |
+| 广播（Broadcasting） | “自动修复形状的魔法” | 沿缺失维度重复较小数组，使其形状能够匹配较大数组。 |
+| 逐元素（Element-wise） | “普通乘法” | 对应位置相乘，两个数组必须形状相同或可以广播。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [3Blue1Brown: Essence of Linear Algebra](https://www.3blue1brown.com/topics/linear-algebra)- trực giác thị giác cho mỗi hoạt động được đề cập ở đây
-- [NumPy documentation on broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html)- các quy tắc chính xác của NumPy
-- [Stanford CS229 Linear Algebra Review](http://cs229.stanford.edu/section/cs229-linalg.pdf)- tham chiếu ngắn gọn cho toán toán tuyến tính cụ thể ML
+- [3Blue1Brown：线性代数的本质（Essence of Linear Algebra）](https://www.3blue1brown.com/topics/linear-algebra): 本课程各种运算的视觉直觉
+- [NumPy 广播文档（Broadcasting）](https://numpy.org/doc/stable/user/basics.broadcasting.html)Số người theo dõi:
+- [斯坦福 CS229 线性代数复习资料（Linear Algebra Review）](http://cs229.stanford.edu/section/cs229-linalg.pdf): Façãng đến máy học 线性代数

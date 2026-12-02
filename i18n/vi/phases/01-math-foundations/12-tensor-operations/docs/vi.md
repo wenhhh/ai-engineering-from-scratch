@@ -1,117 +1,122 @@
-# Các hoạt động căng thẳng
+# 张量运算(Tăng lực hoạt động)
 
-> Các tensor là ngôn ngữ chung giữa dữ liệu và học tập sâu. Mỗi hình ảnh, mỗi câu, mọi gradient chảy qua chúng.
+> 张量(Tensor) là ngôn ngữ chung giữa dữ liệu và đào tạo sâu (Deep Learning,DL).
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices & Operations)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉，Linear Algebra Intuition）、第 02 课（向量、矩阵与运算，Vectors, Matrices & Operations）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện một lớp tensor với hình dạng, bước, tái hình, chuyển giao và các hoạt động thông minh về yếu tố từ đầu
-- Sử dụng các quy tắc phát sóng để vận hành trên các tensor có hình dạng khác nhau mà không sao chép dữ liệu
-- Viết biểu thức tổng số cho các sản phẩm chấm, nhân tử liệu, các sản phẩm bên ngoài và các hoạt động đợt
-- Theo dõi các hình dạng tensor chính xác thông qua mỗi bước của sự chú ý đa đầu
+- Từ zero thực hiện hỗ trợ hình dạng, bước chiều, tái tạo, chuyển đổi và các loại khối lượng của các hoạt động từng yếu tố
+- 应用广播(Broadcasting) quy tắc, trong trường hợp không sao chép dữ liệu để thực hiện vận hành đối với lượng của các hình dạng khác nhau
+- 编写用于 điểm积、矩阵乘法、外积和批量运算的爱因斯坦求和(Einstein Summation, Einsum) biểu thức
+- 追踪多头注意力(Multi-Head Attention) từng bước của hình dạng xác thực张量
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn xây dựng một biến đổi, đường đi trước trông sạch sẽ, bạn chạy nó và nhận được:`RuntimeError: mat1 and mat2 shapes cannot be multiplied (32x768 and 512x768)`Bạn nhìn vào hình dạng, bạn thử một chuyển thể.`Expected 4D input (got 3D input)`Anh thêm một cái không ép, cái gì đó khác bị vỡ.
+Bạn xây dựng một Transformer, trước hướng truyền tải (Forward Pass) trông không có vấn đề.`RuntimeError: mat1 and mat2 shapes cannot be multiplied (32x768 and 512x768)` Bạn 着这些形状,尝试转置,结果又提示 `Expected 4D input (got 3D input)`✿ Bạn thêm một lần không ép, ở những nơi khác lại xuất hiện sai ✿
 
-Các lỗi hình dạng là lỗi phổ biến nhất trong mã học sâu. Chúng không khó khăn về mặt khái niệm - mỗi hoạt động có một hợp đồng hình dạng - nhưng chúng nhân nhanh. Một bộ biến đổi có hàng chục hình dạng, chuyển thể và phát sóng được nối với nhau. Một trục sai và các lỗi rơi vào vảy. Tệ hơn, một số sai lầm hình dạng không ném ra sai lầm. Họ lặng lẽ sản xuất rác bằng cách phát sóng theo chiều không đúng hoặc tổng hợp trên trục sai.
+形状错误 là những thiếu sót phổ biến nhất trong mã học sâu. Từ khái niệm không khó: mỗi loại vận hành đều có hình dạng ràng buộc (Shape Contract), nhưng vấn đề sẽ nhanh chóng chồng lên. Transformer sẽ được tái tạo, chuyển đặt và phát sóng hàng chục lần, một axes弄错就会引发连锁错误.
 
-Các matrix xử lý các mối quan hệ đôi giữa hai bộ vật. Dữ liệu thực không phù hợp với hai chiều. Một loạt 32 hình ảnh RGB ở 224x224 là một tensor 4D:`(32, 3, 224, 224)`- Tự quan tâm với 12 đầu cũng là 4D:`(batch, heads, seq_len, head_dim)`Bạn cần một cấu trúc dữ liệu tổng quát đến bất kỳ số lượng kích thước nào, với các hoạt động kết hợp sạch trên tất cả chúng.
+Các mô hình RGB của 2 bộ xử lý vật thể có hai quan hệ, nhưng dữ liệu thực không thể được đưa vào cấu trúc hai chiều.`(32, 3, 224, 224)`◊ có 12 đầu tự chú ý (Self-Attention) cũng là 4 chiều:`(batch, heads, seq_len, head_dim)`◊ Bạn cần một cấu trúc dữ liệu có thể được mở rộng đến bất kỳ chiều kích nào, và hoạt động của nó có thể được kết hợp rõ ràng trên tất cả các chiều kích.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Tensor là gì
+### 什么是张量(What is a tensor)
 
-Một tensor là một mảng số đa chiều với một loại dữ liệu đồng nhất.**rank**(hoặc **order**(trước đó, mỗi chiều kích là một**axis**- **shape**là một tuple liệt kê kích thước dọc theo mỗi trục.
+张量 là một tập hợp số lượng nhiều chiều của các loại dữ liệu thống nhất.**阶（Rank 或 Order）**, mỗi dimension được gọi là**轴（Axis）****形状（Shape）**Đó là một nhóm, có thể được xem như là một nhóm lớn.
 
 ```mermaid
 graph LR
-    S["Scalar<br/>rank 0<br/>shape: ()"] --> V["Vector<br/>rank 1<br/>shape: (3,)"]
-    V --> M["Matrix<br/>rank 2<br/>shape: (2,3)"]
-    M --> T3["3D Tensor<br/>rank 3<br/>shape: (2,2,2)"]
-    T3 --> T4["4D Tensor<br/>rank 4<br/>shape: (B,C,H,W)"]
+    S["标量（Scalar）<br/>0 阶<br/>形状: ()"] --> V["向量（Vector）<br/>1 阶<br/>形状: (3,)"]
+    V --> M["矩阵（Matrix）<br/>2 阶<br/>形状: (2,3)"]
+    M --> T3["三维张量<br/>3 阶<br/>形状: (2,2,2)"]
+    T3 --> T4["四维张量<br/>4 阶<br/>形状: (B,C,H,W)"]
 ```
 
-Tổng số các yếu tố = sản phẩm của tất cả các kích thước.`(2, 3, 4)`giữ `2 * 3 * 4 = 24`Các yếu tố.
+Tổng số nguyên tố = các kích thước lớn của số lượng.`(2, 3, 4)`包含 $2 \cdot 3 \cdot 4 = 24$个元素.
 
-### Các hình dạng căng thẳng trong học tập sâu
+### 张量形状 trong 深度学习 (tình hình căng thẳng trong học tập sâu)
 
-Các loại dữ liệu khác nhau được lập bản đồ cho các hình dạng tensor cụ thể theo quy ước.
+Theo quy tắc, các loại dữ liệu khác nhau đối phó với hình dạng khối lượng cụ thể.
 
 ```mermaid
 graph TD
-    subgraph Vision
+    subgraph Vision["视觉（Vision）"]
         V1["(B, C, H, W)<br/>32, 3, 224, 224"]
     end
-    subgraph NLP
+    subgraph NLP["自然语言处理（Natural Language Processing，NLP）"]
         N1["(B, T, D)<br/>16, 128, 768"]
     end
-    subgraph Attention
+    subgraph Attention["注意力（Attention）"]
         A1["(B, H, T, D)<br/>16, 12, 128, 64"]
     end
-    subgraph Weights
-        W1["Linear: (out, in)<br/>Conv2D: (out_c, in_c, kH, kW)<br/>Embedding: (vocab, dim)"]
+    subgraph Weights["权重（Weights）"]
+        W1["线性层（Linear）: (out, in)<br/>二维卷积（Conv2D）: (out_c, in_c, kH, kW)<br/>嵌入（Embedding）: (vocab, dim)"]
     end
 ```
 
-PyTorch sử dụng NCHW (channels-first). TensorFlow mặc định cho NHWC (channels-last).
+PyTorch sử dụng NCHW (NCHW) (Thanh nhất đường, kênh- Đầu tiên) (TensorFlow) (默认使用 NHWC) (Thanh cuối đường, kênh- Cuối cùng) (布局不匹配会导致不易察觉性能下降或错误)
 
-### Cách bố cục bộ nhớ hoạt động
+### 内存布局如何工作(Làm thế nào bộ nhớ bố trí hoạt động)
 
-Một mảng 2D trong bộ nhớ là một chuỗi 1D của các byte. **Strides**cho bạn biết có bao nhiêu yếu tố để bỏ qua để di chuyển một bước dọc theo mỗi trục.
+2D số trong bộ nhớ là một chuỗi các chữ cái.**步幅（Strides）**Nói cho anh biết, mỗi bước di chuyển cần phải nhảy qua bao nhiêu yếu tố.
 
 ```mermaid
 graph LR
-    subgraph "Row-major (C order)"
-        R["a b c d e f<br/>strides: (3, 1)"]
+    subgraph "行优先（Row-major，C 顺序）"
+        R["a b c d e f<br/>步幅: (3, 1)"]
     end
-    subgraph "Column-major (F order)"
-        C["a d b e c f<br/>strides: (1, 2)"]
+    subgraph "列优先（Column-major，F 顺序）"
+        C["a d b e c f<br/>步幅: (1, 2)"]
     end
 ```
 
-Transpose không di chuyển dữ liệu. Nó thay đổi các bước, tạo ra tensor **non-contiguous**-- các yếu tố của một dãy không còn lân cận trong bộ nhớ.
+转置(Transpose) không di chuyển dữ liệu, mà thay vào đó trao đổi bước幅, làm cho张量变为**非连续（Non-contiguous）**: Các yếu tố trong trong trong không còn gần nhau nữa.
 
-### Quy tắc phát thanh
+### 广播规则(Công tắc phát sóng)
 
-Truyền thông cho phép bạn vận hành trên các tensor hình dạng khác nhau mà không sao chép dữ liệu. Các hình dạng sắp xếp từ bên phải. Hai chiều kích tương thích khi chúng bằng hoặc một là 1.
+广播让你无需复制数据就能运算对不同形状的张量进行运算.
 
+```text
+张量 A:       (8, 1, 6, 1)
+张量 B:          (7, 1, 5)
+补齐后的 B:   (1, 7, 1, 5)
+结果:         (8, 7, 6, 5)
 ```
-Tensor A:     (8, 1, 6, 1)
-Tensor B:        (7, 1, 5)
-Padded B:     (1, 7, 1, 5)
-Result:       (8, 7, 6, 5)
-```
 
-### Einsum: hoạt động tensor phổ quát
+### Einsum:通用张量运算 ((Einsum: hoạt động tensor phổ quát)
 
-Einstein tổng kết gắn nhãn mỗi trục bằng một chữ cái. trục trong đầu vào nhưng không đầu ra được tổng hợp. Trục trong cả hai được giữ.
+爱因斯坦求和用字母标记每个轴── xuất hiện trong输入, nhưng chưa xuất hiện trong输出轴会被求和; đồng thời xuất hiện trong输出轴则保留──
 
 ```mermaid
 graph LR
-    subgraph "matmul: ik,kj -> ij"
-        A["A(I,K)"] --> |"sum over k"| C["C(I,J)"]
-        B["B(K,J)"] --> |"sum over k"| C
+    subgraph "矩阵乘法（matmul）: ik,kj -> ij"
+        A["A(I,K)"] --> |"沿 k 求和"| C["C(I,J)"]
+        B["B(K,J)"] --> |"沿 k 求和"| C
     end
 ```
 
-Các mô hình chính: `i,i->`(sản phẩm điểm), `i,j->ij`(tài sản xuất), `ii->`(đánh dấu), `ij->ji`(đưa ra),`bij,bjk->bik`(các bộ phận),`bhtd,bhsd->bhts`(Công điểm chú ý).
+关键模式:`i,i->`(点积,Dot Product)`i,j->ij`(外积,Sản phẩm bên ngoài)`ii->`(迹, dấu vết)`ij->ji`(đổi đặt)`bij,bjk->bik`(Bản lượng矩阵乘法, Batch Matmul)`bhtd,bhsd->bhts`(注意力分数)
 
 ```figure
 tensor-broadcast
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Mã sống trong `code/tensors.py`Mỗi bước đều đề cập đến việc thực hiện ở đó.
+代码 nằm ở `code/tensors.py` Mỗi bước đều đối phó với sự thực hiện của chúng.`code/tensors.ts`Trong phiên bản TypeScript 移植 sẽ in cùng một đầu ra.
 
-### Bước 1: Tăng suất lưu trữ và bước
+```bash
+python3 code/tensors.py
+npx tsx code/tensors.ts
+```
 
-Một tensor lưu trữ một danh sách số bằng phẳng cộng với metadata hình dạng.
+### 第 1 步:张量存储与步幅(Bước 1: Tăng suất lưu trữ và bước)
+
+张量存储 một danh sách số lượng 平 và hình dạng dữ liệu.
 
 ```python
 class Tensor:
@@ -145,11 +150,11 @@ class Tensor:
         return tuple(strides)
 ```
 
-Để hình dạng `(3, 4)`, bước tiến là`(4, 1)`-- bỏ qua 4 yếu tố để tiến lên một hàng, bỏ qua 1 yếu tố để tiến lên một cột.
+Đối với hình dạng`(3, 4)`, bước幅 là `(4, 1)`: trước bước nhảy qua 4 yếu tố, trước bước nhảy qua 1 yếu tố.
 
-### Bước 2: Tạo lại, nén, nén
+### 第 2 步:重塑、压缩和扩维(Bước 2: Tạo lại, nén, nén)
 
-Tạo lại hình dạng mà không thay đổi thứ tự của các yếu tố.`-1`cho một chiều để suy luận kích thước của nó.
+重塑(Reshape) thay đổi hình dạng mà không thay đổi trình tự các nguyên tố.`-1`, có thể tự động xác định kích thước này.
 
 ```python
 t = Tensor(list(range(12)), shape=(2, 6))
@@ -157,7 +162,7 @@ r = t.reshape((3, 4))
 r = t.reshape((-1, 3))
 ```
 
-Squeeze loại bỏ trục kích thước 1. Uncpress inserts one. Uncpressing là quan trọng cho phát sóng - một vector bias`(D,)`thêm vào một lô `(B, T, D)`cần không bị ép buộc`(1, 1, D)`- Tôi không biết.
+压缩(Squeeze)移除大小为 1 的轴,扩维(Unsqueeze)则插入一个这样的轴――扩维对广播至关重要:将偏置向量 `(D,)`Tăng đến dữ liệu hàng`(B, T, D)`上, cần phải mở rộng nó cho `(1, 1, D)`
 
 ```python
 t = Tensor(list(range(6)), shape=(1, 3, 1, 2))
@@ -166,9 +171,9 @@ v = Tensor([1, 2, 3])
 u = v.unsqueeze(0)
 ```
 
-### Bước 3: Chuyển và chuyển đổi
+### 第 3 步:转置与轴置换(Bước 3: Chuyển và chuyển giao)
 
-Transpose swaps hai trục, Permute sắp xếp lại tất cả trục, đây là cách bạn chuyển đổi giữa NCHW và NHWC.
+转置交换两个轴──轴置换(Permute) tái排列所有轴──转换 giữa NHWC và NHWC就是这样完成──
 
 ```python
 mat = Tensor(list(range(6)), shape=(2, 3))
@@ -178,11 +183,11 @@ t4d = Tensor(list(range(24)), shape=(1, 2, 3, 4))
 perm = t4d.permute((0, 2, 3, 1))
 ```
 
-Sau khi chuyển hoặc chuyển đổi, tensor không liên kết trong bộ nhớ.`view`thất bại trên các tensor không liên kết -- sử dụng `reshape`hoặc gọi`.contiguous()`Đầu tiên.
+转置或轴置后,张量在内存中不再连续.`view`会失败,应改用 `reshape`hoặc đầu tiên调用`.contiguous()`
 
-### Bước 4: Các hoạt động và giảm tính theo các yếu tố
+### 第 4 步:逐元素运算与归约(Bước 4: Các hoạt động và giảm tính theo các yếu tố)
 
-Các hoạt động thông minh về các yếu tố (lập thêm, nhân, trừ) áp dụng độc lập cho mỗi yếu tố và giữ lại hình dạng.
+逐元素运算                                                                                                                                                                                                                                                             
 
 ```python
 a = Tensor([[1, 2], [3, 4]])
@@ -192,11 +197,11 @@ d = a * 2
 s = a.sum(axis=0)
 ```
 
-Trung bình toàn cầu tập hợp trong một CNN: `(B, C, H, W).mean(axis=[2, 3])`sản xuất `(B, C)`. Tỷ lệ liên tục trung bình tập hợp trong NLP: `(B, T, D).mean(axis=1)`sản xuất `(B, D)`- Tôi không biết.
+卷积神经网络 (CNN) trong toàn局平均池化 (Global Average Pooling):`(B, C, H, W).mean(axis=[2, 3])` tạo ra `(B, C)`◊ trình tự trong xử lý ngôn ngữ tự nhiên:`(B, T, D).mean(axis=1)` tạo ra `(B, D)`
 
-### Bước 5: Truyền thông với NumPy
+### 第 5 步: sử dụng NumPy 广播(Bước 5: Truyền thông với NumPy)
 
-- `demo_broadcasting_numpy()`chức năng trong `tensors.py`cho thấy các mô hình cốt lõi.
+`demo_broadcasting_numpy()`函数 nằm trong `tensors.py`, cho thấy mô hình cốt lõi.
 
 ```python
 activations = np.random.randn(4, 3)
@@ -212,11 +217,11 @@ b = np.array([10, 20, 30, 40]).reshape(1, -1)
 outer = a * b
 ```
 
-Khoảng cách qua phát sóng: tái định dạng `(M, 2)`đến`(M, 1, 2)`và `(N, 2)`đến`(1, N, 2)`, trừ, vuông, cộng dọc theo trục cuối cùng, lấy gốc vuông. Kết quả: `(M, N)`- Tôi không biết.
+通过广播计算两两距离:将 `(M, 2)`重塑为 `(M, 1, 2)`,将 `(N, 2)`重塑为 `(1, N, 2)`, đằng sau phases reduce、平方、 along the last axis of query and、开平方── kết quả hình dạng là`(M, N)`
 
-### Bước 6: Các hoạt động của Einsum
+### 第 6 步:Einsum 运算(Bước 6: Các hoạt động Einsum)
 
-- `demo_einsum()`và `demo_einsum_gallery()`các hàm đi qua mọi mô hình chung.
+`demo_einsum()`和 `demo_einsum_gallery()`函数逐一演示所有常见模式──
 
 ```python
 a = np.array([1.0, 2.0, 3.0])
@@ -232,11 +237,11 @@ batch_B = np.random.randn(4, 5, 2)
 batch_mm = np.einsum("bij,bjk->bik", batch_A, batch_B)
 ```
 
-Chi phí tính toán của một sự suy giảm là sản phẩm của tất cả các kích thước chỉ số (được giữ và cộng lại).`bij,bjk->bik`với B=32, I=128, J=64, K=128: `32 * 128 * 64 * 128 = 33,554,432`số cộng nhiều.
+Chi phí tính toán của hợp đồng là số lượng lớn của tất cả các chỉ số, bao gồm cả chỉ số dự trữ và yêu cầu.$B=32$$I=128$$J=64$$K=128$của `bij,bjk->bik`, cần $32 \cdot 128 \cdot 64 \cdot 128 = 33{,}554{,}432$Lần thứ hai là...
 
-### Bước 7: Cơ chế chú ý qua einsum
+### 第 7 步: Thông qua một số 实现注意力机制(Bước 7: Cơ chế chú ý thông qua một số)
 
-- `demo_attention_einsum()`chức năng thực hiện nhiều đầu chú ý cuối đến cuối.
+`demo_attention_einsum()`函数端到端实现多头注意力──
 
 ```python
 B, H, T, D = 2, 4, 8, 16
@@ -256,22 +261,22 @@ concat = attn_output.transpose(0, 2, 1, 3).reshape(B, T, E)
 output = np.einsum("bte,ek->btk", concat, W_o)
 ```
 
-Mỗi bước là một hoạt động tensor: chiếu (matmul qua einsum), phân chia đầu (reform + transpose), điểm chú ý (batch matmul qua einsum), tổng trọng lượng (batch matmul qua einsum), đầu hợp (transpose + reshape), chiếu đầu ra (matmul qua einsum).
+Mỗi bước là张量运算:投影(通过 einsum 进行矩阵乘法) 、拆分注意力头(重塑 + 转置) 、计算注意力分数(通过 einsum 进行批量矩阵乘法) 、加权求和(通过 einsum 进行批量矩阵乘法) 、合并注意力头(转置 + 重塑) 、输出投影(通过 einsum 进行矩阵乘法) ⋅
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Scratch vs NumPy
+### Từ零实现 với NumPy đối với(Scratch vs NumPy)
 
-| Operation | Scratch (Tensor class) | NumPy |
+| 运算 | 从零实现（Tensor 类） | NumPy |
 |---|---|---|
-| Create | `Tensor([[1,2],[3,4]])` | `np.array([[1,2],[3,4]])` |
-| Reshape | `t.reshape((3,4))` | `a.reshape(3,4)` |
-| Transpose | `t.transpose(0,1)` | `a.T` or `a.transpose(0,1)` |
-| Squeeze | `t.squeeze(0)` | `np.squeeze(a, 0)` |
-| Sum | `t.sum(axis=0)` | `a.sum(axis=0)` |
-| Einsum | N/A | `np.einsum("ij,jk->ik", a, b)` |
+| 创建 | `Tensor([[1,2],[3,4]])` | `np.array([[1,2],[3,4]])` |
+| 重塑 | `t.reshape((3,4))` | `a.reshape(3,4)` |
+| 转置 | `t.transpose(0,1)` | `a.T` 或 `a.transpose(0,1)` |
+| 压缩 | `t.squeeze(0)` | `np.squeeze(a, 0)` |
+| 求和 | `t.sum(axis=0)` | `a.sum(axis=0)` |
+| 爱因斯坦求和 | 不适用 | `np.einsum("ij,jk->ik", a, b)` |
 
-### Scratch vs PyTorch
+### Từ零实现 với PyTorch đối với
 
 ```python
 import torch
@@ -289,56 +294,66 @@ t.transpose(0, 1).contiguous()
 torch.einsum("ik,kj->ij", A, B)
 ```
 
-PyTorch thêm autograd, hỗ trợ GPU và các hạt nhân BLAS tối ưu hóa.
+PyTorch  tăng tự động yêu cầu hướng dẫn(Autograd) 、 hình dạng xử lý máy tính (GPU) hỗ trợ, cũng như thông qua được tối ưu hóa cơ bản线性代数子程序(Basis Linear Algebra Subprograms,BLAS) 内核──形状语义完全相同── hiểu từ phiên bản thực hiện零, hình dạng sai lầm của PyTorch cũng có thể nhìn hiểu──
 
-### Mỗi lớp mạng thần kinh như một hoạt động tensor
+### 将每个神经网络层视为张量运算 (Tất cả các lớp mạng thần kinh như một hoạt động tensor)
 
-| Operation | Tensor Form | Einsum |
+| 运算 | 张量形式 | Einsum |
 |---|---|---|
-| Linear layer | `Y = X @ W.T + b` | `"bd,od->bo"` + bias |
-| Attention QKV | `Q = X @ W_q` | `"btd,dh->bth"` |
-| Attention scores | `Q @ K.T / sqrt(d)` | `"bhtd,bhsd->bhts"` |
-| Attention output | `softmax(scores) @ V` | `"bhts,bhsd->bhtd"` |
-| Batch norm | `(X - mu) / sigma * gamma` | element-wise + broadcast |
-| Softmax | `exp(x) / sum(exp(x))` | element-wise + reduction |
+| 线性层 | `Y = X @ W.T + b` | `"bd,od->bo"` + 偏置 |
+| 注意力 QKV | `Q = X @ W_q` | `"btd,dh->bth"` |
+| 注意力分数 | `Q @ K.T / sqrt(d)` | `"bhtd,bhsd->bhts"` |
+| 注意力输出 | `softmax(scores) @ V` | `"bhts,bhsd->bhtd"` |
+| 批量归一化（Batch Normalization） | `(X - mu) / sigma * gamma` | 逐元素运算 + 广播 |
+| Softmax | `exp(x) / sum(exp(x))` | 逐元素运算 + 归约 |
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này tạo ra hai lời nhắc lặp lại:
+本课产出两个可复用提示词(Prompt):
 
-1. **`outputs/prompt-tensor-shapes.md`**-- Một lời nhắc hệ thống để gỡ lỗi sự không phù hợp hình dạng tensor. Bao gồm các bảng quyết định cho mỗi hoạt động chung (matmul, broadcast, cat, linear, Conv2d, BatchNorm, softmax) và một bảng tìm kiếm sửa chữa.
+1. **`outputs/prompt-tensor-shapes.md`**: dùng để điều tra hệ thống 张量形形不匹配的提示词──包含各类常见运算 ((mathmul,broadcast,cat,linear,Conv2d,BatchNorm,softmax) của bảng quyết định, cũng như sửa chữa các chương trình tìm kiếm表──
 
-2. **`outputs/prompt-tensor-debugger.md`**-- Một lời nhắc sửa lỗi từng bước bạn dán vào bất kỳ trợ lý AI nào khi một lỗi hình dạng đang chặn bạn. Đưa nó thông điệp lỗi và hình dạng tensor của bạn, lấy lại chính xác sửa chữa.
+2. **`outputs/prompt-tensor-debugger.md`**Khi hình dạng sai cản trở tiến bộ, có thể dán vào bất kỳ AI trợ lý của phân đoạn điều chỉnh lời khuyên.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy -- Reshape round-trip.**Hãy lấy một tensor hình dạng `(2, 3, 4)`- Đổi lại nó để `(6, 4)`, sau đó là `(24,)`, rồi quay lại `(2, 3, 4)`. Định trình các yếu tố xác minh được duy trì tại mỗi bước bằng cách in dữ liệu phẳng.
+1. **简单：重塑往返。**取形为 `(2, 3, 4)`ng lượng, sẽ tái tạo thành `(6, 4)`, tái biến为`(24,)`, cuối cùng biến đổi `(2, 3, 4)`❖ Bác ấn 平 dữ liệu, xác minh từng bước đều giữ nguyên tố theo thứ tự.
 
-2. **Medium -- Implement broadcasting.**Tăng `Tensor`lớp với một `broadcast_to(shape)`phương pháp mở rộng kích thước 1 để phù hợp với một hình mục tiêu.`_elementwise_op`để phát sóng tự động trước khi hoạt động.`(3, 1)`và `(1, 4)`sản xuất `(3, 4)`- Tôi không biết.
+2. **中等：实现广播。**Vì vậy`Tensor`类添加 `broadcast_to(shape)`方法,将大小为 1 的维度扩展到目标形状――然后修改 `_elementwise_op`, làm cho nó trong vận hành trước tự động truyền hình.`(3, 1)`和 `(1, 4)`测试, kết quả nên được`(3, 4)`
 
-3. **Hard -- Build einsum from scratch.**Thực hiện một cơ bản `einsum(subscripts, *tensors)`hàm xử lý ít nhất: sản phẩm điểm (`i,i->`), số tử số (`ij,jk->ik`), sản phẩm bên ngoài (`i,j->ij`), và chuyển giao (`ij->ji`). Phân tích chuỗi chữ viết dưới, xác định các chỉ số bị ký kết, và vòng lặp trên tất cả các kết hợp chỉ số. So sánh kết quả của bạn với `np.einsum`- Tôi không biết.
+3. **困难：从零构建 einsum。**实现基础的 `einsum(subscripts, *tensors)`函数, ít nhất ủng hộ điểm积(`i,i->`(i)  矩阵乘法`ij,jk->ik`(),`i,j->ij`) và chuyển`ij->ji`)──解析下标字符串,识别缩并索引,遍历所有索引组合──将结果与 `np.einsum`Đối với...
 
-4. **Hard -- Attention shape tracker.**Viết một hàm có tính`batch_size`- `seq_len`- `embed_dim`, và`num_heads`như đầu vào và in ấn hình dạng chính xác tại mỗi bước của nhiều đầu chú ý: đầu vào, Q / K / V dự đoán, đầu chia, điểm chú ý, trọng lượng mềmmax, tổng cân, đầu hợp, đầu ra.`demo_attention_einsum()`đầu ra.
+4. **困难：注意力形状追踪器。**编写一个函数,以 `batch_size``seq_len``embed_dim`和 `num_heads`Để nhập, in nhiều đầu tập trung vào từng bước hình dạng chính xác: nhập,Q/K/V  chiếu, tách ra, phân phân đầu, tập trung vào, trọng lượng, trọng lượng, quyền tăng, cùng đầu, đầu ra, đầu ra, đầu ra.`demo_attention_einsum()`                                                                                                                                                                                                                                                              
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**Sử dụng `list(range(24))`Xây dựng 张量, để mỗi yếu tố có thể hiển thị vị trí của nó.`reshape`后,打印 `flatten().to_list()`Và kiểm tra xem nó vẫn theo thứ tự xếp hạng là 0 đến 23.
+
+**练习 2。**Chỉ khi hai chiều kích lớn như vậy hoặc một trong số đó là 1 giờ, chiều kích này có thể được phát sóng, do đó kiểm tra trước quy tắc này, thất bại khi bỏ ra sai lầm.`(3, 1)`和 `(1, 4)`, kiểm tra kết quả của`[i][j]`项是否等于 `a[i][0] + b[0][j]`,并将完整结果与NumPy đối với
+
+**练习 3。**按 `->`拆分下标── xuất hiện trong nhập nhưng không xuất hiện trong xuất hiện trong xuất hiện là tìm kiếm và chỉ mục, do đó qua mỗi chữ cái có giá trị lấy và kết quả sẽ được thêm vào vị trí xuất.`np.allclose(mine, np.einsum(...))`Trong các tập hợp nhỏ tự nhiên kiểm tra bốn tình huống này:
+
+**练习 4。**Từ chú ý`embed_dim // num_heads`开始,并断言 `embed_dim % num_heads == 0`                                                                                                                                                                                                                                                              `(batch_size, num_heads, seq_len, seq_len)`, Xin hãy xem xét hình dạng này và`demo_attention_einsum()`mô hình của bản in để kiểm tra sản xuất của bạn.
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Tensor | "A matrix but more dimensions" | A multi-dimensional array with uniform type and defined shape, strides, and operations |
-| Rank | "The number of dimensions" | The number of axes. A matrix has rank 2, not rank equal to its matrix rank |
-| Shape | "The size of the tensor" | A tuple listing the size along each axis. `(2, 3)` means 2 rows, 3 columns |
-| Stride | "How memory is laid out" | The number of elements to skip to advance one position along each axis |
-| Broadcasting | "It just works when shapes differ" | A strict set of rules: align from right, dimensions must be equal or one must be 1 |
-| Contiguous | "The tensor is normal" | Elements stored sequentially in memory with no gaps or reordering from the logical layout |
-| Einsum | "A fancy way to write matmul" | A general notation that expresses any tensor contraction, outer product, trace, or transpose in one line |
-| View | "Same as reshape" | A tensor sharing the same memory buffer but with different shape/stride metadata. Fails on non-contiguous data |
-| Contraction | "Summing over an index" | The general operation where a shared index between tensors is multiplied and summed, producing a lower-rank result |
-| NCHW / NHWC | "PyTorch vs TensorFlow format" | Memory layout conventions for image tensors. NCHW puts channels before spatial dims, NHWC puts them after |
+| 张量（Tensor） | “维度更多的矩阵” | 类型统一，并定义了形状、步幅及运算的多维数组 |
+| 阶（Rank） | “维度的数量” | 轴的数量。矩阵作为张量是 2 阶，这并不等于它在线性代数意义下的矩阵秩 |
+| 形状（Shape） | “张量的大小” | 列出各轴大小的元组。`(2, 3)` 表示 2 行、3 列 |
+| 步幅（Stride） | “内存如何布局” | 沿各轴前进一个位置需要跳过的元素数量 |
+| 广播（Broadcasting） | “形状不同也能直接算” | 一组严格规则：从右对齐，维度大小必须相等或其中一个为 1 |
+| 连续（Contiguous） | “张量处于正常状态” | 元素依照逻辑布局顺序存储在内存中，没有间隙或重排 |
+| 爱因斯坦求和（Einsum） | “矩阵乘法的花式写法” | 通用记法，一行即可表达张量缩并、外积、迹或转置 |
+| 视图（View） | “和重塑一样” | 共享同一内存缓冲区、但形状或步幅元数据不同的张量；对非连续数据会失败 |
+| 缩并（Contraction） | “沿一个索引求和” | 对张量之间的共享索引相乘并求和、产生低阶结果的一般运算 |
+| NCHW / NHWC | “PyTorch 与 TensorFlow 的格式” | 图像张量的内存布局惯例。NCHW 将通道放在空间维度之前，NHWC 则放在之后 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [NumPy Broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html)-- Các quy tắc kinh thánh với các ví dụ trực quan
-- [PyTorch Tensor Views](https://pytorch.org/docs/stable/tensor_view.html)- Khi xem hoạt động và khi họ sao chép
-- [einops](https://github.com/arogozhnikov/einops)-- Một thư viện làm cho việc tái định hình tensor dễ đọc và an toàn
-- [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/)- Hình ảnh hình dạng tensor chảy qua sự chú ý
-- [Einstein Summation in NumPy](https://numpy.org/doc/stable/reference/generated/numpy.einsum.html)-- Tài liệu tổng hợp đầy đủ với ví dụ
+- [NumPy 广播](https://numpy.org/doc/stable/user/basics.broadcasting.html)Có chứa các quy tắc tiêu chuẩn về ví dụ có thể nhìn thấy
+- [PyTorch 张量视图](https://pytorch.org/docs/stable/tensor_view.html): Khi nào bạn có thể sử dụng hình ảnh, khi nào bạn sẽ sao chép dữ liệu
+- [einops](https://github.com/arogozhnikov/einops): Làm cho lượng tái tạo dễ đọc và an toàn hơn
+- [图解 Transformer](https://jalammar.github.io/illustrated-transformer/): hình dạng khối lượng của dòng chảy trong quá trình quan tâm
+- [NumPy 中的爱因斯坦求和](https://numpy.org/doc/stable/reference/generated/numpy.einsum.html):完整的 einsum 文档及示例

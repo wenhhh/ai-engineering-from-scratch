@@ -1,223 +1,222 @@
-# Lý thuyết đồ họa cho học máy
+# 机器学习图论(Thi lý đồ họa cho học máy)
 
-> Hình đồ là cấu trúc dữ liệu của mối quan hệ. Nếu dữ liệu của bạn có kết nối, bạn cần lý thuyết đồ đồ.
+> 图是表示关系的数据结构. Nếu dữ liệu có mối quan hệ liên kết, thì cần图论.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-03 (linear algebra, matrices)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01–03 课（线性代数、矩阵）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một lớp đồ thị với các đại diện matrix / danh sách lân cận và thực hiện các đường xuyên BFS và DFS
-- Xét đồ Laplacian và sử dụng giá trị riêng của nó để phát hiện các thành phần và nút cluster kết nối
-- Thực hiện một vòng thông điệp kiểu GNN qua như là một phép nhân tử xấp xỉ bình thường
-- Sử dụng cluster quang phổ để phân vùng biểu đồ bằng cách sử dụng vector Fiedler
+- 构建支持邻近矩阵/邻近表表示的图类,并实现 BFS与DFS 遍历
+- 计算图拉普拉斯矩阵, sử dụng tính chất của nó để kiểm tra giá trị kết nối phân tích và đối với tập hợp các nút
+- Việc chuyển tải thông điệp GNN một vòng được thực hiện để kết hợp các mô hình cộng đồng
+- 应用谱聚类, sử dụng Fiedler 向量划分图
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Các mạng xã hội, phân tử, cơ sở kiến thức, mạng trích dẫn, bản đồ đường - tất cả đều là đồ thị. ML truyền thống xử lý dữ liệu như bảng phẳng. Mỗi hàng là độc lập. Mỗi tính năng là một cột. Nhưng khi cấu trúc của các kết nối quan trọng, bảng thất bại.
+社交网络、分子、知识库、引用网络、路线图,全都是图──传统机器学习 (Machine Learning,ML) xem dữ liệu như một biểu đồ bằng phẳng, mỗi dòng độc lập với nhau, mỗi đặc điểm chiếm một hàng.
 
-Hãy xem xét một mạng xã hội. Bạn muốn dự đoán một người dùng sẽ mua sản phẩm nào. Lịch sử mua hàng của họ quan trọng. Nhưng lịch sử mua hàng của bạn bè của họ quan trọng hơn. Các kết nối mang theo tín hiệu.
+Ví dụ như mạng xã hội, bạn muốn dự đoán người dùng sẽ mua sản phẩm gì.
 
-Hoặc hãy xem xét một phân tử. Bạn muốn dự đoán liệu nó có liên kết với một protein hay không. Các nguyên tử quan trọng, nhưng điều thực sự quan trọng là cách các nguyên tử liên kết với nhau.
+Xem lại phân tử: Bạn muốn dự đoán liệu nó có kết hợp với protein hay không.
 
-Các mạng thần kinh đồ họa (GNN) là lĩnh vực phát triển nhanh nhất trong học tập sâu. Chúng thúc đẩy khám phá thuốc, khuyến nghị xã hội, phát hiện gian lận và lý luận đồ họa kiến thức.
+图神经网络 (GNN) là lĩnh vực phát triển nhanh nhất trong học tập sâu, hỗ trợ phát hiện thuốc, khuyến cáo xã hội, kiểm tra lừa đảo và khuyến cáo bản đồ kiến thức.
 
-Bạn cần bốn thứ:
-1. Một cách để đại diện cho biểu đồ như các matrix (để bạn có thể nhân chúng)
-2. Các thuật toán xuyên qua để khám phá cấu trúc đồ thị
-3. Laplacian -- một số các ma trận quan trọng nhất trong lý thuyết đồ thị quang phổ
-4. Thông điệp truyền -- hoạt động làm cho GNN hoạt động
+Anh cần 4 thứ:
+1. Sử dụng phương pháp biểu hiện mô hình, để thực hiện mô hình nhân
+2. 探索图结构的遍历算法
+3. 拉普拉斯矩阵,即谱图论中最重要的矩阵
+4. 消息传递, ngay cả khi GNN 运转的操作
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Hình đồ: nút và cạnh
+### 图:节点与边(Graphs: Nốt và Biên)
 
-Một biểu đồ G = (V, E) bao gồm các đỉnh (thắt nút) V và cạnh E. Mỗi cạnh kết nối hai nút.
+图(Graph)$G = (V, E)$由顶点(节点,Vertices/Nodes)$V$和边(Rồi)$E$组成, mỗi条边连接两个节点――
 
-**Directed vs undirected.**Trong biểu đồ không hướng, cạnh (u, v) có nghĩa là u kết nối với v Và v kết nối với u. Trong biểu đồ hướng (digraph), cạnh (u, v) có nghĩa là u chỉ đến v, nhưng không nhất thiết là ngược lại.
+**有向与无向。**Trong không hướng图 (Undirected Graph)$(u, v)$ 表示$u$ liên kết $v$, đồng thời$v$ liên kết $u$△在有向图 (Directed Graph,Digraph) 中,边 $(u, v)$ 表示$u$指向 $v$Nhưng mối quan hệ ngược lại không nhất thiết là tồn tại.
 
-**Weighted vs unweighted.**Trong biểu đồ không cân nặng, cạnh có hoặc không có. Trong biểu đồ cân nặng, mỗi cạnh có trọng lượng số - khoảng cách, chi phí, sức mạnh.
+**加权与无权。**无权图 (không có trọng lượng) trong biểu đồ có hoặc không có hai trạng thái.
 
-| Graph type | Example |
+| 图类型 | 示例 |
 |-----------|---------|
-| Undirected, unweighted | Facebook friendship network |
-| Directed, unweighted | Twitter follow network |
-| Undirected, weighted | Road map (distances) |
-| Directed, weighted | Web page links (PageRank scores) |
+| 无向、无权 | Facebook 好友网络 |
+| 有向、无权 | Twitter 关注网络 |
+| 无向、加权 | 路线图，权重为距离 |
+| 有向、加权 | 网页链接，权重为 PageRank 分数 |
 
-### Matrix gần nhau
+### 邻接矩阵(The Matrix của sự gần gũi)
 
-Các matrix lân cận A là đại diện cốt lõi. Đối với một biểu đồ với n nút:
+邻接矩阵(Matrix gần gũi)$A$Đó là một biểu hiện chính.$n$个节点的图:
+
+```math
+A[i][j] = \begin{cases} 1 & \text{if there is an edge from node } i \text{ to node } j \\ 0 & \text{otherwise} \end{cases}
+```
+
+无向图的 $A$Đối với:$A[i][j] = A[j][i]$❖加权图中,$A[i][j]$= 边 $(i, j)$Đánh nặng của...
+
+**示例：三角形。**
 
 ```
-A[i][j] = 1    if there is an edge from node i to node j
-A[i][j] = 0    otherwise
-```
-
-Đối với đồ thị không định hướng, A là đối xứng: A[i][j] = A[j][i]. Đối với đồ thị trọng lượng, A[i][j] = trọng lượng cạnh (i, j).
-
-**Example -- a triangle:**
-
-```
-Nodes: 0, 1, 2
-Edges: (0,1), (1,2), (0,2)
+节点： 0, 1, 2
+边： (0,1), (1,2), (0,2)
 
 A = [[0, 1, 1],
      [1, 0, 1],
      [1, 1, 0]]
 ```
 
-Các matrix lân cận là đầu vào cho mỗi GNN. Các hoạt động của matrix trên A tương ứng với các hoạt động trên biểu đồ.
+邻矩阵是每个 GNN 的输入──对 $A$Các mô hình được tính toán để đối phó với mô hình.
 
-### Bằng cấp
+### 度(Thiết độ)
 
-Độ độ của một nút là số lượng các cạnh kết nối với nó. Đối với biểu đồ hướng, bạn có độ độ (đến vào cạnh) và độ độ ngoài (đến ra cạnh).
+节点的度(Degree) là số边与之相连的边数──有向图还区分入度(In-degree,进入的边) 和出度(Out-degree,指出的边)。
 
-Các số liệu của độ D là đường viền:
+度矩阵 ((Degree Matrix)$D$Đúng là đối diện:
 
-```
-D[i][i] = degree of node i
-D[i][j] = 0    for i != j
-```
-
-Ví dụ về tam giác: D = diag(2, 2, 2) bởi vì mỗi nút kết nối với hai nút khác.
-
-Các mức độ cho bạn biết về tầm quan trọng của nút. cấp độ cao = nút nút. Phân bố cấp của một mạng cho thấy cấu trúc của nó. Các mạng xã hội tuân theo các luật năng lượng (một số ít nút, nhiều nút lá).
-
-### BFS và DFS
-
-Hai thuật toán chuyển giao đồ thị cơ bản.
-
-**Breadth-First Search (BFS):**Tìm kiếm tất cả hàng xóm trước, sau đó là hàng xóm của hàng xóm.
-
-```
-BFS from node 0:
-  Visit 0
-  Queue: [1, 2]        (neighbors of 0)
-  Visit 1
-  Queue: [2, 3]        (add neighbors of 1)
-  Visit 2
-  Queue: [3]           (neighbors of 2 already visited)
-  Visit 3
-  Queue: []            (done)
+```math
+\begin{aligned}
+D[i][i] &= \text{degree of node } i \\
+D[i][j] &= 0 \quad \text{for } i \ne j
+\end{aligned}
 ```
 
-BFS tìm thấy các con đường ngắn nhất trong đồ thị không cân nặng. Khoảng cách từ đầu đến bất kỳ nút nào bằng với mức BFS mà nút đó được phát hiện lần đầu tiên. Đây là lý do tại sao BFS được sử dụng cho khoảng cách đếm hop trong các mạng xã hội.
+Đối với ví dụ:$D = \mathop{\mathrm{diag}}(2, 2, 2)$, vì mỗi node đều kết nối với hai node khác.
 
-**Depth-First Search (DFS):**Đi sâu càng sâu càng tốt trước khi quay lại. sử dụng một đống (LIFO) hoặc tái tạo.
+度反映节点重要性.度高 nghĩa là trung tâm. 度分布.
+
+### BFS với DFS(BFS và DFS)
+
+Đây là hai hình thức cơ bản của thuật toán, cả hai đều cần phải nắm bắt.
+
+**广度优先搜索（Breadth-First Search，BFS）：**Trước tiên khám phá tất cả hàng xóm, tái khám phá hàng xóm của hàng xóm.
 
 ```
-DFS from node 0:
-  Visit 0
-  Stack: [1, 2]        (neighbors of 0)
-  Visit 2               (pop from stack)
-  Stack: [1, 3]         (add neighbors of 2)
-  Visit 3               (pop from stack)
-  Stack: [1]
-  Visit 1               (pop from stack)
-  Stack: []             (done)
+从节点 0 开始 BFS：
+  访问 0
+  队列： [1, 2]        (0 的邻居)
+  访问 1
+  队列： [2, 3]        (加入 1 的邻居)
+  访问 2
+  队列： [3]           (2 的邻居已经访问)
+  访问 3
+  队列： []            (完成)
 ```
 
-DFS hữu ích cho:
-- Tìm các thành phần kết nối (để chạy DFS từ các nút chưa được truy cập)
-- Khám phá chu kỳ (về phía sau trong cây DFS)
-- Đánh phân topological (định dạng hoàn thành DFS ngược)
+BFS tìm thấy đường ngắn nhất trong biểu đồ không quyền. Từ điểm khởi điểm đến một nút, tương đương với BFS lần đầu tiên phát hiện ra số lớp nằm tại các nút.
 
-| Algorithm | Data structure | Finds | Use case |
+**深度优先搜索（Depth-First Search，DFS）：**尽可能深入,再回溯──使用后进先出(Last In, First Out,LIFO) 或递归──
+
+```
+从节点 0 开始 DFS：
+  访问 0
+  栈： [1, 2]        (0 的邻居)
+  访问 2               (出栈)
+  栈： [1, 3]         (加入 2 的邻居)
+  访问 3               (出栈)
+  栈： [1]
+  访问 1               (出栈)
+  栈： []             (完成)
+```
+
+DFS có thể được sử dụng:
+- 寻找连通分量,从未访问节点开始运行 DFS
+- 环检测,检查 DFS 树中的回边
+- 拓排序,反转 DFS 完成顺序
+
+| 算法 | 数据结构 | 可找到 | 使用场景 |
 |-----------|---------------|-------|----------|
-| BFS | Queue | Shortest paths | Social network distance, knowledge graph traversal |
-| DFS | Stack | Components, cycles | Connectivity, topological sort |
+| BFS | 队列 | 最短路径 | 社交网络距离、知识图谱遍历 |
+| DFS | 栈 | 分量、环 | 连通性、拓扑排序 |
 
-### Chữ đồ họa Laplacian
+### 图拉普拉斯矩阵 (The Graph Laplacian)
 
-L = D - A. Các trận đấu quan trọng nhất trong lý thuyết đồ thị quang phổ.
+$L = D - A$Đây là một trong những mô hình quan trọng nhất trong lý thuyết đồ thị quang phổ.
 
-Đối với tam giác:
+Đối với hình:
 
-```
-D = [[2, 0, 0],    A = [[0, 1, 1],    L = [[2, -1, -1],
-     [0, 2, 0],         [1, 0, 1],         [-1, 2, -1],
-     [0, 0, 2]]         [1, 1, 0]]         [-1, -1,  2]]
+```math
+D = \begin{bmatrix} 2 & 0 & 0 \\ 0 & 2 & 0 \\ 0 & 0 & 2 \end{bmatrix} \qquad A = \begin{bmatrix} 0 & 1 & 1 \\ 1 & 0 & 1 \\ 1 & 1 & 0 \end{bmatrix} \qquad L = \begin{bmatrix} 2 & -1 & -1 \\ -1 & 2 & -1 \\ -1 & -1 & 2 \end{bmatrix}
 ```
 
-Bạch laplacian có những đặc tính đáng chú ý:
+Lòng 拉普拉斯 có tính chất quan trọng:
 
-1. **L is positive semi-definite.**Tất cả các giá trị riêng là >= 0.
+1. **$L$ 是半正定的（Positive Semidefinite）。**Tất cả các tính năng$\ge 0$
 
-2. **The number of zero eigenvalues equals the number of connected components.**Một biểu đồ kết nối có chính xác một giá trị riêng không. Một biểu đồ với 3 thành phần không kết nối có ba giá trị riêng không.
+2. **零特征值的数量等于连通分量数。**连通图恰好有一个零特征值; chứa 3 互连分量的图有三个零特征值.
 
-3. **The smallest non-zero eigenvalue (Fiedler value) measures connectivity.**Một giá trị Fiedler lớn có nghĩa là biểu đồ được kết nối tốt. một giá trị Fiedler nhỏ có nghĩa là biểu đồ có điểm yếu - một nút thắt chai.
+3. **最小非零特征值（Fiedler 值）衡量连通性。**Fiedler 值大 nghĩa là hình kết nối chặt chẽ, 值小则 nghĩa là hình có điểm yếu, tức là chai.
 
-4. **The eigenvector of the Fiedler value (Fiedler vector) reveals the best split.**Các nút có giá trị tích cực đi vào một nhóm, các nút có giá trị âm đi vào nhóm khác.
+4. **Fiedler 值对应的特征向量（Fiedler 向量）揭示最佳划分。**分量为正节归归为一组,为负归为另一组.
 
 ```mermaid
 graph TD
-    subgraph "Graph to Matrices"
-        G["Graph G"] --> A["Adjacency Matrix A"]
-        G --> D["Degree Matrix D"]
-        A --> L["Laplacian L = D - A"]
+    subgraph "从图到矩阵"
+        G["图 G"] --> A["邻接矩阵 A"]
+        G --> D["度矩阵 D"]
+        A --> L["拉普拉斯矩阵 L = D - A"]
         D --> L
     end
-    subgraph "Spectral Analysis"
-        L --> E["Eigenvalues of L"]
-        L --> V["Eigenvectors of L"]
-        E --> C["Connected components (zeros)"]
-        E --> F["Connectivity (Fiedler value)"]
-        V --> S["Spectral clustering"]
+    subgraph "谱分析"
+        L --> E["L 的特征值"]
+        L --> V["L 的特征向量"]
+        E --> C["连通分量（零特征值）"]
+        E --> F["连通性（Fiedler 值）"]
+        V --> S["谱聚类"]
     end
 ```
 
-### Các đặc tính quang phổ
+### 谱性质(Sự đặc tính quang phổ)
 
-Các giá trị riêng của các matrix lân cận và Laplacian tiết lộ các tính chất cấu trúc mà không cần bất kỳ quá trình nào.
+Các mô hình của mô hình lân cận và mô hình lân cận không cần phải trải qua để tiết lộ tính chất cấu trúc.
 
-**Spectral clustering**làm như thế này:
-1. Xét Laplacian L
-2. Tìm các đối tượng tự nhỏ nhất của L (lỡ bỏ đầu tiên, là tất cả-one cho biểu đồ kết nối)
-3. Sử dụng các vector tự như là các tọa độ mới cho mỗi nút
-4. Đưa k-means trên các tọa độ đó
+**谱聚类**Các quy trình như sau:
+1. 计算拉普拉斯矩阵 $L$
+2. 寻找 $L$của $k$个最小特征值 đối với 个特征向量, nhảy qua thứ nhất,连通图中它是全1向量
+3. Đặt các đặc điểm này như là điểm mới của mỗi nút
+4. Trong những điểm này vận hành $k$- nghĩa là 聚类
 
-Tại sao điều này hoạt động? Các vector tự của L mã hóa các hàm "mơn mịn nhất" trên biểu đồ. Các nút kết nối tốt có được các giá trị vector tự tương tự. Các nút tách bằng nút bốc lấy các giá trị khác nhau. Các vector tự tự tự tự tự tách các cụm.
+Tại sao lại hiệu quả?$L$Các hàm của các mô hình mã hóa mô hình đặc điểm                                                                                                                                                                                                                                                         
 
-**Random walk connection.**Laplacian bình thường liên quan đến các bước ngẫu nhiên trên biểu đồ. Phân bố tĩnh của một bước ngẫu nhiên tương xứng với độ nút. Thời gian trộn (tốc độ bước ngẫu nhiên hội tụ) phụ thuộc vào khoảng cách quang phổ.
+**与随机游走的联系。**归结拉普拉斯矩阵与图上的随机游走 (随机走) 关于──随机游走的平稳分布与节点度成正比;混合时间──混合时间── Mixing Time,即游走收有多快) 取决于谱间隙── Spektra Gap
 
-### Thông điệp qua
+### 消息传递(Tác giả thông báo)
 
-Các hoạt động cốt lõi của Graph Neural Networks. Mỗi nút thu thập thông điệp từ hàng xóm của nó, tổng hợp chúng và cập nhật trạng thái của riêng nó.
+Đây là hoạt động cốt lõi của mạng lưới thần kinh: mỗi node thu thập thông tin từ hàng xóm, tập hợp và cập nhật trạng thái của nó.
 
-```
-h_v^(k+1) = UPDATE(h_v^(k), AGGREGATE({h_u^(k) : u in neighbors(v)}))
-```
-
-Trong dạng đơn giản nhất, AGGREGATE = trung bình, và UPDATE = chuyển đổi tuyến tính + kích hoạt:
-
-```
-h_v^(k+1) = sigma(W * mean({h_u^(k) : u in neighbors(v)}))
+```math
+h_v^{(k+1)} = \text{UPDATE}\left(h_v^{(k)}, \text{AGGREGATE}\left(\{h_u^{(k)} : u \in \text{neighbors}(v)\}\right)\right)
 ```
 
-Đây là sự nhân đếm của các khối tử liệu. Nếu H là các khối tử liệu của tất cả các tính năng nút và A là các khối tử liệu lân cận:
+Trong hình thức đơn giản nhất, AGGREGATE = 平均值,UPDATE = 线性变换 + 激活:
 
+```math
+h_v^{(k+1)} = \sigma\left(W \cdot \text{mean}\left(\{h_u^{(k)} : u \in \text{neighbors}(v)\}\right)\right)
 ```
-H^(k+1) = sigma(A_norm * H^(k) * W)
+
+Nó thực chất là một mô hình.$H$là tất cả các mô hình của các mô hình,$A$là hàng xóm:
+
+```math
+H^{(k+1)} = \sigma\left(A_{\text{norm}} H^{(k)} W\right)
 ```
 
-nơi A_norm là matrix lân cận bình thường (mỗi hàng tổng cộng lên 1).
+Trong số đó $A_{\text{norm}}$là một kết hợp các mô hình hàng xóm, mỗi dòng các nguyên tố của nó và là 1
 
-Một vòng thông điệp truyền cho phép mỗi nút "xem" hàng xóm trực tiếp của nó. Hai vòng cho phép nó thấy hàng xóm của hàng xóm.
+Một vòng truyền thông để mỗi node nhìn thấy hàng xóm trực tiếp, hai vòng để nó nhìn thấy hàng xóm của hàng xóm,$K$Đường quy cho mỗi điểm cung cấp$K$跳邻域内的信息──
 
 ```mermaid
 graph LR
-    subgraph "Round 0"
-        A0["Node A: [1,0]"]
-        B0["Node B: [0,1]"]
-        C0["Node C: [1,1]"]
+    subgraph "第 0 轮"
+        A0["节点 A： [1,0]"]
+        B0["节点 B： [0,1]"]
+        C0["节点 C： [1,1]"]
     end
-    subgraph "Round 1 (aggregate neighbors)"
-        A1["Node A: avg(B,C) = [0.5, 1.0]"]
-        B1["Node B: avg(A,C) = [1.0, 0.5]"]
-        C1["Node C: avg(A,B) = [0.5, 0.5]"]
+    subgraph "第 1 轮（聚合邻居）"
+        A1["节点 A： avg(B,C) = [0.5, 1.0]"]
+        B1["节点 B： avg(A,C) = [1.0, 0.5]"]
+        C1["节点 C： avg(A,B) = [0.5, 0.5]"]
     end
     A0 --> A1
     B0 --> A1
@@ -228,26 +227,26 @@ graph LR
     B0 --> C1
 ```
 
-### Các khái niệm và ứng dụng ML
+### 概念与机器学习应用 (Concept và ứng dụng ML)
 
-| Concept | ML Application |
+| 概念 | 机器学习应用 |
 |---------|---------------|
-| Adjacency matrix | GNN input representation |
-| Graph Laplacian | Spectral clustering, community detection |
-| BFS/DFS | Knowledge graph traversal, path finding |
-| Degree distribution | Node importance, feature engineering |
-| Message passing | GNN layers (GCN, GAT, GraphSAGE) |
-| Eigenvalues of L | Community detection, graph partitioning |
-| Spectral clustering | Unsupervised node grouping |
-| PageRank | Node importance, web search |
+| 邻接矩阵 | GNN 输入表示 |
+| 图拉普拉斯矩阵 | 谱聚类、社区发现 |
+| BFS/DFS | 知识图谱遍历、路径查找 |
+| 度分布 | 节点重要性、特征工程 |
+| 消息传递 | GNN 层，如图卷积网络（GCN）、图注意力网络（GAT）、GraphSAGE |
+| L 的特征值 | 社区发现、图划分 |
+| 谱聚类 | 无监督节点分组 |
+| PageRank | 节点重要性、网页搜索 |
 
 ```figure
 graph-degree-distribution
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: lớp biểu đồ từ đầu
+### 第 1 步: từ零实现 Graph 类(Step 1: lớp Graph từ đầu)
 
 ```python
 class Graph:
@@ -267,6 +266,9 @@ class Graph:
     def degree(self, node):
         return len(self.adj[node])
 
+    def weighted_degree(self, node):
+        return sum(self.adj[node].values())
+
     def adjacency_matrix(self):
         import numpy as np
         A = np.zeros((self.n, self.n))
@@ -279,16 +281,16 @@ class Graph:
         import numpy as np
         D = np.zeros((self.n, self.n))
         for i in range(self.n):
-            D[i][i] = self.degree(i)
+            D[i][i] = self.weighted_degree(i)
         return D
 
     def laplacian(self):
         return self.degree_matrix() - self.adjacency_matrix()
 ```
 
-Danh sách lân cận (`self.adj`Các matrix chuyển đổi lân cận sử dụng numpy vì tất cả các hoạt động quang phổ đều cần nó.
+邻接表(Dân danh sách,`self.adj`(高效存储邻居──邻近矩阵转换使用 numpy,因为 tất cả các tính toán vận hành đều cần nó──)
 
-### Bước 2: BFS và DFS
+### 第 2 步:BFS với DFS(Bước 2: BFS và DFS)
 
 ```python
 from collections import deque
@@ -326,9 +328,9 @@ def dfs(graph, start):
     return order
 ```
 
-BFS sử dụng một deque (trung hai cuối) cho O(1) pop left. DFS sử dụng một danh sách như một đống. Cả hai truy cập mỗi nút chính xác một lần - O(V + E) thời gian.
+BFS 使用双端队列(Deque),以$O(1)$完成 popleft;DFS 使用列表作为──两者都恰好访问每个节点一次,时间复杂度为 $O(V + E)$
 
-### Bước 3: Các thành phần kết nối và giá trị riêng Laplacian
+### 第 3 步:连通分量与拉普拉斯特征值(Bước 3: Các thành phần kết nối và giá trị riêng của Laplacian)
 
 ```python
 def connected_components(graph):
@@ -349,9 +351,9 @@ def laplacian_eigenvalues(graph):
     return eigenvalues
 ```
 
-`eigvalsh`là đối với các số liệu đối xứng -- Laplacian luôn đối xứng với các biểu đồ không hướng. Nó trả lại các giá trị riêng theo thứ tự tăng lên.
+`eigvalsh`Sử dụng đối tượng矩阵, không hình vẽ của Láplas矩阵 luôn đối tượng. Nó theo trật tự trả lại giá trị đặc tính, số một số 0 giá trị đặc tính tức là có thể được kết nối số phân số.
 
-### Bước 4: Nhóm phổ
+### 第 4 步:谱聚类(Step 4: Nhóm phân tử quang phổ)
 
 ```python
 def spectral_clustering(graph, k=2):
@@ -369,9 +371,9 @@ def spectral_clustering(graph, k=2):
     return labels
 ```
 
-Đối với k=2, dấu hiệu của vector Fiedler chia đồ thị thành hai cluster. Đối với k>2, bạn sẽ chạy k- trung bình trên các vector tự trị k đầu tiên (không bao gồm các vector tự trị tất cả).
+$k=2$Khi,Fiedler hướng số lượng mã sẽ được chia thành hai.$k>2$时,应在前 $k$个特征向量上运行 $k$- nghĩa là, loại trừ bình thường của toàn 1 đặc điểm
 
-### Bước 5: Gửi thông điệp
+### 第 5 步:消息传递(Bước 5: Thông điệp)
 
 ```python
 def message_passing(graph, features, weight_matrix):
@@ -385,11 +387,11 @@ def message_passing(graph, features, weight_matrix):
     return output
 ```
 
-Đây là một vòng thông điệp GNN. Các tính năng mới của mỗi nút là trung bình trọng lượng của các tính năng của hàng xóm của nó, được chuyển đổi bởi các khối lượng.
+Đây là một vòng truyền thông thông tin GNN. Các tính năng mới của mỗi nút được tăng cường để tăng cường sức mạnh của các tính năng của hàng xóm.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với networkx và numpy, các hoạt động tương tự là một dòng:
+Sử dụng mạng x và numpy, cùng một hoạt động có thể được thực hiện:
 
 ```python
 import networkx as nx
@@ -412,9 +414,9 @@ top_nodes = sorted(pr.items(), key=lambda x: x[1], reverse=True)[:5]
 print(f"Top 5 PageRank nodes: {top_nodes}")
 ```
 
-networkx xử lý đồ thị bất kỳ kích thước nào với các nền C tối ưu hóa. Sử dụng nó trong sản xuất. Sử dụng thực hiện từ đầu của bạn để hiểu nó làm gì.
+mạngx 通过优化C 后端处理任意规模图片―― sử dụng nó trong môi trường sản xuất, sử dụng từ phiên bản thực hiện từ zero để hiểu làm việc của nó――
 
-### Phân tích quang phổ numpy
+### Numpy 谱分析(numpy phân tích quang phổ)
 
 ```python
 import numpy as np
@@ -442,65 +444,77 @@ print(f"Cluster A: {group_a}")
 print(f"Cluster B: {group_b}")
 ```
 
-Các vector Fiedler làm việc nặng. mục tích cực trong một cluster, âm trong một cluster khác. Không cần tối ưu hóa lặp lại - chỉ một cấu trúc riêng.
+Các công việc chính được thực hiện bởi Fiedler hướng tới khối lượng.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-graph-analysis.md`-- một tài liệu tham khảo kỹ năng để phân tích dữ liệu có cấu trúc đồ thị
+本课产 出:
+- `outputs/skill-graph-analysis.md`: phân tích cấu trúc dữ liệu tài năng
 
-## Kết nối
+## 关联知识(Công nối)
 
-| Concept | Where it shows up |
+| 概念 | 出现场景 |
 |---------|------------------|
-| Adjacency matrix | GCN, GAT, GraphSAGE input |
-| Laplacian | Spectral clustering, ChebNet filters |
-| BFS | Knowledge graph traversal, shortest path queries |
-| Message passing | Every GNN layer, neural message passing |
-| Spectral gap | Graph connectivity, mixing time of random walks |
-| Degree distribution | Power-law networks, node feature engineering |
-| Connected components | Preprocessing, handling disconnected graphs |
-| PageRank | Node importance ranking, attention initialization |
+| 邻接矩阵 | GCN、GAT、GraphSAGE 输入 |
+| 拉普拉斯矩阵 | 谱聚类、ChebNet 滤波器 |
+| BFS | 知识图谱遍历、最短路径查询 |
+| 消息传递 | 每个 GNN 层、神经消息传递 |
+| 谱间隙 | 图连通性、随机游走的混合时间 |
+| 度分布 | 幂律网络、节点特征工程 |
+| 连通分量 | 预处理、处理非连通图 |
+| PageRank | 节点重要性排序、注意力初始化 |
 
-GNN xứng đáng được đề cập đặc biệt. Hoạt động xoắn gạch trong GCN (Kipf & Welling, 2017) sử dụng các matrix lân cận với tự vòng tự thêm, A_hat = A + I:
+GNN 值得特别说明──图卷积网络(Graph Convolutional Network,GCN,Kipf 与 Welling,2017) trong các bản đồ sử dụng thêm các bản xoay của các mô hình lân cận $\hat{A} = A + I$- Có thể là:
 
-```text
-H^(l+1) = sigma(D_hat^(-1/2) * A_hat * D_hat^(-1/2) * H^(l) * W^(l))
+```math
+H^{(l+1)} = \sigma\left(\hat{D}^{-1/2} \hat{A} \hat{D}^{-1/2} H^{(l)} W^{(l)}\right)
 ```
 
-nơi A_hat = A + I (đối diện cộng với tự vòng lặp) và D_hat là các bậc tử của A_hat. Các vòng tự đảm bảo mỗi nút bao gồm các tính năng riêng của nó trong quá trình tổng hợp. Đây chính xác là thông điệp thông qua với bình thường hóa đối xứng. D_hat^(-1/2) * A_hat * D_hat^(-1/2) là các matrix lân cận bình thường. Laplacian xuất hiện bởi vì sự bình thường hóa này liên quan đến L_sym = I - D^(-1/2) * A * D^(-1/2). Hiểu Laplacian có nghĩa là hiểu tại sao GCN hoạt động.
+Trong số đó $\hat{A} = A + I$, tức là hàng xóm;$\hat{D}$ $\hat{A}$Đường độ của mô hình. tự đảm bảo mỗi mô hình trong tập hợp có đặc điểm của mình.$\hat{D}^{-1/2} \hat{A} \hat{D}^{-1/2}$Đây là một hệ thống cộng đồng.$L_{\text{sym}} = I - D^{-1/2} A D^{-1/2}$Có quan trọng, hiểu được hệ thống điện tử, hiểu được GCN là gì.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Implement PageRank from scratch.**Bắt đầu với điểm số đồng nhất. Ở mỗi bước: điểm số ((v) = (1-d) /n + d * tổng ((score(u) /out_degree(u)) cho tất cả u chỉ ra v. Sử dụng d = 0,85.
+1. **从零实现 PageRank。**Từ trung bình 分数 bắt đầu, mỗi bước đối với tất cả các hướng v của u 计算:score(v) = (1-d) /n + d * tổng số(score(u) /out_degree(u))。 sử dụng d=0.85,运行至收,即变化 < 1e-6。在小型网页图上测试。
 
-2. **Find communities using spectral clustering.**Tạo biểu đồ với hai cluster tách biệt rõ ràng (ví dụ, hai cluster kết nối bởi một cạnh duy nhất).
+2. **使用谱聚类发现社区。**Tạo bao gồm hai hình vẽ rõ ràng phân chia, ví dụ hai chỉ qua một nhóm kết nối bên cạnh.
 
-3. **Implement Dijkstra's algorithm**Đối với các đường đi ngắn nhất trong biểu đồ trọng lượng. So sánh kết quả với BFS trên cùng biểu đồ với trọng lượng đồng nhất.
+3. **实现 Dijkstra 算法，**求权图的最短路径── trên cùng một bức ảnh về quyền sở hữu, so sánh với BFS 结果──
 
-4. **Build a 2-layer message passing network.**Lấy thông điệp đi qua hai lần với các matrix trọng lượng khác nhau.
+4. **构建两层消息传递网络。**Sử dụng các mô hình truyền tải thông tin khác nhau. Sau hai vòng trình bày, mỗi nút đều có được 2 thông tin từ khu vực lân cận.
 
-5. **Analyze a real-world graph.**Sử dụng biểu đồ Câu lạc bộ Karate (34 nút, 78 cạnh). Xét phân phối mức độ, giá trị riêng của Laplacian và nhóm quang phổ. So sánh kết quả nhóm quang phổ với phân chia thực tại mặt đất được biết đến.
+5. **分析真实世界的图。**Sử dụng空手道俱乐部图(Karate Club Graph,34 个节点、78 条边)。
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**Sử dụng các công thức trong bài tập. Các nút không có mặt bên phải phân chia điểm riêng của mình trung bình cho tất cả các nút, nếu không tổng điểm sẽ thấp hơn 1.`pagerank(graph)`Đối với...
+
+**练习 2。**Sử dụng `add_edge`Xây dựng hai nhóm, dùng một bên để kết nối chúng, rồi gọi.`spectral_clustering(graph, k=2)`◊ kiểm tra mỗi nhóm có phân chia đến cùng một nhãn ◊ Khi bạn liên tục thêm qua 边时, in `laplacian()`Giá trị đặc điểm thứ hai, khi hai nhóm kết nối chặt chẽ, giá trị này sẽ dần tăng lên.
+
+**练习 3。**Sử dụng `heapq`维护优先队列, mỗi lần mở rộng khoảng cách hiện tại được biết đến từ các nút nhỏ nhất.`bfs(graph, start)`Trung 节点 nằm ở số tầng.
+
+**练习 4。**以单位矩阵作为 `features`, để mỗi hàng được đánh dấu một nút, và áp dụng hai lần `message_passing`     $v$Các mục không có gì trong đường dây hiện tại cho thấy các nút đã đạt được .$v$ sẽ được tập hợp này với sự phân biệt giữa các tập hợp không quá 2 điểm trong tìm kiếm ưu tiên rộng.
+
+**练习 5。** `networkx.karate_club_graph()` cung cấp danh sách bên cạnh và thuộc tính của các điểm `club`Trung ếch thực tế ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch ếch`Graph`Trung, kiểm tra xem có 34 điểm và 78 điểm bên cạnh không.`spectral_clustering` nhận được nhãn với `club`值比较, chú ý hai nhãn hiệu có thể được trao đổi.
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Graph | "Nodes and edges" | A mathematical structure G=(V,E) encoding pairwise relationships |
-| Adjacency matrix | "The connection table" | An n x n matrix where A[i][j] = 1 if nodes i and j are connected |
-| Degree | "How connected a node is" | The number of edges touching a node |
-| Laplacian | "D minus A" | L = D - A, the matrix whose eigenvalues reveal graph structure |
-| Fiedler value | "The algebraic connectivity" | The smallest non-zero eigenvalue of L, measuring how well-connected the graph is |
-| BFS | "Level-by-level search" | Traversal that visits all neighbors before going deeper, finds shortest paths |
-| DFS | "Go deep first" | Traversal that follows one path to its end before backtracking |
-| Message passing | "Nodes talk to neighbors" | Each node aggregates information from its neighbors, the core of GNNs |
-| Spectral clustering | "Cluster by eigenvectors" | Partition a graph using eigenvectors of its Laplacian |
-| Connected component | "A separate piece" | A maximal subgraph where every node can reach every other node |
+| 图（Graph） | “节点与边” | 编码两两关系的数学结构 $G=(V,E)$ |
+| 邻接矩阵（Adjacency Matrix） | “连接表” | $n \times n$ 矩阵，节点 $i$ 与 $j$ 相连时 $A[i][j] = 1$ |
+| 度（Degree） | “节点连接有多广” | 与节点相接的边数 |
+| 拉普拉斯矩阵（Laplacian） | “D 减 A” | $L = D - A$，其特征值揭示图结构 |
+| Fiedler 值（Fiedler Value） | “代数连通度” | $L$ 的最小非零特征值，衡量图连接的紧密程度 |
+| 广度优先搜索（BFS） | “逐层搜索” | 先访问所有邻居再深入的遍历，能找到最短路径 |
+| 深度优先搜索（DFS） | “先深入” | 沿一条路径走到底再回溯的遍历 |
+| 消息传递（Message Passing） | “节点与邻居交流” | 各节点聚合邻居信息，是 GNN 的核心 |
+| 谱聚类（Spectral Clustering） | “按特征向量聚类” | 使用图拉普拉斯矩阵的特征向量划分图 |
+| 连通分量（Connected Component） | “独立的一块” | 每个节点都可到达其他任意节点的极大子图 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- **Kipf & Welling (2017)**-- "Hình phân loại bán giám sát với mạng lưới hình ảnh biến động". Bài báo đưa ra các GNN hiện đại.
-- **Spielman (2012)**-- "Thi lý đồ thị quang phổ" bài giảng ghi chú.
-- **Hamilton (2020)**-- "Thiết học đại diện đồ thị". Cuốn sách bao gồm GNN từ cơ bản đến ứng dụng.
-- **Bronstein et al. (2021)**-- "Geometric Deep Learning: Grids, Groups, Graphs, Geodesics, and Gauges". Bài báo khung thống nhất.
-- **Veličković et al. (2018)**-- "Graph Attention Networks". mở rộng thông điệp qua với các cơ chế chú ý.
+- **Kipf 与 Welling（2017）**: sử dụng mạng lưới vẽ卷积进行半监督分类(Tân loại bán giám sát với các mạng lưới hình ảnh chuyển biến)。开启现代 GNN 的论文,展示谱图卷积如何简化为消息传递。
+- **Spielman（2012）**:谱图论(Spectral Graph Theory) 讲义──拉普拉斯矩阵、谱间隙和图划分的权威入门──
+- **Hamilton（2020）**:图表示学习(Graph Representation Learning)。覆盖 GNN 基础到应用的书籍。
+- **Bronstein 等（2021）**:几何深度学习:网格、群、图、测地线与规范(Geometric Deep Learning: Grids, Groups, Graphs, Geodesics, and Gauges)                                                                                                                                                                                                                                        
+- **Veličković 等（2018）**图注意力网络(Graph Attention Networks)。用注意力机械扩展消息传递。

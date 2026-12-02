@@ -1,212 +1,214 @@
-# Tối ưu hóa
+# 优化(Tích cực)
 
-> Việc đào tạo mạng lưới thần kinh không còn gì ngoài việc tìm ra đáy của một thung lũng.
+> 训练神经网络,无非 là tìm kiếm điểm thấp nhất của thung lũng.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 1, Lessons 04-05 (Derivatives, Gradients)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 04–05 课（导数、梯度）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện giảm độ sốc vanilla, SGD với động lực, và Adam từ đầu
-- So sánh sự hội tụ tối ưu hóa trên hàm Rosenbrock và giải thích tại sao Adam thích nghi với tỷ lệ học tập theo trọng lượng
-- Hóa ra sự khác biệt giữa các cảnh thất lạc và không và giải thích vai trò của các điểm sườn ở các chiều cao
-- Thiết lập các lịch trình tốc độ học tập (phân tích bước, khôi phục cosine, ấm lên) để ổn định đào tạo
+- Từ零实现普通梯度下降 (GD) 带动量的随机梯度下降 (Stochastic Gradient Descent,SGD) và Adam
+- So sánh các phương pháp tối ưu hóa trên hàm Rosenbrock, giải thích tại sao mỗi quyền tự thích ứng điều chỉnh tỷ lệ học
+- 区分凸与非凸损曲面, giải thích 点在高维空间中的作用
+- 配置学习率调度(阶梯衰减、余弦退火、预热), nâng cao tập luyện ổn định
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có hàm mất, nó cho bạn biết mô hình của bạn sai như thế nào, bạn có gradient, nó cho bạn biết hướng nào làm cho mất nặng hơn.
+Bạn có hàm mất mát, nó cho bạn biết mô hình sai cách nào. Bạn có độ lệch, nó cho bạn biết hướng nào sẽ làm cho mất mát tăng lên.
 
-Cách tiếp cận ngây thơ đơn giản: di chuyển đối diện với gradient. Đánh giá bước bằng một số gọi là tốc độ học tập. Lặp lại. Đây là sự giảm gradient, và nó hoạt động. Nhưng "các công việc" có những cảnh báo. Tốc độ học tập quá cao và bạn vượt qua thung lũng hoàn toàn, nhảy giữa các bức tường. Quá nhỏ và bạn sẽ trượt tới câu trả lời qua hàng ngàn bước không cần thiết. Nhấn vào một điểm saddle và bạn ngừng di chuyển ngay cả khi bạn không tìm thấy một tối thiểu.
+Cách trực tiếp nhất là đơn giản: di chuyển dọc theo thang ngược chiều, sử dụng một số gọi là tỷ lệ học tập giảm bước dài, sau đó lặp lại. Đây là tỷ lệ giảm thang, và hiệu quả. Nhưng tỷ lệ học tập quá lớn, sẽ trực tiếp vượt qua đáy thung lũng, ở hai bên trở lại; quá nhỏ, nếu cần đi thêm hàng ngàn bước để chậm lại gần câu trả lời.
 
-Mỗi người tối ưu hóa trong học sâu là câu trả lời cho cùng một câu hỏi: làm thế nào để bạn đi đến đáy thung lũng nhanh hơn và đáng tin cậy hơn?
+Mỗi phương tiện tối ưu hóa trong học sâu đều trả lời cùng một câu hỏi: Làm thế nào để nhanh hơn, đáng tin cậy hơn để đi đến đáy?
 
-## Khái niệm
+## 概念(The Concept)
 
-### Điều gì là tối ưu hóa
+### 优化的含义(Điều gì là tối ưu hóa)
 
-Tối ưu hóa là tìm ra các giá trị đầu vào giảm thiểu (hoặc tối đa hóa) một chức năng. Trong học máy, chức năng là mất mát. Các đầu vào là trọng lượng của mô hình.
-
-```
-minimize L(w) where:
-  L = loss function
-  w = model weights (could be millions of parameters)
-```
-
-### Tăng dần (vanilla)
-
-Các phương pháp tối ưu hóa đơn giản nhất: tính toán gradient của sự mất mát đối với mỗi trọng lượng.
+优化是寻找使函数最小化 (或最大化) 的输入值──在机器学习中,函数是损失,输入是模型权重──训练就是优化──
 
 ```
-w = w - lr * gradient
+最小化 L(w)，其中：
+  L = 损失函数
+  w = 模型权重（可能包含数百万个参数）
 ```
 
-Đó là toàn bộ thuật toán.
+### 普通梯度下降 (vanilla))
+
+Đây là phương tiện tối ưu hóa đơn giản nhất. Lỡ tính so với từng thang trọng, chuyển trọng lượng theo hướng ngược theo thang của riêng mình, và tỷ lệ học tập giảm dần.
+
+```math
+w = w - \text{lr} \cdot \text{gradient}
+```
+
+Đó là toàn bộ thuật toán, chỉ có một dòng.
 
 ```mermaid
 graph TD
-    A["* Starting point (high loss)"] --> B["Moving downhill along gradient"]
-    B --> C["Approaching minimum"]
-    C --> D["o Minimum (low loss)"]
+    A["* 起点（高损失）"] --> B["沿着与梯度相反的方向下坡移动"]
+    B --> C["接近最小值"]
+    C --> D["o 最小值（低损失）"]
 ```
 
-### Tốc độ học tập: siêu tham số quan trọng nhất
+### Học tập: quan trọng nhất (超参数)
 
-Tốc độ học tập kiểm soát kích thước bước. Nó xác định mọi thứ về sự hội tụ.
+Học học tỷ lệ (Learning Rate) kiểm soát bước tiến, quyết định các khía cạnh của quá trình nhận học.
 
 ```mermaid
 graph LR
-    subgraph TooLarge["Too Large (lr = 1.0)"]
-        A1["Step 1"] -->|overshoot| A2["Step 2"]
-        A2 -->|overshoot| A3["Step 3"]
-        A3 -->|diverging| A4["..."]
+    subgraph TooLarge["过大（lr = 1.0）"]
+        A1["第 1 步"] -->|越过目标| A2["第 2 步"]
+        A2 -->|越过目标| A3["第 3 步"]
+        A3 -->|发散| A4["..."]
     end
-    subgraph TooSmall["Too Small (lr = 0.0001)"]
-        B1["Step 1"] -->|tiny step| B2["Step 2"]
-        B2 -->|tiny step| B3["Step 3"]
-        B3 -->|10,000 steps later| B4["Minimum"]
+    subgraph TooSmall["过小（lr = 0.0001）"]
+        B1["第 1 步"] -->|微小步长| B2["第 2 步"]
+        B2 -->|微小步长| B3["第 3 步"]
+        B3 -->|10,000 步之后| B4["最小值"]
     end
-    subgraph JustRight["Just Right (lr = 0.01)"]
-        C1["Start"] --> C2["..."] --> C3["Converged in ~100 steps"]
+    subgraph JustRight["恰当（lr = 0.01）"]
+        C1["起点"] --> C2["..."] --> C3["约 100 步后收敛"]
     end
 ```
 
-Không có công thức cho tốc độ học tập đúng. Bạn tìm thấy nó bằng thí nghiệm. Điểm khởi đầu chung: 0,001 cho Adam, 0,01 cho SGD với động lực.
+Không có公式 có thể trực tiếp cung cấp tỷ lệ học tập thích hợp, cần phải thông qua thí nghiệm tìm kiếm.
 
-### SGD vs lô hàng vs lô nhỏ
+### SGD、 lô hàng và lô nhỏ(SGD vs lô hàng và lô mini)
 
-Giảm độ vanilla tính toán độ trên toàn bộ bộ bộ dữ liệu trước khi thực hiện một bước.
+Normal gradient downwards in every update (nói là 梯度 downdown) ⋅ Nó ổn định, nhưng tốc độ chậm.
 
-Thấp độ gradient Stochastic (SGD) tính toán gradient trên một mẫu ngẫu nhiên và bước ngay lập tức.
+随机梯度下降(SGD) được tính toán trên một mô hình tự động, sau đó ngay lập tức cập nhật.
 
-Giảm độ gradient mini-batch chia khác biệt. tính toán gradient trên một loạt nhỏ (32, 64, 128, 256 mẫu), sau đó bước. Đây là những gì mọi người thực sự sử dụng.
+小批量梯度下降(Mini-batch Gradient Descent)折中处理:在一小批样本(32、64、128、256 个) trên tính toán梯度,再更新──这是实践中普遍使用的方法──
 
-| Variant | Batch size | Gradient quality | Speed per step | Noise |
+| 变体 | 批大小 | 梯度质量 | 单步速度 | 噪声 |
 |---------|-----------|-----------------|---------------|-------|
-| Batch GD | Entire dataset | Exact | Slow | None |
-| SGD | 1 sample | Very noisy | Fast | High |
-| Mini-batch | 32-256 | Good estimate | Balanced | Moderate |
+| 批量 GD | 整个数据集 | 精确 | 慢 | 无 |
+| SGD | 1 个样本 | 噪声很大 | 快 | 高 |
+| 小批量 | 32-256 | 较好的估计 | 均衡 | 中等 |
 
-Âm thanh trong SGD và mini-batch không phải là một lỗi. Nó giúp thoát khỏi tối thiểu địa phương nông và các điểm saddle.
+SGD và tiếng ồn của tập luyện khối lượng nhỏ không bị thiếu hụt.
 
-### Tốc độ: quả bóng xoay xuống đồi
+### 动量:滚下山坡的球(Momentum: quả bóng xoay xuống đồi)
 
-Giảm độ vanilla chỉ nhìn vào độ nghiêng hiện tại. Nếu độ nghiêng (thường xảy ra ở các thung lũng hẹp), tiến độ là chậm.
+Giữa thời gian này, các bước tiến của lịch sử sẽ tích lũy thành tốc độ để giải quyết vấn đề này.
 
+```math
+\begin{aligned}
+v &= \beta \cdot v + \text{gradient} \\
+w &= w - \text{lr} \cdot v
+\end{aligned}
 ```
-v = beta * v + gradient
-w = w - lr * v
-```
 
-Tương tự như một quả bóng đang lăn xuống đồi. Nó không dừng lại và khởi động lại ở mỗi đập. Nó tăng tốc độ theo hướng nhất quán và làm giảm dao động.
+Nó không gặp phải mỗi cúi mòn, dừng lại và bắt đầu lại, nhưng theo hướng phù hợp tích lũy tốc độ, đồng thời giảm振荡.
 
 ```mermaid
 graph TD
-    subgraph Without["Without Momentum (zigzag, slow)"]
-        W1["Start"] -->|left| W2[" "]
-        W2 -->|right| W3[" "]
-        W3 -->|left| W4[" "]
-        W4 -->|right| W5[" "]
-        W5 -->|left| W6[" "]
-        W6 --> W7["Minimum"]
+    subgraph Without["无动量（曲折、缓慢）"]
+        W1["起点"] -->|左| W2[" "]
+        W2 -->|右| W3[" "]
+        W3 -->|左| W4[" "]
+        W4 -->|右| W5[" "]
+        W5 -->|左| W6[" "]
+        W6 --> W7["最小值"]
     end
-    subgraph With["With Momentum (smooth, fast)"]
-        M1["Start"] --> M2[" "] --> M3[" "] --> M4["Minimum"]
+    subgraph With["有动量（平滑、快速）"]
+        M1["起点"] --> M2[" "] --> M3[" "] --> M4["最小值"]
     end
 ```
 
-`beta`(thường là 0.9) kiểm soát bao nhiêu lịch sử để giữ. Beta cao hơn có nghĩa là nhiều động lực hơn, đường đi trơn tru hơn, nhưng phản ứng chậm hơn với thay đổi hướng.
+`beta`(thường là 0,9) kiểm soát giữ lại nhiều lịch sử.
 
-### Adam: Tỷ lệ học tập thích nghi
+### Adam: tự适应学习率 (Adam: tỷ lệ học tập thích ứng)
 
-Một trọng lượng hiếm khi có gradient lớn nên thực hiện các bước lớn hơn khi cuối cùng nó thực hiện. Một trọng lượng mà liên tục có gradient lớn nên thực hiện các bước nhỏ hơn.
+Không có trọng lượng khác nhau cần tỷ lệ học khác nhau. Rất ít người có được trọng lượng ở thang cao, nên tiến bước lớn hơn khi cuối cùng gặp thang cao; thường có được trọng lượng ở thang lớn nên tiến bước nhỏ hơn.
 
-Adam (Tín tích thời điểm thích ứng) theo dõi hai thứ cho trọng lượng:
+Adam( tự thích ứng矩 ước tính, Đánh giá thời điểm thích ứng) cho mỗi quyền trọng theo dõi hai lượng:
 
-1. Khoảnh khắc đầu tiên (m): trung bình chạy của các gradient (như động lực)
-2. Khoảnh khắc thứ hai (v): trung bình chạy của các gradient vuông (tốc độ gradient)
+1. Một阶矩(Lần đầu tiên,$m$): gradiente of滑动平均 (tương tự động lượng)
+2. Lần thứ hai,$v$): gradience vuông của滑平均
 
+```math
+\begin{aligned}
+m &= \beta_1 \cdot m + (1 - \beta_1) \cdot \text{gradient} \\
+v &= \beta_2 \cdot v + (1 - \beta_2) \cdot \text{gradient}^2 \\[4pt]
+\hat{m} &= m / (1 - \beta_1^t) \quad \text{bias correction} \\
+\hat{v} &= v / (1 - \beta_2^t) \quad \text{bias correction} \\[4pt]
+w &= w - \text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)
+\end{aligned}
 ```
-m = beta1 * m + (1 - beta1) * gradient
-v = beta2 * v + (1 - beta2) * gradient^2
 
-m_hat = m / (1 - beta1^t)    bias correction
-v_hat = v / (1 - beta2^t)    bias correction
+关键在于 `sqrt(v_hat)` Đại thang độ đối với 应除以大数(有效步长小),小梯度 đối với 应除以小数(有效步长大)  Mỗi quyền lực do đó đạt được tỷ lệ học tập thích ứng của riêng mình。
 
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon)
-```
+默认超参数:`lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8` Những giá trị được chấp nhận này có hiệu quả tốt đối với hầu hết các vấn đề.
 
-Sự phân chia của `sqrt(v_hat)`là thông tin quan trọng. trọng lượng với gradient lớn được chia bằng một số lớn (phát hiệu quả nhỏ). trọng lượng với gradient nhỏ được chia bằng một số nhỏ (phát hiệu quả lớn).
+### Học tập tỷ lệ调度 (định hướng học tập)
 
-Các siêu tham số mặc định: `lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8`Những mặc định này hoạt động tốt cho hầu hết các vấn đề.
+Tỷ lệ học tập cố định là một loại折中── kỳ vọng học tập ban đầu sử dụng bước lớn dài nhanh tiến; kỳ vọng học tập sau sử dụng bước nhỏ dài gần giá trị tối thiểu.
 
-### Các lịch trình học tập
+常见调度策略:
 
-Một tốc độ học tập cố định là một sự thỏa hiệp. Đầu tiên trong đào tạo, bạn muốn có những bước lớn để tiến bộ nhanh chóng.
-
-Các lịch trình chung:
-
-| Schedule | Formula | Use case |
+| 调度 | 公式 | 使用场景 |
 |----------|---------|----------|
-| Step decay | lr = lr * factor every N epochs | Simple, manual control |
-| Exponential decay | lr = lr_0 * decay^t | Smooth reduction |
-| Cosine annealing | lr = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T)) | Transformers, modern training |
-| Warmup + decay | Linear ramp up, then decay | Large models, prevents early instability |
+| 阶梯衰减（Step Decay） | 每 $N$ 个训练轮次执行 $\text{lr} = \text{lr} \cdot \text{factor}$ | 简单，便于手动控制 |
+| 指数衰减（Exponential Decay） | $\text{lr} = \text{lr}_0 \cdot \text{decay}^t$ | 平滑下降 |
+| 余弦退火（Cosine Annealing） | $\text{lr} = \text{lr} _{\min} + 0.5 \cdot (\text{lr} _{\max} - \text{lr} _{\min}) \cdot (1 + \cos(\pi t / T))$ | Transformer、现代训练流程 |
+| 预热（Warmup）+ 衰减 | 先线性增加，再衰减 | 大模型，防止早期不稳定 |
 
-### Phép trục trặc đối với không trục trặc
+### 凸与非凸(Tình hình ngang vs không hình hình ngang)
 
-Một hàm ngọc có một tối thiểu.`f(x) = x^2`là tròn.
+Phụng hàm convex) không có phần cực nhỏ giá trị bị mắc kẹt: mỗi phần cực nhỏ giá trị là toàn phần tối thiểu giá trị. Đối với hàm gốm sơn có giá trị tối thiểu, miễn là tỷ lệ học đủ nhỏ, gradient giảm sẽ nhận được giá trị tối thiểu này.$f(x) = x^2$Như vậy hàm thứ hai là hàm con, giá trị tối thiểu là duy nhất.
 
-Các chức năng mất mạng thần kinh không phải ngọc. Chúng có nhiều mức tối thiểu địa phương, điểm saddle và khu vực phẳng.
+Các hàm mất mát của mạng thần kinh không có chiều cao, chứa nhiều điểm và vùng bình tĩnh.
 
 ```mermaid
 graph LR
-    subgraph Convex["Convex: One valley, one answer"]
+    subgraph Convex["凸：一个山谷，一个答案"]
         direction TB
-        CV1["High loss"] --> CV2["Global minimum"]
+        CV1["高损失"] --> CV2["全局最小值"]
     end
-    subgraph NonConvex["Non-convex: Multiple valleys, saddle points"]
+    subgraph NonConvex["非凸：多个山谷和鞍点"]
         direction TB
-        NC1["Start"] --> NC2["Local minimum"]
-        NC1 --> NC3["Saddle point"]
-        NC1 --> NC4["Global minimum"]
+        NC1["起点"] --> NC2["局部极小值"]
+        NC1 --> NC3["鞍点"]
+        NC1 --> NC4["全局最小值"]
     end
 ```
 
-Trong thực tế, các mức tối thiểu địa phương trong các mạng thần kinh chiều cao hiếm khi là một vấn đề. Hầu hết các mức tối thiểu địa phương có giá trị mất gần mức tối thiểu toàn cầu. Các điểm lúa (vượt bằng một số hướng, cong trong những hướng khác) là trở ngại thực sự. Tốc độ và tiếng ồn từ các loạt nhỏ giúp thoát khỏi chúng.
+Trong thực tế, các hệ thống thần kinh có độ cao rất ít tạo thành vấn đề. Khá lỗ của các hệ thống có độ thấp gần với mức tối thiểu của toàn bộ hệ thống.
 
-### Hình ảnh mất cảnh quan
+### 损失曲面可视化 (Khối mất hình ảnh cảnh quan)
 
-Loss là một chức năng của tất cả các trọng lượng. Đối với một mô hình với 1 triệu trọng lượng, cảnh quan mất mát sống trong không gian 1.000,001 chiều. Chúng tôi hình dung nó bằng cách chọn hai hướng ngẫu nhiên trong không gian trọng lượng và vẽ mất mát dọc theo những hướng đó, tạo ra một bề mặt 2D.
+Loss là hàm của quyền sở hữu trọng lượng. Đối với các mô hình có 100 triệu trọng lượng, mất hình dạng) nằm trong 1.000.000.000 维空间.
 
 ```mermaid
 graph TD
-    HL["High loss region"] --> SP["Saddle point"]
-    HL --> LM["Local minimum"]
+    HL["高损失区域"] --> SP["鞍点"]
+    HL --> LM["局部极小值"]
     SP --> LM
-    SP --> GM["Global minimum"]
-    LM -.->|"shallow barrier"| GM
+    SP --> GM["全局最小值"]
+    LM -.->|"浅势垒"| GM
     style HL fill:#ff6666,color:#000
     style SP fill:#ffcc66,color:#000
     style LM fill:#66ccff,color:#000
     style GM fill:#66ff66,color:#000
 ```
 
-Các mức độ tối thiểu sắc nét phổ biến kém. mức độ tối thiểu phẳng phổ biến tốt. Đây là một lý do SGD với động lực thường vượt trội hơn Adam về độ chính xác thử nghiệm cuối cùng: tiếng ồn của nó ngăn chặn việc định cư vào mức độ tối thiểu sắc nét.
+Khả năng phổ biến của giá trị cực nhỏ kém, khả năng phổ biến của giá trị cực nhỏ bình thường tốt hơn. Đây cũng là một trong những lý do SGD của khối lượng có động lực thường tốt hơn Adam ở tỷ lệ xác thực kiểm tra cuối cùng: tiếng ồn ngăn chặn các thiết bị tối ưu hóa ở trong giá trị cực nhỏ cực nhỏ.
 
 ```figure
 gradient-descent
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Định nghĩa chức năng thử nghiệm
+### 第 1 步:定义测试函数(Bước 1: Định nghĩa một chức năng thử nghiệm)
 
-Hàm Rosenbrock là một chuẩn tối ưu hóa cổ điển. Điểm tối thiểu của nó là (1, 1) bên trong một thung lũng cong hẹp dễ tìm thấy nhưng khó theo dõi.
+Hàm Rosenbrock là cơ sở tối ưu hóa cổ điển. Giá trị tối thiểu nằm ở (1, 1), nằm trong một thung lũng hẹp.
 
-```
-f(x, y) = (1 - x)^2 + 100 * (y - x^2)^2
+```math
+f(x, y) = (1 - x)^2 + 100 \cdot (y - x^2)^2
 ```
 
 ```python
@@ -221,7 +223,7 @@ def rosenbrock_gradient(params):
     return [df_dx, df_dy]
 ```
 
-### Bước 2: Giảm độ vanilla
+### 第 2 步:普通梯度下降(Bước 2: Giảm độ vanilla)
 
 ```python
 class GradientDescent:
@@ -232,7 +234,7 @@ class GradientDescent:
         return [p - self.lr * g for p, g in zip(params, grads)]
 ```
 
-### Bước 3: SGD với động lực
+### 第 3 步:带动量的 SGD(Bước 3: SGD với động lực)
 
 ```python
 class SGDMomentum:
@@ -251,7 +253,7 @@ class SGDMomentum:
         return [p - self.lr * v for p, v in zip(params, self.velocity)]
 ```
 
-### Bước 4: Adam
+### 第 4 步:Adam(Step 4: Adam)
 
 ```python
 class Adam:
@@ -289,7 +291,7 @@ class Adam:
         ]
 ```
 
-### Bước 5: Đi và so sánh
+### 第 5 步:运行并比较(Bước 5: Đi và so sánh)
 
 ```python
 def optimize(optimizer, func, grad_func, start, steps=5000):
@@ -313,11 +315,11 @@ for name, history in [("GD", gd_history), ("SGD+M", sgd_history), ("Adam", adam_
     print(f"{name:6s} -> x={final[0]:.6f}, y={final[1]:.6f}, loss={loss:.8f}")
 ```
 
-Tạo ra dự kiến: Adam hội tụ nhanh nhất. SGD với động lực theo một con đường mượt mà hơn. Vanilla GD tiến chậm dọc theo thung lũng hẹp.
+预期输出:Adam 收最快──带动量的 SGD 路径更平滑──普通 GD 沿狭窄山谷缓慢前进──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Trong thực tế, sử dụng máy tối ưu hóa PyTorch hoặc JAX. Chúng xử lý các nhóm tham số, suy giảm trọng lượng, cắt gradient và tăng tốc GPU.
+Thực tế sử dụng PyTorch hoặc JAX 优化器──它们 chịu trách nhiệm về参数组、权重衰减 (减) 梯度裁剪 (减) 梯度剪 (减) 及图形处理器 (处理器) 图形处理器 (GPU) 加速──
 
 ```python
 import torch
@@ -331,50 +333,60 @@ adamw = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.01)
 scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(adam, T_max=100)
 ```
 
-Quy tắc của ngón tay:
+经验法则:
 
-- Bắt đầu với Adam (lr=0.001). Nó hoạt động cho hầu hết các vấn đề mà không cần điều chỉnh.
-- Chuyển sang SGD với động lực (lr=0,01, động lực=0,9) khi bạn cần độ chính xác cuối cùng tốt nhất và có thể đủ khả năng điều chỉnh nhiều hơn.
-- Sử dụng AdamW (Adam với sự suy giảm trọng lượng tách rời) cho các bộ biến đổi.
-- Luôn sử dụng một lịch trình học tập tốc độ cho đào tạo kéo dài hơn một vài thời kỳ.
-- Nếu đào tạo không ổn định, hãy giảm tốc độ học tập.
+- Từ Adam (r) bắt đầu, hầu hết các vấn đề không cần phải điều chỉnh về công việc.
+- 需要最佳最终准确率且能投入更多调调成本时,转换到带动量的 SGD ((lr=0.01, momentum=0.9) 
+- Transformer sử dụng AdamW(带解权重衰减的Adam)
+-  tập hơn vài lần, luôn sử dụng tỷ lệ học调度
+-  tập không ổn định làm giảm tỷ lệ học, tập chậm làm tăng tỷ lệ học.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này tạo ra một lời nhắc để chọn máy tối ưu hóa phù hợp.`outputs/prompt-optimizer-guide.md`- Tôi không biết.
+本课交付一个帮助选择合适优化器的提示词,见 `outputs/prompt-optimizer-guide.md`
 
-Các lớp tối ưu hóa được xây dựng ở đây xuất hiện lại trong giai đoạn 3 khi chúng ta đào tạo một mạng lưới thần kinh từ đầu.
+Các loại tối ưu hóa được xây dựng trong đây sẽ được sử dụng lại trong giai đoạn 3 từ 0 đào tạo mạng thần kinh.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Learning rate sweep.**Thực hiện giảm gradient vanilla trên hàm Rosenbrock với tỷ lệ học tập [0.0001, 0.0005, 0.001, 0.005, 0.01].
+1. **学习率扫描。**分别使用学习率 [0.0001, 0.0005, 0.001, 0.005, 0.01] 在 Rosenbrock 函数运行普通梯度下降──绘画或打印各自在5000步后的最终损失,找出仍能收的最大学习率──
 
-2. **Momentum comparison.**Thực hiện SGD với giá trị động lực [0,0,0,5,0,9,0,99] trên hàm Rosenbrock. Theo dõi sự mất mát ở mỗi bước. giá trị động lực hội tụ nhanh nhất?
+2. **动量比较。**分别使用动量值 [0.0, 0.5, 0.9, 0.99] 在 Rosenbrock 函数运行 SGD──追踪每一步的损失──哪个动量值收最快?哪个会超过目标?
 
-3. **Saddle point escape.**Định nghĩa chức năng `f(x, y) = x^2 - y^2`Hãy so sánh cách vanilla GD, SGD với động lực, và Adam cư xử.
+3. **逃离鞍点。**定义函数 $f(x, y) = x^2 - y^2$(原点处为点) 〜 Từ (0.01, 0.01) 开始, so sánh SGD và hành vi của Adam 〜
 
-4. **Implement learning rate decay.**Thêm một lịch trình phân rã theo hàm số cao vào lớp GradientDescent: `lr = lr_0 * 0.999^step`So sánh sự hội tụ với và không phân rã trên hàm Rosenbrock.
+4. **实现学习率衰减。**Đối với GradientDescent 类添加指数衰减调度:`lr = lr_0 * 0.999^step`                                                                                                                                                                                                                                                              
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。** xuyên qua từng tỷ lệ học, tạo ra mỗi tỷ lệ học`GradientDescent(lr=...)`, và sẽ truyền lại cho chúng ta`optimize`(配合 `rosenbrock`和 `rosenbrock_gradient`(■) Sự phát triển của hoạt động sẽ biểu hiện là tổn thất tăng hoặc biến thành`nan`; giá trị tối thiểu nằm ở $(1, 1)$, mất mát là 0:
+
+**练习 2。**Để tạo ra mỗi động lượng`SGDMomentum(momentum=m)`, ghi lại từng bước mất tích.`find_convergence_step`So sánh tốc độ thu nhập,并 quan sát liệu thiệt hại có xảy ra trên và dưới để đánh giá tình hình.
+
+**练习 3。**写出梯度 $(2x, -2y)$, từ (0.01, 0.01)  bắt đầu vận hành三种优化器── mỗi 100 bước in một lần $y$: có thể thoát khỏi điểm                                                                                                                                                                                                                                                            $\lvert y \rvert$变得很大.
+
+**练习 4。**Trong `GradientDescent`中保存 `lr_0`和步数计器, và `step`内计算 `lr = lr_0 * 0.999 ** step`◊ 打印第0步和第1000步的学习率; nó phải bắt đầu từ `lr_0`xuống đến khoảng$0.37 \times \text{lr}_0$
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Gradient descent | "Go downhill" | Update weights by subtracting the gradient scaled by the learning rate. The most basic optimizer. |
-| Learning rate | "Step size" | A scalar that controls how far each update moves the weights. Too large causes divergence. Too small wastes compute. |
-| Momentum | "Keep rolling" | Accumulate past gradients into a velocity vector. Dampens oscillations and accelerates movement through consistent directions. |
-| SGD | "Random sampling" | Stochastic gradient descent. Compute gradient on a random subset instead of the full dataset. Almost always means mini-batch SGD in practice. |
-| Mini-batch | "A chunk of data" | A small subset of training data (32-256 samples) used to estimate the gradient. Balances speed and gradient accuracy. |
-| Adam | "The default optimizer" | Adaptive Moment Estimation. Tracks per-weight running averages of gradients and squared gradients to give each weight its own learning rate. |
-| Bias correction | "Fix the cold start" | Adam's first and second moments are initialized to zero. Bias correction divides by (1 - beta^t) to compensate during early steps. |
-| Learning rate schedule | "Change lr over time" | A function that adjusts the learning rate during training. Large steps early, small steps late. |
-| Convex function | "One valley" | A function where any local minimum is the global minimum. Gradient descent always finds it. Neural network losses are not convex. |
-| Saddle point | "Flat but not a minimum" | A point where the gradient is zero but it is a minimum in some directions and a maximum in others. Common in high dimensions. |
-| Loss landscape | "The terrain" | The loss function plotted over weight space. Visualized by slicing along two random directions. |
-| Convergence | "Getting there" | The optimizer has reached a point where further steps do not meaningfully reduce the loss. |
+| 梯度下降（Gradient Descent） | “往下坡走” | 减去学习率缩放后的梯度来更新权重，是最基本的优化器。 |
+| 学习率（Learning Rate） | “步长” | 控制每次更新中权重移动距离的标量。过大导致发散，过小浪费计算。 |
+| 动量（Momentum） | “继续滚动” | 将历史梯度累积为速度向量，减弱振荡，并加速沿一致方向的移动。 |
+| 随机梯度下降（SGD） | “随机采样” | 在随机子集而非全数据集上计算梯度，实践中几乎总指小批量 SGD。 |
+| 小批量（Mini-batch） | “一块数据” | 用于估计梯度的训练数据小子集（32-256 个样本），兼顾速度与梯度精度。 |
+| Adam | “默认优化器” | 自适应矩估计。追踪各权重的梯度及梯度平方的滑动平均，为各权重分配自己的学习率。 |
+| 偏差修正（Bias Correction） | “修复冷启动” | Adam 的一阶和二阶矩初始化为零。偏差修正通过除以 $(1 - \beta^t)$，补偿初始步骤中的偏差。 |
+| 学习率调度（Learning Rate Schedule） | “随时间改变 lr” | 在训练过程中调整学习率的函数，前期大步走，后期小步走。 |
+| 凸函数（Convex Function） | “一个山谷” | 任意局部极小值均为全局最小值的函数。梯度下降总能找到它。神经网络损失不是凸函数。 |
+| 鞍点（Saddle Point） | “平坦但不是最小值” | 梯度为零，但在某些方向为极小值、另一些方向为极大值的点，在高维空间中常见。 |
+| 损失曲面（Loss Landscape） | “地形” | 在权重空间上绘制的损失函数，可沿两个随机方向切片来可视化。 |
+| 收敛（Convergence） | “到达目标” | 优化器到达进一步更新也不能明显降低损失的位置。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Sebastian Ruder: An overview of gradient descent optimization algorithms](https://ruder.io/optimizing-gradient-descent/)- khảo sát toàn diện của tất cả các nhà tối ưu hóa chính
-- [Why Momentum Really Works (Distill)](https://distill.pub/2017/momentum/)- hình ảnh tương tác của động lực động lực
-- [Adam: A Method for Stochastic Optimization (Kingma & Ba, 2014)](https://arxiv.org/abs/1412.6980)- giấy Adam gốc, có thể đọc được và ngắn gọn
-- [Visualizing the Loss Landscape of Neural Nets (Li et al., 2018)](https://arxiv.org/abs/1712.09913)- tờ báo cho thấy mức tối thiểu sắc nét vs. phẳng
+- [Sebastian Ruder：梯度下降优化算法综述](https://ruder.io/optimizing-gradient-descent/)- Ứng dụng làm việc
+- [动量为何真正有效（Distill）](https://distill.pub/2017/momentum/)- 动量动力学交互式可视化
+- [Adam：一种随机优化方法（Kingma 与 Ba，2014）](https://arxiv.org/abs/1412.6980)- Adam 原始论文,简短易读
+- [神经网络损失曲面可视化（Li 等，2018）](https://arxiv.org/abs/1712.09913)- 展示尖与平坦极小值论文

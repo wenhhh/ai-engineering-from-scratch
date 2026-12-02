@@ -1,207 +1,207 @@
-# Lý thuyết Bayes
+# Bayes' Theorem)
 
-> Thiếu khả năng là về những gì bạn mong đợi. Lý thuyết Bayes là về những gì bạn học được.
+> 概率 mô tả dự đoán của bạn; định lý Bayes mô tả bạn học hỏi từ thông tin mới như thế nào.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lesson 06 (Probability Fundamentals)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 06 课（概率基础）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Sử dụng định lý Bayes để tính toán xác suất sau từ trước, xác suất và bằng chứng
-- Xây dựng một phân loại văn bản Bayes ngây thơ từ đầu với Laplace làm mượt mà và tính toán log-space
-- So sánh ước tính MLE và MAP và giải thích cách MAP tương ứng với L2
-- Thực hiện cập nhật Bayesian theo trình tự bằng cách sử dụng các kết hợp trước Beta-Binomial cho thử nghiệm A / B
+- 应用贝叶斯定理, từ trước ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠  ≠                                                                                                                                                                                  
+- Từ零构建朴素贝叶斯 (nói Bayes)文本分类器, sử dụng 拉普拉斯平滑 (Laplace Smoothing) và đối với số không gian tính toán
+- 比较最大似然估计 (Mối cao khả năng ước tính, MLE) với最大后验估计 (Mối cao A Posteriori, MAP), giải thích MAP 如何应对 L2 正则化
+- 使用贝塔二项(Beta-Binomial)共先验实现序贯贝叶斯更新, được sử dụng để A/B 测试
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một xét nghiệm y tế chính xác 99%. Bạn kiểm tra dương tính.
+Tỷ lệ xác thực của một xét nghiệm y tế là 99%... kết quả của bạn là dương tính... xác suất mắc bệnh thực sự là bao nhiêu?
 
-Hầu hết mọi người nói 99% câu trả lời thực sự phụ thuộc vào sự hiếm hoi của bệnh. Nếu 1 trong 10.000 người bị bệnh, kết quả tích cực chỉ cho bạn cơ hội 1% bị bệnh. 99% kết quả tích cực còn lại là báo động sai lầm từ những người khỏe mạnh.
+Hầu hết mọi người sẽ nói 99%──trả lời thực tế phụ thuộc vào sự hiếm gặp của căn bệnh này──Nếu chỉ có 1 người trong số 10.000 người bị bệnh, tỷ lệ kết quả dương tính đối phó với bệnh chỉ khoảng 1%──trừ 99% kết quả dương tính đều đến từ thông báo sai lầm của người khỏe mạnh──.
 
-Đây không phải là câu hỏi lừa đảo. Đó là định lý Bayes. Mỗi bộ lọc spam, mỗi chẩn đoán y tế, mỗi mô hình học máy đo lường sự không chắc chắn đều sử dụng lý luận chính xác này. Bạn bắt đầu với một niềm tin. Bạn thấy bằng chứng. Bạn cập nhật.
+Đây không phải là một suy nghĩ nhanh chóng, mà là một lý thuyết của Bayes. Mỗi bộ lọc thư rác, hệ thống chẩn đoán y tế và mô hình học máy có tính không chắc chắn về số lượng, đều sử dụng lý thuyết này: từ một niềm tin, quan sát bằng chứng, sau đó làm mới niềm tin.
 
-Nếu bạn xây dựng các hệ thống ML mà không hiểu điều này, bạn sẽ hiểu sai các sản phẩm mô hình, đặt ngưỡng xấu, và đưa ra dự đoán quá tự tin.
+Không hiểu điều này về việc xây dựng hệ thống học máy, sẽ dẫn đến sai lầm mô hình xuất, thiết lập không phù hợp giá trị, và giao giao quá tự tin dự đoán.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Từ xác suất chung đến Bayes
+### Từ tỷ lệ xác suất chung đến định lý Bayes (Từ xác suất chung đến Bayes)
 
-Bạn đã biết từ bài học 06 rằng xác suất có điều kiện là:
+第 06 课已介绍, điều kiện概率为:
 
-```
-P(A|B) = P(A and B) / P(B)
-```
-
-Và đối xứng:
-
-```
-P(B|A) = P(A and B) / P(A)
+```math
+P(A \mid B) = \frac{P(A \text{ and } B)}{P(B)}
 ```
 
-Cả hai biểu hiện đều có cùng số liệu: P(A và B). Đặt chúng bằng nhau và sắp xếp lại:
+Đối với:
 
-```
-P(A and B) = P(A|B) * P(B) = P(B|A) * P(A)
-
-Therefore:
-
-P(A|B) = P(B|A) * P(A) / P(B)
+```math
+P(B \mid A) = \frac{P(A \text{ and } B)}{P(A)}
 ```
 
-Đó là định lý Bayes. 4 số lượng, 1 phương trình.
+Hai biểu hiện có phân tử giống nhau:$P(A \text{ and } B)$令它们相等, tái sắp xếp:
 
-### Bốn phần
+```math
+\begin{aligned}
+P(A \text{ and } B) &= P(A \mid B) \cdot P(B) = P(B \mid A) \cdot P(A) \\[4pt]
+&\text{Therefore:} \\[4pt]
+P(A \mid B) &= \frac{P(B \mid A) \cdot P(A)}{P(B)}
+\end{aligned}
+```
 
-| Part | Name | What it means |
+Đó là lý thuyết của Bayes: bốn thước, một bình đẳng.
+
+### 四个组成部分 (Những phần bốn)
+
+| 部分 | 名称 | 含义 |
 |------|------|---------------|
-| P(A\|B) | Posterior | Your updated belief about A after seeing evidence B |
-| P(B\|A) | Likelihood | How probable the evidence B is if A is true |
-| P(A) | Prior | Your belief about A before seeing any evidence |
-| P(B) | Evidence | Total probability of seeing B under all possibilities |
+| $P(A \mid B)$ | 后验（Posterior） | 观察证据 $B$ 后，对 $A$ 更新后的信念 |
+| $P(B \mid A)$ | 似然（Likelihood） | 如果 $A$ 为真，证据 $B$ 出现的可能性 |
+| $P(A)$ | 先验（Prior） | 观察任何证据之前，对 $A$ 的信念 |
+| $P(B)$ | 证据（Evidence） | 在所有可能情况下观察到 $B$ 的总概率 |
 
-Thuật ngữ bằng chứng P(B) hoạt động như một chất bình thường hóa. Bạn có thể mở rộng nó bằng cách sử dụng luật xác suất tổng thể:
+证项 $P(B)$起归一化作用── có thể sử dụng công thức概率 sẽ mở ra:
 
-```
-P(B) = P(B|A) * P(A) + P(B|not A) * P(not A)
-```
-
-### Ví dụ về xét nghiệm y tế
-
-Một bệnh ảnh hưởng đến 1 trong 10.000 người.
-
-```
-P(sick)          = 0.0001     (prior: disease is rare)
-P(positive|sick) = 0.99       (likelihood: test catches it)
-P(positive|healthy) = 0.01    (false positive rate)
-
-P(positive) = P(positive|sick) * P(sick) + P(positive|healthy) * P(healthy)
-            = 0.99 * 0.0001 + 0.01 * 0.9999
-            = 0.000099 + 0.009999
-            = 0.010098
-
-P(sick|positive) = P(positive|sick) * P(sick) / P(positive)
-                 = 0.99 * 0.0001 / 0.010098
-                 = 0.0098
-                 = 0.98%
+```math
+P(B) = P(B \mid A) \cdot P(A) + P(B \mid \text{not } A) \cdot P(\text{not } A)
 ```
 
-Khi một tình trạng hiếm, ngay cả xét nghiệm chính xác cũng có kết quả dương tính hầu hết là sai.
+### 医学检测示例 (ví dụ về xét nghiệm y tế)
 
-### Ví dụ về bộ lọc spam
+Một số bệnh ảnh hưởng đến 1 người trong 10.000 người.
 
-Bạn nhận được một email có chứa từ "nhà cờ bạc".
-
-```
-P(spam)                = 0.3      (30% of email is spam)
-P("lottery"|spam)      = 0.05     (5% of spam emails contain "lottery")
-P("lottery"|not spam)  = 0.001    (0.1% of legitimate emails contain "lottery")
-
-P("lottery") = 0.05 * 0.3 + 0.001 * 0.7
-             = 0.015 + 0.0007
-             = 0.0157
-
-P(spam|"lottery") = 0.05 * 0.3 / 0.0157
-                  = 0.955
-                  = 95.5%
-```
-
-Một từ thay đổi xác suất từ 30% lên 95,5%. Một bộ lọc spam thực sự áp dụng Bayes trên hàng trăm từ cùng một lúc.
-
-### Bayes ngây thơ: giả định độc lập
-
-Bayes ngây thơ mở rộng điều này đến nhiều tính năng bằng cách giả định tất cả các tính năng đều độc lập theo điều kiện khi xem xét lớp học:
-
-```
-P(class | feature_1, feature_2, ..., feature_n)
-  = P(class) * P(feature_1|class) * P(feature_2|class) * ... * P(feature_n|class)
-    / P(feature_1, feature_2, ..., feature_n)
+```math
+\begin{aligned}
+P(\text{sick}) &= 0.0001 \quad \text{(prior: disease is rare)} \\
+P(\text{positive} \mid \text{sick}) &= 0.99 \quad \text{(likelihood: test catches it)} \\
+P(\text{positive} \mid \text{healthy}) &= 0.01 \quad \text{(false positive rate)} \\[6pt]
+P(\text{positive}) &= P(\text{positive} \mid \text{sick}) \cdot P(\text{sick}) + P(\text{positive} \mid \text{healthy}) \cdot P(\text{healthy}) \\
+&= 0.99 \cdot 0.0001 + 0.01 \cdot 0.9999 \\
+&= 0.000099 + 0.009999 \\
+&= 0.010098 \\[6pt]
+P(\text{sick} \mid \text{positive}) &= P(\text{positive} \mid \text{sick}) \cdot P(\text{sick}) / P(\text{positive}) \\
+&= 0.99 \cdot 0.0001 / 0.010098 \\
+&= 0.0098 \\
+&= 0.98\%
+\end{aligned}
 ```
 
-Phần "tâm nhiên" là giả định độc lập. Trong văn bản, các sự xuất hiện của từ không độc lập ("New" và "York" có liên quan). Nhưng giả định hoạt động rất tốt trong thực tế bởi vì trình phân loại chỉ cần xếp hạng các lớp, không tạo ra xác suất được chuẩn bị.
+Không đến 1%  Bệnh hiếm gặp, ngay cả khi xét nghiệm chính xác, kết quả dương tính cũng nhiều hơn là dương tính giả.
 
-Vì tên gọi là giống nhau cho tất cả các lớp học, bạn có thể bỏ qua nó và chỉ cần so sánh số:
+### 垃垃圾邮件过示例(Spam filter ví dụ)
 
-```
-score(class) = P(class) * product of P(feature_i | class)
-```
+Bạn nhận được một thư có chứa một từ "nhổ số" . Nó là thư rác?
 
-Chọn lớp có điểm cao nhất.
-
-### Đánh giá xác suất tối đa (MLE)
-
-Làm thế nào bạn có được P n tính năng (Figure) từ dữ liệu đào tạo?
-
-```
-P("free"|spam) = (number of spam emails containing "free") / (total spam emails)
-```
-
-Đây là MLE: chọn các giá trị tham số làm cho dữ liệu quan sát có khả năng cao nhất. Bạn đang tối đa hóa hàm xác suất, mà cho các đếm riêng lẻ giảm xuống tần số tương đối.
-
-Vấn đề: nếu một từ không bao giờ xuất hiện trong spam trong quá trình đào tạo, MLE cho nó xác suất bằng không. Một từ không được nhìn thấy sẽ giết chết toàn bộ sản phẩm.
-
-```
-P(word|class) = (count(word, class) + 1) / (total_words_in_class + vocabulary_size)
+```math
+\begin{aligned}
+P(\text{spam}) &= 0.3 \quad \text{(30\% of email is spam)} \\
+P(\text{"lottery"} \mid \text{spam}) &= 0.05 \quad \text{(5\% of spam emails contain "lottery")} \\
+P(\text{"lottery"} \mid \text{not spam}) &= 0.001 \quad \text{(0.1\% of legitimate emails contain "lottery")} \\[6pt]
+P(\text{"lottery"}) &= 0.05 \cdot 0.3 + 0.001 \cdot 0.7 \\
+&= 0.015 + 0.0007 \\
+&= 0.0157 \\[6pt]
+P(\text{spam} \mid \text{"lottery"}) &= 0.05 \cdot 0.3 / 0.0157 \\
+&= 0.955 \\
+&= 95.5\%
+\end{aligned}
 ```
 
-Thêm 1 vào mỗi con số đảm bảo không có khả năng nào là không.
+Một từ sẽ tăng tỷ lệ từ 30% lên 95.5%.
 
-### Tối đa a posteriori (MAP)
+### 朴素贝叶斯:独立性假设 (Naive Bayes: giả định độc lập)
 
-MLE hỏi: những tham số nào tối đa hóa các tham số dữ liệu P(?
+ Bạch Dương giả định cho một loại nhất định, tất cả các đặc điểm độc lập, do đó phương pháp sẽ mở rộng đến nhiều đặc điểm:
 
-MAP hỏi: những tham số nào tối đa hóa các tham số P(nơi dữ liệu)?
-
-Theo định lý Bayes:
-
-```
-P(parameters|data) proportional to P(data|parameters) * P(parameters)
+```math
+P(\text{class} \mid \text{feature}_1, \text{feature}_2, \ldots, \text{feature}_n) = \frac{P(\text{class}) \cdot P(\text{feature}_1 \mid \text{class}) \cdot P(\text{feature}_2 \mid \text{class}) \cdots P(\text{feature}_n \mid \text{class})}{P(\text{feature}_1, \text{feature}_2, \ldots, \text{feature}_n)}
 ```
 
-MAP thêm một tiền lệ trên các tham số. Nếu bạn tin rằng các tham số nên nhỏ, bạn mã hóa nó như một tiền lệ phạt các giá trị lớn. Điều này giống như việc điều chỉnh L2 trong ML.
+朴素指的就是独立性假设──文本中词语的出现并不独立──"New"与"York"相关)──但这种假设在实践中效果出奇地好,因为分类器只需要对类排序,而不必产生校准后的概率──
 
-| Estimation | Optimizes | ML equivalent |
+Vì tất cả các phân tử phân loại đều giống nhau, có thể bỏ qua phân tử, chỉ so sánh phân tử:
+
+```math
+\text{score}(\text{class}) = P(\text{class}) \cdot \prod_i P(\text{feature}_i \mid \text{class})
+```
+
+选择分最高的类──
+
+### Ước tính tối đa khả năng, MLE)
+
+Làm thế nào để có được dữ liệu từ đào tạo$P(\text{feature} \mid \text{class})$Số lượng là có thể.
+
+```math
+P(\text{"free"} \mid \text{spam}) = \frac{\text{number of spam emails containing "free"}}{\text{total spam emails}}
+```
+
+Đây là MLE: chọn để biến số dữ liệu quan sát có thể xuất hiện nhiều nhất.
+
+问题是: Nếu một từ chưa bao giờ xuất hiện trong bài tập thư rác, MLE sẽ cho nó tỷ lệ 0.
+
+```math
+P(\text{word} \mid \text{class}) = \frac{\text{count}(\text{word}, \text{class}) + 1}{\text{total\_words\_in\_class} + \text{vocabulary\_size}}
+```
+
+Đưa cho mỗi con số thêm 1, đảm bảo không có tỷ lệ có thể là 0.
+
+Trong tất cả các bài tập, tất cả những từ chưa xuất hiện trong bài tập không xuất hiện trong bài tập.`predict`Tôi sẽ bỏ qua nó, bởi vì nó không cung cấp bất kỳ bằng chứng nào cho hai loại.
+
+### Ước tính tối đa a posteriori,MAP)
+
+MLE 问: 哪些参数能最大化 $P(\text{data} \mid \text{parameters})$- Không .
+
+MAP 问: 哪些参数能最大化 $P(\text{parameters} \mid \text{data})$- Không .
+
+Theo định nghĩa của Bayes:
+
+```math
+P(\text{parameters} \mid \text{data}) \propto P(\text{data} \mid \text{parameters}) \cdot P(\text{parameters})
+```
+
+MAP cho các tham số tự mình gia nhập các thử nghiệm. Nếu bạn nghĩ rằng các thử nghiệm nên nhỏ hơn, hãy sử dụng hình phạt để thể hiện các thử nghiệm trước hơn giá trị số lớn hơn.
+
+| 估计方法 | 优化目标 | 机器学习中的对应方法 |
 |------------|-----------|---------------|
-| MLE | P(data\|params) | Unregularized training |
-| MAP | P(data\|params) * P(params) | L2 / L1 regularization |
+| MLE | $P(\text{data} \mid \text{params})$ | 不带正则化的训练 |
+| MAP | $P(\text{data} \mid \text{params}) \cdot P(\text{params})$ | L2 / L1 正则化 |
 
-### Bayesian vs frequentist: sự khác biệt thực tế
+### 贝叶斯学派与频率学派:实践差异(Bayesian vs frequentist: sự khác biệt thực tế)
 
-Những người thường xuyên học xem các thông số như là những điều không thể biết được. Họ hỏi: "Nếu tôi lặp lại thí nghiệm này nhiều lần, sẽ xảy ra gì?"
+频率学派(Frequentist) sẽ xem các参数 như là một số lượng chưa biết cố định.
 
-Người Bayesian coi các tham số như là phân bố. Họ hỏi: "Vì những gì tôi đã quan sát, tôi tin về các tham số là gì?"
+贝叶斯学派 (Bayesian) sử dụng phân bố để biểu thị các tham số.
 
-Đối với các hệ thống ML xây dựng, sự khác biệt thực tế:
+Khi xây dựng hệ thống học máy, sự khác biệt thực tế giữa hai là như sau:
 
-| Aspect | Frequentist | Bayesian |
+| 方面 | 频率学派 | 贝叶斯学派 |
 |--------|-------------|----------|
-| Output | Point estimate | Distribution over values |
-| Uncertainty | Confidence intervals (about procedure) | Credible intervals (about parameter) |
-| Small data | Can overfit | Prior acts as regularization |
-| Computation | Usually faster | Often requires sampling (MCMC) |
+| 输出 | 点估计 | 数值上的分布 |
+| 不确定性 | 置信区间（Confidence Interval，针对过程） | 可信区间（Credible Interval，针对参数） |
+| 小样本数据 | 可能过拟合 | 先验起正则化作用 |
+| 计算 | 通常更快 | 常需要采样（马尔可夫链蒙特卡洛，Markov Chain Monte Carlo，MCMC） |
 
-Hầu hết các phương pháp ML sản xuất là thường xuyên (SGD, ước tính điểm). phương pháp Bayesian sáng khi bạn cần sự không chắc chắn được cân bằng (phác định y tế, hệ thống an toàn quan trọng) hoặc khi dữ liệu là hiếm (làm học ít, bắt đầu lạnh).
+Phần lớn các máy học trong môi trường sản xuất sử dụng phương pháp học tập tần suất (SGD 点估计) ⋅ khi bạn cần chuẩn bị không chắc chắn (Phác định y tế  Hệ thống quan trọng an toàn), hoặc thiếu dữ liệu (Low Sample Learning  Khởi động lạnh) ⋅
 
-### Tại sao tư duy Bayesian quan trọng cho ML
+### 贝叶斯思维为何对机器学习重要 (Beies思维为何对机器学习重要)
 
-Sự kết nối sâu sắc hơn cả sự tương tự:
+Sự liên hệ này không chỉ là:
 
-**Priors are regularization.**Một Gaussian trước trên trọng lượng là L2 thường xuyên. một Laplace trước là L1. Mỗi khi bạn thêm một thuật ngữ thường xuyên, bạn đang làm cho một tuyên bố Bayesian về các giá trị tham số bạn mong đợi.
+**先验就是正则化。**权重的高斯先验对应 L2 正规化,拉普拉斯先验对应 L1── mỗi khi tham gia vào các quy trình 正规化, bạn đang sử dụng cách Beyes để thể hiện giá trị tham số mong đợi của mình──
 
-**Posteriors are uncertainty.**Một xác suất dự đoán duy nhất không cho bạn biết mô hình có thể tự tin như thế nào trong ước tính đó. phương pháp Bayesian cho bạn một phân phối: "Tôi nghĩ P(spam) là giữa 0,8 và 0,95. "
+**后验表示不确定性。** Một dự đoán xác suất không thể nói cho bạn mô hình có một cái nhìn rõ ràng về ước tính này.$P(\text{spam})$Trong 0,8 đến 0,95 之间.
 
-**Bayes updates are online learning.**Khi mô hình của bạn nhìn thấy dữ liệu mới, nó sẽ cập nhật niềm tin của mình theo từng bước thay vì tái tập từ đầu.
+**贝叶斯更新就是在线学习。**Những gì xảy ra ngày hôm nay sẽ trở thành những gì xảy ra ngày mai. Khi mô hình nhìn thấy những dữ liệu mới, nó sẽ tăng thêm niềm tin mới, không cần phải tập luyện lại từ không.
 
-**Model comparison is Bayesian.**Kiểm soạn thông tin Bayesian (BIC), xác suất biên và các yếu tố Bayes đều sử dụng lý luận Bayesian để lựa chọn giữa các mô hình mà không quá phù hợp.
+**模型比较也是贝叶斯式的。**Bayes Information Practice (BIC) 边缘似然 (Beies Information Practice) 边缘似然 (Beies Information Practice) 边缘似然 (Beies Information Practice) 边缘似然 (Beies Information Practice) 边缘似然 (Beies Information Practice) 边缘似然 (Beies Information Practice) 边缘似然 (Beies Information Practice) 边缘似然 (Beies Information Practice) 边缘似然 (Beies Information Practice) 边缘似然 (Beies Information Practice) 边缘似然 (Beies Factor) 边缘概率 (Beies Factor) 边缘概率 (Beies Factor) 边缘概率 (Beies Factor) 边缘概率) 边缘概率 (Beies 推理) 边形概率 (Beies 间) 间做选择,同时避免过拟合 (Beies 间) 间的选择.
 
 ```figure
 bayes-update
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: hàm định lý Bayes
+### 第 1 步:贝叶斯定理函数(Step 1: Bayes lý thuyết hàm)
 
 ```python
 def bayes(prior, likelihood, false_positive_rate):
@@ -213,7 +213,7 @@ result = bayes(prior=0.0001, likelihood=0.99, false_positive_rate=0.01)
 print(f"P(sick|positive) = {result:.4f}")
 ```
 
-### Bước 2: Cân loại Bayes ngây thơ
+### 第 2 步:朴素贝叶斯分类器(Step 2: Nhóm phân loại Bayes ngây thơ)
 
 ```python
 import math
@@ -237,7 +237,7 @@ class NaiveBayes:
                 self.vocab.add(word)
 
     def predict(self, document):
-        words = document.lower().split()
+        words = [word for word in document.lower().split() if word in self.vocab]
         total_docs = sum(self.class_counts.values())
         vocab_size = len(self.vocab)
         best_class = None
@@ -254,9 +254,9 @@ class NaiveBayes:
         return best_class
 ```
 
-Các xác suất log ngăn chặn dòng chảy thấp. Bội số nhiều xác suất nhỏ tạo ra các con số quá nhỏ cho điểm nổi. Kết hợp xác suất log ổn định về mặt số và tương đương về mặt toán học.
+Đối với tỷ lệ xác suất số ngăn chặn sự lãi suất thấp. Nhiều tỷ lệ xác suất nhỏ được nhân, kết quả sẽ nhỏ đến điểm lãi suất không thể thể biểu hiện.
 
-### Bước 3: Đào tạo dữ liệu spam
+### 第 3 步: dùng垃圾邮件数据训练(Bước 3: đào tạo dữ liệu spam)
 
 ```python
 train_docs = [
@@ -293,7 +293,7 @@ for msg in test_messages:
     print(f"  '{msg}' -> {classifier.predict(msg)}")
 ```
 
-### Bước 4: Kiểm tra xác suất được học
+### 第4 步:检查学得的概率(Bước 4: Kiểm tra xác suất học được)
 
 ```python
 def show_top_words(classifier, cls, n=5):
@@ -313,9 +313,9 @@ print("\nTop ham words:")
 show_top_words(classifier, "ham")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Tàu học Scikit sẵn sàng sản xuất Bayes thực hiện ngây thơ:
+Scikit-learn  cung cấp các thực hiện đơn giản có thể được sản xuất:
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -333,142 +333,154 @@ for msg, pred in zip(test_messages, predictions):
     print(f"  '{msg}' -> {pred}")
 ```
 
-Same algorithm. CountVectorizer xử lý tokenization và xây dựng từ vựng. MultinomialNB xử lý smoothing và log-probabilities nội bộ. phiên bản của bạn từ đầu làm điều tương tự trong 40 dòng.
+算法 giống hệt.CountVectorizer 负责分词和构建词表.MultinomialNB 内部处理平滑和对数概率.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Các lớp NaiveBayes được xây dựng ở đây cho thấy toàn bộ đường ống: tokenization, ước tính xác suất với Laplace smoothing, dự đoán log-space.`code/bayes.py`chạy từ đầu đến cuối mà không có phụ thuộc ngoài thư viện tiêu chuẩn của Python.
+Các loại NaiveBayes được xây dựng trong đây cho thấy toàn bộ quy trình: phân từ, ước tính xác suất của sự thanh toán, cũng như dự đoán không gian số.`code/bayes.py`Trung 代码 chỉ phụ thuộc vào Python 标准库, có thể chạy từ đầu đến cuối.`code/bayes.ts`, cũng chỉ sử dụng Node 标准库.
 
-### Những người trước tiên kết hợp
+### 共先验(Conjugate Prior)
 
-Khi trước và sau thuộc cùng một gia đình phân phối, trước được gọi là "cùng". Điều này làm cho việc cập nhật Bayesian về mặt đại số sạch - bạn có được một hình thức đóng sau mà không có sự tích hợp số.
+Khi sự tiên phong và sự hậu quả thuộc về cùng một phân bố, sự tiên phong này được gọi là sự kết hợp tiên phong. Điều này làm cho sự cập nhật của nó trên các代数 rất đơn giản: không cần số lượng tích, chúng có thể được kết thúc.
 
-| Likelihood | Conjugate Prior | Posterior | Example |
+| 似然 | 共轭先验 | 后验 | 示例 |
 |-----------|----------------|-----------|---------|
-| Bernoulli | Beta(a, b) | Beta(a + successes, b + failures) | Coin flip bias estimation |
-| Normal (known variance) | Normal(mu_0, sigma_0) | Normal(weighted mean, smaller variance) | Sensor calibration |
-| Poisson | Gamma(a, b) | Gamma(a + sum of counts, b + n) | Modeling arrival rates |
-| Multinomial | Dirichlet(alpha) | Dirichlet(alpha + counts) | Topic modeling, language models |
+| 伯努利分布（Bernoulli） | $\text{Beta}(a, b)$ | $\text{Beta}(a + \text{successes}, b + \text{failures})$ | 估计硬币正面概率的偏差 |
+| 正态分布（Normal，方差已知） | $\text{Normal}(\mu_0, \sigma_0)$ | Normal(weighted mean, smaller variance) | 传感器校准 |
+| 泊松分布（Poisson） | $\text{Gamma}(a, b)$ | $\text{Gamma}(a + \text{sum of counts}, b + n)$ | 到达率建模 |
+| 多项分布（Multinomial） | $\text{Dirichlet}(\alpha)$ | $\text{Dirichlet}(\alpha + \text{counts})$ | 主题建模、语言模型 |
 
-Tại sao điều này quan trọng: không có con số trước kết hợp, bạn cần lấy mẫu Monte Carlo hoặc suy luận biến số để gần gũi với con số sau.
+Đây là lý do quan trọng: không có sự đồng ý trước, bạn cần mô hình Monte Carlo) hoặc biến phân suy đoán (Variational Inference) để đến gần như sau thử nghiệm.
 
-Phân bố Beta là con số kết hợp trước phổ biến nhất trong thực tế. Beta(a, b) đại diện cho niềm tin của bạn về một tham số xác suất.
+贝塔分布 (Beta Distribution) là một trong những thử nghiệm phổ biến nhất trong thực tế.$\text{Beta}(a, b)$Cụ thể hóa niềm tin của bạn đối với các yếu tố xác suất, giá trị trung bình là $a/(a+b)$$a+b$越大,分布越集中(信心越强)
 
-Các trường hợp đặc biệt của Beta trước:
-- Beta ((1, 1) = đồng nhất. Bạn không có ý kiến về tham số.
-- Beta ((10, 10) = đạt đỉnh ở 0,5. Bạn tin rằng tham số gần 0,5.
-- Beta ((1, 10) = bị khuếch tán về phía 0. Bạn tin rằng tham số là nhỏ.
+Các đặc điểm đặc biệt của BETA:
+- $\text{Beta}(1, 1)$= 均分布──你对该参数没有偏好──
+- $\text{Beta}(10, 10)$= 峰值 nằm ở 0,5──你坚信参数接近0.5──
+- $\text{Beta}(1, 10)$= 偏向0──你认为参数较小──
 
-Quy tắc cập nhật là rất đơn giản:
+更新规则非常简单:
 
+```math
+\begin{aligned}
+\text{Prior:} \quad & \text{Beta}(a, b) \\
+\text{Data:} \quad & s \text{ successes}, f \text{ failures} \\
+\text{Posterior:} \quad & \text{Beta}(a + s, b + f)
+\end{aligned}
 ```
-Prior:     Beta(a, b)
-Data:      s successes, f failures
-Posterior: Beta(a + s, b + f)
-```
 
-Không có tích hợp, không lấy mẫu, chỉ là cộng.
+Không cần tiền, không cần mẫu, chỉ cần thêm tiền.
 
-### Việc cập nhật theo trình Bayesian
+### 序贯贝叶斯更新(Sự cập nhật Bayesian theo trình tự)
 
-Bayesian inference tự nhiên là theo trình tự. ngày hôm nay trở thành ngày mai trước. Đây là cách các hệ thống thực học dần mà không cần xử lý lại tất cả dữ liệu lịch sử.
+贝叶斯 cho rằng tự nhiên hỗ trợ quá trình xử lý. Ngày nay, quá trình học tập trở thành ngày mai. Hệ thống thực tế là như vậy để tăng cường học tập, không cần phải xử lý lại tất cả dữ liệu lịch sử.
 
-Ví dụ cụ thể: ước tính xem một đồng xu có công bằng hay không.
+Ví dụ cụ thể: ước tính một đồng tiền có công bằng không.
 
-**Day 1: No data yet.**
-Bắt đầu với Beta ((1, 1) -- một tiền nhiệm đồng bộ.
-- Tỷ lệ trung bình trước: 0,5
-- Prior là phẳng trên [0, 1]
+**第 1 天：尚无数据。**
+Từ trung bình tiên phong$\text{Beta}(1, 1)$开始――你没有偏好――
+- Giá trị trung bình: 0,5
+- Trước khi thử nghiệm trên [0, 1] 上平坦
 
-**Day 2: Observe 7 heads, 3 tails.**
-Sau = Beta(1 + 7, 1 + 3) = Beta(8, 4)
-- Tỷ lệ trung bình sau: 8/12 = 0,667
-- Bằng chứng cho thấy đồng xu này có khuynh hướng hướng hướng về đầu
+**第 2 天：观察到 7 次正面、3 次反面。**
+$\text{Posterior} = \text{Beta}(1 + 7, 1 + 3) = \text{Beta}(8, 4)$
+- 后验平均值:$8/12 = 0.667$
+- 证据表明硬币偏向正面
 
-**Day 3: Observe 5 more heads, 5 more tails.**
-Sử dụng hình hậu của hôm qua như hình trước của hôm nay.
-Sau = Beta(8 + 5, 4 + 5) = Beta(13, 9)
-- Tỷ lệ trung bình sau: 13/22 = 0,591
-- Các dữ liệu mới cân bằng kéo ước tính trở lại phía 0.5
+**第 3 天：又观察到 5 次正面、5 次反面。**
+Hãy coi những gì xảy ra hôm qua là những gì xảy ra hôm nay.
+$\text{Posterior} = \text{Beta}(8 + 5, 4 + 5) = \text{Beta}(13, 9)$
+- 后验平均值:$13/22 = 0.591$
+- Số liệu mới của 正反平衡 sẽ được ước tính quay trở lại gần hơn 0,5 vị trí
 
 ```mermaid
 graph LR
-    A["Prior<br/>Beta(1,1)<br/>mean = 0.50"] -->|"7H, 3T"| B["Posterior 1<br/>Beta(8,4)<br/>mean = 0.67"]
-    B -->|"becomes prior"| C["Prior 2<br/>Beta(8,4)"]
-    C -->|"5H, 5T"| D["Posterior 2<br/>Beta(13,9)<br/>mean = 0.59"]
+    A["先验<br/>Beta(1,1)<br/>均值 = 0.50"] -->|"7 次正面，3 次反面"| B["后验 1<br/>Beta(8,4)<br/>均值 = 0.67"]
+    B -->|"成为先验"| C["先验 2<br/>Beta(8,4)"]
+    C -->|"5 次正面，5 次反面"| D["后验 2<br/>Beta(13,9)<br/>均值 = 0.59"]
 ```
 
-Dòng quan sát không quan trọng. Beta(1,1) được cập nhật với tất cả 12 đầu và 8 đuôi cùng một lúc cho Beta(13, 9) - kết quả tương tự. Cập nhật theo trình và cập nhật hàng loạt tương đương về mặt toán học. Nhưng cập nhật theo trình cho phép bạn đưa ra quyết định tại mỗi bước mà không cần lưu trữ dữ liệu thô.
+观测顺序 không quan trọng.$\text{Beta}(1,1)$Tới đây, một lần dùng cả 12 lần mặt chính và 8 lần mặt ngược lại, cũng sẽ có được điều tương tự.$\text{Beta}(13, 9)$ Việc cập nhật hàng loạt và việc cập nhật hàng loạt trên toán học, nhưng việc cập nhật hàng loạt không cần lưu trữ dữ liệu nguyên thủy, bạn có thể đưa ra quyết định ở từng bước.
 
-Đây là nền tảng của việc học trực tuyến trong các hệ thống ML sản xuất. Thompson lấy mẫu cho tên cướp, hệ thống khuyến nghị tăng và các máy dò biến chứng phát sóng đều sử dụng mô hình này.
+Đây là nền tảng của hệ thống học máy trực tuyến.
 
-### Kết nối với thử nghiệm A/B
+### Với A/B 测试的联系(Công nối với A/B Testing)
 
-Kiểm tra A/B là suy luận Bayesian trong mờ.
+A/B 测试 là một hình thức biểu hiện khác của thuyết Bayesian.
 
-Thiết lập: bạn đang thử nghiệm hai màu nút: biến thể A (màu xanh) và biến thể B (màu xanh). Bạn muốn biết có cái nào được nhấp nhiều hơn.
+场景: bạn đang thử nghiệm hai loại bấm màu, phiên bản A(蓝色) và phiên bản B(绿色), để biết loại nào có thể nhận được nhiều hơn点击.
 
-Thử nghiệm A/B Bayesian:
+贝叶斯 A/B 测试:
 
-1. **Prior.**Bắt đầu với Beta(1, 1) cho cả hai biến thể. Không có ưu tiên trước.
-2. **Data.**Phân biến A: 50 lần nhấp trên 1000 lượt xem. Phân biến B: 65 lần nhấp trên 1000 lượt xem.
-3. **Posteriors.**
-   - A: Beta(1 + 50, 1 + 950) = Beta(51, 951).
-   - B: Beta(1 + 65, 1 + 935) = Beta(66, 936).
-4. **Decision.**Xét P ((B > A) -- xác suất rằng tỷ lệ chuyển đổi thực của B cao hơn A.
+1. **先验。**2 phiên bản đều có từ$\text{Beta}(1, 1)$开始,没有先验偏好──
+2. **数据。**版本 A:1000 lần trình bày trong số 50 lần click.
+3. **后验。**
+   - A: $\text{Beta}(1 + 50, 1 + 950) = \text{Beta}(51, 951)$△ giá trị trung bình = 0,051
+   - B: $\text{Beta}(1 + 65, 1 + 935) = \text{Beta}(66, 936)$△ giá trị trung bình = 0,066
+4. **决策。**计算 $P(B > A)$, tức là tỷ lệ chuyển đổi thực sự của B cao hơn tỷ lệ A.
 
-Xét toán P ((B > A) về mặt phân tích là khó khăn. Nhưng Monte Carlo làm cho nó tầm thường:
+解析计算 $P(B > A)$Rất khó khăn, nhưng cách Mont Carlo làm cho nó trở nên đơn giản:
 
 ```
-1. Draw 100,000 samples from Beta(51, 951)  -> samples_A
-2. Draw 100,000 samples from Beta(66, 936)  -> samples_B
-3. P(B > A) = fraction of samples where B > A
+1. 从 Beta(51, 951) 抽取 100,000 个样本 -> samples_A
+2. 从 Beta(66, 936) 抽取 100,000 个样本 -> samples_B
+3. P(B > A) = 样本中 B > A 的比例
 ```
 
-Nếu P(B > A) > 0,95, bạn gửi biến thể B. Nếu nó là giữa 0,05 và 0,95, bạn tiếp tục thu thập dữ liệu. Nếu P(B > A) < 0,05, bạn gửi biến thể A.
+Nếu $P(B > A) > 0.95$, trên mạng phiên bản B. Nếu giữa 0.05 và 0.95, hãy tiếp tục thu thập dữ liệu. Nếu $P(B > A) < 0.05$, trên mạng phiên bản A:
 
-Lợi ích so với thử nghiệm A/B thường xuyên:
-- Bạn nhận được một tuyên bố xác suất trực tiếp: "có 97% cơ hội B tốt hơn"
-- Không có sự nhầm lẫn về giá trị p, không có việc "không thể từ chối giả thuyết không"
-- Bạn có thể kiểm tra kết quả bất cứ lúc nào mà không làm tăng tỷ lệ dương tính sai (không có "vấn đề tìm kiếm")
-- Bạn có thể kết hợp kiến thức trước đó (ví dụ, các thử nghiệm trước đây cho thấy tỷ lệ chuyển đổi thường là 3-8%)
+相对频率学派 A/B 测试的优势:
+- 得到直接概率陈述:B B 概率 tốt hơn là 97%
+- Không có sự khác biệt về giá trị, cũng không cần phải đi ngang qua không thể từ chối giả thuyết ban đầu để thể hiện
+- Bạn có thể xem kết quả bất cứ lúc nào, không tăng tỷ lệ giả tích cực (không có vấn đề)
+- Có thể nhập vào kiến thức trước đây (ví dụ, các bài kiểm tra trước đây cho thấy tỷ lệ chuyển đổi thường là 38%)
 
-| Aspect | Frequentist A/B | Bayesian A/B |
+| 方面 | 频率学派 A/B | 贝叶斯 A/B |
 |--------|----------------|--------------|
-| Output | p-value | P(B > A) |
-| Interpretation | "How surprising is this data if A=B?" | "How likely is B better than A?" |
-| Early stopping | Inflates false positives | Safe at any point (given a well-chosen prior and correctly specified model) |
-| Prior knowledge | Not used | Encoded as Beta prior |
-| Decision rule | p < 0.05 | P(B > A) > threshold |
+| 输出 | p 值 | $P(B > A)$ |
+| 解释 | “如果 A=B，这些数据有多出乎意料？” | “B 优于 A 的可能性有多大？” |
+| 提前停止 | 增加假阳性 | 可随时安全停止（前提是先验选择恰当且模型设定正确） |
+| 先验知识 | 不使用 | 编码为贝塔先验 |
+| 决策规则 | $p < 0.05$ | $P(B > A) > \text{threshold}$ |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Multiple tests.**Một bệnh nhân kiểm tra dương tính hai lần trên các xét nghiệm độc lập (cả hai đều chính xác 99%, tỷ lệ mắc bệnh là 1 trong 10.000).
+1. **多次检测。**Một bệnh nhân trong hai lần kiểm tra độc lập có tỷ lệ dương tính (tỷ lệ xác định là 99%, tỷ lệ mắc là 1 triệu) ⋅ sau hai lần kiểm tra.$P(\text{sick})$Liệu có bao nhiêu? sẽ được kiểm tra lần đầu tiên như là kiểm tra lần thứ hai.
 
-2. **Smoothing impact.**Hãy chạy phân loại spam với giá trị làm trơn bằng 0,01, 0,1, 1.0 và 10.0.
+2. **平滑的影响。**Chia sẻ sử dụng 0.01、0.1、1.0 và 10.0 của bình thường giá trị vận hành phân loại thư rác.
 
-3. **Add features.**Lớn thêm lớp NaiveBayes để cũng sử dụng chiều dài thông điệp (cắn/dáu) như một tính năng bên cạnh số lượng từ. ước tính P(short dizerspam) và P(short dizerham) từ dữ liệu đào tạo và gấp nó vào điểm số dự đoán.
+3. **添加特征。**扩展 NaiveBayes 类,除词频外,也将消息长度(短/长)作为特征──从训练数据估计 $P(\text{short} \mid \text{spam})$和 $P(\text{short} \mid \text{ham})$, và sẽ đưa chúng vào dự đoán điểm số.
 
-4. **MAP by hand.**Với dữ liệu quan sát (7 đầu trong 10 lần ném đồng xu), tính toán ước tính MAP của sự thiên vị bằng cách sử dụng một Beta(2,2) trước. So sánh nó với ước tính MLE (7/10).
+4. **手算 MAP。**给定观测数据 ((10 lần抛硬币 trong 7 lần正面), sử dụng $\text{Beta}(2,2)$Trước tiên kiểm tra tính toán tỷ lệ xác suất của bản đồ  ước tính,并 với MLE  ước tính$7/10$(Tương đương với
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**调用 `bayes`Một lần được kiểm tra lần thứ nhất, tái sử dụng xác suất kiểm tra sau khi kiểm tra lần thứ nhất.`sequential_bayes(prior, likelihood, false_positive_rate, 2)`必须给出相同的值,接近0.5
+
+**练习 2。**Để mỗi giá trị khác nhau tạo ra một `NaiveBayes(smoothing=s)`, tập trên cùng dữ liệu, và in bản riêng của mình `top_words`◊ Khi giá trị bình thường là 0, tỷ lệ từ chưa bao giờ xuất hiện trong thư rác là 0, do đó số lượng của nó không được xác định ◊
+
+**练习 3。**统计垃圾邮件 và thư thông thường có bao nhiêu bài viết ngắn, phân chia theo số lượng thông tin của từng loại, và`predict`Đánh giá các tỷ lệ đối số trên.
+
+**练习 4。** Đối với $\text{Beta}(\alpha, \beta)$Trước tiên,MAP  ước tính$\frac{h + \alpha - 1}{n + \alpha + \beta - 2}$代入 $h = 7$$n = 10$, kết quả phải được giữa MLE(0.7) và số lượng trước đây(0.5)
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prior | "My initial guess" | P(hypothesis) before observing evidence. In ML: the regularization term. |
-| Likelihood | "How well the data fits" | P(evidence\|hypothesis). How probable the observed data is under a specific hypothesis. |
-| Posterior | "My updated belief" | P(hypothesis\|evidence). The prior multiplied by the likelihood, then normalized. |
-| Evidence | "The normalizing constant" | P(data) across all hypotheses. Ensures the posterior sums to 1. |
-| Naive Bayes | "That simple text classifier" | A classifier that assumes features are independent given the class. Works well despite the false assumption. |
-| Laplace smoothing | "Add-one smoothing" | Adding a small count to every feature to prevent zero probabilities from unseen data. |
-| MLE | "Just use the frequencies" | Choose parameters that maximize P(data\|parameters). No prior. Can overfit with small data. |
-| MAP | "MLE with a prior" | Choose parameters that maximize P(data\|parameters) * P(parameters). Equivalent to regularized MLE. |
-| Log-probability | "Work in log space" | Using log(P) instead of P to avoid floating-point underflow when multiplying many small numbers. |
-| False positive | "A wrong alarm" | The test says positive, but the true state is negative. Drives the base rate fallacy. |
+| 先验（Prior） | “我的初始猜测” | 观察证据之前的 $P(\text{hypothesis})$。在机器学习中对应正则化项。 |
+| 似然（Likelihood） | “数据有多吻合” | $P(\text{evidence} \mid \text{hypothesis})$。在特定假设下，观测数据出现的可能性。 |
+| 后验（Posterior） | “我更新后的信念” | $P(\text{hypothesis} \mid \text{evidence})$。先验乘以似然，再归一化。 |
+| 证据（Evidence） | “归一化常数” | 所有假设下的 $P(\text{data})$。保证后验之和为 1。 |
+| 朴素贝叶斯（Naive Bayes） | “那个简单的文本分类器” | 假设给定类别后特征独立的分类器。即使假设不成立，也能取得良好效果。 |
+| 拉普拉斯平滑（Laplace Smoothing） | “加一平滑” | 给每个特征添加一个小计数，防止未见数据导致零概率。 |
+| 最大似然估计（MLE） | “直接用频率” | 选择最大化 $P(\text{data} \mid \text{parameters})$ 的参数。没有先验，数据少时可能过拟合。 |
+| 最大后验估计（MAP） | “带先验的 MLE” | 选择最大化 $P(\text{data} \mid \text{parameters}) \cdot P(\text{parameters})$ 的参数，等价于正则化 MLE。 |
+| 对数概率（Log-probability） | “在对数空间中计算” | 用 $\log(P)$ 代替 $P$，避免许多小数相乘时浮点下溢。 |
+| 假阳性（False Positive） | “误报” | 检测为阳性，但真实状态为阴性。它是基础概率谬误的成因。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [3Blue1Brown: Bayes' theorem](https://www.youtube.com/watch?v=HZGCoVF3YvM)- giải thích trực quan với ví dụ xét nghiệm y tế
-- [Stanford CS229: Generative Learning Algorithms](https://cs229.stanford.edu/notes2022fall/cs229-notes2.pdf)- Bayes ngây thơ và mối liên hệ của nó với các mô hình phân biệt đối xử
-- [Think Bayes](https://greenteapress.com/wp/think-bayes/)- sách miễn phí, thống kê Bayesian với mã Python
-- [scikit-learn Naive Bayes](https://scikit-learn.org/stable/modules/naive_bayes.html)- các hoạt động sản xuất và khi nào sử dụng mỗi biến thể
+- [3Blue1Brown：贝叶斯定理](https://www.youtube.com/watch?v=HZGCoVF3YvM)- Sử dụng các ví dụ kiểm tra y tế làm cho hình ảnh giải thích
+- [Stanford CS229：生成式学习算法](https://cs229.stanford.edu/main_notes.pdf)- 朴素贝叶斯 và mối liên hệ với mô hình phân biệt
+- [Think Bayes（贝叶斯思维）](https://greenteapress.com/wp/think-bayes/)- 附Python 代码的免费贝叶斯统计书籍
+- [scikit-learn 朴素贝叶斯](https://scikit-learn.org/stable/modules/naive_bayes.html)- sản xuất thực hiện và các biến thể ứng dụng

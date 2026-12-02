@@ -1,60 +1,60 @@
-# Lịch lý đại số tuyến tính
+# 线性代数直觉(Linear Algebra Intuition)
 
-> Mỗi mô hình AI chỉ là toán tử mặc mũ đẹp.
+> AI 模型看似复杂, tầng dưới của nó không mở
 
 **Type:** Learn
 **Languages:** Python, Julia
-**Prerequisites:** Phase 0
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 0
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện các hoạt động vector và matrix (tổ số, sản phẩm chấm, nhân matrix) từ đầu trong Python
-- Giải thích hình học những gì sản phẩm chấm, chiếu và quy trình Gram-Schmidt làm
-- Xác định độc lập tuyến tính, cấp độ và cơ sở của một tập hợp vector bằng cách sử dụng giảm hàng
-- Kết nối các khái niệm đại số tuyến tính với các ứng dụng AI của họ: nhúng, điểm chú ý và LoRA
+- Sử dụng Python từ 0 thực hiện khối lượng và khối lượng vận hành, bao gồm thêm √
+- Từ quan điểm quan điểm giải thích điểm积 (Dot product) 投影 (投影) 投影 (投影) 及格拉姆施密特过程 (Gram-Schmidt process)
+- 通过行化简 (Row Reduction) 判断一组向量的线性无关性 (Linear independence) 秩 (Rank) 和基 (Basis)
+- 将线性代数概念与嵌入 (嵌入) 、注意力分数 (注意力分数) 及低排适配 (LoRA) 等 AI 应用联系起来
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mở bất kỳ giấy ML nào. Trong trang đầu tiên, bạn sẽ thấy các vector, matrix, sản phẩm chấm và chuyển đổi. Không có trực giác đại số tuyến tính, đây chỉ là biểu tượng. Với nó, bạn có thể thấy một mạng thần kinh thực sự làm gì - di chuyển các điểm trong không gian.
+Khi mở một bài viết về máy học, trang đầu tiên thường xuất hiện là khối lượng,矩阵, điểm tích và biến đổi. Khi thiếu trực giác các số tử tuyến tính, chúng chỉ là biểu tượng; với trực giác này, chúng ta có thể thấy được mạng thần kinh thực sự đang làm gì: để các điểm di chuyển trong không gian.
 
-Bạn không cần phải là một nhà toán học, bạn cần phải xem những hoạt động này có nghĩa là gì theo hình học, và sau đó tự lập mã chúng.
+Bạn không cần phải là một nhà toán học, nhưng cần phải hiểu ý nghĩa hình học của các phép tính này, viết lại bản thực hiện.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Các vector là điểm (và hướng)
+### 向量表示点,也表示方向(Các vector là điểm (và hướng))
 
-Một vector chỉ là một danh sách số. Nhưng những số đó có ý nghĩa gì đó -- chúng là các phối hợp trong không gian.
+向量(Vector) trên bản chất là một chuỗi số.
 
-**2D vector [3, 2]:**
+**二维向量 [3, 2]：**
 
-| x | y | Point |
+| x | y | 点 |
 |---|---|-------|
-| 3 | 2 | The vector points from origin (0,0) to (3, 2) on the plane |
+| 3 | 2 | 向量从原点 (0,0) 指向平面上的 (3, 2) |
 
-Dòng vector có độ lớn vuông ((3^2 + 2^2) = vuông ((13) và chỉ lên và về phía bên phải.
+Các phương pháp$\sqrt{3^2 + 2^2} = \sqrt{13}$, hướng朝右上方──
 
-Trong AI, các vector đại diện cho mọi thứ:
-- Một từ → một vector của 768 số (tên của nó trong không gian nhúng)
-- Một hình ảnh → một vector có giá trị hàng triệu pixel
-- Một người dùng → một vector của sở thích
+Hầu như mọi thứ trong AI đều có thể được sử dụng để biểu thị khối lượng:
+- Một từ → bởi 768 个数构成的向量,表示它在嵌入空间 (Embed Space) 中的含义
+- Một张图像 → khối lượng được tạo thành bởi hàng triệu giá trị của các hình ảnh
+- Một người dùng → biểu hiện Ưu tiên của mình
 
-### Các matrix là sự biến đổi
+### 矩阵表示变换(Matrix là chuyển đổi)
 
-Một matrix biến đổi một vector thành một vector khác. nó có thể xoay, quy mô, kéo dài hoặc chiếu.
+矩阵(Matrix) sẽ biến một khối lượng thành một khối lượng khác, có thể xoay, thu nhỏ, kéo dài hoặc chiếu.
 
 ```mermaid
 graph LR
-    subgraph Before
-        A["Point A"]
-        B["Point B"]
+    subgraph Before["变换前（Before）"]
+        A["点 A"]
+        B["点 B"]
     end
-    subgraph Matrix["Matrix Multiplication"]
-        M["M (transformation)"]
+    subgraph Matrix["矩阵乘法（Matrix Multiplication）"]
+        M["M（变换）"]
     end
-    subgraph After
-        A2["Point A'"]
-        B2["Point B'"]
+    subgraph After["变换后（After）"]
+        A2["点 A'"]
+        B2["点 B'"]
     end
     A --> M
     B --> M
@@ -62,105 +62,106 @@ graph LR
     M --> B2
 ```
 
-Trong AI, các matrix là mô hình:
-- Năng lượng mạng thần kinh → các matrices chuyển đổi đầu vào thành đầu ra
-- Điểm chú ý → các matrices quyết định những gì để tập trung vào
-- Các nhúng → các matrix mà lập bản đồ từ cho các vector
+Trong AI,矩阵就是模型的核心表示:
+- Nguồn tải sẽ chuyển đổi thành khối lượng đầu ra
+- 注意力分数 → quyết định quan tâm đến các mô hình nội dung
+- 嵌入 → 将词映射到向量的矩阵
 
-### Các biện pháp sản phẩm điểm tương tự
+### 点积衡量相似程度 ((The Dot Product Measurements Sự tương đồng)
 
-Kết quả điểm của hai vector cho bạn biết chúng tương tự như thế nào.
+ điểm tích của hai phương pháp có thể phản ánh mức độ tương đồng của chúng.
 
+```math
+\begin{aligned}
+a \cdot b &= a_1 \times b_1 + a_2 \times b_2 + \cdots + a_n \times b_n \\[4pt]
+\text{Same direction:} \quad a \cdot b &> 0 \quad \text{(similar)} \\
+\text{Perpendicular:} \quad a \cdot b &= 0 \quad \text{(unrelated)} \\
+\text{Opposite direction:} \quad a \cdot b &< 0 \quad \text{(dissimilar)}
+\end{aligned}
 ```
-a · b = a₁×b₁ + a₂×b₂ + ... + aₙ×bₙ
 
-Same direction:      a · b > 0  (similar)
-Perpendicular:       a · b = 0  (unrelated)
-Opposite direction:  a · b < 0  (dissimilar)
-```
+搜索引擎、推系统和检索增强生成(RAG) đang thực sự thông qua loại hoạt động này: tìm kiếm các điểm tích tụ khối lượng lớn hơn.
 
-Đây là cách mà các công cụ tìm kiếm, hệ thống khuyến nghị và RAG hoạt động -- tìm ra các vector với các sản phẩm điểm cao.
+### 线性无关(Tự do tuyến tính)
 
-### Tự do tuyến tính
+Nếu trong một tập hợp các đối tượng, không có một đối tượng nào có thể được biểu thị thành một tập hợp tuyến tính của các đối tượng khác, nhóm này không liên quan đến tính tuyến tính.$v_1, v_2, v_3$线性无关, chúng được chuyển thành 3维空间; nếu một trong số đó được kết hợp bởi các khối lượng khác, chúng chỉ có thể chuyển thành một平面.
 
-Các vector là tuyến tính độc lập nếu không có vector trong tập thể có thể được viết là sự kết hợp của những người khác. Nếu v1, v2, v3 độc lập, chúng trải dài một không gian 3D. Nếu một là sự kết hợp của những người khác, chúng chỉ trải dài một máy bay.
+Điều này có nghĩa với AI là: các chuỗi của các mô hình đặc điểm phải không liên quan đến tuyến tính. Nếu hai mô hình hoàn toàn liên quan, đó là liên quan đến tuyến tính, mô hình sẽ không thể phân biệt được tác động của chúng.
 
-Tại sao nó quan trọng cho AI: các tính năng của bạn nên có cột độc lập tuyến tính. Nếu hai tính năng tương quan hoàn hảo (thay thuộc tuyến tính), mô hình không thể phân biệt các hiệu ứng của chúng. Điều này gây ra sự đa tuyến tính trong sự hồi quy - các khối lượng của matrix trở nên bất ổn, và những thay đổi đầu vào nhỏ tạo ra các biến động đầu ra hoang dã.
+**具体示例：**
 
-**Concrete example:**
-
-```
+```text
 v1 = [1, 0, 0]
 v2 = [0, 1, 0]
 v3 = [2, 1, 0]   # v3 = 2*v1 + v2
 ```
 
-v1 và v2 là độc lập - không phải là một nhân số scalar hoặc sự kết hợp của các khác. Nhưng v3 = 2 * v1 + v2, vì vậy {v1, v2, v3} là một tập phụ thuộc. Ba vector này đều nằm trong phẳng xy. Cho dù bạn kết hợp chúng như thế nào, bạn không thể đạt được [0, 0, 1]. Bạn có ba vector nhưng chỉ có hai chiều tự do.
+$v_1$和 $v_2$Không liên quan, bất kỳ một trong chúng không phải là số nhân hoặc kết hợp tuyến tính của một số khác.$v_3 = 2 v_1 + v_2$, vì vậy $\lbrace v_1, v_2, v_3 \rbrace$Các mô hình liên quan đến đường dây. Tất cả ba mô hình này đều nằm trong xy, bất kể kết hợp như thế nào, đều không thể đạt được [0, 0, 1].
 
-Trong một tập dữ liệu: nếu feature_3 = 2*feature_1 + feature_2, thêm feature_3 sẽ cung cấp cho mô hình không có thông tin mới.
+Trong tập dữ liệu, nếu feature_3 = 2*feature_1 + feature_2, hãy tham gia feature_3 sẽ không cho mô hình thêm bất kỳ thông tin mới nào.
 
-### Nguồn gốc và cấp độ
+### 基与秩(Bản và cấp)
 
-Một cơ sở là một tập hợp tối thiểu của các vector độc lập tuyến tính trải dài toàn bộ không gian.
+基(Basis) là kích thước của không gian.
 
-Cơ sở tiêu chuẩn cho không gian 3D là {[1,0,0], [0,1,0], [0,0,1]}. Nhưng bất kỳ ba vector độc lập nào trong 3D tạo thành cơ sở hợp lệ.
+三维空间的标准基为 {[1,0,0], [0,1,0], [0,0,1]}──不过,三维空间中任意三个线性无关向量都能构成一组有效的基──选择基,就是选择坐标系──
 
-Đường độ của một matrix = số lượng cột độc lập tuyến tính = số lượng hàng độc lập tuyến tính. Nếu xếp hạng < m ((những hàng, hàng), các matrix là thiếu xếp hạng. Điều này có nghĩa là:
-- Hệ thống có vô số giải pháp (hoặc không có)
-- Thông tin bị mất trong quá trình chuyển đổi
-- Matrix không thể đảo ngược
+矩阵的秩 = 线性无关列的数量 = 线性无关列的数量──若$\text{rank} < \min(\text{rows}, \text{cols})$,矩阵就是排亏 (rango-deficient) .
+- 方程组 có vô hạn nhiều giải pháp, hoặc vô giải pháp
+- 变换会丢失信息
+- 矩阵不可逆
 
-| Situation | Rank | What it means for ML |
+| 情况 | 秩 | 对机器学习的意义 |
 |-----------|------|---------------------|
-| Full rank (rank = min(m, n)) | Maximum possible | Unique least-squares solution exists. Model is well-conditioned. |
-| Rank deficient (rank < min(m, n)) | Below maximum | Features are redundant. Infinitely many weight solutions. Regularization needed. |
-| Rank 1 | 1 | Every column is a scaled copy of one vector. All data lies on a line. |
-| Near rank-deficient (small singular values) | Numerically low | Matrix is ill-conditioned. Tiny input noise causes large output changes. Use SVD truncation or ridge regression. |
+| 满秩 $(\text{rank} = \min(m, n))$ | 达到最大可能值 | 当行数不少于列数（列满秩）时，最小二乘解唯一；当行数少于列数时，存在无穷多个精确拟合的解。 |
+| 秩亏 $(\text{rank} < \min(m, n))$ | 小于最大值 | 特征冗余，权重解有无穷多个，需要正则化（Regularization）。 |
+| 秩为 1 | 1 | 每一列都是同一个向量的缩放副本，所有数据都位于一条直线上。 |
+| 接近秩亏，奇异值很小 | 数值意义上的秩较低 | 矩阵病态（Ill-conditioned），微小输入噪声会引起很大的输出变化，应使用奇异值分解（SVD）截断或岭回归（Ridge regression）。 |
 
-### Dự án
+### 投影(Tình chiếu)
 
-Vêctơ dự án **a**trên vector **b**cho thành phần của **a**hướng tới **b**- Có thể là:
+sẽ chuyển động**a**投影到向量 **b**上, nhận được **a**Trong **b**方向上的分量:
 
+```math
+\mathop{\mathrm{proj}}_b(a) = \frac{a \cdot b}{b \cdot b} \, b
 ```
-proj_b(a) = (a dot b / b dot b) * b
-```
 
-Số dư (a - proj_b(a)) là thẳng đứng với b. Sự phân hủy trực giác này là nền tảng của các bộ sơn vuông nhỏ nhất.
+残差(Tất dư)$(a - \mathop{\mathrm{proj}}_b(a))$Với$b$垂直──这种正交分解 (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解)  (正交分解) )  (正交分解)  (正交分解)  (正交分解) )  (正交分解)  (正交分解) )  (正交分解) )  (正交分解) )  (正正分解) )  (正分解) )  (正分解) )  ()  () )  ()  () )  () )
 
-Đánh chiếu là ở khắp mọi nơi trong ML:
-- Lịch chiếu tuyến tính giảm thiểu khoảng cách từ quan sát đến không gian cột -- giải pháp là một dự đoán
-- PCA dự báo dữ liệu về hướng biến động tối đa
-- Sự chú ý trong các bộ biến tính toán các dự đoán của các truy vấn trên các phím
+投影在机器学习中随处可见:
+- 线性归归最小化观测值到列空间 (không gian cột)
+- Các phân tích chính của PCA sẽ đưa dữ liệu vào hướng lớn nhất
+- Transformer 中的注意力计算查询(Query) 在键键上的投影
 
 ```mermaid
 graph LR
-    subgraph Projection["Projection of a onto b"]
+    subgraph Projection["a 在 b 上的投影（Projection）"]
         direction TB
-        O["Origin"] --> |"b (direction)"| B["b"]
-        O --> |"a (original)"| A["a"]
-        O --> |"proj_b(a)"| P["projection"]
-        A -.-> |"residual (perpendicular)"| P
+        O["原点（Origin）"] --> |"b（方向）"| B["b"]
+        O --> |"a（原向量）"| A["a"]
+        O --> |"proj_b(a)"| P["投影"]
+        A -.-> |"残差（垂直）"| P
     end
 ```
 
-**Example:**a = [3, 4], b = [1, 0]
+**示例：** $a = [3, 4]$- Tôi không biết.$b = [1, 0]$
 
-Proj_b(a) = (3*1 + 4*0) / (1*1 + 0*0) * [1, 0] = 3 * [1, 0] = [3, 0]
+计算可得:$\mathop{\mathrm{proj}}_b(a) = (3 \cdot 1 + 4 \cdot 0) / (1 \cdot 1 + 0 \cdot 0) \cdot [1, 0] = 3 \cdot [1, 0] = [3, 0]$
 
-Dự án làm giảm thành phần y. Đây là sự giảm chiều kích trong hình thức đơn giản nhất của nó - ném đi những hướng bạn không quan tâm.
+投影舍弃了 y 方向的分量──这是最简单的降维(Dimensionality reduction): 投影舍弃了 y 方向的分量──这是最简单的降维(Dimensionality reduction): 投影舍弃不关心的方向──
 
-### Quá trình Gram-Schmidt
+### 格拉姆施密特过程 (Phase của Gram-Schmidt)
 
-Chuyển đổi bất kỳ bộ các vector độc lập nào thành một cơ sở hoặc.
+Quá trình này sẽ chuyển đổi bất kỳ một nhóm các khối lượng không liên quan thành các chuẩn chính xác (Orthonormal basis) ⋅ chuẩn chính xác có nghĩa là chiều dài của mỗi khối lượng đều là 1, và bất kỳ hai khối lượng nào nằm thẳng đứng với nhau.
 
-Khóa toán:
-1. Hãy lấy vector đầu tiên, bình thường hóa nó
-2. Hãy lấy vector thứ hai, trừ đi sự chiếu của nó lên đầu tiên, bình thường hóa
-3. Hãy lấy vector thứ ba, trừ ra các dự đoán của nó lên tất cả các vector trước đó, bình thường hóa
-4. Lặp lại cho các vector còn lại
+算法步骤:
+1. 取第一个向量, tiến hành归一化(Tình thường hóa)
+2. lấy một khối lượng thứ hai, giảm nó trên đầu tiên khối lượng, tái hợp
+3. lấy một khối lượng thứ ba, giảm nó trên tất cả các khối lượng trước đây, tái hợp
+4. Đối với số lượng dư重复 các bước trên
 
-```
-Input:  v1, v2, v3, ... (linearly independent)
+```text
+输入：  v1, v2, v3, ... （线性无关）
 
 u1 = v1 / |v1|
 
@@ -170,21 +171,21 @@ u2 = w2 / |w2|
 w3 = v3 - (v3 dot u1) * u1 - (v3 dot u2) * u2
 u3 = w3 / |w3|
 
-Output: u1, u2, u3, ... (orthonormal basis)
+输出： u1, u2, u3, ... （标准正交基）
 ```
 
-Đây là cách phân hủy QR hoạt động bên trong. Q là cơ sở thông thường, R nắm bắt các hệ số chiếu.
-- Giải quyết hệ thống tuyến tính (thực tế hơn việc loại bỏ Gaussian)
-- Tính toán giá trị riêng (QR algorithm)
-- Trình ngược vuông tối thiểu (chương pháp số tiêu chuẩn)
+Đây cũng là nguyên tắc bên trong của phân hủy QR.
+- 求解线性方程组,比高斯消元(Gaussian loại bỏ) ổn định hơn
+- 计算特征值(Eigenvalue), tức QR 算法
+- Lần thứ hai là cách thức số lượng tiêu chuẩn của nó.
 
 ```figure
 eigen-directions
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Các vector từ đầu (Python)
+### 步骤 1: Từ zero实现向量(Vêctơ từ đầu,Python)
 
 ```python
 class Vector:
@@ -224,7 +225,7 @@ print(f"|a| = {a.magnitude():.4f}")
 print(f"cosine similarity = {a.cosine_similarity(b):.4f}")
 ```
 
-### Bước 2: Matrix từ đầu (Python)
+### 步骤 2: Từ zero实现矩阵 (Matrix từ đầu, Python)
 
 ```python
 class Matrix:
@@ -267,7 +268,7 @@ print(f"Original: {point}")
 print(f"Rotated 90°: {rotated}")
 ```
 
-### Bước 3: Tại sao điều này quan trọng đối với AI
+### 步骤 3: Những vận chuyển này là gì với AI có liên quan
 
 ```python
 import random
@@ -282,7 +283,7 @@ print(f"Output (2D): {output}")
 print("This is what a neural network layer does -- matrix multiplication.")
 ```
 
-### Bước 4: Phiên bản Julia
+### 步骤 4:Julia 版本(Julia phiên bản)
 
 ```julia
 a = [1.0, 2.0, 3.0]
@@ -300,7 +301,7 @@ println("Wx = ", W * x)
 println("This is a neural network layer.")
 ```
 
-### Bước 5: Tự độc lập tuyến tính và chiếu từ đầu (Python)
+### 步骤 5: Từ zero实现线性无关判断与投影(Tự độc lập tuyến tính và chiếu từ đầu,Python)
 
 ```python
 def is_linearly_independent(vectors):
@@ -359,9 +360,9 @@ print(f"u1 · u3 = {basis[0].dot(basis[2]):.6f}")
 print(f"u2 · u3 = {basis[1].dot(basis[2]):.6f}")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Bây giờ điều tương tự với NumPy -- những gì bạn thực sự sẽ sử dụng trong thực tế:
+Sau đây sử dụng NumPy  hoàn thành cùng một hoạt động, đây là cách thường được sử dụng trong thực tế:
 
 ```python
 import numpy as np
@@ -379,7 +380,7 @@ x = np.array([1.0, 0.5, -0.3])
 print(f"Wx = {W @ x}")
 ```
 
-### Đơn vị, chiếu và QR với NumPy
+### Sử dụng NumPy 计算秩、投影和 QR 分解(Rank, Projection, và QR với NumPy)
 
 ```python
 import numpy as np
@@ -397,7 +398,7 @@ print(f"Q is orthogonal: {np.allclose(Q @ Q.T, np.eye(3))}")
 print(f"R is upper triangular: {np.allclose(R, np.triu(R))}")
 ```
 
-### PyTorch - Tensor là vector với Autodiff
+### PyTorch:张量支持自动微分(Tensor là vector với Autodiff)
 
 ```python
 import torch
@@ -414,50 +415,78 @@ print(f"dot product = {similarity.item():.4f}")
 print(f"d(dot)/dx = {x.grad}")
 ```
 
-Phong độ của sản phẩm chấm đối với x chỉ là y. PyTorch tính toán tự động. Mỗi hoạt động trong một mạng thần kinh được xây dựng từ các hoạt động như thế này - nhân tử, sản phẩm chấm, dự đoán - và tự động theo dõi gradient thông qua tất cả chúng.
+Điểm tích đối với x là y, PyTorch tự tính kết quả này. Tất cả các hoạt động trong mạng lưới thần kinh đều dựa trên các hoạt động này, bao gồm các mô hình cộng điểm và dự đoán.
 
-Anh vừa xây dựng từ đầu những gì NumPy làm trong một dòng.
+Bạn chỉ mới thực hiện được từ không một dòng mã số đã có thể hoàn thành công việc, bây giờ bạn cũng hiểu được cơ chế đằng sau dòng mã này.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-linear-algebra-tutor.md`-- một lời nhắc nhở cho các trợ lý AI để dạy đại số tuyến tính thông qua trực giác hình học
+本课产 出:
+- `outputs/prompt-linear-algebra-tutor.md`: để AI  trợ giúp sử dụng lời khuyên từ, thông qua几何直觉讲授线性代数
 
-## Kết nối
+## 概念关联(Công kết)
 
-Mọi thứ trong bài học này liên kết với các phần cụ thể của AI hiện đại:
+Mỗi khái niệm trong bài học này đều có thể đối phó với các yếu tố cụ thể của AI hiện đại:
 
-| Concept | Where it shows up |
+| 概念 | 应用位置 |
 |---------|------------------|
-| Dot product | Attention scores in transformers, cosine similarity in RAG |
-| Matrix multiply | Every neural network layer, every linear transformation |
-| Linear independence | Feature selection, avoiding multicollinearity |
-| Rank | Determining if a system is solvable, LoRA (low-rank adaptation) |
-| Projection | Linear regression (projecting onto column space), PCA |
-| Gram-Schmidt / QR | Numerical solvers, eigenvalue computation |
-| Orthonormal basis | Stable numerical computation, whitening transforms |
+| 点积（Dot product） | Transformer 中的注意力分数、RAG 中的余弦相似度（Cosine similarity） |
+| 矩阵乘法（Matrix multiply） | 每一层神经网络、每一次线性变换 |
+| 线性无关（Linear independence） | 特征选择、避免多重共线性 |
+| 秩（Rank） | 判断系统是否可解、低秩适配（Low-Rank Adaptation，LoRA） |
+| 投影（Projection） | 线性回归中向列空间投影、PCA |
+| 格拉姆–施密特 / QR（Gram-Schmidt / QR） | 数值求解器、特征值计算 |
+| 标准正交基（Orthonormal basis） | 稳定的数值计算、白化变换（Whitening transform） |
 
-LoRA xứng đáng được nhắc đến đặc biệt. Nó tinh chỉnh các mô hình ngôn ngữ lớn bằng cách phân hủy các bản cập nhật trọng lượng thành các matrix hạng thấp. Thay vì cập nhật một số liệu khối lượng 4096x4096 (16M tham số), LoRA cập nhật hai số liệu kích thước 4096x16 và 16x4096 (131K tham số). Khắt khe cấp 16 có nghĩa là LoRA cho rằng việc cập nhật trọng lượng sống trong một không gian phụ 16 chiều của không gian 4096 chiều đầy đủ. Đó là toán vi tính làm việc thực sự.
+LoRA  đặc biệt đáng nhớ một chút. Nó sẽ chia lại trọng lượng để phân chia thành các mô hình thấp, do đó làm giảm thiểu mô hình ngôn ngữ. LoRA không trực tiếp cập nhật một mô hình trọng lượng 4096x4096 của một mô hình 16M, mà là cải tiến một số nhỏ nhỏ khác nhau là 4096x16 và 16x4096 của hai mô hình, tổng cộng 131K 个参数.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện`Vector.angle_between(other)`trả lại góc bằng độ giữa hai vector
-2. Tạo một matrix quy mô 2D làm tăng hai lần các điều phối x và ba lần các điều phối y, sau đó áp dụng nó cho các vector [1, 1]
-3. Với 5 vector giống như từ ngẫu nhiên (dimension 50), tìm hai giống nhau nhất bằng cách sử dụng sự tương đồng cosine
-4. Kiểm tra xem liệu lượng Gram-Schmidt thực sự là orthonormal: kiểm tra rằng mỗi cặp có điểm sản phẩm 0 và mỗi vector có độ lớn 1
-5. Tạo một số liệu 3x3 với cấp 2.`rank()`sau đó giải thích các vật lý hình học mà các cột trải dài.
-6. Đặt đường dẫn [1, 2, 3] lên [1, 1, 1].
+1. 实现 `Vector.angle_between(other)`, quay lại giữa hai khối lượng, đơn vị
+2. Tạo một mô hình 2 chiều làm giảm mô hình, làm cho x 坐标 biến đổi thành 2 lần, y 坐标 biến đổi thành 3 lần, tái tạo tác động của nó đến khối lượng [1, 1]
+3. Đặt 5 ∞ sao giống nhau, chiều kích là 50, sử dụng độ tương tự của các string để tìm ra hai giống nhau nhất
+4. 验证格拉姆施密特过程的输出确实标准正交:任意两个向量的积分为 0,每个向量的模长为 1
+5. 创建一个排为 2 的 3x3 矩阵,并用 `rank()`方法验证, sau đó giải thích các khối lượng của nó
+6. Để định lượng [1, 2, 3] 投投到 [1, 1, 1] 上, kết quả trong几何代表什么?
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**Từ `cosine_similarity`入手, sẽ giới hạn số giá trị giữa -1 đến 1, rồi lấy trái弦并将弧度 chuyển đổi thành góc.`Vector([1, 0])`Với`Vector([0, 1])`Kết quả nên là 90, khối lượng và kết quả của nó nên là 0.
+
+**练习 2。**Để đặt hai yếu tố thu nhỏ lên đường đối góc của 2x2矩阵, hai vị trí khác sẽ được lấp đầy bằng 0:
+
+**练习 3。**計算 5 个向量两两之间 (共 10 对) của 余弦相似度并保留最大值── trước tiên sử dụng向量 với vòng lặp thử nghiệm của nó, kết quả phải là 1──
+
+**练习 4。**Đối với 3 tính năng không liên quan đến quy mô`gram_schmidt`, sau đó phân biệt tính toán cho mỗi đối với khối lượng .`dot`和 mỗi phương pháp`magnitude`                                                                                                                                                                                                                                                              `1e-9`Sự khác biệt dung lượng được so sánh, vì các hoạt động của các điểm không cung cấp một cái gì đó chính xác.
+
+**练习 5。**让第三行或第三列等于前两行或前两列之和,使其中一个方向重复──`rank()`必须返回 2,此时各列张成一个过原点的平面.
+
+**练习 6。**计算缩放因子 $\frac{a \cdot b}{b \cdot b}$Và sẽ được nhân$b$, hoặc trực tiếp调用 `project_onto`❖ kiểm tra$a$减去投影后与 [1, 1, 1] 的点积是否为 0──
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Vector | "An arrow" | A list of numbers representing a point or direction in n-dimensional space |
-| Matrix | "A table of numbers" | A transformation that maps vectors from one space to another |
-| Dot product | "Multiply and sum" | A measure of how aligned two vectors are -- the core of similarity search |
-| Embedding | "Some AI magic" | A vector that represents the meaning of something (word, image, user) |
-| Linear independence | "They don't overlap" | No vector in the set can be written as a combination of the others |
-| Rank | "How many dimensions" | The number of linearly independent columns (or rows) in a matrix |
-| Projection | "The shadow" | The component of one vector in the direction of another |
-| Basis | "The coordinate axes" | A minimal set of independent vectors that span the space |
-| Orthonormal | "Perpendicular unit vectors" | Vectors that are mutually perpendicular and each have length 1 |
+| 向量（Vector） | “一支箭头” | 表示 n 维空间中的点或方向的一列数字 |
+| 矩阵（Matrix） | “一张数字表” | 将向量从一个空间映射到另一个空间的变换 |
+| 点积（Dot product） | “相乘再相加” | 衡量两个向量方向一致程度的量，是相似性搜索的核心 |
+| 嵌入（Embedding） | “某种 AI 魔法” | 表示词、图像或用户等对象含义的向量 |
+| 线性无关（Linear independence） | “它们不重叠” | 向量组中没有任何一个向量可由其他向量线性组合得到 |
+| 秩（Rank） | “有多少个维度” | 矩阵中线性无关列或行的数量 |
+| 投影（Projection） | “影子” | 一个向量在另一个向量方向上的分量 |
+| 基（Basis） | “坐标轴” | 张成空间所需的最小线性无关向量组 |
+| 标准正交（Orthonormal） | “相互垂直的单位向量” | 向量两两垂直，且每个向量的长度均为 1 |
+
+## 总结(Tóm tắt)
+
+| 公式 | 含义 |
+|------|------|
+| $a \cdot b = \sum_i a_i b_i$ | 点积。衡量向量对齐程度，是注意力分数和余弦相似度的核心 |
+| $\cos\theta = \frac{a \cdot b}{\lvert a\rvert \lvert b\rvert}$ | 向量间夹角。1 表示同向，0 表示正交 |
+| $\lvert a\rvert = \sqrt{a \cdot a}$ | 向量的模长（长度） |
+| $y = Ax, y_i = \sum_j A_{ij} x_j$ | 矩阵与向量乘积。神经网络每一层都会对每个输入执行此运算 |
+| $\text{proj}_b a = \frac{a \cdot b}{b \cdot b} b$ | $a$ 在 $b$ 上的投影，即 $a$ 沿 $b$ 方向的分量 |
+| $b^\perp = a - \text{proj}_b a$ | $a$ 垂直于 $b$ 的分量，用于格拉姆–施密特过程 |
+| $\text{rank}(A) \leq \min(m,n)$ | 秩，线性无关列的数量，决定 $Ax = b$ 是否有解 |
+| $\Delta W = BA$, $B$ 是 4096×16，$A$ 是 16×4096 | 低秩更新。LoRA 用两个秩为 16 的因子（131K 参数）替代 4096×4096 的更新（16M 参数） |
+| 标准正交基：$\lvert v_i\rvert = 1, v_i \cdot v_j = 0$ | 稳定、可逆的变换，例如白化和 QR 分解 |

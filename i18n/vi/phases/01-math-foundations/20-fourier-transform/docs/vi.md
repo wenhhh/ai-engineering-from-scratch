@@ -1,289 +1,295 @@
-# Phong cách Fourier
+# 里叶变换(The Fourier Transform)
 
-> Mỗi tín hiệu là tổng số sóng âm đạo.
+> Mỗi tín hiệu đều là âm thanh và biến đổi để cho bạn biết nó được tạo thành từ những âm thanh nào.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-04, 19 (complex numbers)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01–04 课、第 19 课（复数，Complex Numbers）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện DFT từ đầu và xác minh nó so với O(N log N) Cooley-Tukey FFT
-- Giải thích các tỷ lệ tần số: lấy âm lượng, pha và quang phổ điện từ tín hiệu
-- Sử dụng định lý convolution để thực hiện convolution thông qua nhân FFT
-- Kết nối phân hủy tần số Fourier với các mã hóa vị trí biến đổi và các lớp convolution CNN
+- Từ zero thực hiện DFT,并与 $O(N \log N)$của Cooley-Tukey FFT đối với kiểm tra chứng chỉ
+- 解读频率系数, từ tín hiệu trong 提取幅值、相位与功率谱
+- 应用卷积定理, thông qua FFT 相乘计算卷积
+- 将里叶频率分解与变压器 位置编码、CNN 卷积层联系起来
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Một bản ghi âm là một chuỗi các phép đo áp suất theo thời gian. Giá cổ phiếu là một chuỗi các giá trị trong nhiều ngày. Một hình ảnh là một lưới cường độ pixel trên không gian. Tất cả những dữ liệu này là dữ liệu trong lĩnh vực thời gian (hoặc lĩnh vực không gian). Bạn thấy các giá trị thay đổi trên một số chỉ số.
+录音 là một chuỗi giá trị đo áp suất theo thời gian thu thập, giá cổ phiếu là một chuỗi giá trị theo kỷ lục, hình ảnh là một chuỗi giá trị của độ mạnh của hình ảnh trong không gian.
 
-Nhưng nhiều mô hình không thể nhìn thấy trong phạm vi thời gian. tín hiệu âm thanh này là một âm thanh tinh khiết hay một hợp âm? Giá cổ phiếu này có chu kỳ hàng tuần?
+Nhưng có nhiều mô hình không thể thấy trong thời gian.
 
-Chuyển đổi Fourier chuyển đổi dữ liệu từ miền thời gian sang miền tần số. Nó lấy một tín hiệu và phân hủy nó thành sóng âm của tần số khác nhau. Mỗi sóng âm có một cường độ (nhiều mạnh nó là) và một giai đoạn (nơi nó bắt đầu). Chuyển đổi Fourier cho bạn biết cả hai.
+里叶变换 (Fourier Transform) sẽ chuyển dữ liệu từ vùng thời gian chuyển sang vùng频), đưa tín hiệu phân chia thành các dòng âm khác nhau.
 
-Điều này quan trọng đối với ML bởi vì tư duy về phạm vi tần số xuất hiện khắp nơi. Các mạng thần kinh hoóc tụng thực hiện hoóc tụng, đó là nhân trong lĩnh vực tần số. Các mã hóa vị trí biến đổi sử dụng phân hủy tần số để đại diện cho vị trí. Các mô hình âm thanh (tự nhận dạng giọng nói, phát âm) hoạt động trên quang phổ - đại diện tần số của âm thanh. Các mô hình chuỗi thời gian tìm kiếm các mô hình định kỳ. Hiểu được biến đổi Fourier cho bạn từ vựng để làm việc với tất cả những điều này.
+Đây là một phần quan trọng của việc học máy. Nó rất quan trọng, bởi vì các phương pháp học tập của máy tính là rất phổ biến.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Định nghĩa DFT
+### DFT 的定义(The DFT definition)
 
-Với các mẫu N x[0], x[1], ..., x[N-1], biến đổi Fourier riêng biệt tạo ra các hệ số tần số N X[0], X[1], ..., X[N-1]:
+给定 $N$个样本 $x[0], x[1], \ldots, x[N-1]$,离散里叶变换(Discret Fourier Transform,DFT) tạo ra $N$个频率系数 $X[0], X[1], \ldots, X[N-1]$- Có thể là:
 
-```
-X[k] = sum_{n=0}^{N-1} x[n] * e^(-2*pi*i*k*n/N)
-
-for k = 0, 1, ..., N-1
+```math
+X[k] = \sum_{n=0}^{N-1} x[n] \, e^{-2\pi i k n/N} \qquad \text{for } k = 0, 1, \ldots, N-1
 ```
 
-Mỗi X[k] là một số phức tạp. Độ lớn của nó. X[k] cũng cho bạn biết độ dải tần số k.
+Mỗi người$X[k]$Đài là số đông.$\lvert X[k] \rvert$Tần suất$k$n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n$A$、恰好落在第 $k$号频点上的真正弦波会给出 $\lvert X[k] \rvert = AN/2$, vì vậy trừ $N/2$即可读出振幅──其相位 $\angle X[k]$Nói cho anh biết tần số chuyển động của các pha vịt.
 
-Những thông tin quan trọng:`e^(-2*pi*i*k*n/N)`là một phasor quay ở tần số k. DFT tính toán mối tương quan giữa tín hiệu và mỗi tần số N cùng không gian. Nếu tín hiệu chứa năng lượng ở tần số k, mối tương quan lớn. Nếu không, nó gần bằng không.
+关键洞见:$e^{-2\pi i k n/N}$            $k$处的旋转相量──DFT 计算信号与 $N$个等间隔频率各自的相关程度──如果信号在频率$k$处含能量,相关值就大;否则接近零──
 
-### Điều gì mỗi hệ số có nghĩa là
+### 各个系数的含义(Điều mà mỗi hệ số có nghĩa là gì)
 
-**X[0]: the DC component.**Đây là tổng của tất cả các mẫu -- tương xứng với trung bình. Nó đại diện cho sự thay thế liên tục (tần số không) của tín hiệu.
+**$X[0]$：直流分量（Direct Current Component，DC）。**Nó là tất cả các mẫu và, với giá trị trung bình tương đương, biểu thị chuyển biến cố định của tín hiệu, tức là chuyển biến零频.
 
-```
-X[0] = sum_{n=0}^{N-1} x[n] * e^0 = sum of all samples
-```
-
-**X[k] for 1 <= k <= N/2: positive frequencies.**X[k] đại diện cho các chu kỳ tần số k cho mỗi mẫu N. Tần số cao hơn k có nghĩa là tần số cao hơn (sự dao động nhanh hơn).
-
-**X[N/2]: the Nyquist frequency.**Tần số cao nhất bạn có thể đại diện với các mẫu N. Trên đây, bạn có được biệt danh - tần số cao che giấu như thấp.
-
-**X[k] for N/2 < k < N: negative frequencies.**Đối với các tín hiệu có giá trị thực, X[N-k] = conj(X[k]). Tần số âm là hình ảnh gương của các tín hiệu tích cực.
-
-### DFT ngược
-
-DFT ngược tái tạo tín hiệu ban đầu từ các hệ số tần số của nó:
-
-```
-x[n] = (1/N) * sum_{k=0}^{N-1} X[k] * e^(2*pi*i*k*n/N)
-
-for n = 0, 1, ..., N-1
+```math
+X[0] = \sum_{n=0}^{N-1} x[n] \, e^0 = \text{sum of all samples}
 ```
 
-Sự khác biệt duy nhất từ DFT phía trước: dấu hiệu trong nhân tố là tích cực (không âm), và có một yếu tố bình thường hóa 1/N.
+**$1 \le k \le N/2$ 时的 $X[k]$：正频率。** $X[k]$表示每 $N$个样本中出现 $k$个周期的频率――$k$越大,频率越高,振荡越快──
 
-DFT ngược là tái tạo hoàn hảo. Không có thông tin bị mất. Bạn có thể đi từ miền thời gian đến miền tần số và trở lại mà không có bất kỳ lỗi nào. DFT là một sự thay đổi cơ sở - nó tái thể hiện cùng một thông tin trong một hệ thống phối hợp khác.
+**$X[N/2]$：奈奎斯特频率（Nyquist Frequency）。**Đó là $N$个样本所能表示的最高频率──超过它就会出现混叠 () ,即高频伪装成低频──
 
-### FFT: làm cho nó nhanh chóng
+**$N/2 < k < N$ 时的 $X[k]$：负频率。**Đối với tín hiệu giá trị thực,$X[N-k] = \overline{X[k]}$◊ Tần suất tiêu cực là hình ảnh của tần suất chính, do đó thông tin hữu ích nằm trước $N/2 + 1$个系数中.
 
-DFT như được định nghĩa ở trên là O(N^2): cho mỗi số nhân đầu ra N, bạn tổng cộng trên các mẫu đầu vào N. Đối với N = 1 triệu, đó là 10^12 hoạt động.
+### 逆 DFT(DFT ngược)
 
-Phương pháp chuyển đổi Fourier nhanh (FFT) tính toán kết quả tương tự trong O N log N. Đối với N = 1 triệu, đó là khoảng 20 triệu hoạt động thay vì một nghìn tỷ.
+ ngược DFT 根据频率系数重建原始信号:
 
-Quá trình Cooley-Tukey (FFT phổ biến nhất) hoạt động bằng cách chia và chinh phục:
-
-1. Chia tín hiệu thành các mẫu được lập chỉ số bằng và không cùng.
-2. Xét DFT của mỗi nửa theo cách tái tạo.
-3. Kết hợp hai DFT nửa kích thước bằng cách sử dụng "twivel factors" e^(-2*pi*i*k/N).
-
-```
-X[k] = E[k] + e^(-2*pi*i*k/N) * O[k]          for k = 0, ..., N/2 - 1
-X[k + N/2] = E[k] - e^(-2*pi*i*k/N) * O[k]    for k = 0, ..., N/2 - 1
-
-where E = DFT of even-indexed samples
-      O = DFT of odd-indexed samples
+```math
+x[n] = \frac{1}{N} \sum_{k=0}^{N-1} X[k] \, e^{2\pi i k n/N} \qquad \text{for } n = 0, 1, \ldots, N-1
 ```
 
-Sự đối xứng có nghĩa là mỗi cấp độ của sự tái tạo O(N) làm việc, và có các mức log2(N).
+So với DFT đối với chính, sự khác biệt duy nhất là các biểu tượng chỉ số là chính và không âm, và nhiều hơn một .$1/N$归一化因子──
+
+Trái ngược với DFT 能完美重建信号,不丢失信息──你可以从时域转到频域,再无差地转回来──DFT là换基,也就是在另套坐标系中重新表达相同信息──
+
+### FFT:加速计算(The FFT: làm cho nó nhanh hơn)
+
+DFT  độ phức tạp được định nghĩa trên$O(N^2)$: đối với $N$Mỗi một trong số số lượng xuất khẩu, phải đối với$N$个输入样本求和──$N$= 100 triệu, cần $10^{12}$Lần thứ hai.
+
+快速里叶变换(Fast Fourier Transform,FFT) $O(N \log N)$计算相同结果――$N$= 100 triệu lần, chỉ cần khoảng 2 triệu lần vận hành, chứ không phải là một tỷ lần.
+
+Cooley-Tukey 算法 là phổ biến nhất của FFT, thông qua分治 (Divide and Conquer)
+
+1. Để phân chia tín hiệu thành mẫu chỉ số số lẻ và mẫu chỉ số số kỳ lạ.
+2. 递归计算每一半的 DFT──
+3. 使用旋转因子(Twiddle Factors)$e^{-2\pi i k/N}$,合并两个半长 DFT──
+
+```math
+\begin{aligned}
+X[k] &= E[k] + e^{-2\pi i k/N} \, O[k] && \text{for } k = 0, \ldots, N/2 - 1 \\
+X[k + N/2] &= E[k] - e^{-2\pi i k/N} \, O[k] && \text{for } k = 0, \ldots, N/2 - 1 \\[6pt]
+\text{where } E &= \text{DFT of even-indexed samples} \\
+O &= \text{DFT of odd-indexed samples}
+\end{aligned}
+```
+
+Đối với tính năng để tạo ra mỗi lớp chuyển tiếp chỉ cần$O(N)$工作量,递归共有 $\log_2(N)$层, tổng计 $O(N \log N)$
 
 ```mermaid
 graph TD
-    subgraph "8-point FFT (Cooley-Tukey)"
-        X["x[0..7]<br/>8 samples"] -->|"split even/odd"| E["Even: x[0,2,4,6]"]
-        X -->|"split even/odd"| O["Odd: x[1,3,5,7]"]
-        E -->|"4-pt FFT"| EK["E[0..3]"]
-        O -->|"4-pt FFT"| OK["O[0..3]"]
-        EK -->|"combine with twiddle factors"| XK["X[0..7]"]
-        OK -->|"combine with twiddle factors"| XK
+    subgraph "8 点 FFT（Cooley-Tukey）"
+        X["x[0..7]<br/>8 个样本"] -->|"按偶数/奇数索引拆分"| E["偶数： x[0,2,4,6]"]
+        X -->|"按偶数/奇数索引拆分"| O["奇数： x[1,3,5,7]"]
+        E -->|"4 点 FFT"| EK["E[0..3]"]
+        O -->|"4 点 FFT"| OK["O[0..3]"]
+        EK -->|"使用旋转因子合并"| XK["X[0..7]"]
+        OK -->|"使用旋转因子合并"| XK
     end
-    subgraph "Complexity"
-        C1["DFT: O(N^2) = 64 multiplications"]
-        C2["FFT: O(N log N) = 24 multiplications"]
+    subgraph "复杂度"
+        C1["DFT: O(N^2) = 64 次乘法"]
+        C2["FFT: O(N log N) = 24 次乘法"]
     end
 ```
 
-FFT yêu cầu chiều dài tín hiệu phải là một sức mạnh 2. Trong thực tế, tín hiệu được đánh giá bằng không đến sức mạnh tiếp theo của 2.
+Trong đó thực hiện được KII-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXX-XXXXX-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX`dft`, do đó trong thực tế thường sẽ tín hiệu bổ sung零 (Zero-padding) đến 2 của tiếp theo để tăng tốc độ.`numpy.fft`FFT loại thư viện này sử dụng thuật toán hỗn hợp xử lý bất kỳ chiều dài nào, nhưng nhanh nhất trên chiều dài chỉ có yếu tố chất nhỏ.
 
-### Phân tích quang phổ
+### Phân tích phổ phổ (Spectra analysis)
 
-- **power spectrum**là X [k]^2 -- kích thước vuông của mỗi tần số. Nó cho thấy có bao nhiêu năng lượng ở mỗi tần số.
+**功率谱（Power Spectrum）**Vì vậy$\lvert X[k] \rvert^2$, tức là mỗi tần số số hình thức của phương diện, cho thấy năng lượng của các tần số.
 
-- **phase spectrum**là góc ((X[k]) -- sự bù đắp pha của mỗi tần số. Đối với hầu hết các nhiệm vụ phân tích, bạn quan tâm đến phổ năng lượng và bỏ qua pha.
+**相位谱（Phase Spectrum）**Vì vậy$\angle X[k]$, tức là chuyển hướng vị trí của mỗi tần suất. Hầu hết các nhiệm vụ phân tích tập trung vào các tính năng và bỏ qua vị trí.
 
-```
-Power at frequency k:  P[k] = |X[k]|^2 = X[k].real^2 + X[k].imag^2
-Phase at frequency k:  phi[k] = atan2(X[k].imag, X[k].real)
-```
-
-### Phân giải tần số
-
-Độ phân giải tần số của DFT phụ thuộc vào số lượng mẫu N và tỷ lệ lấy mẫu fs.
-
-```
-Frequency of bin k:      f_k = k * fs / N
-Frequency resolution:    delta_f = fs / N
-Maximum frequency:       f_max = fs / 2  (Nyquist)
+```math
+\begin{aligned}
+\text{Power at frequency } k: \quad P[k] &= |X[k]|^2 = \mathop{\mathrm{Re}}(X[k])^2 + \mathop{\mathrm{Im}}(X[k])^2 \\
+\text{Phase at frequency } k: \quad \phi[k] &= \mathop{\mathrm{atan2}}(\mathop{\mathrm{Im}}(X[k]), \mathop{\mathrm{Re}}(X[k]))
+\end{aligned}
 ```
 
-Để giải quyết hai tần số gần nhau, bạn cần nhiều mẫu hơn. Để chụp tần số cao, bạn cần một tỷ lệ lấy mẫu cao hơn.
+### 频率分辨率(định nghĩa tần số)
 
-### Tiến lý convolution
+Tần số phân giải của DFT phụ thuộc vào số lượng mẫu$N$và tỷ lệ$f_s$
 
-Đây là một trong những kết quả quan trọng nhất trong xử lý tín hiệu và trực tiếp liên quan đến CNN.
-
-**Convolution in the time domain equals pointwise multiplication in the frequency domain.**
-
-```
-x * h = IFFT(FFT(x) . FFT(h))
-
-where * is convolution and . is element-wise multiplication
+```math
+\begin{aligned}
+\text{Frequency of bin } k: \quad & f_k = k \cdot f_s / N \\
+\text{Frequency resolution:} \quad & \Delta f = f_s / N \\
+\text{Maximum frequency:} \quad & f_{\max} = f_s / 2 \quad \text{(Nyquist)}
+\end{aligned}
 ```
 
-Tại sao điều này quan trọng:
+Để phân biệt hai tần suất rất gần, cần nhiều mẫu hơn; để nắm bắt tần suất cao, cần có tỷ lệ lấy mẫu cao hơn.
 
-- Sự xoắn trực tiếp của hai tín hiệu chiều dài N và M thực hiện các hoạt động O(N*M).
-- Sự xoắn dựa trên FFT lấy O(N log N): biến đổi cả hai, nhân, biến đổi trở lại.
-- Đối với các hạt nhân lớn, FFT convolution nhanh hơn đáng kể.
-- Đây chính xác là những gì xảy ra trong các lớp convolutional với các lĩnh vực thụ thể lớn.
+### 卷积定理(Định lý thuyết xoắn)
 
-Lưu ý: DFT tính toán vòng tròn (sín đúc quanh). Đối với vòng tròn tuyến tính (không bao quanh), bằng cách không đúc cả hai tín hiệu dài N + M - 1 trước khi tính toán.
+Đây là một trong những kết luận quan trọng nhất trong xử lý tín hiệu, liên quan trực tiếp đến CNN.
+
+**时域中的卷积等价于频域中的逐点乘法。**
+
+```math
+\begin{aligned}
+& x * h = \text{IFFT}(\text{FFT}(x) \cdot \text{FFT}(h)) \\[4pt]
+& \text{where } * \text{ is convolution and } \cdot \text{ is element-wise multiplication}
+\end{aligned}
+```
+
+Tầm quan trọng của nó là:
+
+- 长度为 $N$和 $M$2 tín hiệu trực tiếp, cần $O(NM)$Lần thứ hai.
+- 基于FFT 的卷积需要 $O(N \log N)$:分别变换、相乘、再逆变换──
+- Đối với khối lượng hạt nhân lớn, FFT 卷积快得多.
+- Đây là cách thức thực hiện trong các lớp quan sát.
+
+chú ý:DFT  tính là vòng xoắn ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng $N + M - 1$长度──
 
 ```mermaid
 graph LR
-    subgraph "Time Domain"
-        TA["Signal x[n]"] -->|"convolve (slow: O(NM))"| TC["Output y[n]"]
-        TB["Filter h[n]"] -->|"convolve"| TC
+    subgraph "时域"
+        TA["信号 x[n]"] -->|"卷积（慢：O(NM)）"| TC["输出 y[n]"]
+        TB["滤波器 h[n]"] -->|"卷积"| TC
     end
-    subgraph "Frequency Domain"
-        FA["FFT(x)"] -->|"multiply (fast: O(N))"| FC["FFT(x) * FFT(h)"]
-        FB["FFT(h)"] -->|"multiply"| FC
+    subgraph "频域"
+        FA["FFT(x)"] -->|"相乘（快：O(N)）"| FC["FFT(x) * FFT(h)"]
+        FB["FFT(h)"] -->|"相乘"| FC
         FC -->|"IFFT"| FD["y[n]"]
     end
     TA -.->|"FFT"| FA
     TB -.->|"FFT"| FB
-    FD -.->|"same result"| TC
+    FD -.->|"相同结果"| TC
 ```
 
-### Đường cửa sổ
+### 加窗(trung cửa sổ)
 
-DFT giả định tín hiệu là định kỳ - nó xử lý các mẫu N như một giai đoạn của một tín hiệu lặp lại vô hạn. Nếu tín hiệu không bắt đầu và kết thúc ở cùng một giá trị, điều này tạo ra sự gián đoạn ở biên giới, xuất hiện như hàm lượng tần số cao giả mạo. Điều này được gọi là rò rỉ quang phổ.
+DFT 假设信号具有周期性,把 $N$个样本视为无限重复信号的一个周期――如果信号首尾值不同,边界会出现不连续,表现为虚假的高频成分――这称为频谱泄漏(Spectral Leakage)―
 
-Windowing làm giảm rò rỉ bằng cách giảm tín hiệu xuống 0 ở cả hai đầu trước khi tính toán DFT.
+加窗(windowing) trong tính toán DFT 前, làm cho các tín hiệu hai đầu dần giảm xuống đến 0, do đó giảm rò rỉ.
 
-Chiếc cửa sổ chung:
+常见窗函数:
 
-| Window | Shape | Main lobe width | Side lobe level | Use case |
+| 窗函数 | 形状 | 主瓣宽度 | 旁瓣电平 | 使用场景 |
 |--------|-------|----------------|-----------------|----------|
-| Rectangular | Flat (no window) | Narrowest | Highest (-13 dB) | When signal is exactly periodic in N samples |
-| Hann | Raised cosine | Moderate | Low (-31 dB) | General purpose spectral analysis |
-| Hamming | Modified cosine | Moderate | Lower (-42 dB) | Audio processing, speech analysis |
-| Blackman | Triple cosine | Wide | Very low (-58 dB) | When side lobe suppression is critical |
+| 矩形窗（Rectangular） | 平坦，不加窗 | 最窄 | 最高（-13 dB） | 信号在 N 个样本内恰好为整周期 |
+| Hann 窗 | 升余弦 | 中等 | 低（-31 dB） | 通用频谱分析 |
+| Hamming 窗 | 修正余弦 | 中等 | 更低（-42 dB） | 音频处理、语音分析 |
+| Blackman 窗 | 三项余弦 | 宽 | 很低（-58 dB） | 旁瓣抑制至关重要时 |
 
+```math
+\begin{aligned}
+\text{Hann window:} \quad & w[n] = 0.5 \left(1 - \cos\frac{2\pi n}{N-1}\right) \\
+\text{Hamming window:} \quad & w[n] = 0.54 - 0.46 \cos\frac{2\pi n}{N-1}
+\end{aligned}
 ```
-Hann window:    w[n] = 0.5 * (1 - cos(2*pi*n / (N-1)))
-Hamming window: w[n] = 0.54 - 0.46 * cos(2*pi*n / (N-1))
-```
 
-Sử dụng cửa sổ bằng cách nhân nó theo các yếu tố với tín hiệu trước DFT: `X = DFT(x * w)`- Tôi không biết.
+Trong DFT trước, sẽ mở cửa sổ hàm và tín hiệu từng yếu tố`X = DFT(x * w)`
 
-### Các tính chất DFT
+### DFT 的性质(DFT thuộc tính)
 
-| Property | Time Domain | Frequency Domain |
+| 性质 | 时域 | 频域 |
 |----------|-------------|-----------------|
-| Linearity | a*x + b*y | a*X + b*Y |
-| Time shift | x[n - k] | X[f] * e^(-2*pi*i*f*k/N) |
-| Frequency shift | x[n] * e^(2*pi*i*f0*n/N) | X[f - f0] |
-| Convolution | x * h | X * H (pointwise) |
-| Multiplication | x * h (pointwise) | X * H (circular convolution, scaled by 1/N) |
-| Parseval's theorem | sum \|x[n]\|^2 | (1/N) * sum \|X[k]\|^2 |
-| Conjugate symmetry (real input) | x[n] real | X[k] = conj(X[N-k]) |
+| 线性性 | $ax + by$ | $aX + bY$ |
+| 时移 | $x[n - k]$ | $X[f] e^{-2\pi i f k/N}$ |
+| 频移 | $x[n] e^{2\pi i f_0 n/N}$ | $X[f - f_0]$ |
+| 卷积 | $x * h$ | $X \cdot H$（逐点） |
+| 乘法 | $x \cdot h$（逐点） | $X * H$（循环卷积，缩放 $1/N$） |
+| 帕塞瓦尔定理（Parseval's Theorem） | $\sum \lvert x[n] \rvert^2$ | $\frac{1}{N} \sum \lvert X[k] \rvert^2$ |
+| 共轭对称性（实输入） | $x[n]$ 为实数 | $X[k] = \overline{X[N-k]}$ |
 
-Lý thuyết của Parseval nói rằng tổng năng lượng là giống nhau trong cả hai lĩnh vực năng lượng được bảo tồn thông qua sự chuyển đổi.
+Nguyên lý Passeval cho thấy, tổng năng lượng trong hai lĩnh vực là giống nhau.
 
-### Kết nối với mã hóa vị trí
+### Với vị trí编码的联系(Công nối với mã hóa vị trí)
 
-Transformer gốc sử dụng mã hóa vị trí chân lưng:
+原始 Transformer 使用正弦位置编码(Sinusoidal Positional Encoding):
 
-```
-PE(pos, 2i)   = sin(pos / 10000^(2i/d_model))
-PE(pos, 2i+1) = cos(pos / 10000^(2i/d_model))
-```
-
-Mỗi cặp kích thước (2i, 2i + 1) dao động ở tần số khác nhau. Tần số được phân cách theo hình học từ cao (thường độ 0,1) đến thấp (thường độ cuối cùng). Điều này cho mỗi vị trí một mô hình độc đáo trên tất cả các băng tần số - tương tự như cách các hệ số Fourier xác định một tín hiệu một cách độc đáo.
-
-Các tính chất chính mà nó cung cấp:
-
-- **Uniqueness:**Không có hai vị trí có mã hóa giống nhau.
-- **Bounded values:**tội lỗi và cos luôn ở trong [-1, 1].
-- **Relative position:**Việc mã hóa vị trí p + k có thể được thể hiện như một hàm tuyến tính của việc mã hóa ở vị trí p. Mô hình có thể học cách chú ý đến các vị trí tương đối.
-
-### Kết nối với CNN
-
-Một lớp convolution áp dụng một bộ lọc được học (kernel) vào đầu vào bằng cách trượt nó qua tín hiệu hoặc hình ảnh.
-
-Theo định lý convolution, điều này tương đương với:
-1. FFT đầu vào
-2. FFT hạt nhân
-3. Tăng nhiều trong phạm vi tần số
-4. IFFT kết quả
-
-Các thực hiện CNN tiêu chuẩn sử dụng sự xoắn tắt trực tiếp (nhanh hơn cho các lõi 3x3 nhỏ). Nhưng đối với các lõi lớn hoặc sự xoắn tắt toàn cầu, các cách tiếp cận dựa trên FFT nhanh hơn đáng kể. Một số kiến trúc (như FNet) thay thế sự chú ý hoàn toàn bằng FFT, đạt được độ chính xác cạnh tranh với O(N log N) thay vì phức tạp O(N^2).
-
-### Phân quang và biến đổi Fourier thời gian ngắn
-
-Một FFT đơn lẻ cho bạn nội dung tần số của toàn bộ tín hiệu, nhưng không cho bạn biết khi nào tần số đó xảy ra.
-
-Phương pháp chuyển đổi Fourier thời gian ngắn (STFT) giải quyết vấn đề này bằng cách tính toán FFT trên các cửa sổ chồng chéo của tín hiệu. Kết quả là một quang phổ: một đại diện 2D với thời gian trên một trục và tần số trên một. Độ cường độ tại mỗi điểm cho thấy năng lượng tại tần số đó tại thời điểm đó.
-
-```
-STFT procedure:
-1. Choose a window size (e.g., 1024 samples)
-2. Choose a hop size (e.g., 256 samples -- 75% overlap)
-3. For each window position:
-   a. Extract the windowed segment
-   b. Apply a Hann/Hamming window
-   c. Compute FFT
-   d. Store the magnitude spectrum as one column of the spectrogram
+```math
+\begin{aligned}
+PE(pos, 2i) &= \sin\left(pos / 10000^{2i/d_{\text{model}}}\right) \\
+PE(pos, 2i+1) &= \cos\left(pos / 10000^{2i/d_{\text{model}}}\right)
+\end{aligned}
 ```
 
-Spectrogram là đại diện đầu vào tiêu chuẩn cho các mô hình âm thanh ML. Mô hình nhận dạng giọng nói (Whisper, DeepSpeech) hoạt động trên các spectrogram mel - các spectrogram với tần số được lập bản đồ theo thang mel, phù hợp hơn với nhận thức giọng nói của con người.
+Mỗi một đối với kích thước$(2i, 2i+1)$Các định vị này có một mô hình đặc biệt, giống như số lượng 里叶系唯一标识一个信号.
 
-### Tác giả
+Các tính chất quan trọng được thu được từ:
 
-Nếu một tín hiệu chứa tần số trên fs/2 (tần số Nyquist), lấy mẫu ở tần số fs sẽ tạo ra các bản sao tên gọi. Một tín hiệu 90 Hz được lấy mẫu ở 100 Hz trông giống với tín hiệu 10 Hz. Không có cách nào để phân biệt chúng với các mẫu đơn độc.
+- **唯一性：**Không có hai vị trí có cùng mã.
+- **数值有界：**Sin 和 cos 始终位于 $[-1, 1]$
+- **相对位置：**位置 $p+k$                                                                                                                                                                                                                                                              $p$编码的线性函数──模型可以学会关注相对位置──
+
+### Liên hệ với CNN (Connection to CNNs)
+
+卷积层通过在信号或图像上滑动,将学习到的波器 (卷积核,Kernel) được sử dụng để nhập vào.
+
+Theo quy định, nó có giá:
+1. Đối với nhập khẩu làm FFT
+2. Đối với khối lượng hạt nhân làm FFT
+3. Trong phạm vi
+4. Để kết quả làm ngược nhanh 里叶变换 ((Tái ngược nhanh Fourier chuyển đổi,IFFT)
+
+标准 CNN 实现采用直接卷积, vì đối với 3x3 小核它更快――但 đối với大核或全局卷积, dựa trên FFT 方法快得多――$O(N \log N)$Không$O(N^2)$Sự phức tạp đạt được tỷ lệ độ chính xác của sự cạnh tranh.
+
+### 谱图与短时里叶变换(Spectogram và biến đổi Fourier thời gian ngắn)
+
+Một lần FFT cho ra thành phần tần số của toàn bộ tín hiệu, nhưng không cho bạn biết các tần số này xuất hiện khi nào.
+
+短时里叶变换(Short-Time Fourier Transform,STFT) bằng cách tính toán FFT trên cửa sổ tín hiệu chồng lên  giải quyết vấn đề này. Kết quả là biểu đồ: một trục dài thời gian, trục dài tần số, biểu hiện hai chiều của mỗi điểm, cho thấy cường độ của thời gian, tần số của năng lượng.
 
 ```
-Example:
-  True signal: 90 Hz sine wave
-  Sampling rate: 100 Hz
-  Apparent frequency: 100 - 90 = 10 Hz
-
-  The samples from the 90 Hz signal at 100 Hz sampling rate
-  are identical to the samples from a 10 Hz signal.
-  No amount of math can recover the original 90 Hz.
+STFT 步骤：
+1. 选择窗口大小，例如 1024 个样本
+2. 选择帧移，例如 256 个样本，即 75% 重叠
+3. 对每个窗口位置：
+   a. 提取该窗口的信号片段
+   b. 应用 Hann/Hamming 窗
+   c. 计算 FFT
+   d. 将幅度谱存为谱图的一列
 ```
 
-Đây là lý do tại sao các bộ chuyển đổi analog sang kỹ thuật số bao gồm các bộ lọc chống liêm mà loại bỏ tần số trên Nyquist trước khi lấy mẫu. Trong ML, liêm xuất hiện khi lấy mẫu xuống các bản đồ tính năng mà không cần lọc thấp thích hợp - một số kiến trúc giải quyết điều này bằng các lớp hợp nhất chống liêm.
+谱图是音频机器学习模型的标准输入表示──语音识别模型处理梅尔谱图(Mel-spectrogram): sẽ tần suất được映射到更符合人类音高感知的梅尔尺度(Mel Scale) 的谱图──
 
-### Việc làm bằng không không làm tăng độ phân giải
+### 混叠(Aliasing)
 
-Một quan niệm sai lầm phổ biến: việc làm nét bằng không trước khi FFT cải thiện độ phân giải tần số. Nó không làm thế. Nét bằng không liên kết giữa các thùng tần số hiện có, cho bạn một quang phổ trông mượt mà hơn. Nhưng nó không thể tiết lộ chi tiết tần số không có trong các mẫu ban đầu.
+Nếu tín hiệu chứa hơn $f_s/2$(奈奎斯特频率) thành phần,$f_s$采样会产生混叠副本──以100 Hz 采样90 Hz 信号看起来与10 Hz 信号相同,仅凭样本无法区分二者──
 
-Độ phân giải tần số thực sự chỉ phụ thuộc vào thời gian quan sát T = N / fs. Để giải quyết hai tần số tách biệt bởi delta_f, bạn cần ít nhất T = 1 / delta_f giây dữ liệu. Không có số lượng paddling không thay đổi giới hạn cơ bản này.
+```
+示例：
+  真实信号：90 Hz 正弦波
+  采样率：100 Hz
+  表观频率： 100 - 90 = 10 Hz
+
+  以 100 Hz 采样率对 90 Hz 信号采样得到的样本
+  与 10 Hz 信号的样本相同。
+  无论用什么数学方法，都无法恢复原始的 90 Hz。
+```
+
+Vì vậy, mô hình chuyển đổi máy (ADC) sẽ chứa các bộ chuyển đổi tương tự sang kỹ thuật số, trong khi các bộ chuyển đổi trước khi chuyển hơn tần suất của các bộ chuyển đổi. Trong quá trình học máy, không thể sử dụng các mô hình chuyển đổi tương tự để chuyển đổi các mô hình chuyển đổi.
+
+### 补零 sẽ tăng độ phân giải (không làm tăng độ phân giải)
+
+Một hiểu lầm thường thấy là: FFT trước bổ sung có thể nâng cao tần số phân giải. Thực tế không phải vậy.
+
+Tần số phân giải thực sự chỉ phụ thuộc vào thời gian quan sát$T = N / f_s$ phải phân biệt nhau$\Delta f$ 2 tần suất, ít nhất cần $T = 1 / \Delta f$秒的数据── dù bổ sung được bao nhiêu thì không thể thay đổi được giới hạn cơ bản này──
 
 ```figure
 fourier-synthesis
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: DFT từ đầu
+### 第 1 步: Từ零 thực hiện DFT(Bước 1: DFT từ đầu)
 
-O(N^2) DFT theo dõi trực tiếp từ định nghĩa.
+$O(N^2)$của DFT 直接按定义实现──
 
 ```python
 import math
@@ -305,9 +311,9 @@ def dft(x):
     return result
 ```
 
-### Bước 2: DFT ngược
+### 第 2 步:逆 DFT(Step 2: ngược DFT)
 
-Cùng cấu trúc, nhân tích tích cực, chia bằng N.
+结构 giống nhau, chỉ số取正,并除以 $N$
 
 ```python
 def idft(X):
@@ -323,9 +329,9 @@ def idft(X):
     return result
 ```
 
-### Bước 3: FFT (Cooley-Tukey)
+### 第 3 步:FFT(Bước 3: FFT (Cooley-Tukey))
 
-FFT thu hồi đòi hỏi sức mạnh của 2 chiều dài. chia thành ngang và lẻ, thu hồi, kết hợp với các yếu tố trộn.
+递归 FFT 要求长度为 2 的──按偶数与奇数索引 分分、递归,再用旋转因子合并──
 
 ```python
 def fft(x):
@@ -348,7 +354,7 @@ def fft(x):
     return result
 ```
 
-### Bước 4: Các trợ lý phân tích quang phổ
+### 第 4 步:频谱分析辅助函数(Step 4: Phân tích quang phổ trợ giúp)
 
 ```python
 def power_spectrum(X):
@@ -372,9 +378,9 @@ def convolve_fft(x, h):
     return [y[n].real for n in range(N)]
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Đối với công việc thực, sử dụng Numpy's FFT được hỗ trợ bởi các thư viện C tối ưu hóa cao.
+Trong thực tế, sử dụng các FFT numpy của C 库支 được tối ưu hóa bởi cao.
 
 ```python
 import numpy as np
@@ -389,7 +395,7 @@ positive_freqs = freqs[:len(freqs)//2]
 positive_power = power[:len(power)//2]
 ```
 
-Đối với việc phân tích quang phổ cửa sổ và tiên tiến hơn:
+加窗及更高级频谱分析:
 
 ```python
 from scipy.signal import windows, stft
@@ -399,7 +405,7 @@ windowed = signal * window
 spectrum = np.fft.fft(windowed)
 ```
 
-Đối với sự xoắn:
+卷积:
 
 ```python
 from scipy.signal import fftconvolve
@@ -407,7 +413,7 @@ from scipy.signal import fftconvolve
 result = fftconvolve(signal, kernel, mode='full')
 ```
 
-Đối với các quang phổ:
+谱图:
 
 ```python
 from scipy.signal import stft
@@ -416,50 +422,62 @@ frequencies, times, Zxx = stft(signal, fs=sample_rate, nperseg=256)
 spectrogram = np.abs(Zxx) ** 2
 ```
 
-Các mô hình của các quang phổ có hình dạng (n_frequencies, n_time_frames). Mỗi cột là quang phổ năng lượng tại một cửa sổ thời gian. Đây là những gì các mô hình âm thanh ML tiêu thụ như là đầu vào.
+谱图矩阵的形状为 (n_frequencies, n_time_frames) ⋅ mỗi hàng là một cửa sổ thời gian của 谱图矩阵的形状为 (n_frequencies, n_time_frames) ⋅
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Đi chạy`code/fourier.py`để tạo ra `outputs/prompt-spectral-analyzer.md`- Tôi không biết.
+运行 `code/fourier.py`, tạo ra`outputs/prompt-spectral-analyzer.md`✿TypeScript 版本 `code/fourier.ts`Tôi sẽ viết ra cùng một tài liệu.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Pure tone identification.**Tạo một tín hiệu với một sóng âm đạo duy nhất ở tần số không rõ (trên 1 đến 50 Hz), lấy mẫu ở 128 Hz trong 1 giây. Sử dụng DFT của bạn để xác định tần số. Kiểm tra sự phù hợp của câu trả lời. Bây giờ thêm tiếng ồn Gaussian với độ lệch chuẩn 0,5 và lặp lại.
+1. **识别纯音。**创建一个未知频率(1到50 Hz) 的单正弦波信号,以 128 Hz 采样1秒──使用你的DFT 识别频率并验证答案──再加入标准差为0.5 的高噪音,重复实验──噪音如何影响频谱?
 
-2. **FFT vs DFT verification.**Tạo ra một tín hiệu ngẫu nhiên dài 64. Xét cả DFT (O(N^2) và FFT. Kiểm tra xem tất cả các hệ số phù hợp với trong 1e-10. Thời gian cả hai hoạt động trên tín hiệu dài 256, 512, 1024, và 2048.
+2. **FFT 与 DFT 对照验证。**生长度为 64 的随机信号,分别计算 DFT($O(N^2){}$(v) và FFT.  Bước đo hai hàm trên thời gian vận hành của tín hiệu dài 256,512,1024,2048, vẽ DFT 耗时与 FFT 耗时比较.
 
-3. **Convolution theorem proof by example.**Tạo tín hiệu x = [1, 2, 3, 4, 0, 0, 0, 0] và lọc h = [1, 1, 1, 0, 0, 0, 0, 0]. Xét kết cấu vòng tròn trực tiếp (đường tròn). Sau đó tính bằng FFT (giải đổi, nhân, đảo ngược chuyển đổi).
+3. **通过示例验证卷积定理。**创建信号 x = [1, 2, 3, 4, 0, 0, 0, 0] 和波器 h = [1, 1, 1, 0, 0, 0, 0, 0]──用嵌套循环直接计算循环卷积,再通过 FFT 计算,即变换、相乘、逆变换──验证结果相同,再适当补零以计算线性卷积──
 
-4. **Windowing effects.**Tạo một tín hiệu là tổng hợp hai sóng âm đạo ở 10 Hz và 12 Hz (rất gần). lấy mẫu ở 128 Hz trong 1 giây. Xét quang phổ điện mà không có cửa sổ, cửa sổ Hann và cửa sổ Hamming.
+4. **加窗效果。**Tạo tần số tương đương 10 Hz với 12 Hz  hai dây rào và, với 128 Hz 采样 1 giây.
 
-5. **Positional encoding analysis.**Tạo các mã hóa vị trí hình âm cho d_model = 128 và max_pos = 512. Đối với mỗi cặp vị trí (p1, p2), tính toán sản phẩm điểm của mã hóa của họ.
+5. **位置编码分析。**生成 d_model = 128、max_pos = 512 的正弦位置编码──对每对位置 $(p_1, p_2)$, tính toán số điểm ∞ chỉ phụ thuộc vào$\lvert p_1 - p_2 \rvert$, không phụ thuộc vào vị trí tuyệt đối. Khi khoảng cách tăng lên, điểm tích sẽ thay đổi như thế nào?
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What it means |
+**练习 1。**Trong 1 giây thu 128 mẫu, thứ hai$k$号频点即代表 $k$Vì vậy, đối với tần số số, chỉ số có giá trị lớn nhất trong tần số số 1 đến 63 là tần số.`generate_signal`和 `magnitude_spectrum` Sau khi gia nhập tiếng ồn, kiểm tra giá trị đỉnh có vẫn ở cùng điểm, còn số lượng giá trị của điểm số còn lại có tăng lên 
+
+**练习 2。**Sử dụng 2  như长度, vì `fft`会将信号对半拆分――检查所有系数上的`max(abs(a - b))`◊ mất thời gian hơn nên lớn gọn gàng$N / \log_2 N$增长──
+
+**练习 3。**Đối với vòng tròn, bàn tay tính toán$n$= 0 ≠ 1 và 2 时的$y[n] = \sum_k h[k] x[(n-k) \bmod 8]$,并将前三值与 `convolve_direct`和 `convolve_fft`Đối với tỷ lệ: chiều dài đường dây là 4 + 3 - 1 = 6, vì vậy kiểm tra trước chiều dài 8 là không đủ.
+
+**练习 4。**Sử dụng `hann_window``hamming_window``apply_window`和 `power_spectrum`,并统计 số lượng đỉnh độc lập có thể phân biệt giữa 9 đến 13 Hz.10 Hz và 12 Hz trong 1 giây đều hoàn thành một loạt các chu kỳ, vì vậy không thêm cửa sổ có thể trông tốt nhất.
+
+**练习 5。**Sử dụng `positional_encoding(pos, 128)`计算每个编码──比较位置 (0, 10) 与位置 (100, 110) 的点积: hai giá trị phải phù hợp trong khoảng 1e-10 范围内──然后固定一个 $p_1$, vẽ điểm tích hợp$\lvert p_1 - p_2 \rvert$变化的曲线──
+
+## 关键术语(Key Terms)
+
+| 术语 | 含义 |
 |------|---------------|
-| DFT (Discrete Fourier Transform) | Converts N time-domain samples into N frequency-domain coefficients. Each coefficient is the correlation with a complex sinusoid at that frequency |
-| FFT (Fast Fourier Transform) | An O(N log N) algorithm to compute the DFT. The Cooley-Tukey algorithm splits even/odd indices recursively |
-| Inverse DFT | Reconstructs the time-domain signal from frequency coefficients. Same formula as DFT with flipped exponent sign and 1/N scaling |
-| Frequency bin | Each index k in the DFT output represents frequency k*fs/N Hz. The "bin" is the discrete frequency slot |
-| DC component | X[0], the zero-frequency coefficient. Proportional to the signal mean |
-| Nyquist frequency | fs/2, the maximum frequency representable at sampling rate fs. Frequencies above this alias |
-| Power spectrum | \|X[k]\|^2, the squared magnitude of each frequency coefficient. Shows energy distribution across frequencies |
-| Phase spectrum | angle(X[k]), the phase offset of each frequency component. Often ignored in analysis |
-| Spectral leakage | Spurious frequency content caused by treating a non-periodic signal as periodic. Reduced by windowing |
-| Window function | A tapering function (Hann, Hamming, Blackman) applied before DFT to reduce spectral leakage |
-| Twiddle factor | The complex exponential e^(-2*pi*i*k/N) used to combine sub-DFTs in the FFT butterfly computation |
-| Convolution theorem | Convolution in time domain equals pointwise multiplication in frequency domain. Fundamental to signal processing and CNNs |
-| Circular convolution | Convolution where the signal wraps around. This is what the DFT naturally computes |
-| Linear convolution | Standard convolution without wraparound. Achieved by zero-padding before DFT |
-| Parseval's theorem | Total energy is preserved through the Fourier transform. sum \|x[n]\|^2 = (1/N) sum \|X[k]\|^2 |
-| Aliasing | When frequencies above Nyquist appear as lower frequencies due to insufficient sampling rate |
+| 离散傅里叶变换（Discrete Fourier Transform，DFT） | 将 $N$ 个时域样本转换为 $N$ 个频域系数，每个系数表示与该频率复正弦波的相关程度 |
+| 快速傅里叶变换（Fast Fourier Transform，FFT） | 以 $O(N \log N)$ 计算 DFT 的算法。Cooley-Tukey 算法递归拆分偶数/奇数索引 |
+| 逆 DFT（Inverse DFT） | 根据频率系数重建时域信号，公式与 DFT 相同，但指数符号反转，并缩放 $1/N$ |
+| 频点（Frequency Bin） | DFT 输出中的每个索引 $k$ 表示 $k f_s/N$ Hz，频点就是离散频率槽位 |
+| 直流分量（DC Component） | $X[0]$，零频系数，与信号均值成正比 |
+| 奈奎斯特频率（Nyquist Frequency） | $f_s/2$，即采样率 $f_s$ 下可表示的最高频率，超过它会混叠 |
+| 功率谱（Power Spectrum） | $\lvert X[k] \rvert^2$，每个频率系数模的平方，显示频率间的能量分布 |
+| 相位谱（Phase Spectrum） | $\angle X[k]$，每个频率分量的相位偏移，分析中经常忽略 |
+| 频谱泄漏（Spectral Leakage） | 把非周期信号视为周期信号所产生的虚假频率成分，可通过加窗减轻 |
+| 窗函数（Window Function） | DFT 前应用的渐变衰减函数，如 Hann、Hamming、Blackman，用于减少频谱泄漏 |
+| 旋转因子（Twiddle Factor） | 复指数 $e^{-2\pi i k/N}$，用于 FFT 蝶形运算中合并子 DFT |
+| 卷积定理（Convolution Theorem） | 时域卷积等于频域逐点乘法，是信号处理与 CNN 的基础 |
+| 循环卷积（Circular Convolution） | 信号首尾环绕的卷积，是 DFT 自然计算的卷积 |
+| 线性卷积（Linear Convolution） | 不环绕的标准卷积，通过 DFT 前补零实现 |
+| 帕塞瓦尔定理（Parseval's Theorem） | 傅里叶变换保持总能量：$\sum \lvert x[n] \rvert^2 = \frac{1}{N} \sum \lvert X[k] \rvert^2$ |
+| 混叠（Aliasing） | 因采样率不足，超过奈奎斯特频率的成分表现为较低频率 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Cooley & Tukey: An Algorithm for the Machine Calculation of Complex Fourier Series (1965)](https://www.ams.org/journals/mcom/1965-19-090/S0025-5718-1965-0178586-1/)- giấy FFT ban đầu đã thay đổi máy tính
-- [3Blue1Brown: But what is the Fourier Transform?](https://www.youtube.com/watch?v=spUNpyF58BY)- giới thiệu trực quan tốt nhất về biến Fourier
-- [Lee-Thorp et al.: FNet: Mixing Tokens with Fourier Transforms (2021)](https://arxiv.org/abs/2105.03824)- thay thế sự chú ý tự mình bằng FFT trong các máy biến
-- [Smith: The Scientist and Engineer's Guide to Digital Signal Processing](http://www.dspguide.com/)- sách giáo khoa trực tuyến miễn phí bao gồm FFT, cửa sổ và phân tích quang phổ sâu sắc
-- [Vaswani et al.: Attention Is All You Need (2017)](https://arxiv.org/abs/1706.03762)- Mã hóa vị trí chân lưng có nguồn gốc từ phân hủy tần số Fourier
-- [Radford et al.: Whisper (2022)](https://arxiv.org/abs/2212.04356)- nhận dạng giọng nói sử dụng các quang phổ mel như là đại diện đầu vào
+- [Cooley 与 Tukey：复傅里叶级数的机器计算算法（An Algorithm for the Machine Calculation of Complex Fourier Series，1965）](https://www.ams.org/journals/mcom/1965-19-090/S0025-5718-1965-0178586-1/): thay đổi lĩnh vực tính toán nguyên thủy FFT 论文
+- [3Blue1Brown：傅里叶变换究竟是什么（But what is the Fourier Transform?）](https://www.youtube.com/watch?v=spUNpyF58BY): xuất sắc 里叶变变可视化进门
+- [Lee-Thorp 等：FNet，用傅里叶变换混合词元（Mixing Tokens with Fourier Transforms，2021）](https://arxiv.org/abs/2105.03824): trong Transformer 中 dùng FFT  thay thế tự chú ý
+- [Smith：科学家和工程师的数字信号处理指南（The Scientist and Engineer's Guide to Digital Signal Processing）](http://www.dspguide.com/): Đọc thêm về FFT, mở cửa sổ và phân tích tần số
+- [Vaswani 等：注意力就是你所需要的一切（Attention Is All You Need，2017）](https://arxiv.org/abs/1706.03762)Từ: 里叶频率 phân giải 推导的正弦位置编码
+- [Radford 等：Whisper（2022）](https://arxiv.org/abs/2212.04356): sử dụng Mél谱图 như là biểu hiện nhập của nhận dạng tiếng

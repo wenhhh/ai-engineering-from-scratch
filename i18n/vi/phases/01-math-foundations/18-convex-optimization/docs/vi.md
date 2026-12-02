@@ -1,395 +1,404 @@
-# Tối ưu hóa cong
+# 凸优化(Convex Optimization)
 
-> Những vấn đề ngọc có một thung lũng, mạng thần kinh có hàng triệu, biết sự khác biệt là quan trọng.
+> Chỉ có một con đường, mạng lưới thần kinh có hàng triệu.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 04 (Calculus for ML), 08 (Optimization)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 04 课（机器学习微积分，Calculus for ML）、第 08 课（优化，Optimization）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Kiểm tra xem một hàm có ngọc không bằng cách sử dụng định nghĩa, dẫn xuất thứ hai và tiêu chí Hessian
-- Thực hiện phương pháp của Newton và so sánh sự hội tụ vuông của nó với sự giảm gradient
-- Giải quyết các vấn đề tối ưu hóa hạn chế bằng cách sử dụng nhân Lagrange và giải thích các điều kiện KKT
-- Giải thích tại sao các cảnh mất mạng thần kinh không phải là ngón nhưng SGD vẫn tìm thấy các giải pháp tốt
+- Sử dụng định nghĩa、二阶导数及海森矩阵判定根据检验函数是否为凸函数
+- Thực hiện luật Newton, và sẽ tăng tốc độ tiếp thu của nó lần thứ hai so với tỷ lệ giảm
+- Sử dụng 拉格朗日乘子求解约束优化问题,并解释 KKT 条件
+- 解释 lý do tại sao mất tích địa hình mạng thần kinh không nổi, và SGD tại sao vẫn có thể tìm ra giải pháp tốt hơn
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Bài học 08 dạy bạn giảm gradient, động lực và Adam. Những người tối ưu hóa đi xuống dốc trên bất kỳ bề mặt nào. Nhưng họ không có đảm bảo. giảm gradient trên một cảnh quan không ngón có thể rơi vào mức tối thiểu địa phương xấu, bị mắc kẹt trên một điểm saddle, hoặc dao động mãi mãi. Bạn đã sử dụng nó dù sao vì mạng thần kinh không ngón và không có lựa chọn nào khác.
+第 8 课介绍梯度下降 (梯度下降) 动量 (动量) momentum (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam (动量)  Adam)  Adam (第 8 课介绍)   梯度下降 (梯度下降)  梯度下降 (动量)  梯度下降 (动量)  动量)          Adam (动量)  Adam (动量)  Adam (Adam)  Adam ( Adam)  Adam)                                                                                                                    
 
-Nhưng nhiều vấn đề trong máy học đều ngập cong. Lịch ngược tuyến tính, ngập cong logistics, SVMs, LASSO, ngập cong. Đối với những vấn đề này, có một cái gì đó mạnh hơn: tối ưu hóa với các đảm bảo toán học. Một vấn đề ngập cong có chính xác một thung lũng. Bất kỳ thuật toán nào đi xuống đồi sẽ đạt được mức tối thiểu toàn cầu. Không cần khởi động lại. Không có lịch trình tốc độ học tập. Không có lời cầu nguyện.
+Nhưng nhiều vấn đề trong machine learning (ML) là nổi bật, ví dụ như đường dẫn trở lại, logic trở lại, hỗ trợ khối lượng máy.
 
-Việc hiểu sự ngập cong làm ba điều. Thứ nhất, nó cho bạn biết khi nào vấn đề của bạn là dễ dàng (ngập cong) so với khó khăn (không ngập cong). Thứ hai, nó cho bạn các công cụ nhanh hơn như phương pháp Newton cho các vấn đề ngập cong. Thứ ba, nó giải thích các khái niệm xuất hiện trong suốt ML: quy định hóa như một hạn chế, sự hai chiều trong SVM, và tại sao việc học sâu hoạt động mặc dù vi phạm mọi tính chất ngập cong tốt cho bạn.
+Nhận thức về sự lồng độ có ba tác dụng. Thứ nhất, nó cho bạn biết vấn đề khi nào dễ dàng. Thứ hai, nó cho bạn biết về những vấn đề lồng độ có thể cung cấp các công cụ nhanh hơn như Newton và các phương pháp khác. Thứ ba, nó giải thích khái niệm về việc học máy: xem định nghĩa như một sự ràng buộc.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Bộ trục trục
+### 凸集(Số hình cong)
 
-Một tập hợp S là ngọc nếu cho bất kỳ hai điểm nào trong S, phân đoạn đường giữa chúng cũng nằm hoàn toàn trong S.
+Nếu tập hợp$S$Trung bất kỳ hai điểm giữa các đường段 cũng hoàn toàn nằm $S$内,则 $S$Vì thế, tôi muốn nói với anh.
 
-| Convex sets | Not convex |
+| 凸集 | 非凸集 |
 |---|---|
-| **Rectangle**: any two points inside can be connected by a line segment that stays inside | **Star/crescent shape**: a line between two interior points can pass outside the set |
-| **Triangle**: same property holds for all interior points | **Donut/annulus**: the hole means some line segments leave the set |
-| The line segment between any two points stays within the set | The line segment between some pairs of points exits the set |
+| **矩形**：内部任意两点的连线都留在内部 | **星形/月牙形**：内部两点之间的连线可能穿出集合 |
+| **三角形**：所有内部点也满足同样性质 | **甜甜圈形/圆环**：孔洞使一些线段离开集合 |
+| 任意两点间的线段都在集合内 | 某些点对之间的线段会离开集合 |
 
-Kiểm tra chính thức: đối với bất kỳ điểm x, y trong S và bất kỳ t nào trong [0, 1], điểm tx + (1-t) y cũng là trong S.
+形式化检验: đối với$S$中任意点 $x, y$和 tùy ý $t \in [0, 1]$,点 $tx + (1-t)y$Cũng thuộc về $S$
 
-Ví dụ về các bộ trục trặc:
-- Một đường, một máy bay, tất cả R^n
-- Một quả bóng (thây tròn, quả cầu, siêu cầu)
-- Một không gian nửa: {x: a^T x <= b}
-- Sự giao lộ của bất kỳ số lượng tập hợp ngọc nào
+凸集 ví dụ:
+- Đường thẳng, trơn tru, toàn bộ.$\mathbb{R}^n$
+- 球(圆盘、球体、超球体)
+- 半空间(Half space):$\lbrace x : a^T x \le b \rbrace$
+- 任意多凸集的交交交
 
-Ví dụ về các bộ không ngón:
-- Một món bánh quy (annulus)
-- Sự hợp nhất của hai vòng tròn không liên kết
-- Bất kỳ bộ nào có "dent" hoặc "lỗ"
+Ví dụ không nổi:
+- 甜甜圈形 (lòng)
+- 2 tập hợp không giao tiếp
+-  bất kỳ sự tập hợp nào có những bẫy hay lỗ hổng
 
-### Các hàm trục trĩ
+### 凸函数(Tác dụng cong)
 
-Một hàm f là ngọc nếu miền của nó là một tập hợp ngọc và cho bất kỳ hai điểm x, y trong miền của nó và bất kỳ t nào trong [0, 1]:
+若函数 $f$∆ Definition domain is a con số, và đối với Definition domain trong bất kỳ hai điểm ∆$x, y$和 tùy ý $t \in [0, 1]$, đáp ứng:
 
+```math
+f(tx + (1-t)y) \le t f(x) + (1-t) f(y)
 ```
-f(tx + (1-t)y) <= t*f(x) + (1-t)*f(y)
-```
 
-Về mặt địa hình: đoạn đường giữa hai điểm trên biểu đồ nằm trên hoặc trên biểu đồ.
+几何意义: các đường thẳng giữa hai điểm trên hình ảnh hàm đều nằm trên hình ảnh, hoặc với hình ảnh nặng.
 
-| Property | Convex function | Non-convex function |
+| 性质 | 凸函数 | 非凸函数 |
 |---|---|---|
-| **Line segment test** | The line between any two points on the graph lies **above or on** the curve | The line between some points on the graph dips **below** the curve |
-| **Shape** | Single bowl/valley curving upward | Multiple peaks and valleys with mixed curvature |
-| **Local minima** | Every local minimum is the global minimum | Multiple local minima may exist at different heights |
+| **线段检验** | 图像上任意两点间的连线都在曲线**上方或与之重合** | 图像上某些点之间的连线会落到曲线**下方** |
+| **形状** | 单个向上弯曲的碗形/谷地 | 多个峰谷，曲率正负混合 |
+| **局部最小值** | 每个局部最小值都是全局最小值 | 可能存在高度不同的多个局部最小值 |
 
-Các chức năng nhòm chung:
-- f(x) = x^2 (chỉ số)
-- F(x) = ✓x (tín hiệu tuyệt đối)
-- f(x) = e^x (tự động)
-- F(x) = max(0, x) (ReLU, mặc dù là tuyến tính theo mảnh)
-- f(x) = -log(x) cho x > 0 (log âm)
-- Bất kỳ hàm tuyến tính nào f ((x) = a^T x + b (cả ngọc và ngọc)
+常见凸函数:
+- $f(x) = x^2$(抛物线)
+- $f(x) = \lvert x \rvert$(Tất cả giá trị)
+- $f(x) = e^x$( chỉ số hàm)
+- $f(x) = \max(0, x)$( sửa đổi đơn vị đường thẳng, Định hướng đường thẳng, ReLU, mặc dù là phân đoạn đường thẳng)
+- $f(x) = -\log(x)$- Tôi không biết.$x > 0$(负对数)
+- 任意线性函数 $f(x) = a^T x + b$(既凸又)
 
-### Kiểm tra độ ngập
+### 凸性检验 (Phác nghiệm độ ngập)
 
-Ba bài kiểm tra thực tế, từ dễ nhất đến nghiêm ngặt nhất.
+Dưới đây cung cấp ba loại kiểm tra thực tế, từ đơn giản nhất đến nghiêm ngặt nhất:
 
-**Test 1: Second derivative test (1D).**Nếu f'(x) >= 0 cho tất cả x, thì f là ngọc.
+**检验 1：二阶导数检验（一维）。**Nếu đối với tất cả$x$Thành phố có$f''(x) \ge 0$,则 $f$为凸函数――
 
-- F''((x) = x^2: f''(x) = 2 >= 0.
-- f''((x) = x^3: f''(x) = 6x. âm cho x < 0. Không nhòm.
-- F''(x) = e^x: f''(x) = e^x > 0.
+- $f(x) = x^2$- Có thể là:$f''(x) = 2 \ge 0$, Kham.
+- $f(x) = x^3$- Có thể là:$f''(x) = 6x$, trong $x < 0$时为负,非凸──
+- $f(x) = e^x$- Có thể là:$f''(x) = e^x > 0$, Kham.
 
-**Test 2: Hessian test (multivariate).**Nếu các Hessian tử liệu H(x) là một phân định tích tích cực cho tất cả các x, thì f là ngọc.
+**检验 2：海森矩阵检验（多变量）。**Nếu đối với tất cả$x$,海森矩阵(Hessian Matrix)$H(x)$Đúng là một nửa đúng, vậy.$f$为凸函数──海森矩阵是二阶偏导数构成的矩阵──
 
-**Test 3: Definition test.**Kiểm tra bất bình đẳng f(tx + (1-t) y) <= t*f(x) + (1-t) *f(y) trực tiếp. hữu ích cho các hàm mà dẫn xuất khó tính toán.
+**检验 3：定义检验。**直接检查不等式 $f(tx + (1-t)y) \le t f(x) + (1-t) f(y)$△ được sử dụng cho các hàm khó tính toán
 
-### Tại sao sự ngập lỏng quan trọng
+### 凸性为何重要 (Tại sao sự lưỡng lự lại quan trọng)
 
-Các định lý trung tâm của tối ưu hóa ngọc:
+Các quy định cơ bản của việc làm tốt:
 
-**For a convex function, every local minimum is a global minimum.**
+**对于凸函数，每个局部最小值都是全局最小值。**
 
-Điều này có nghĩa là sự giảm gradient không thể bị mắc kẹt. Bất kỳ đường xuống đồi nào dẫn đến câu trả lời tương tự.
+Điều này có nghĩa là độ giảm độ không bị mắc kẹt trong giá trị tối thiểu địa phương xấu. Nó có thể đạt được mỗi giá trị tối thiểu đều có cùng một giá trị mất mát. Đối với hàm trượt phẳng có giá trị tối thiểu, sử dụng độ giảm độ phù hợp để đảm bảo nhận được giá trị tối ưu nhất.
 
 ```mermaid
 graph LR
-    subgraph "Convex: ONE answer"
+    subgraph "凸：一个答案"
         direction TB
-        C1["Loss surface has a single valley"] --> C2["Gradient descent ALWAYS finds the global minimum"]
+        C1["损失曲面没有虚假谷底"] --> C2["采用合适步长的梯度下降收敛到全局最小值"]
     end
-    subgraph "Non-convex: MANY traps"
+    subgraph "非凸：许多陷阱"
         direction TB
-        N1["Loss surface has multiple valleys and peaks"] --> N2["Gradient descent may get stuck in a local minimum"]
-        N2 --> N3["Global minimum might be missed"]
+        N1["损失曲面有多个峰谷"] --> N2["梯度下降可能困在局部最小值"]
+        N2 --> N3["可能错过全局最小值"]
     end
 ```
 
-Kết quả:
-- Không cần phải khởi động lại ngẫu nhiên
-- Không cần lịch trình học tập phức tạp
-- Các chứng minh hội tụ có thể (tỷ lệ phụ thuộc vào các tính chất hàm)
-- Giải pháp là duy nhất (trong các vùng bằng phẳng)
+Từ đây:
+- Không cần phải khởi động lại
+- Không cần điều chỉnh tỷ lệ học tập phức tạp
+- Có thể chứng minh tính năng, tốc độ phụ thuộc vào tính chất hàm
+- Không có khu vực bình diện
 
-### Convex vs non-convex trong ML
+### 机器学习中的凸与非凸(Convex vs non-convex trong ML)
 
-| Problem | Convex? | Why |
+| 问题 | 是否凸？ | 原因 |
 |---------|---------|-----|
-| Linear regression (MSE) | Yes | Loss is quadratic in weights |
-| Logistic regression | Yes | Log-loss is convex in weights |
-| SVM (hinge loss) | Yes | Maximum of linear functions |
-| LASSO (L1 regression) | Yes | Sum of convex functions is convex |
-| Ridge regression (L2) | Yes | Quadratic + quadratic = convex |
-| Neural network (any loss) | No | Nonlinear activations create non-convex landscape |
-| k-means clustering | No | Discrete assignment step |
-| Matrix factorization | No | Product of unknowns |
+| 线性回归（均方误差，Mean Squared Error，MSE） | 是 | 损失是权重的二次函数 |
+| 逻辑回归 | 是 | 对数损失关于权重是凸的 |
+| SVM（合页损失，Hinge Loss） | 是 | 线性函数的最大值 |
+| LASSO（L1 回归） | 是 | 凸函数之和仍然凸 |
+| 岭回归（L2） | 是 | 二次函数 + 二次函数 = 凸 |
+| 神经网络（任意损失） | 否 | 非线性激活产生非凸地形 |
+| k 均值聚类（k-means Clustering） | 否 | 存在离散分配步骤 |
+| 矩阵分解（Matrix Factorization） | 否 | 存在未知量的乘积 |
 
-Các mô hình tuyến tính với lỗ hổng ngọc là ngọc. Khi bạn thêm các lớp ẩn với kích hoạt không tuyến tính, ngọc sẽ bị phá vỡ.
+Sử dụng các mô hình tuyến tính của sự mất tích凸. Một khi gia nhập các lớp ẩn của hoạt động không tuyến tính,凸性 bị phá hủy.
 
-### Matrix Hessian
+### 海森矩阵 (Hessian Matrix)
 
-Hessian H của một hàm f: R^n -> R là n x n trền của các phái sinh phân tử thứ hai.
+函数 $f: \mathbb{R}^n \to \mathbb{R}$     $H$là thành phần của các định hướng thứ hai.$n \times n$矩阵.
 
-```
-H[i][j] = d^2 f / (dx_i dx_j)
-```
-
-Đối với f ((x, y) = x^2 + 3xy + y^2:
-
-```
-df/dx = 2x + 3y       d^2f/dx^2 = 2      d^2f/dxdy = 3
-df/dy = 3x + 2y       d^2f/dydx = 3      d^2f/dy^2 = 2
-
-H = [ 2  3 ]
-    [ 3  2 ]
+```math
+H_{ij} = \frac{\partial^2 f}{\partial x_i \, \partial x_j}
 ```
 
-Người Hessian nói với bạn về sự cong cong:
-- Eigenvalues tất cả tích cực: hàm cong lên theo mọi hướng (cập ở điểm đó)
-- Giá trị riêng tất cả âm: đường cong xuống ở mọi hướng (thường cong, một max địa phương)
-- Các dấu hiệu hỗn hợp: điểm lăn (đối cao theo một số hướng, xuống ở những hướng khác)
-- Giá trị bản chất không: phẳng theo hướng đó (từ)
+ Đối với $f(x, y) = x^2 + 3xy + y^2$- Có thể là:
 
-Đối với độ ngập, Hessian phải là một điểm định nghĩa (tất cả các giá trị riêng > = 0) ở mọi nơi, không chỉ ở một điểm.
-
-### Phương pháp của Newton
-
-Phương pháp của Newton sử dụng thông tin thứ hai (Hessian). Nó phù hợp với một phương pháp gần gũi hình vuông tại điểm hiện tại và nhảy thẳng đến mức tối thiểu của hình vuông đó.
-
-```
-Update rule:
-  x_new = x - H^(-1) * gradient
-
-Compare to gradient descent:
-  x_new = x - lr * gradient
+```math
+\begin{gathered}
+\begin{aligned}
+\frac{\partial f}{\partial x} &= 2x + 3y & \frac{\partial^2 f}{\partial x^2} &= 2 & \frac{\partial^2 f}{\partial x \, \partial y} &= 3 \\
+\frac{\partial f}{\partial y} &= 3x + 2y & \frac{\partial^2 f}{\partial y \, \partial x} &= 3 & \frac{\partial^2 f}{\partial y^2} &= 2
+\end{aligned} \\[8pt]
+H = \begin{bmatrix} 2 & 3 \\ 3 & 2 \end{bmatrix}
+\end{gathered}
 ```
 
-Phương pháp của Newton thay thế tốc độ học đường thang bằng Hessian ngược. Điều này tự động điều chỉnh kích thước và hướng bước dựa trên độ cong địa phương.
+海森矩阵 tiết lộ tỷ lệ biến dạng:
+- Trọng lượng của hàm là đúng: hàm ở mỗi hướng đều lên 曲, ở điểm này là凸
+- Đặc điểm giá trị toàn为负: ở mỗi hướng đều hướng xuống,为, đối với giá trị tối đa của vị trí đối phó
+- 符号混合:点(Saddle Point), nhất định hướng lên 曲, khác hướng hướng xuống 曲
+- Đặc điểm giá trị为零: đối với đối tác hướng平坦, tức là giảm
+
+Để đáp ứng tính năng, Hồng Kông phải ở trong một nửa chính xác$\ge 0$), không chỉ là một cái gì đó được thành lập.
+
+### 牛顿法(Phương pháp của Newton)
+
+梯度下降使用一阶信息,即梯度; Newton法 (Newton's Method) sử dụng二阶信息,即海森矩阵―― nó ở điểm hiện tại được chuẩn bị cho gần như hai lần, nhảy thẳng vào điểm tối thiểu của hàm thứ hai này――
+
+```math
+\begin{aligned}
+\text{Update rule:} \quad & x_{\text{new}} = x - H^{-1} \cdot \text{gradient} \\
+\text{Compare to gradient descent:} \quad & x_{\text{new}} = x - \text{lr} \cdot \text{gradient}
+\end{aligned}
+```
+
+牛顿法 sử dụng xu hướng ngược thay thế của mô hình học tập, tùy thuộc vào tỷ lệ cong tự động điều chỉnh bước dài và hướng.
 
 ```mermaid
 graph TD
-    subgraph "Gradient Descent"
-        GD1["Start"] --> GD2["Step 1"]
-        GD2 --> GD3["Step 2"]
+    subgraph "梯度下降"
+        GD1["起点"] --> GD2["第 1 步"]
+        GD2 --> GD3["第 2 步"]
         GD3 --> GD4["..."]
-        GD4 --> GD5["Step ~500: Converged"]
-        GD_note["Follows gradient blindly — many small steps"]
+        GD4 --> GD5["约第 500 步：收敛"]
+        GD_note["盲目沿梯度前进，需要许多小步"]
     end
-    subgraph "Newton's Method"
-        NM1["Start"] --> NM2["Step 1"]
+    subgraph "牛顿法"
+        NM1["起点"] --> NM2["第 1 步"]
         NM2 --> NM3["..."]
-        NM3 --> NM4["Step ~5: Converged"]
-        NM_note["Uses curvature for optimal steps"]
+        NM3 --> NM4["约第 5 步：收敛"]
+        NM_note["利用曲率选择最优步长"]
     end
 ```
 
-Lợi ích:
-- Sự hội tụ vuông gần mức tối thiểu (trường vuông lỗi mỗi bước)
-- Không có tốc độ học tập để điều chỉnh
-- Scale-invariant (được làm bất kể bạn định nghĩa vấn đề như thế nào)
+优点:
+- Trong giá trị tối thiểu gần 2 lần thu nhập, mỗi bước sai lầm biến thành khối lượng
+- Không cần phải调 học
+- 尺寸不变, bất kể vấn đề số hóa là gì đều phù hợp
 
-Khối thâm điểm:
-- Việc tính toán Hessian chi phí O n ^ 2) bộ nhớ và O n ^ 3) để đảo ngược
-- Đối với một mạng thần kinh với 1 triệu trọng lượng, đó là 10 ^ 12 mục và 10 ^ 18 hoạt động
-- Không thực tế cho việc học sâu
+缺点:
+- 计算海森矩阵需要 $O(n^2)$内存,求逆成本为 $O(n^3)$
+- Với mạng lưới thần kinh có trọng lượng 1 triệu, điều đó có nghĩa là$10^{12}$个元素与 $10^{18}$Lần thứ hai
+- Đối với việc học sâu không thực tế
 
-### Tối ưu hóa hạn chế
+### 约束优化(Tài tối ưu hóa hạn chế)
 
-Tối ưu hóa không hạn chế: giảm thiểu f ((x) trên tất cả x.
-Tối ưu hóa hạn chế: giảm thiểu f ((x) theo hạn chế.
+无约束优化: trong tất cả $x$ 上 tối thiểu hóa $f(x)$
+约束优化: tối thiểu hóa trong khuôn khổ thỏa mãn 约束$f(x)$
 
-Các vấn đề thực sự có những hạn chế. Bạn muốn giảm chi phí nhưng ngân sách của bạn là hạn chế. Bạn muốn giảm thiểu lỗi nhưng phức tạp của mô hình của bạn là giới hạn.
+实际问题有约束―― Bạn muốn giảm thiểu chi phí, nhưng ngân sách là hạn chế; Bạn muốn giảm thiểu sai lầm, nhưng độ phức tạp của mô hình có giới hạn――
 
 ```mermaid
 graph LR
-    subgraph "Unconstrained"
-        U1["Loss function"] --> U2["Free minimum: lowest point of the loss surface"]
+    subgraph "无约束"
+        U1["损失函数"] --> U2["无约束最小值：损失曲面的最低点"]
     end
-    subgraph "Constrained"
-        C1["Loss function"] --> C2["Constrained minimum: lowest point within the feasible region"]
-        C3["Constraint boundary limits the search space"]
+    subgraph "有约束"
+        C1["损失函数"] --> C2["约束最小值：可行域中的最低点"]
+        C3["约束边界限制搜索空间"]
     end
 ```
 
-### Các nhân nhân hạch
+### 拉格朗日乘子 (Lagrange nhân)
 
-Phương pháp nhân nhân Lagrange chuyển đổi một vấn đề bị hạn chế thành một vấn đề không bị hạn chế.
+拉格朗日乘子法 (Lagrange Multipliers) sẽ có vấn đề ràng buộc chuyển thành vấn đề không ràng buộc.
 
-Vấn đề: giảm thiểu f(x) theo g(x) = 0.
+问题: trong$g(x) = 0$       $f(x)$
 
-Giải pháp: giới thiệu một biến mới (Lambda nhân Lagrange) và giải quyết vấn đề không bị hạn chế:
+解法: 引入新变量,即拉格朗日乘子 $\lambda$, Tìm giải quyết vấn đề không giới hạn:
 
-```
-L(x, lambda) = f(x) + lambda * g(x)
-```
-
-Ở giải pháp, gradient của L là không:
-
-```
-dL/dx = df/dx + lambda * dg/dx = 0
-dL/dlambda = g(x) = 0
+```math
+L(x, \lambda) = f(x) + \lambda g(x)
 ```
 
-Nhận thức hình học: ở mức tối thiểu bị hạn chế, gradient của f phải song song với gradient của hạn chế g. Nếu chúng không song song, bạn có thể di chuyển dọc theo bề mặt hạn chế và giảm thêm f.
+Trong giải trí,$L$:
+
+```math
+\begin{aligned}
+\frac{\partial L}{\partial x} &= \frac{\partial f}{\partial x} + \lambda \frac{\partial g}{\partial x} = 0 \\
+\frac{\partial L}{\partial \lambda} &= g(x) = 0
+\end{aligned}
+```
+
+几何直觉: trong khoảng giá trị tối thiểu,$f$                                                                                                                                                                                                                                                              $g$Nếu không bình đẳng, chúng ta có thể di chuyển theo chiều dài của khối, giảm thêm.$f$
 
 ```mermaid
 graph LR
-    A["Contours of f(x,y): concentric ellipses"] --- S["Solution point"]
-    B["Constraint curve g(x,y) = 0"] --- S
-    S --- C["At the solution, gradient of f is parallel to gradient of g"]
+    A["f(x,y) 的等高线：同心椭圆"] --- S["解所在的点"]
+    B["约束曲线 g(x,y) = 0"] --- S
+    S --- C["在解处，f 的梯度与 g 的梯度平行"]
 ```
 
-Ví dụ: giảm thiểu f(x,y) = x^2 + y^2 theo x + y = 1.
+Ví dụ: trong$x + y = 1$       $f(x,y) = x^2 + y^2$
 
-```
-L = x^2 + y^2 + lambda(x + y - 1)
-
-dL/dx = 2x + lambda = 0  =>  x = -lambda/2
-dL/dy = 2y + lambda = 0  =>  y = -lambda/2
-dL/dlambda = x + y - 1 = 0
-
-From first two: x = y
-Substituting: 2x = 1, so x = y = 0.5, lambda = -1
-```
-
-Điểm gần nhất trên đường x + y = 1 đến nguồn là (0,5, 0,5).
-
-### Điều kiện KKT
-
-Các điều kiện Karush-Kuhn-Tucker mở rộng nhân Lagrange đến các hạn chế bất bình đẳng.
-
-Vấn đề: giảm thiểu f(x) theo g_i(x) <= 0 cho i = 1, ..., m.
-
-Các điều kiện KKT (cần thiết cho sự tối ưu):
-
-```
-1. Stationarity:    df/dx + sum(lambda_i * dg_i/dx) = 0
-2. Primal feasibility:  g_i(x) <= 0  for all i
-3. Dual feasibility:    lambda_i >= 0  for all i
-4. Complementary slackness:  lambda_i * g_i(x) = 0  for all i
+```math
+\begin{aligned}
+L &= x^2 + y^2 + \lambda(x + y - 1) \\[4pt]
+\frac{\partial L}{\partial x} &= 2x + \lambda = 0 \implies x = -\lambda/2 \\
+\frac{\partial L}{\partial y} &= 2y + \lambda = 0 \implies y = -\lambda/2 \\
+\frac{\partial L}{\partial \lambda} &= x + y - 1 = 0 \\[4pt]
+&\text{From first two: } x = y \\
+&\text{Substituting: } 2x = 1, \text{ so } x = y = 0.5, \ \lambda = -1
+\end{aligned}
 ```
 
-Sự lười biếng bổ sung là quan điểm chính: hoặc hạn chế hoạt động (g_i = 0, giải pháp nằm trên biên giới) hoặc nhân số là không (nghĩa hạn không quan trọng).
+直线 $x + y = 1$Nhanh cách điểm gốc gần nhất là $(0.5, 0.5)$
 
-Các điều kiện KKT là trung tâm của SVM. Các vector hỗ trợ là các điểm dữ liệu mà hạn chế hoạt động (lambda > 0).
+### KKT 条件(KQT điều kiện)
 
-### Chuẩn bị như là tối ưu hóa hạn chế
+卡鲁什库恩塔克条件(Karush-Kuhn-Tucker Conditions,KKT) sẽ kéo dài ngày乘子推广到不等式约束──
 
-L1 và L2 đều không phải là những trò lừa đảo tùy ý.
+问题: trong$g_i(x) \le 0$$i = 1, \ldots, m$       $f(x)$
 
-**L2 regularization (Ridge):**
+KKT 条件(最优性的必要条件):
 
-```
-minimize  Loss(w)  subject to  ||w||^2 <= t
-
-Equivalent unconstrained form:
-minimize  Loss(w) + lambda * ||w||^2
-```
-
-Các ràng buộc của không gian trong không gian <= t xác định một quả bóng (thây giới trong 2D, quả cầu 3D).
-
-**L1 regularization (LASSO):**
-
-```
-minimize  Loss(w)  subject to  ||w||_1 <= t
-
-Equivalent unconstrained form:
-minimize  Loss(w) + lambda * ||w||_1
+```math
+\begin{aligned}
+&\text{1. Stationarity:} && \frac{\partial f}{\partial x} + \sum_i \lambda_i \frac{\partial g_i}{\partial x} = 0 \\
+&\text{2. Primal feasibility:} && g_i(x) \le 0 \quad \text{for all } i \\
+&\text{3. Dual feasibility:} && \lambda_i \ge 0 \quad \text{for all } i \\
+&\text{4. Complementary slackness:} && \lambda_i \, g_i(x) = 0 \quad \text{for all } i
+\end{aligned}
 ```
 
-Các hạn chế của các loại hình này <= t xác định một kim cương (đường vuông quay trong 2D).
+关键是互补松(Complementary Slackness): 要么约束处于激活状态($g_i = 0$,解位于边界), phải么乘子为零(约束不起作用)$\lambda = 0$
 
-| Property | L2 constraint (circle) | L1 constraint (diamond) |
+KKT 条件是 SVM 核心──支持向量就是约束被激活$\lambda > 0$(văn số) của dữ liệu.$\lambda = 0$, không ảnh hưởng đến các quyết định giới hạn.
+
+### 将正则化视为约束优化 (định hành như là tối ưu hóa hạn chế)
+
+L1 và L2 không phải là những kỹ thuật nhỏ tùy ý, chúng là một vấn đề tối ưu hóa ràng buộc thay đổi một hình thức.
+
+**L2 正则化（岭回归，Ridge）：**
+
+```math
+\begin{aligned}
+&\text{minimize } \text{Loss}(w) \text{ subject to } \lVert w \rVert^2 \le t \\[4pt]
+&\text{Equivalent unconstrained form:} \\
+&\text{minimize } \text{Loss}(w) + \lambda \lVert w \rVert^2
+\end{aligned}
+```
+
+约束 $\lVert w \rVert^2 \le t$定义一个球,二维为圆,三维为球体――解位于损失等高线第一次接触球的位置――
+
+**L1 正则化（LASSO）：**
+
+```math
+\begin{aligned}
+&\text{minimize } \text{Loss}(w) \text{ subject to } \lVert w \rVert_1 \le t \\[4pt]
+&\text{Equivalent unconstrained form:} \\
+&\text{minimize } \text{Loss}(w) + \lambda \lVert w \rVert_1
+\end{aligned}
+```
+
+约束 $\lVert w \rVert_1 \le t$定义一个形,即二维中旋转后的正方形.
+
+| 性质 | L2 约束（圆） | L1 约束（菱形） |
 |---|---|---|
-| **Constraint shape** | Circle (sphere in higher dims) | Diamond (rotated square in 2D) |
-| **Where loss contour touches** | Smooth boundary — any point on the circle | Corner — aligned with an axis |
-| **Solution behavior** | Weights are small but nonzero | Some weights are exactly zero (sparse) |
-| **Result** | Weight shrinkage | Feature selection |
+| **约束形状** | 圆，高维为球 | 菱形，二维中旋转后的正方形 |
+| **损失等高线接触位置** | 光滑边界，圆上的任意一点 | 与坐标轴对齐的顶角 |
+| **解的行为** | 权重较小但不为零 | 部分权重恰好为零，即稀疏 |
+| **结果** | 权重收缩 | 特征选择 |
 
-Điều này giải thích tại sao L1 sản xuất các mô hình hiếm (chuyển chọn tính năng) trong khi L2 chỉ thu hẹp trọng lượng. Kim cương có các góc được thẳng hàng với trục.
+Điều này giải thích tại sao L1 tạo ra mô hình hiếm, đó là lựa chọn đặc điểm, trong khi L2 chỉ thu hẹp trọng lượng.
 
-### Sự hai chiều
+### Đối với đôi tình dục (Duality)
 
-Mỗi vấn đề tối ưu hóa hạn chế (bản nguyên) có một vấn đề đồng hành (bản đôi). Đối với các vấn đề ngọc, nguyên và song có cùng một giá trị tối ưu. Đây là sự hai chiều mạnh mẽ.
+Mỗi câu hỏi có một ưu điểm, đó là sự mạnh mẽ đối với sự đôi (Strong Duality)
 
-Hàm hàm Lagrangian:
+拉格朗日对偶函数:
 
-```
-Primal: minimize f(x) subject to g(x) <= 0
-Lagrangian: L(x, lambda) = f(x) + lambda * g(x)
-Dual function: d(lambda) = min_x L(x, lambda)
-Dual problem: maximize d(lambda) subject to lambda >= 0
-```
-
-Tại sao sự hai chiều quan trọng:
-- Vấn đề đôi khi dễ giải quyết hơn vấn đề ban đầu
-- SVM được giải quyết trong hình thức kép của họ, nơi vấn đề phụ thuộc vào các sản phẩm điểm giữa các điểm dữ liệu (cho phép thủ thuật hạt nhân)
-- Sự đôi cung cấp một ranh giới dưới của tối ưu nguyên tố, hữu ích để kiểm tra chất lượng dung dịch
-
-Đối với SVM cụ thể:
-
-```
-Primal: find w, b that maximize the margin 2/||w|| subject to
-        y_i(w^T x_i + b) >= 1 for all i
-
-Dual:   maximize sum(alpha_i) - 0.5 * sum_ij(alpha_i * alpha_j * y_i * y_j * x_i^T x_j)
-        subject to alpha_i >= 0 and sum(alpha_i * y_i) = 0
-
-The dual only involves dot products x_i^T x_j.
-Replace x_i^T x_j with K(x_i, x_j) to get the kernel trick.
+```math
+\begin{aligned}
+&\text{Primal:} && \text{minimize } f(x) \text{ subject to } g(x) \le 0 \\
+&\text{Lagrangian:} && L(x, \lambda) = f(x) + \lambda g(x) \\
+&\text{Dual function:} && d(\lambda) = \min_x L(x, \lambda) \\
+&\text{Dual problem:} && \text{maximize } d(\lambda) \text{ subject to } \lambda \ge 0
+\end{aligned}
 ```
 
-### Tại sao việc học sâu có hiệu quả mặc dù không có sự ngập trung
+Quan trọng đối với tình dục:
+- Đối với các vấn đề đôi khi dễ dàng hơn các vấn đề nguyên thủy để giải quyết
+- SVM thông qua hình thức tìm kiếm giải pháp đối với đôi khi, trong đó các vấn đề phụ thuộc vào các điểm giữa các điểm dữ liệu, để hỗ trợ kỹ thuật hạt nhân (Kernel Trick)
+- Đối với các vấn đề đôi cho ra giới hạn tối ưu nhất ban đầu, giúp kiểm tra chất lượng giải pháp
 
-Các chức năng mất mạng thần kinh là vô cùng không ngập. Theo mọi biện pháp cổ điển, tối ưu hóa chúng sẽ thất bại. Tuy nhiên, giảm gradient stochastic tìm thấy các giải pháp tốt đáng tin cậy.
+具体到 SVM:
 
-**Most local minima are good enough.**Trong không gian chiều cao, các điểm quan trọng ngẫu nhiên (nơi độ nghiêng là không) là điểm đạp, không phải là các tối thiểu địa phương.
+```
+原始问题： 寻找 w, b，使其 最大化 间隔 2/||w|| 满足约束
+        y_i(w^T x_i + b) >= 1 对所有 i
 
-**Saddle points, not local minima, are the real obstacle.**Trong một hàm với n tham số, một điểm saddle có sự pha trộn của các hướng cong tích cực và tiêu cực. Đối với một điểm quan trọng ngẫu nhiên ở các chiều cao, xác suất của tất cả các giá trị riêng n tích cực (giới hạn địa phương) là khoảng 2 ^ - n. Hầu như tất cả các điểm quan trọng là điểm saddle.
+对偶问题：   最大化 sum(alpha_i) - 0.5 * sum_ij(alpha_i * alpha_j * y_i * y_j * x_i^T x_j)
+        满足约束 alpha_i >= 0 且 sum(alpha_i * y_i) = 0
 
-**Overparameterization smooths the landscape.**Các mạng có nhiều tham số hơn các ví dụ đào tạo có bề mặt mất mát trơn tru hơn, kết nối hơn. Các mạng rộng hơn có ít tối thiểu địa phương xấu hơn. Điều này trái ngược trực giác nhưng theo học nghiệm.
+对偶问题只涉及点积 x_i^T x_j。
+将 x_i^T x_j 替换为 K(x_i, x_j)，便得到核技巧。
+```
 
-**Loss landscape structure:**
+### Đọc sâu tại sao trong điều kiện không nổi vẫn còn hiệu quả (Tại sao học sâu hoạt động mặc dù không có sự ngập trung)
 
-| Property | Low-dimensional space | High-dimensional space |
+Các hàm mất mát của mạng thần kinh không cao độ. Theo các tiêu chuẩn đo lường cổ điển, tối ưu hóa chúng nên thất bại. Tuy nhiên, theo thang độ giảm (Stochastic Gradient Descent, SGD) có thể ổn định tìm ra giải pháp tốt hơn.
+
+**大多数局部最小值已经足够好。**Trong không gian cao, các điểm临界随机 (梯度为零的点) là đa số là điểm, chứ không phải là giá trị tối thiểu ở địa phương.
+
+**真正的障碍是鞍点，而不是局部最小值。**Trong có $n$Trong các hàm của các tham số, các điểm có cùng một đường cong chính và đường cong tiêu cực. Đối với các điểm quan trọng ở độ cao,$n$个特征值全部为正 (), tỷ lệ có giá trị tối thiểu của cơ sở là khoảng $2^{-n}$Hầu hết các điểm lâm sàng đều là điểm, tiếng ồn của SGD giúp chúng thoát khỏi.
+
+**过参数化使地形更平滑。**Các yếu tố nhiều hơn là các mạng của mẫu đào tạo, lỗ hổng hơn, kết nối tốt hơn.
+
+**损失地形结构：**
+
+| 性质 | 低维空间 | 高维空间 |
 |---|---|---|
-| **Landscape** | Many isolated peaks and valleys | Smoothly connected valleys |
-| **Minima** | Many isolated local minima | Few bad local minima; most are near-optimal |
-| **Navigation** | Hard to find global minimum | Many paths lead to good solutions |
-| **Critical points** | Mix of local minima and saddle points | Overwhelmingly saddle points, not local minima |
+| **地形** | 许多孤立的峰谷 | 平滑相连的谷地 |
+| **最小值** | 许多孤立的局部最小值 | 很少有不良局部最小值，大多接近最优 |
+| **搜索** | 难以找到全局最小值 | 许多路径通向较好的解 |
+| **临界点** | 局部最小值与鞍点混合 | 绝大多数是鞍点，而非局部最小值 |
 
-**Stochastic noise acts as implicit regularization.**SGD mini-batch thêm tiếng ồn ngăn chặn việc định cư vào mức tối thiểu sắc nét.
+**随机噪声起到隐式正则化作用。**Lượng nhỏ SGD                                                                                                                                                                                                                                                             
 
-### Các phương pháp thứ hai trong thực tế
+### 实践中的二阶方法 (Phương pháp thứ hai trong thực tế)
 
-Phương pháp Newton tinh khiết không thực tế cho các mô hình lớn.
+Phương pháp Newton không phù hợp với các mô hình lớn, nhưng một số phương pháp gần như có thể làm cho thông tin giai đoạn hai trở nên có thể sử dụng.
 
-**L-BFGS (Limited-memory BFGS):**Phương pháp này được sử dụng để phân tích các biến thể của Hessian ngược bằng cách sử dụng các khác biệt gradient m cuối cùng. Nó yêu cầu bộ nhớ O(mn thay vì O(n^2).
+**有限内存 BFGS（Limited-memory BFGS，L-BFGS）：**使用 gần đây $m$Tiêu cầu lưu trữ từ $O(n^2)$降为 $O(mn)$◊适合参数规模不超过约10,000的问题,用于经典机器学习,如逻辑归归、条件随机场(Conditional Random Fields,CRF),而不是深度学习。
 
-**Natural gradient:**Sử dụng các hình thức phân phối xác suất của các hệ thống Hessian thông tin Fisher (hình thức Hessian dự kiến của xác suất log) thay vì Hessian tiêu chuẩn.
+**自然梯度（Natural Gradient）：**Sử dụng Fischer Information Matrix, đối với số tương tự của kỳ vọng Hồng Kông) thay thế tiêu chuẩn Hồng Kông, để xem xét xác suất phân bố cấu trúc hình học.
 
-**Hessian-free optimization:**Sử dụng gradient kết hợp để giải quyết Hx = g mà không bao giờ tạo ra H. Chỉ cần các sản phẩm vector Hessian, có thể được tính trong thời gian O ((n) thông qua phân biệt tự động.
+**无海森矩阵优化（Hessian-free Optimization）：**Sử dụng cùng 梯度求解 $Hx = g$,始终不显式构造$H$ chỉ cần có khối lượng của khối lượng và khối lượng, nó có thể được phân chia tự động.$O(n)$时间内计算――
 
-**Diagonal approximations:**Khoảnh khắc thứ hai của Adam là một sự gần gũi đường vạch của đường vạch của Hessian. AdaHessian mở rộng điều này bằng cách sử dụng các yếu tố đường vạch Hessian thực tế thông qua ước tính của Hutchinson.
+**对角近似（Diagonal Approximations）：**Chuyên tắc thứ hai của Adam là sự gần gũi đối với các góc của đường biển đối với các góc. Ada Hessian  tiếp tục thông qua Hutchinson  ước tính sử dụng các yếu tố biển đối với các góc thực tế.
 
-| Method | Memory | Per-step cost | When to use |
+| 方法 | 内存 | 每步成本 | 适用场景 |
 |--------|--------|--------------|-------------|
-| Gradient descent | O(n) | O(n) | Baseline, large models |
-| Newton's method | O(n^2) | O(n^3) | Small convex problems |
-| L-BFGS | O(mn) | O(mn) | Medium convex problems |
-| Adam | O(n) | O(n) | Deep learning default |
-| K-FAC | O(n) | O(n) per layer | Research, large-batch training |
+| 梯度下降 | $O(n)$ | $O(n)$ | 基线方法、大型模型 |
+| 牛顿法 | $O(n^2)$ | $O(n^3)$ | 小型凸问题 |
+| L-BFGS | $O(mn)$ | $O(mn)$ | 中型凸问题 |
+| Adam | $O(n)$ | $O(n)$ | 深度学习默认选择 |
+| K-FAC | $O(n)$ | 每层 $O(n)$ | 研究、大批量训练 |
 
 ```figure
 convex-vs-nonconvex
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Kiểm tra độ ngập
+### 第 1 步:凸性检查器(Bước 1: kiểm tra độ ngập)
 
-Xây dựng một hàm kiểm tra độ ngập lưỡng bằng cách lấy mẫu và kiểm tra định nghĩa.
+编写 hàm, thông qua các điểm lấy và kiểm tra hình dạng định nghĩa, thực hiện các bài kiểm tra hình dạng.
 
 ```python
 import random
@@ -409,9 +418,9 @@ def check_convexity(f, dim, bounds=(-5, 5), samples=1000):
     return violations == 0, violations
 ```
 
-### Bước 2: Phương pháp của Newton cho 2D
+### 第 2 步:二维牛顿法(Bước 2: Phương pháp của Newton cho 2D)
 
-Thực hiện phương pháp Newton bằng cách sử dụng một Hessian rõ ràng. So sánh tốc độ hội tụ với sự giảm gradient.
+Sử dụng mô hình biển hiển nhiên để thực hiện Newton,并 với tốc độ giảm so với tốc độ thu nhập.
 
 ```python
 def newtons_method(f, grad_f, hessian_f, x0, steps=50, tol=1e-12):
@@ -438,9 +447,9 @@ def newtons_method(f, grad_f, hessian_f, x0, steps=50, tol=1e-12):
     return history
 ```
 
-### Bước 3: Solver nhân nhân Lagrange
+### 第 3 步:拉格朗日乘子求解器(Bước 3: Giải quyết nhân nhân Lagrange)
 
-Giải quyết tối ưu hóa hạn chế bằng cách sử dụng sự giảm gradient trên Lagrangian.
+Đối với việc sử dụng hàm Lang ngày giảm thang, tìm giải pháp về vấn đề tối ưu hóa khối.
 
 ```python
 def lagrange_solve(f_grad, g_val, g_grad, x0, lr=0.01,
@@ -461,9 +470,9 @@ def lagrange_solve(f_grad, g_val, g_grad, x0, lr=0.01,
     return history
 ```
 
-### Bước 4: So sánh thứ hai và thứ nhất
+### 第 4 步: So sánh 1阶段与二阶段方法(Step 4: So sánh thứ nhất so với thứ hai)
 
-Cứ chạy đường hạ độ và phương pháp Newton trên cùng một hàm hình vuông.
+Trong cùng một hàm thứ hai, vận hành gradience giảm và Newton, thống kê số bước.
 
 ```python
 def quadratic(x):
@@ -476,22 +485,22 @@ def quadratic_hessian(x):
     return [[10, 0], [0, 2]]
 ```
 
-Phương pháp Newton sẽ hội tụ trong 1 bước (đó chính xác cho phương pháp hình chữ).
+Luật Newton sẽ được tính trong 1 bước, vì nó đối với hàm thứ hai là chính xác.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Phân tích độ ngập liên quan được áp dụng trực tiếp khi lựa chọn các mô hình và giải pháp ML.
+选择机器学习模型和求解器时, có thể trực tiếp áp dụng phân tích hình ảnh.
 
-Đối với các vấn đề ngọc (khuyết phục hậu cần, SVM, LASSO):
-- Sử dụng các giải pháp chuyên dụng (liblinear, CVXPY, scipy.optimize.minimize với method='L-BFGS-B')
-- Hi vọng một giải pháp toàn cầu độc đáo
-- Các phương pháp thứ hai là thực tế và nhanh chóng
+对于凸问题(逻辑回归、SVM、LASSO):
+- Sử dụng các thiết bị tìm kiếm chuyên dụng, như liblinear, CVXPY, sử dụng phương pháp
+- 预期 nhận được giải pháp toàn cảnh duy nhất
+- 2 giai đoạn phương pháp thực tế và nhanh chóng
 
-Đối với các vấn đề không ngón (mạng thần kinh):
-- Sử dụng các phương pháp thứ nhất (SGD, Adam)
-- Hãy chấp nhận rằng giải pháp phụ thuộc vào sự khởi tạo và ngẫu nhiên
-- Sử dụng quá trình phân định, tiếng ồn và lịch học tập như là điều chỉnh ngầm
-- Đừng lãng phí thời gian tìm kiếm mức tối thiểu toàn cầu.
+对于非凸问题 (nơi không có vấn đề):
+- Sử dụng một giai đoạn phương pháp, như SGD、Adam
+-  chấp nhận sự thật về sự phụ thuộc vào sự khởi đầu và sự ngẫu nhiên
+- Sử dụng quá số hóa, âm thanh và điều chỉnh tỷ lệ học tập như là sự cố định
+- Đừng lãng phí thời gian để tìm được giá trị tối thiểu toàn bộ, giá trị tối thiểu tốt hơn là đủ.
 
 ```python
 from scipy.optimize import minimize
@@ -504,7 +513,7 @@ result = minimize(
 )
 ```
 
-Đối với SVM, công thức kép cho phép bạn sử dụng thủ thuật hạt nhân:
+Đối với SVM, đối với các hình thức đôi khi bạn có thể sử dụng các kỹ thuật hạt nhân:
 
 ```python
 from sklearn.svm import SVC
@@ -514,42 +523,54 @@ svm.fit(X_train, y_train)
 print(f"Support vectors: {svm.n_support_}")
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Convexity gallery.**Kiểm tra các hàm này cho độ ngập bằng cách sử dụng kiểm tra: f(x) = x^4, f(x) = sin(x), f(x,y) = x^2 + y^2, f(x,y) = x*y, f(x) = max(x, 0). Giải thích tại sao mỗi kết quả có ý nghĩa.
+1. **凸性示例集。**Sử dụng kiểm tra器测试:$f(x) = x^4$$f(x) = \sin(x)$$f(x,y) = x^2 + y^2$$f(x,y) = xy$$f(x) = \max(x, 0)$ giải thích mỗi kết quả là lý tưởng
 
-2. **Newton vs gradient descent race.**Thực hiện cả hai phương pháp trên f ((x,y) = 50*x^2 + y^2 từ điểm khởi đầu (10, 10). Mỗi bước cần bao nhiêu bước để đạt được lỗ < 1e-10?
+2. **牛顿法与梯度下降竞速。**Từ khởi điểm$(10, 10)$xuất phát, trong $f(x,y) = 50x^2 + y^2$Trên vận hành hai phương pháp. Mỗi bước cần bao nhiêu bước để đạt được tổn thất < 1e-10? điều kiện số lượng ((Hãy mô hình xu hướng lớn nhất và giá trị đặc điểm nhỏ nhất) tăng lớn, thang xuống sẽ xảy ra gì?
 
-3. **Lagrange multiplier geometry.**Giảm tối thiểu f ((x,y) = (x-3) ^ 2 + (y-3) ^ 2 theo x + 2y = 4. Kiểm tra giải pháp bằng cách kiểm tra rằng độ lệch của f song song với độ lệch của g tại giải pháp.
+3. **拉格朗日乘子的几何意义。**Trong $x + 2y = 4$       $f(x,y) = (x-3)^2 + (y-3)^2$ kiểm tra giải pháp$f$        $g$                                                                                                                                                                                                                                                              
 
-4. **Regularization constraint.**Thực hiện tối ưu hóa bị hạn chế L1: giảm thiểu (x-3) ^ 2 + (y-2) ^ 2 đối với ➡x ➡ + ➡ <= 1. Chứng minh rằng giải pháp có một phối hợp bằng không (sparsity từ hạn chế kim cương).
+4. **正则化约束。**实现 L1 约束优化: trong $\lvert x \rvert + \lvert y \rvert \le 1$下最小化 $(x-3)^2 + (y-2)^2$ trình giải một 坐标 bằng 0, tức 形约束带来的稀疏性
 
-5. **Hessian eigenvalue analysis.**Xét Hessian của hàm Rosenbrock ở (1,1) và ở (-1,1). Xét các giá trị riêng ở cả hai điểm.
+5. **海森矩阵特征值分析。**计算 Rosenbrock 函数 ở (1,1) 和 (-1,1) 处海森矩阵,并计算两处特征值――特征值揭示了最小值附近与远最小值时曲率的区别?
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What it means |
+**练习 1。**Trong hành trình`check_convexity`前先预测 Mỗi kết quả:$f''(x)$Các biểu tượng, hình dạng, hình dạng, hình dạng, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, hình thức, và hình thức thức thức, và hình thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức$f(x,y) = xy$, giá trị đặc tính của mô hình Haisen là 1 và -1, vì vậy máy kiểm tra phải báo cáo nó không phải là hàm con số.
+
+**练习 2。**Sử dụng $f$                                                                                                                                                                                                                                                              `optimize_gd`和 `newtons_method` Luật Newton đối với hàm thứ hai chỉ cần một bước để giải quyết  đối với độ giảm, vì $50x^2$n sự tồn tại của nó, tỷ lệ học tập phải nhỏ hơn $2/100$, vì vậy $y$方向移动缓慢──改用 $100x^2$Một lần nữa và một lần nữa.
+
+**练习 3。**取 $g(x,y) = x + 2y - 4$调用 `lagrange_solve` 在解处检查$x + 2y = 4$,并检查 $\nabla f = (2(x-3), 2(y-3))$Ừ ừ ừ$\nabla g = (1, 2)$của số nhân.
+
+**练习 4。**无约束最小值 (3, 2) 位于形外,因此答案在它的边界上.$\lvert x \rvert + \lvert y \rvert \le 1$◊ kiểm tra kết quả có phải là trong ý nghĩa của số bằng`demo_regularization_geometry`Đối với...
+
+**练习 5。**Trong mỗi điểm调用 `rosenbrock_hessian`, và sẽ truyền kết quả cho chúng ta .`hessian_eigenvalues_2d` Trong (1, 1) ở hai đặc điểm đều có giá trị tương đương lớn, cho thấy thung lũng ở một hướng nhỏ và trên một hướng khác bình đẳng.
+
+## 关键术语(Key Terms)
+
+| 术语 | 含义 |
 |------|---------------|
-| Convex set | A set where the line segment between any two points in the set stays inside the set |
-| Convex function | A function where the line between any two points on its graph lies above or on the graph. Equivalently, Hessian is positive semidefinite everywhere |
-| Local minimum | A point lower than all nearby points. For convex functions, every local minimum is the global minimum |
-| Global minimum | The lowest point of a function over its entire domain |
-| Hessian matrix | The matrix of all second partial derivatives. Encodes curvature information |
-| Positive semidefinite | A matrix whose eigenvalues are all non-negative. The multidimensional analogue of "second derivative >= 0" |
-| Condition number | Ratio of largest to smallest eigenvalue of the Hessian. High condition number means elongated valleys and slow gradient descent |
-| Newton's method | Second-order optimizer that uses the inverse Hessian to determine step direction and size. Quadratic convergence near the minimum |
-| Lagrange multiplier | A variable introduced to convert a constrained optimization problem into an unconstrained one |
-| KKT conditions | Necessary conditions for optimality with inequality constraints. Generalize Lagrange multipliers |
-| Complementary slackness | At the solution, either a constraint is active or its multiplier is zero. Never both nonzero |
-| Duality | Every constrained problem has a companion dual problem. For convex problems, both have the same optimal value |
-| Strong duality | Primal and dual optimal values are equal. Holds for convex problems satisfying Slater's condition |
-| L-BFGS | Approximate second-order method that stores the last m gradient differences instead of the full Hessian |
-| Saddle point | A point where the gradient is zero but it is a minimum in some directions and a maximum in others |
-| Overparameterization | Using more parameters than training examples. Smooths the loss landscape and reduces bad local minima |
+| 凸集（Convex Set） | 集合内任意两点间的线段都留在集合内 |
+| 凸函数（Convex Function） | 图像上任意两点的连线位于图像上方或与之重合；等价地，海森矩阵处处半正定 |
+| 局部最小值（Local Minimum） | 比所有邻近点更低的点。对于凸函数，每个局部最小值都是全局最小值 |
+| 全局最小值（Global Minimum） | 函数在整个定义域上的最低点 |
+| 海森矩阵（Hessian Matrix） | 所有二阶偏导数组成的矩阵，编码曲率信息 |
+| 半正定（Positive Semidefinite） | 矩阵的所有特征值均非负，是“二阶导数 >= 0”的多维对应概念 |
+| 条件数（Condition Number） | 海森矩阵最大与最小特征值之比。条件数大意味着谷地狭长、梯度下降缓慢 |
+| 牛顿法（Newton's Method） | 使用海森矩阵的逆确定步长和方向的二阶优化器，在最小值附近二次收敛 |
+| 拉格朗日乘子（Lagrange Multiplier） | 为将约束优化转化为无约束优化而引入的变量 |
+| KKT 条件（KKT Conditions） | 不等式约束下最优性的必要条件，是拉格朗日乘子的推广 |
+| 互补松弛（Complementary Slackness） | 在解处，要么约束激活，要么其乘子为零；两者绝不同时非零 |
+| 对偶性（Duality） | 每个约束问题都有对应的对偶问题。对于凸问题，两者最优值相同 |
+| 强对偶性（Strong Duality） | 原始与对偶最优值相等，对满足 Slater 条件的凸问题成立 |
+| L-BFGS | 近似二阶方法，存储最近 $m$ 次梯度差，而非完整海森矩阵 |
+| 鞍点（Saddle Point） | 梯度为零，但在某些方向为最小值、其他方向为最大值的点 |
+| 过参数化（Overparameterization） | 参数数量多于训练样本，使损失地形平滑并减少不良局部最小值 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Boyd & Vandenberghe: Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/)- sách giáo khoa tiêu chuẩn, có sẵn trực tuyến miễn phí
-- [Bottou, Curtis, Nocedal: Optimization Methods for Large-Scale Machine Learning (2018)](https://arxiv.org/abs/1606.04838)- cầu thuyết tối ưu hóa ngọc và thực hành học tập sâu
-- [Choromanska et al.: The Loss Surfaces of Multilayer Networks (2015)](https://arxiv.org/abs/1412.0233)- tại sao các khung cảnh mạng thần kinh không ngón không tệ như họ có vẻ
-- [Nocedal & Wright: Numerical Optimization](https://link.springer.com/book/10.1007/978-0-387-40065-5)- tham chiếu toàn diện cho phương pháp Newton, L-BFGS, và tối ưu hóa hạn chế
+- [Boyd 与 Vandenberghe：凸优化（Convex Optimization）](https://web.stanford.edu/~boyd/cvxbook/): Định luật giáo dục, có sẵn trực tuyến miễn phí
+- [Bottou、Curtis、Nocedal：大规模机器学习的优化方法（Optimization Methods for Large-Scale Machine Learning，2018）](https://arxiv.org/abs/1606.04838)Kết nối: Lý thuyết làm việc tốt với thực tiễn học tập sâu
+- [Choromanska 等：多层网络的损失曲面（The Loss Surfaces of Multilayer Networks，2015）](https://arxiv.org/abs/1412.0233)Giải thích: sao hình dạng không hình dạng như vậy
+- [Nocedal 与 Wright：数值优化（Numerical Optimization）](https://link.springer.com/book/10.1007/978-0-387-40065-5): Newton法、L-BFGS 和约束优化 toàn diện tham khảo

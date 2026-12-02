@@ -1,78 +1,78 @@
-# Giảm kích thước
+# 降维(Từ kích thước)
 
-> Dữ liệu chiều cao có cấu trúc. Bạn tìm thấy nó bằng cách nhìn từ góc độ đúng.
+> Dữ liệu có cấu trúc cao, từ góc độ thích hợp để quan sát, bạn có thể tìm thấy nó.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices & Operations), 03 (Eigenvalues & Eigenvectors), 06 (Probability & Distributions)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）、第 02 课（向量、矩阵与运算）、第 03 课（特征值与特征向量）、第 06 课（概率与分布）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện PCA từ đầu: dữ liệu trung tâm, tính toán matrix covariance, eigendecompose và dự án
-- Sử dụng tỷ lệ biến động giải thích và phương pháp khuỷu tay để chọn số lượng các thành phần chính
-- So sánh PCA, t-SNE và UMAP để hình dung các con số MNIST trong 2D và giải thích sự thỏa hiệp của chúng
-- Sử dụng PCA hạt nhân với một hạt nhân RBF để tách các cấu trúc dữ liệu không tuyến tính mà PCA tiêu chuẩn không thể xử lý
+- Từ zero thực hiện phân tích thành phần chính (PCA): tập trung dữ liệu, tính toán, phân tích và đưa ra các mô hình.
+- 使用解释方差比(Tương lệ biến thể được giải thích) với肘部法(Elbow Method) chọn số lượng thành phần chính
+- So sánh PCA, t-SNE và UMAP đối với số MNIST thực hiện hiệu quả hình ảnh hóa hai chiều, và mô tả cân nặng của chúng
+- 应用带径向基函数核(Radial Base Function,RBF) của hạt nhân PCA, tách biệt với tiêu chuẩn PCA 无法处理的非线性数据结构
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có một bộ dữ liệu với 784 tính năng mỗi mẫu. Có thể đó là giá trị pixel của chữ số viết tay. Có thể đó là mức độ biểu hiện gen. Có thể đó là tín hiệu hành vi của người dùng. Bạn không thể hình dung được 784 chiều. Bạn không thể vẽ chúng. Bạn thậm chí không thể nghĩ về chúng.
+Trong tập dữ liệu của bạn, mỗi mẫu có 784 đặc điểm. Chúng có thể là giá trị hình ảnh của một số chữ viết tay, mức độ biểu hiện gen, hoặc tín hiệu hành vi của người dùng. Bạn không thể hình dung được 784 chiều kích, không thể vẽ ra, thậm chí không thể tưởng tượng trong não.
 
-Nhưng hầu hết các tính năng 784 này là quá mức. Thông tin thực tế sống trên bề mặt nhỏ hơn nhiều. Một chữ "7" được viết bằng tay không cần 784 số độc lập để mô tả nó. Nó cần một vài: góc của đường viêm, chiều dài của thanh chéo, bao nhiêu nó nghiêng.
+Nhưng 784 tính năng này rất nhiều lỏng lẻo. Thông tin thực sự nằm trên một hình dạng cong nhỏ hơn.
 
-Giảm kích thước tìm thấy bề mặt nhỏ hơn. Nó lấy dữ liệu 784 chiều của bạn và nén nó thành 2, 10, hoặc 50 chiều trong khi giữ lại cấu trúc quan trọng.
+降维就是寻找这个更小的曲面――它把784 维数据压缩到2、10或50 维,同时保留重要结构――
 
-## Khái niệm
+## 概念(The Concept)
 
-### Lời nguyền của chiều kích
+### 维度灾难 (Đại ân của chiều kích)
 
-Không gian chiều cao không trực giác, ba thứ bị phá vỡ khi chiều cao tăng lên.
+Cao维空间 trái ngược trực giác.
 
-**Distance becomes meaningless.**Trong các chiều cao, khoảng cách giữa hai điểm ngẫu nhiên nào cũng hội tụ đến cùng một giá trị. Nếu mỗi điểm là khoảng cách tương đương với mọi điểm khác, tìm kiếm hàng xóm gần nhất sẽ ngừng hoạt động.
+**距离失去意义。**Trong không gian cao, khoảng cách giữa hai điểm tự nhiên có xu hướng giống nhau. Nếu mỗi điểm đến điểm khác không giống nhau, tìm kiếm gần nhất sẽ không hiệu quả.
 
 ```
-Dimension    Avg distance ratio (max/min between random points)
+维度         平均距离比（随机点之间的最大值/最小值）
 2            ~5.0
 10           ~1.8
 100          ~1.2
 1000         ~1.02
 ```
 
-**Volume concentrates in corners.**Một khối siêu khối đơn vị ở kích thước d có góc 2^d. Trong 100 kích thước, gần như toàn bộ khối lượng là ở góc, xa từ trung tâm.
+**体积集中在角落。** $d$维单位超立方体有 $2^d$Trong 100 chiều, hầu hết các khối lượng đều nằm ở góc xa trung tâm.
 
-**You need exponentially more data.**Để duy trì mật độ mẫu trong không gian, từ 2D đến 20D có nghĩa là bạn cần 10^18 lần nhiều dữ liệu. Bạn không bao giờ có đủ. Giảm kích thước mang lại mật độ dữ liệu trở lại một cái gì đó có thể làm việc.
+**数据需求呈指数增长。**Để giữ cùng mật độ mẫu, từ 2 维 mở rộng đến 20 维 có nghĩa là cần thiết.$10^{18}$倍的数据――数据永远不够―― giảm chiều kích có thể khiến mật độ dữ liệu trở lại mức có thể sử dụng――
 
-### PCA: tìm các hướng dẫn quan trọng
+### PCA: tìm kiếm những hướng quan trọng
 
-Phân tích thành phần chính (PCA) tìm ra các trục dọc theo mà dữ liệu của bạn thay đổi nhiều nhất. Nó xoay hệ thống phối hợp của bạn để trục đầu tiên nắm bắt sự thay đổi nhiều nhất, trục thứ hai nắm bắt nhiều nhất tiếp theo, và như vậy.
+Các phân tích chính của PCA tìm kiếm các biến đổi dữ liệu lớn nhất. Nó xoay trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục tr tr tr trục trục trục tr trục trục trục tr trục trục trục tr tr tr tr trục tr tr tr trục trục trục trục tr tr tr tr tr trục tr tr tr tr tr tr tr tr tr trục trục trục tr tr tr tr tr tr tr tr tr tr tr tr trục tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr trục tr tr tr tr tr tr tr tr tr tr tr tr tr trục tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr
 
-Khóa toán:
+算法如下:
 
 ```
-1. Center the data        (subtract the mean from each feature)
-2. Compute covariance     (how features move together)
-3. Eigendecomposition     (find the principal directions)
-4. Sort by eigenvalue     (biggest variance first)
-5. Project               (keep top k eigenvectors, drop the rest)
+1. 中心化数据             （每个特征减去其均值）
+2. 计算协方差             （特征如何共同变化）
+3. 特征分解               （寻找主要方向）
+4. 按特征值排序           （方差最大的在前）
+5. 投影                   （保留前 k 个特征向量，丢弃其余）
 ```
 
-Tại sao có cấu trúc riêng? Các matrix tính toán là đối xứng và tích cực bán xác định. Các phương tiện riêng của nó là các hướng thẳng thắn trong không gian tính năng. Các giá trị riêng cho bạn biết mỗi hướng nắm bắt sự khác biệt bao nhiêu.
+Tại sao sử dụng các đặc điểm phân chia? √ Eigendecomposition? √ Cự tỷ lệ đối xứng (Covariance Matrix) đối称且半正定──其特征向量是特征空间中的正交方向,特征值说明每个方向捕捉了多少方差──最大特征值对应的特征向量指向最大方差方向──
 
 ```mermaid
 graph LR
-    A["Original data (2D)\nData spread in both\nx and y directions"] -->|"PCA rotation"| B["After PCA\nPC1 captures the elongated spread\nPC2 captures the narrow spread\nDrop PC2 and you lose little info"]
+    A["原始数据（二维）\n数据同时沿\nx 和 y 方向分散"] -->|"PCA 旋转"| B["PCA 之后\nPC1 捕捉伸展方向的分布\nPC2 捕捉狭窄方向的分布\n丢弃 PC2 只损失少量信息"]
 ```
 
-- **Before PCA:**Mây dữ liệu được trải rộng theo đường hình trên cả hai trục x và y
-- **After PCA:**Hệ thống phối hợp được xoay để PC1 phù hợp với hướng biến động tối đa (sự trôi kéo dài) và PC2 phù hợp với hướng biến động tối thiểu (sự trôi hẹp).
-- **Dimensionality reduction:**Thả PC2 chiếu dữ liệu vào PC1, mất rất ít thông tin
+- **PCA 之前：**Số liệu về các điểm trên các góc, trên các x y y
+- **PCA 之后：**坐标系旋转, làm cho PC1 đối với 齐最大方差方向 () 伸展方向 (), PC2 đối với 齐最小方差方向 () 狭方向 ()
+- **降维：**Thả PC2  tương đương với việc đưa dữ liệu vào PC1, chỉ mất ít thông tin
 
-### Tỷ lệ biến động giải thích
+### 解释方差比(Tình tỷ lệ biến động giải thích)
 
-Mỗi thành phần chính nắm bắt một phần nhỏ của tổng sự biến động.
+Mỗi thành phần chính (Phụ thể chính) nắm bắt một phần của sự khác biệt tổng quát, giải thích sự khác biệt cho bạn biết phần này có nhiều hơn.
 
 ```
-Component    Eigenvalue    Explained ratio    Cumulative
+主成分       特征值        解释方差比         累积值
 PC1          4.73          0.473              0.473
 PC2          2.51          0.251              0.724
 PC3          1.12          0.112              0.836
@@ -80,123 +80,132 @@ PC4          0.89          0.089              0.925
 ...
 ```
 
-Khi sự biến động được giải thích tích lũy đạt 0,95, bạn biết rằng nhiều thành phần nắm bắt 95% thông tin.
+Khi tích lũy phân tích đạt 0,95, các thành phần chính này nắm bắt 95% thông tin.
 
-### Chọn số lượng thành phần
+### 选择主成分数量 (Chọn số thành phần)
 
-Ba chiến lược:
+三种策略:
 
-1. **Threshold.**Giữ đủ thành phần để giải thích 90-95% sự khác biệt.
-2. **Elbow method.**- Đọc về sự khác biệt của mỗi thành phần.
-3. **Downstream performance.**Sử dụng PCA như là xử lý trước. quét k và đo độ chính xác của mô hình của bạn.
+1. **阈值。**Bảo tồn đủ nhiều thành phần chủ yếu, giải thích 9095% của sự khác biệt.
+2. **肘部法。**绘制 các phân tích về các thành phần chính, tìm vị trí giảm mạnh.
+3. **下游性能。**Sử dụng PCA làm dự án xử lý, quét $k$Và đo lường tỷ lệ chính xác mô hình.$k$
 
-### T-SNE: bảo vệ các khu phố
+### t-SNE:保留邻域(t-SNE: bảo tồn các khu phố)
 
-t-Distributed Stochastic Neighbor Embedding (t-SNE) được thiết kế để hình dung. Nó lập bản đồ dữ liệu chiều cao đến 2D (hoặc 3D) trong khi bảo tồn các điểm gần nhau.
+t 分布随机邻域嵌入 (t-Distributed Stochastic Neighbor Embedding,t-SNE) chuyên về hình ảnh hình ảnh. Nó sẽ có một lượng lớn dữ liệu được hiển thị đến hai cấp độ.
 
-Trong không gian ban đầu, tính toán phân phối xác suất trên các cặp điểm dựa trên khoảng cách của chúng. Điểm gần có xác suất cao. Điểm xa có xác suất thấp. Sau đó tìm một sự sắp xếp 2D nơi phân phối xác suất tương tự. Điểm là hàng xóm trong 784 chiều vẫn là hàng xóm trong 2D.
+直觉是: Trong không gian nguyên thủy, phân bố xác suất trên khoảng cách tính toán điểm đối với.
 
-Các tính chất chính của t-SNE:
-- Không tuyến tính, nó có thể phát triển các đa dạng phức tạp mà PCA không thể.
-- Stochastic, các chạy khác nhau tạo ra các bố cục khác nhau.
-- Các tham số phức tạp kiểm soát số lượng hàng xóm cần xem xét (các phạm vi điển hình: 5-50).
-- Khoảng cách giữa các cụm trong đầu ra không có ý nghĩa. Chỉ có các cụm chính là có ý nghĩa.
-- chậm trên tập dữ liệu lớn. O ((n^2) theo mặc định.
+T-SNE's Key Nature:
+- Không dây. Nó có thể phát triển PCA không thể xử lý.
+- 随机性──不同运行会产生不同布局──
+- 困惑度(Khác động)参数控制考虑多少邻居(典型范围:550)。
+- 输出中与之间的距离没有意义,只有本身有意义──
+- Lập dữ liệu lớn trên bộ dữ liệu chậm hơn, phức tạp theo định nghĩa$O(n^2)$
 
-### UMAP: cấu trúc toàn cầu nhanh hơn, tốt hơn
+### UMAP:更快且更好地保留全局结构(UMAP: nhanh hơn, cấu trúc toàn cầu tốt hơn)
 
-Phương pháp Phương trình và Dự án Tương tự Tương tự (UMAP) hoạt động tương tự như t-SNE nhưng có hai lợi thế:
-- Nó sử dụng đồ thị gần nhất của hàng xóm thay vì tính toán tất cả các khoảng cách đôi.
-- Cấu trúc toàn cầu tốt hơn. Các vị trí tương đối của các nhóm trong sản lượng có xu hướng có ý nghĩa hơn so với trong t-SNE.
+统一流形近似与投影 (Uniform Manifold Approximation and Projection, UMAP) là một phương pháp làm việc tương tự như t-SNE, nhưng có hai ưu điểm:
+- Hơn nữa, nó sử dụng gần như gần nhau, không tính toán tất cả các điểm đối với khoảng cách.
+- Cơ cấu toàn diện tốt hơn.
 
-UMAP xây dựng một biểu đồ có trọng lượng trong không gian chiều cao (the "sự đại diện topological mờ mờ") và sau đó tìm thấy một bố cục chiều thấp mà bảo tồn biểu đồ này tốt nhất có thể.
+UMAP trong cao tầng không gian xây dựng thêm quyền biểu tượng, tìm lại càng tốt để giữ lại cấu trúc thấp của biểu tượng.
 
-Các tham số chính:
-- `n_neighbors`: bao nhiêu hàng xóm xác định cấu trúc địa phương (tương tự như sự phức tạp).
-- `min_dist`Các giá trị thấp hơn tạo ra các cụm dày đặc hơn.
+关键参数:
+- `n_neighbors`Với số lượng hàng xóm xác định cấu trúc địa phương (tương tự như bối rối) ◊ giá trị càng lớn, toàn bộ cấu trúc được giữ lại càng nhiều.
+- `min_dist`: Output trung điểm tập hợp có nhiều hơn mật độ.
 
-### Khi nào sử dụng
+### 如何选择方法(Khi nào sử dụng)
 
-| Method | Use case | Preserves | Speed |
+| 方法 | 使用场景 | 保留内容 | 速度 |
 |--------|----------|-----------|-------|
-| PCA | Preprocessing before training | Global variance | Fast (exact), works on millions of samples |
-| PCA | Quick exploratory visualization | Linear structure | Fast |
-| t-SNE | Publication-quality 2D plots | Local neighborhoods | Slow (< 10k samples ideal) |
-| UMAP | 2D visualization at scale | Local + some global structure | Medium (handles millions) |
-| PCA | Feature reduction for models | Variance-ranked features | Fast |
-| t-SNE / UMAP | Understanding cluster structure | Cluster separation | Medium to slow |
+| PCA | 训练前预处理 | 全局方差 | 快（精确），可处理数百万样本 |
+| PCA | 快速探索性可视化 | 线性结构 | 快 |
+| t-SNE | 可用于发表的二维图 | 局部邻域 | 慢（理想情况为 < 10k 样本） |
+| UMAP | 大规模二维可视化 | 局部及部分全局结构 | 中等（可处理数百万样本） |
+| PCA | 模型特征降维 | 按方差排序的特征 | 快 |
+| t-SNE / UMAP | 理解簇结构 | 簇的分离情况 | 中等到慢 |
 
-Quy tắc: sử dụng PCA để xử lý trước và nén dữ liệu. Sử dụng t-SNE hoặc UMAP khi bạn cần hình dung cấu trúc trong 2D.
+经验法则: dự án xử lý và nén dữ liệu sử dụng PCA, cần có cấu trúc hình dạng khi sử dụng t-SNE hoặc UMAP.
 
-### PCA lõi
+### 核主成分分析 (PCA hạt nhân)
 
-PCA tiêu chuẩn tìm thấy các vùng phụ tuyến tính. Nó xoay hệ thống phối hợp của bạn và giảm trục. Nhưng nếu dữ liệu nằm trên một đa dạng không tuyến tính thì sao? Một vòng tròn trong 2D không thể tách ra bởi bất kỳ đường nào. PCA tiêu chuẩn sẽ không giúp.
+标准PCA 寻找线性子空间,旋转坐标系并丢弃坐标轴―― nhưng nếu dữ liệu nằm trên một dòng không线性, không thể sử dụng đường thẳng tách biệt,标准PCA không thể cung cấp sự giúp đỡ――
 
-Kernel PCA áp dụng PCA trong một không gian tính năng chiều cao được kích hoạt bởi một chức năng kernel, mà không tính toán rõ ràng các tọa độ trong không gian đó. Đây là thủ thuật kernel - cùng một ý tưởng đằng sau SVM.
+核PCA được áp dụng trong không gian có tính năng cao do hàm hạt nhân dẫn dắt.
 
-Khóa toán:
-1. Xét toán các khối lượng hạt nhân K nơi K_ij = k(x_i, x_j)
-2. Trung tâm các mã nguồn trong không gian tính năng
-3. Eigendecompose các tập trung hạt nhân matrix
-4. Các vector tự trị trên cùng (được quy mô bằng 1/sqrt(quý trị tự trị)) là các dự đoán
+算法如下:
+1. 计算核矩阵 $K$, trong số đó $K_{ij} = k(x_i, x_j)$
+2. Trong đặc điểm không gian trung tâm
+3. Các mô hình phân tích hạt nhân của mô hình trung tâm hóa
+4. 前几个特征向量$1/\sqrt{\text{eigenvalue}}$缩放) là投影
 
-Các chức năng hạt nhân chung:
+常见核函数:
 
-| Kernel | Formula | Good for |
+| 核 | 公式 | 适用情况 |
 |--------|---------|----------|
-| RBF (Gaussian) | exp(-gamma * \|\|x - y\|\|^2) | Most nonlinear data, smooth manifolds |
-| Polynomial | (x . y + c)^d | Polynomial relationships |
-| Sigmoid | tanh(alpha * x . y + c) | Neural network-like mappings |
+| 径向基函数（RBF，高斯） | $\exp(-\gamma \lVert x - y \rVert^2)$ | 多数非线性数据、光滑流形 |
+| 多项式（Polynomial） | $(x \cdot y + c)^d$ | 多项式关系 |
+| Sigmoid | $\tanh(\alpha x \cdot y + c)$ | 类似神经网络的映射 |
 
-Khi nào sử dụng PCA hạt nhân so với PCA tiêu chuẩn:
+核 PCA 与标准 PCA 的选择:
 
-| Criterion | Standard PCA | Kernel PCA |
+| 标准 | 标准 PCA | 核 PCA |
 |-----------|-------------|------------|
-| Data structure | Linear subspace | Nonlinear manifold |
-| Speed | O(min(n^2 d, d^2 n)) | O(n^2 d + n^3) |
-| Interpretability | Components are linear combinations of features | Components lack direct feature interpretation |
-| Scalability | Works on millions of samples | Kernel matrix is n x n, memory-limited |
-| Reconstruction | Direct inverse transform | Requires pre-image approximation |
+| 数据结构 | 线性子空间 | 非线性流形 |
+| 速度 | $O(\min(n^2 d, d^2 n))$ | $O(n^2 d + n^3)$ |
+| 可解释性 | 主成分是特征的线性组合 | 主成分无法直接从特征角度解释 |
+| 可扩展性 | 可处理数百万样本 | 核矩阵为 $n \times n$，受内存限制 |
+| 重建 | 直接逆变换 | 需要原像近似（Pre-image Approximation） |
 
-Ví dụ điển hình: vòng tròn tập trung 2D. Hai vòng tròn điểm, một bên trong nhau. PCA tiêu chuẩn chiếu cả hai trên cùng một đường - vô dụng cho phân loại. Kernel PCA với một hạt nhân RBF vẽ bản đồ vòng tròn bên trong và vòng tròn bên ngoài đến các khu vực khác nhau, làm cho chúng có thể tách ra tuyến tính.
+Ví dụ điển hình là hai chiều cùng vòng tròn: hai vòng tròn nằm bên trong vòng tròn khác. PCA tiêu chuẩn Đặt chúng chiếu lên cùng một đường tròn, không sử dụng phân loại.
 
-### Hầm lầm tái thiết
+### 重建误差(Lỗi tái thiết)
 
-Bạn đã nén 784 chiều thành 50.
+Làm thế nào để giảm hiệu quả? Làm 784 dimension giảm xuống 50 dimension, mất gì?
 
-Mức độ lỗi tái thiết:
-1. Dữ liệu dự án đến k kích thước: X_reduced = X @ W_k
-2. Tái tạo: X_hat = X_reduced @ W_k^T
-3. MSE tính toán: trung bình (X - X_hat) ^2)
+衡量重建差:
+1. 将数据投影到$k$维:$X_{\text{reduced}} = X W_k$
+2. Đặt:$\hat{X} = X_{\text{reduced}} W_k^T$
+3. 计算均方误差 (Mức độ sai lầm bình phương trung bình,MSE):$\text{mean}((X - \hat{X})^2)$
 
-Đối với PCA, lỗi tái thiết có mối quan hệ sạch với sự biến động giải thích:
+Đối với PCA, có một mối quan hệ đơn giản giữa sự khác biệt xây dựng lại và sự khác biệt giải thích:
 
-```
-Reconstruction error = sum of eigenvalues NOT included
-Total variance = sum of ALL eigenvalues
-Fraction lost = (sum of dropped eigenvalues) / (sum of all eigenvalues)
-```
-
-Tỷ lệ biến số giải thích cho mỗi thành phần là:
-
-```
-explained_ratio_k = eigenvalue_k / sum(all eigenvalues)
+```math
+\begin{aligned}
+\text{Reconstruction error} &= \text{sum of eigenvalues NOT included} \\
+\text{Total variance} &= \text{sum of ALL eigenvalues} \\
+\text{Fraction lost} &= \frac{\text{sum of dropped eigenvalues}}{\text{sum of all eigenvalues}}
+\end{aligned}
 ```
 
-Chụp biểu đồ sự biến động được giải thích tích lũy đối với số lượng các thành phần cho bạn đường cong "công tay".
-- Lập phẳng ra (tái suất giảm)
-- Sự biến động tích lũy vượt qua ngưỡng của bạn (thường là 0,90 hoặc 0,95)
-- Các đồng bằng về hiệu suất nhiệm vụ
+Mỗi thành phần chính của giải thích khác nhau:
 
-Hầm lẫn tái thiết có ích hơn là chọn k. Bạn có thể sử dụng nó để phát hiện bất thường: các mẫu có lỗi tái thiết cao là các điểm ngoại lệ không phù hợp với không gian phụ được học. Đây là cơ sở phát hiện bất thường dựa trên PCA trong các hệ thống sản xuất.
+```math
+\text{explained\_ratio}_k = \frac{\text{eigenvalue}_k}{\sum \text{all eigenvalues}}
+```
+
+Với số lượng thành phần chính là một trục dài, tích hợp giải thích cách khác nhau là một trục dài, có được 肘部曲线.
+- 曲线趋平处(收益递减)
+- 累积方差越过值处( thường là 0,90 hoặc 0,95)
+- 下游 nhiệm vụ hiệu suất vào nền tảng
+
+重建差不仅可用于选择 $k$, cũng có thể được sử dụng để kiểm tra bất thường: mẫu tái tạo lỗi cao là không phù hợp với giá trị phân nhóm của không gian học. Đây là cơ sở của kiểm tra bất thường dựa trên PCA trong hệ thống sản xuất.
 
 ```figure
 pca-axes
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: PCA từ đầu
+TypeScript 移植版 nằm ở`code/dim_reduction.ts`❖MNIST 演示 cần học hỏi một chút, vì vậy chỉ hoạt động trong Python ❖
+
+```bash
+python3 code/dim_reduction.py
+npx tsx code/dim_reduction.ts
+```
+
+### 第 1 步: Từ零 thực hiện PCA(Bước 1: PCA từ đầu)
 
 ```python
 import numpy as np
@@ -237,7 +246,7 @@ class PCA:
         return self.transform(X)
 ```
 
-### Bước 2: Kiểm tra trên dữ liệu tổng hợp
+### 第 2 步:在合成数据上测试(Bước 2: Kiểm tra dữ liệu tổng hợp)
 
 ```python
 np.random.seed(42)
@@ -259,7 +268,7 @@ print(f"Explained variance ratios: {pca.explained_variance_ratio_}")
 print(f"Total variance captured: {sum(pca.explained_variance_ratio_):.4f}")
 ```
 
-### Bước 3: Các chữ số MNIST trong 2D
+### 第 3 步:二维 MNIST 数字(Step 3: MNIST số trong 2D)
 
 ```python
 from sklearn.datasets import fetch_openml
@@ -277,7 +286,7 @@ X_pca2d = pca_2d.fit_transform(X_mnist)
 print(f"2 components capture {sum(pca_2d.explained_variance_ratio_):.2%} of variance")
 ```
 
-### Bước 4: So sánh với sklearn
+### 第 4 步:与 sklearn比较(Bước 4: So sánh với sklearn)
 
 ```python
 from sklearn.decomposition import PCA as SklearnPCA
@@ -297,7 +306,7 @@ X_tsne = tsne.fit_transform(X_mnist)
 print(f"\nt-SNE output shape: {X_tsne.shape}")
 ```
 
-### Bước 5: So sánh UMAP
+### 第 5 步:Umap比较(Step 5: Umap so sánh)
 
 ```python
 try:
@@ -310,9 +319,9 @@ except ImportError:
     print("Install umap-learn: pip install umap-learn")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PCA như là chế biến trước khi phân loại:
+Sử dụng PCA như phân loại trước của dự xử lý:
 
 ```python
 from sklearn.decomposition import PCA as SklearnPCA
@@ -338,37 +347,45 @@ for k in [10, 30, 50, 100, 200]:
     print(f"k={k:>3d}  accuracy={acc:.4f}  variance={var_captured:.4f}")
 ```
 
-Địa điểm cao cấp hoạt động của bạn là địa điểm cao cấp đó.
+远未达到784维时, hiệu suất đã vào trong thời gian nền tảng.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-dimensionality-reduction.md`- kỹ năng để chọn kỹ thuật giảm chiều kích phù hợp cho một nhiệm vụ nhất định
+本课交付:
+- `outputs/skill-dimensionality-reduction.md`- Để cho các nhiệm vụ lựa chọn thích hợp để nâng cao kỹ năng
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay đổi lớp PCA để hỗ trợ `inverse_transform`. Tái tạo lại các con số MNIST từ 10, 50, và 200 thành phần. In lỗi tái tạo (sự khác biệt bình phương trung bình từ nguyên bản) cho mỗi thành phần.
+1. 修改 PCA 类,使其支持 `inverse_transform`△ phân biệt sử dụng 10、50 和 200 thành phần chính tái tạo MNIST số, in các sai lầm tái tạo riêng của mình ((với giá trị khác biệt dữ liệu ban đầu) 
 
-2. Thực hiện t-SNE trên cùng một bộ tiểu MNIST với giá trị phức tạp 5, 30 và 100. Mô tả cách thức đầu ra thay đổi. Tại sao sự phức tạp ảnh hưởng đến độ chặt của cluster?
+2. Trong cùng một tập hợp MNIST, phân biệt sử dụng sự bối rối 5、30 và 100 运行 t-SNE── mô tả cách sản xuất thay đổi── Tại sao sự bối rối sẽ ảnh hưởng đến độ mật độ?
 
-3. Hãy lấy một bộ dữ liệu với 50 tính năng mà chỉ có 5 tính năng thông tin (tạo ra một với `sklearn.datasets.make_classification`). Sử dụng PCA và kiểm tra xem đường cong biến số được giải thích có xác định chính xác dữ liệu có hiệu quả là 5 chiều không.
+3.  lấy một chứa 50 đặc điểm, trong đó chỉ có 5 cung cấp dữ liệu tập hợp thông tin `sklearn.datasets.make_classification`生成) ・ ứng dụng PCA, kiểm tra giải thích đường cong khác nhau có chính xác nhận ra dữ liệu trên thực chất là 5 维的──
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**阅读 `PCA`类中 `inverse_transform`,并 cho mỗi số thành phần chính riêng biệt phù hợp với một mô hình.`reconstruction_error`; Khi số lượng thành phần chính tăng lên, sai lệch phải giảm đi.
+
+**练习 2。**Trong cùng một tập hợp chỉ thay đổi `perplexity`Đối với`sklearn.manifold.TSNE`拟合三次,并使用相同的 `random_state`                                                                                                                                                                                                                                                              
+
+**练习 3。**调用 `make_classification(n_features=50, n_informative=5, n_redundant=45)`,拟合 `PCA`Và in các phân biệt tích hợp. Các đặc điểm dư là các kết hợp tuyến tính của các đặc điểm thông tin, do đó đường cong ở 5 thành phần chính gần như đạt 1.0 .`n_redundant=0`: 45 đặc điểm còn lại biến thành tiếng ồn độc lập, đường cong sẽ không quay lại xu hướng bình tĩnh.
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Curse of dimensionality | "Too many features" | Distances, volumes, and data density all behave counterintuitively as dimensions grow. Models need exponentially more data to compensate. |
-| PCA | "Reduce dimensions" | Rotate your coordinate system so the axes align with the directions of maximum variance, then drop the low-variance axes. |
-| Principal component | "An important direction" | An eigenvector of the covariance matrix. The direction in feature space along which the data varies most. |
-| Explained variance ratio | "How much info this component has" | The fraction of total variance captured by one principal component. Sum the top k ratios to see how much k components preserve. |
-| Covariance matrix | "How features correlate" | A symmetric matrix where entry (i,j) measures how feature i and feature j move together. Diagonal entries are individual variances. |
-| t-SNE | "That cluster plot" | A nonlinear method that maps high-dimensional data to 2D by preserving pairwise neighborhood probabilities. Good for visualization, not for preprocessing. |
-| UMAP | "Faster t-SNE" | A nonlinear method based on topological data analysis. Preserves both local and some global structure. Scales better than t-SNE. |
-| Perplexity | "A t-SNE knob" | Controls the effective number of neighbors each point considers. Low perplexity focuses on very local structure. High perplexity captures broader patterns. |
-| Manifold | "The surface the data lives on" | A lower-dimensional surface embedded in a higher-dimensional space. A sheet of paper crumpled in 3D is a 2D manifold. |
+| 维度灾难（Curse of Dimensionality） | “特征太多” | 随维度增加，距离、体积和数据密度都表现得违背直觉，模型需要指数增长的数据来弥补。 |
+| 主成分分析（PCA） | “减少维度” | 旋转坐标系，使轴对齐最大方差方向，然后丢弃低方差轴。 |
+| 主成分（Principal Component） | “重要方向” | 协方差矩阵的特征向量，即特征空间中数据变化最多的方向。 |
+| 解释方差比（Explained Variance Ratio） | “这个成分有多少信息” | 一个主成分捕捉的总方差比例。将前 $k$ 个比例求和，可知 $k$ 个成分保留了多少信息。 |
+| 协方差矩阵（Covariance Matrix） | “特征如何相关” | 对称矩阵，其中 $(i,j)$ 项衡量特征 $i$ 和 $j$ 如何共同变化，对角项为各特征的方差。 |
+| t 分布随机邻域嵌入（t-SNE） | “那个聚类图” | 通过保留点对邻域概率将高维数据映射到二维的非线性方法，适合可视化，不适合预处理。 |
+| 统一流形近似与投影（UMAP） | “更快的 t-SNE” | 基于拓扑数据分析的非线性方法，保留局部和部分全局结构，比 t-SNE 更易扩展。 |
+| 困惑度（Perplexity） | “t-SNE 的调节旋钮” | 控制每个点考虑的有效邻居数量。低困惑度关注很局部的结构，高困惑度捕捉更广泛的模式。 |
+| 流形（Manifold） | “数据所在的曲面” | 嵌入高维空间的低维曲面。一张在三维空间中揉皱的纸就是二维流形。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [A Tutorial on Principal Component Analysis](https://arxiv.org/abs/1404.1100)(Shlens) - dẫn xuất rõ ràng của PCA từ cục bộ
-- [How to Use t-SNE Effectively](https://distill.pub/2016/misread-tsne/)(Wattenberg et al.) - hướng dẫn tương tác về các rào cản và lựa chọn tham số t-SNE
-- [UMAP documentation](https://umap-learn.readthedocs.io/)- lý thuyết và hướng dẫn thực tế từ các tác giả của UMAP
+- [主成分分析教程](https://arxiv.org/abs/1404.1100)(Shlens) - Từ cơ sở bắt đầu rõ ràng推导 PCA
+- [如何有效使用 t-SNE](https://distill.pub/2016/misread-tsne/)(Wattenberg và khác) -  关于 t-SNE 陷与参数选择的交互指南
+- [UMAP 文档](https://umap-learn.readthedocs.io/)- UMAP Giới thiệu về lý thuyết và thực hành

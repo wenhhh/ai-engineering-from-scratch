@@ -1,103 +1,103 @@
-# Quá trình Stochastic
+# 随机过程(Stochastic Processes)
 
-> Sự ngẫu nhiên với cấu trúc, toán học đằng sau những bước đi ngẫu nhiên, chuỗi Markov và mô hình phân tán.
+> Có tính tự nhiên cấu trúc: tự nhiên, chuỗi và phân bố của mô hình toán học.
 
 **Type:** Learn
 **Language:**Python
-**Prerequisites:** Phase 1, Lessons 06-07 (probability, Bayes)
-**Time:** ~75 minutes
+**Prerequisites:** 第 1 阶段，第 06–07 课（概率、贝叶斯）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chơi mô phỏng 1D và 2D đi bộ ngẫu nhiên và xác minh quy mô của sự di chuyển
-- Xây dựng một mô phỏng chuỗi Markov và tính toán phân bố tĩnh của nó thông qua cấu trúc riêng
-- Thực hiện Metropolis-Hastings MCMC và động lực Langevin để lấy mẫu từ các phân phối mục tiêu
-- Kết nối quá trình phân tán về phía trước với chuyển động Brownian và giải thích cách quá trình ngược tạo ra dữ liệu
+- 模拟一维和二维随机游走,验证位移按 $\sqrt{n}$缩放
+-  cấu trúc máy mô phỏng chuỗi Markov, thông qua tính cách phân tích tính toán phân bố bình tĩnh
+- 实现 Metropolis-Hastings MCMC 和朗之万动力学, từ mục tiêu phân bố theo kiểu
+- Kết nối quá trình mở rộng hướng trước với chuyển động Brown, giải thích cách tạo dữ liệu ngược hướng
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Nhiều hệ thống AI liên quan đến sự ngẫu nhiên mà phát triển theo thời gian, không phải sự ngẫu nhiên tĩnh -- sự ngẫu nhiên cấu trúc, theo dõi nơi mỗi bước phụ thuộc vào những gì đã xảy ra trước đó.
+Nhiều hệ thống AI chứa sự tự nhiên của sự phát triển theo thời gian. Nó không phải là sự tự nhiên tĩnh, mà là sự tự nhiên cấu trúc, theo thứ tự phát triển, mỗi bước phụ thuộc vào những sự kiện đã xảy ra trước đây.
 
-Các mô hình ngôn ngữ tạo ra các token một lần. Mỗi token phụ thuộc vào bối cảnh trước đó. mô hình đưa ra phân phối xác suất, lấy mẫu từ nó, và di chuyển về phía trước. Đó là một quá trình stochastic.
+语言模型逐个生成词元(Token), mỗi词元都依赖先前上下文──模型输出概率分布,从中采样,然后继续──这是随机过程(Stochastic Process)──
 
-Các mô hình phân phối thêm tiếng ồn vào một hình ảnh từng bước cho đến khi nó trở thành tĩnh hoàn toàn. Sau đó chúng đảo ngược quá trình, từ chối từng bước cho đến khi một hình ảnh mới xuất hiện.
+Mô hình phân tán (Difusion Model) dần dần cho hình ảnh thêm tiếng ồn, cho đến khi nó trở thành âm thanh thuần túy; sau đó là quá trình ngược chuyển đổi, từng bước đi vào tiếng ồn, cho đến khi hình ảnh mới xuất hiện.
 
-Các đại lý học tập tăng cường thực hiện các hành động trong một môi trường. Mỗi hành động dẫn đến một trạng thái mới với một số xác suất. Đại lý theo một chính sách ngẫu nhiên trong một thế giới ngẫu nhiên.
+强化学习(Reinforcement Learning,RL)智能体(Agent) trong môi trường thực hiện động tác, mỗi động tác theo một tỷ lệ xác định hướng tới trạng thái mới。智能体在随机世界中遵循随机策略,整个系统就是马尔可夫决策过程(Markov Decision Process,MDP)。
 
-Việc lấy mẫu MCMC -- xương sống của suy luận Bayesian -- xây dựng một chuỗi Markov mà phân bố tĩnh là phía sau bạn muốn lấy mẫu từ.
+Markov Chain Monte Carlo, MCMC) cũng là trụ cột của thuyết Bayesian, nó cấu tạo ra một chuỗi Markov, làm cho phân bố bình thường của nó giống như bạn nghĩ về phân bố thử nghiệm sau đó.
 
-Tất cả đều dựa trên bốn ý tưởng cơ bản:
-1. Đi bộ ngẫu nhiên - quá trình stochastic đơn giản nhất
-2. Dòng chuỗi Markov -- sự ngẫu nhiên được cấu trúc với một matrix chuyển tiếp
-3. Động lực Langevin - giảm gradient với tiếng ồn
-4. Metropolis-Hastings - lấy mẫu từ bất kỳ phân phối nào
+Những phương pháp này dựa trên bốn ý tưởng cơ bản:
+1. 随机游走, đơn giản nhất của quá trình随机
+2. Markov链, sử dụng chuyển động cơ cấu tổ chức tự nhiên
+3. 朗之万动力学,带噪音梯度下降
+4. Metropolis-Hastings, từ phân bố tùy ý
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Đi bộ ngẫu nhiên
+### 随机游走(Tình tình đi bộ)
 
-Bắt đầu từ vị trí 0. Ở mỗi bước, ném một đồng xu công bằng. Đầu: di chuyển sang bên phải (+1). đuôi: di chuyển sang trái (-1).
+Từ vị trí 0 xuất phát, mỗi bước抛 một đồng xu công bằng.
 
-Sau n bước, vị trí của bạn là tổng số n giá trị ngẫu nhiên +/-1. vị trí dự kiến là 0 (lần đi không thiên vị). Nhưng khoảng cách dự kiến từ nguồn tăng lên như sqrt(n).
+经过 $n$步, vị trí là $n$个随机 $\pm 1$值之和──期望位置为0,因为游走无偏; nhưng đến điểm gốc 期望距离按 $\sqrt{n}$增长──
 
-Điều này trái với trực giác. Đi bộ là công bằng - không có trôi dạt theo cả hai hướng. Nhưng theo thời gian, nó đi lang thang xa hơn và xa hơn từ nơi nó bắt đầu. Phản độ tiêu chuẩn sau n bước là sqrt(n).
+Nó không di chuyển theo hai hướng, nhưng theo thời gian, nó sẽ rời khỏi điểm khởi đầu và đi xa hơn.$n$步后的标准差为 $\sqrt{n}$
 
 ```
-Step 0:  Position = 0
-Step 1:  Position = +1 or -1
-Step 2:  Position = +2, 0, or -2
+第 0 步：位置 = 0
+第 1 步：位置 = +1 或 -1
+第 2 步：位置 = +2, 0, 或 -2
 ...
-Step 100: Expected distance from origin ~ 10 (sqrt(100))
-Step 10000: Expected distance from origin ~ 100 (sqrt(10000))
+第 100 步：距原点的期望距离 ~ 10 (sqrt(100))
+第 10000 步：距原点的期望距离 ~ 100 (sqrt(10000))
 ```
 
-**In 2D**, bước đi di chuyển lên, xuống, trái, hoặc phải với xác suất tương đương.
+**在二维中，**游走以相同的概率上下左右移动──到原点的距离相同按 $\sqrt{n}$缩放, hình dạng hình dạng giống như hình dạng hình dạng
 
-**Why sqrt(n)?**Mỗi bước là +1 hoặc -1 với xác suất tương đương. Sau n bước, vị trí S_n = X_1 + X_2 + ... + X_n nơi mỗi X_i là +/-1. Sự khác biệt của mỗi bước là 1, và các bước là độc lập, vì vậy Var(S_n) = n. Chỉnh tiêu chuẩn = sqrt(n. Theo định lý giới hạn trung tâm, S_n / sqrt(n) hội tụ với phân bố bình thường tiêu chuẩn.
+**为什么是 $\sqrt{n}$？**Mỗi bước có tỷ lệ tương tự là +1 hoặc -1$n$步后, vị trí $S_n = X_1 + X_2 + \cdots + X_n$, trong đó mỗi người $X_i$Vì vậy$\pm 1$❖ Mỗi bước khác nhau là 1, và mỗi bước độc lập, do đó $\mathop{\mathrm{Var}}(S_n) = n$,标准差 = $\sqrt{n}$△根据中心极限定理(Central Limit Theorem),$S_n / \sqrt{n}$收到标准正态分布──
 
-Quy mô này xuất hiện ở mọi nơi trong ML. SGD âm thanh scale như 1/sqrt(batch_size). Nhập kích thước scale như sqrt(d). Quảng gốc là chữ ký của các sự bổ sung ngẫu nhiên độc lập.
+Cái này$\sqrt{n}$缩放放在机器学习中无处不在──SGD 噪音按1/sqrt(batch_size) 缩放,嵌入维度按 $\sqrt{d}$缩放──平方根 là biểu tượng của sự tự do theo thời gian.
 
-**Connection to Brownian motion.**Hãy đi bộ ngẫu nhiên với kích thước bước 1/sqrt(n) và n bước mỗi đơn vị thời gian. Khi n đi đến vô tận, bước đi hội tụ với chuyển động Brownian B(t) - một quá trình liên tục thời gian nơi B(t) thường được phân phối với trung bình 0 và biến số t.
+**与布朗运动的联系。**Làm cho bạn có cơ hội đi bộ dài$1/\sqrt{n}$, mỗi giờ đi$n$步──当 $n$趋向无穷时,游走收到布朗运动(Brownian Motion)$B(t)$: một quá trình liên tục thời gian,$B(t)$服从平均值为 0 方差为 $t$                                                                                                                                                                                                                                                              
 
-Hành động Brown là nền tảng toán học của sự phân tán. Nó mô hình hóa sự rung chuyển ngẫu nhiên của các hạt trong một chất lỏng, biến động của giá cổ phiếu, và - quan trọng hơn - quá trình tiếng ồn trong các mô hình phân tán.
+Phong trào Brown là cơ sở toán học của sự lan rộng, được sử dụng để mô tả sự tự động động động động của các hạt trong cơ thể, cũng như quá trình âm thanh mô hình lan rộng quan trọng.
 
-**Gambler's ruin.**Một người đi bộ ngẫu nhiên bắt đầu ở vị trí k, với các rào cản hấp thụ ở 0 và N. xác suất đạt đến N trước 0 là gì? Đối với một bước đi công bằng: P(reach N) = k/N. Điều này là đáng ngạc nhiên đơn giản và thanh lịch. Nó kết nối với lý thuyết của martingales - bước đi ngẫu nhiên công bằng là một martingale (tín giá trị tương lai dự kiến = giá trị hiện tại).
+**赌徒破产问题（Gambler's Ruin）。**随机游走从位置 $k$开始,在 0 和 $N$处设吸收边界──先到 $N$Và không có 0, tỷ lệ là bao nhiêu?$P(\text{reach } N) = k/N$, kết quả này đơn giản và đẹp, với (Martingale) lý thuyết: fair as the time goes is a , tương lai 期望值等于当前值.
 
-### Dòng dây chuyền Markov
+### 马可夫链(Markov Chains)
 
-Một chuỗi Markov là một hệ thống chuyển đổi giữa các trạng thái theo xác suất cố định.
+ Markov链 là một hệ thống chuyển đổi theo tỷ lệ cố định trong trạng thái.
 
-```
-P(X_{t+1} = j | X_t = i, X_{t-1} = ...) = P(X_{t+1} = j | X_t = i)
-```
-
-Đây là tính năng Markov. nó có nghĩa là bạn có thể mô tả toàn bộ động lực bằng một số liệu chuyển tiếp P:
-
-```
-P[i][j] = probability of going from state i to state j
+```math
+P(X_{t+1} = j \mid X_t = i, X_{t-1} = \ldots) = P(X_{t+1} = j \mid X_t = i)
 ```
 
-Mỗi hàng của P cộng với 1 (bạn phải đi đâu đó).
+Đó là tính chất của Markov. Nó có nghĩa là có thể chuyển đổi với Matrix chuyển đổi.$P$Mô tả toàn bộ quá trình động thái:
 
-**Example -- Weather:**
-
-```
-States: Sunny (0), Rainy (1), Cloudy (2)
-
-P = [[0.7, 0.1, 0.2],    (if sunny: 70% sunny, 10% rainy, 20% cloudy)
-     [0.3, 0.4, 0.3],    (if rainy: 30% sunny, 40% rainy, 30% cloudy)
-     [0.4, 0.2, 0.4]]    (if cloudy: 40% sunny, 20% rainy, 40% cloudy)
+```math
+P[i][j] = \text{probability of going from state } i \text{ to state } j
 ```
 
-Bắt đầu ở bất kỳ trạng thái nào. Sau nhiều chuyển đổi, phân phối các trạng thái hội tụ đến phân phối tĩnh pi, nơi pi * P = pi. Đây là vector tự bên trái của P với giá trị tự 1.
+$P$Mỗi đường của nó và là 1, vì hệ thống hoàn toàn phải chuyển sang một trạng thái nào đó.
 
-Đối với chuỗi thời tiết, phân phối tĩnh là [0,55, 0,18, 0,27] -- trong thời gian dài, nó có mặt trời 55% thời gian bất kể trạng thái khởi đầu.
+**示例：天气。**
+
+```
+状态： 晴天 (0), 雨天 (1), 多云 (2)
+
+P = [[0.7, 0.1, 0.2],    (若为晴天： 70% 晴天, 10% 雨天, 20% 多云)
+     [0.3, 0.4, 0.3],    (若为雨天： 30% 晴天, 40% 雨天, 30% 多云)
+     [0.4, 0.2, 0.4]]    (若为多云： 40% 晴天, 20% 雨天, 40% 多云)
+```
+
+Từ trạng thái bất kỳ xuất phát, sau nhiều lần chuyển đổi, phân phối trạng thái nhận được đến phân phối ổn định (Stationary Distribution)$\pi$,满足 $\pi P = \pi$ Đó là $P$đối với các đặc điểm của giá trị 1 của các đặc điểm trái của khối lượng.
+
+Đối với chuỗi khí hậu, phân bố bình tĩnh là [0.55, 0.18, 0.27]。 dài hạn来看, bất kể tình trạng khởi đầu như thế nào,55% thời gian là ngày lành.
 
 ```mermaid
 graph LR
-    S["Sunny"] -->|0.7| S
-    S -->|0.1| R["Rainy"]
-    S -->|0.2| C["Cloudy"]
+    S["晴天"] -->|0.7| S
+    S -->|0.1| R["雨天"]
+    S -->|0.2| C["多云"]
     R -->|0.3| S
     R -->|0.4| R
     R -->|0.3| C
@@ -106,135 +106,135 @@ graph LR
     C -->|0.4| C
 ```
 
-**Computing the stationary distribution.**Có hai cách tiếp cận:
+**计算平稳分布。**Có hai cách:
 
-1. **Power method**: nhân bất kỳ phân bố ban đầu bằng P nhiều lần. Sau đủ lần lặp lại, nó hội tụ.
-2. **Eigenvalue method**: tìm được phương tiện riêng bên trái của P với giá trị riêng 1. Đây là phương tiện riêng của P^T với giá trị riêng 1.
+1. **幂法（Power Method）：**Sẽ được phân bố ban đầu bất kỳ lần nào$P$, đủ nhiều lần để được nhận.
+2. **特征值法（Eigenvalue Method）：**寻找 $P$Đối với các đặc điểm giá trị 1 của các đặc điểm trái, đó là$P^T$đối với các tính năng của giá trị 1.
 
-Cả hai cách tiếp cận đều đòi hỏi chuỗi đáp ứng các điều kiện hội tụ.
+Hai phương pháp đều yêu cầu chuỗi đáp ứng các điều kiện nhận.
 
-**Convergence conditions.**Một chuỗi Markov hội tụ với một phân phối tĩnh độc đáo nếu:
-- **Irreducible**: mọi bang đều có thể tiếp cận từ mọi bang khác
-- **Aperiodic**: chuỗi không có chu kỳ với thời gian cố định
+**收敛条件。**满足以下条件时,Markoff链收获到唯一平稳分布:
+- **不可约（Irreducible）：**Mỗi trạng thái đều có thể từ bất cứ trạng thái nào khác đến
+- **非周期（Aperiodic）：**Chuỗi sẽ không được định kỳ vòng lặp
 
-Hầu hết các chuỗi mà bạn gặp trong ML đáp ứng cả hai điều kiện.
+机器学习中遇到的大多数链满足这两个条件――
 
-**Absorbing states.**Một trạng thái hấp thụ nếu một khi bạn nhập nó, bạn không bao giờ rời đi (P[i][i] = 1). hấp thụ chuỗi Markov mô hình hóa các quy trình với các trạng thái cuối cùng - một trò chơi kết thúc, một khách hàng trộn trộn, một chuỗi token chạm vào token cuối văn bản.
+**吸收态（Absorbing State）。**Nếu bước vào một trạng thái nào đó, sẽ không bao giờ rời đi.$P[i][i] = 1$, trạng thái này là trạng thái hấp thụ. Chuyện hấp thụ mô tả quá trình có trạng thái kết thúc, ví dụ như kết thúc trò chơi.
 
-**Mixing time.**Số bước cho đến khi chuỗi "gần" với phân phối tĩnh? Về hình thức, số bước cho đến khi khoảng cách thay đổi tổng thể từ tĩnh giảm xuống dưới một số ngưỡng.
+**混合时间（Mixing Time）。**链 cần bao nhiêu bước để tiến gần phân bố bình đẳng? theo hình thức, là khoảng cách tổng biến đổi của phân bố bình đẳng giảm xuống một giá trị nào đó dưới số bước.$P$√ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √
 
-### Kết nối với các mô hình ngôn ngữ
+### 与语言模型的联系(Công nối với Các mô hình ngôn ngữ)
 
-Tạo token trong một mô hình ngôn ngữ là một quá trình Markov. Với bối cảnh hiện tại, mô hình sẽ phát ra phân phối trên token tiếp theo. Nhiệt độ kiểm soát độ sắc:
+语言模型的词元生成近似为马尔可夫过程──给定当前上下文,模型输出下一词元的分布──温度(温度) kiểm soát mức độ phân bố cấp cao:
 
-```
-P(token_i) = exp(logit_i / temperature) / sum(exp(logit_j / temperature))
-```
-
-- Nhiệt độ = 1,0: phân phối tiêu chuẩn
-- Nhiệt độ < 1,0: sắc hơn (đối đa xác định)
-- Nhiệt độ > 1,0: phẳng hơn (thường tình cờ hơn)
-- Nhiệt độ -> 0: argmax (cười tham)
-
-Top-k lấy mẫu cắt giảm đến các token có xác suất cao nhất k. Top-p (tâm) lấy mẫu cắt giảm đến các token nhỏ nhất có xác suất tích lũy vượt quá p. Cả hai đều sửa đổi xác suất chuyển đổi Markov.
-
-### Động thái Brown
-
-Giới hạn thời gian liên tục của bước ngẫu nhiên.
-1. B(0) = 0
-2. B(t) - B(s) thường được phân phối với trung bình 0 và biến số t - s (cho t > s)
-3. Các sự gia tăng trên các khoảng không chồng chéo là độc lập
-
-Phong trào Brown liên tục nhưng không thể phân biệt được ở đâu cả - nó rung động ở mọi thang.
-
-Trong mô phỏng riêng biệt, bạn ước tính chuyển động của Browni bằng:
-
-```
-B(t + dt) = B(t) + sqrt(dt) * z,    where z ~ N(0, 1)
+```math
+P(\text{token}_i) = \frac{\exp(\text{logit}_i / \text{temperature})}{\sum_j \exp(\text{logit}_j / \text{temperature})}
 ```
 
-Các sqrt(dt) quy mô là quan trọng. Nó đến từ định lý giới hạn trung tâm áp dụng cho các bước ngẫu nhiên.
+- Nhiệt độ = 1,0: Standard分布
+- Nhiệt độ < 1,0: hơn尖, hơn xác định
+- Nhiệt độ > 1,0: hơn bình thường, hơn随机
+- Nhiệt độ $\to 0$:argmax,即贪心选择
 
-### Langevin Dynamics
+Top-k 样截分为概率最高$k$个词元──Top-p(核采样,Nucleus Sampling) cắt giảm cho tổng thể xác suất hơn $p$Các từ nhỏ nhất của tập hợp.
 
-Sự giảm gradient tìm thấy tối thiểu của một hàm. Dinamika Langevin tìm thấy phân bố xác suất tương xứng với exp(-U(x) / T), nơi U là một hàm năng lượng và T là nhiệt độ.
+### 布朗运动(Brownian Motion)
 
+                                                                                                                                                                                                                                                              $B(t)$Có ba tính chất:
+1. $B(0) = 0$
+2. $B(t) - B(s)$服从平均值为 0 方差为 $t - s$                                                                                                                                                                                                                                                              $t > s$
+3. Không chồng lên vùng khác nhau
+
+Bronh động liên tục nhưng ở đó không thể phân biệt, trên mỗi thước đều có động.
+
+离散模拟中,通过下式近似布朗运动:
+
+```math
+B(t + dt) = B(t) + \sqrt{dt} \, z, \quad \text{where } z \sim \mathcal{N}(0, 1)
 ```
-x_{t+1} = x_t - dt * gradient(U(x_t)) + sqrt(2 * T * dt) * z_t
+
+$\sqrt{dt}$Sự thu hẹp rất quan trọng, xuất phát từ việc sử dụng các phương pháp giới hạn của trung tâm theo cách thức.
+
+### 朗之万动力学 (Langevin Dynamics)
+
+梯度下降寻找函数最小值──朗之万动力学(Langevin Dynamics) tìm kiếm với $\exp(-U(x)/T)$Sự phân bố tỷ lệ xác suất, trong đó có$U$là năng lượng hàm,$T$Là nhiệt độ.
+
+```math
+x_{t+1} = x_t - dt \, \nabla U(x_t) + \sqrt{2 T \, dt} \, z_t
 ```
 
-Hai lực tác động lên hạt:
-1. **Gradient force**(-dt * gradient(U)): đẩy về hướng năng lượng thấp (như giảm gradient)
-2. **Random force**(sqrt(2*T*dt) * z): đẩy theo hướng ngẫu nhiên (khám phá)
+Các hạt bị ảnh hưởng bởi hai lực:
+1. **梯度力**($-dt \cdot \nabla U$): như thang độ xuống hướng về vùng năng lượng thấp
+2. **随机力**($\sqrt{2T dt} \cdot z$): hướng theo hướng, để khám phá
 
-Ở nhiệt độ T = 0, đây là sự giảm gradient tinh khiết. Ở nhiệt độ cao, nó gần như là một bước đi ngẫu nhiên.
+ nhiệt độ $T = 0$Khi, đây là mức độ giảm tinh khiết. Khi nhiệt độ cao, nó gần như là khi đi. Khi nhiệt độ phù hợp, các hạt tìm kiếm năng lượng địa hình, và ở trong vùng năng lượng thấp dừng lại lâu hơn.
 
-**Connection to diffusion models.**Quá trình tiến bộ của mô hình phân tán là:
+**与扩散模型的联系。**扩散模型的前向过程为:
 
+```math
+x_t = \sqrt{\alpha_t} \, x_{t-1} + \sqrt{1 - \alpha_t} \cdot \text{noise}
 ```
-x_t = sqrt(alpha_t) * x_{t-1} + sqrt(1 - alpha_t) * noise
-```
 
-Đây là một chuỗi Markov liên tục trộn dữ liệu với tiếng ồn.
+Đây là một chuỗi thông tin và tiếng ồn dần trộn lẫn.$x_T$变为纯高的噪音.
 
-Quá trình ngược -- từ tiếng ồn trở lại dữ liệu -- cũng là chuỗi Markov, nhưng xác suất chuyển đổi của nó được tìm hiểu bởi một mạng lưới thần kinh. mạng học cách dự đoán tiếng ồn được thêm vào mỗi bước, sau đó trừ nó.
+Quá trình ngược từ tiếng ồn trở lại dữ liệu, cũng là một chuỗi Markov, nhưng tỷ lệ chuyển đổi của nó được học bởi mạng lưới thần kinh.
 
 ```mermaid
 graph LR
-    subgraph "Forward Process (add noise)"
-        X0["x_0 (data)"] -->|"+ noise"| X1["x_1"]
-        X1 -->|"+ noise"| X2["x_2"]
-        X2 -->|"..."| XT["x_T (pure noise)"]
+    subgraph "前向过程（加噪）"
+        X0["x_0（数据）"] -->|"+ 噪声"| X1["x_1"]
+        X1 -->|"+ 噪声"| X2["x_2"]
+        X2 -->|"..."| XT["x_T（纯噪声）"]
     end
-    subgraph "Reverse Process (denoise)"
-        XT2["x_T (noise)"] -->|"neural net"| XR2["x_{T-1}"]
-        XR2 -->|"neural net"| XR1["x_{T-2}"]
-        XR1 -->|"..."| XR0["x_0 (generated data)"]
+    subgraph "反向过程（去噪）"
+        XT2["x_T（噪声）"] -->|"神经网络"| XR2["x_{T-1}"]
+        XR2 -->|"神经网络"| XR1["x_{T-2}"]
+        XR1 -->|"..."| XR0["x_0（生成数据）"]
     end
 ```
 
-### MCMC: Markov Chain Monte Carlo
+### 马可夫链蒙特卡洛(MCMC: Markov Chain Monte Carlo)
 
-Đôi khi bạn cần lấy mẫu từ phân bố p ((x) mà bạn có thể đánh giá (trong một liên tục) nhưng không thể lấy mẫu trực tiếp. Bayesian hậu là ví dụ cổ điển - bạn biết khả năng gấp đôi trước, nhưng các định hình bình thường hóa là khó xử lý.
+Đôi khi anh cần phải phân phối.$p(x)$Ví dụ, nó có thể tìm giá trị, cho phép phân biệt một số thường, nhưng không thể lấy trực tiếp.
 
-**Metropolis-Hastings**xây dựng chuỗi Markov có phân bố tĩnh là p(x):
+**Metropolis-Hastings**构造一条平稳分布为 $p(x)$Đường của Markov:
 
-1. Bắt đầu ở một số vị trí x
-2. Đề xuất một vị trí mới x' từ một phân phối đề xuất Q(x' ảix)
-3. Tỷ lệ chấp nhận tính toán: a(x') * Q(x khiếu x') / (p(x) * Q(x khiếu x))
-4. Hãy chấp nhận x' với xác suất min ((1, a). Nếu không, hãy ở x.
-5. Lặp lại.
+1. Từ một vị trí nào đó$x$ bắt đầu
+2. Từ đề nghị phân phối (Proposal Distribution)$Q(x' \mid x)$ đề xuất vị trí mới $x'$
+3. 计算接受比:$a = p(x') Q(x \mid x') / (p(x) Q(x' \mid x))$
+4. 以 $\min(1, a)$概率 chấp nhận $x'$, nếu còn ở $x$
+5. 重复
 
-Nếu Q là đối xứng ví dụ, Q(x' (ởx) = Q(x (ởx') = N(x, sigma^2)), tỷ lệ đơn giản hóa thành a = p(x') / p(x. Bạn chỉ cần tỷ lệ xác suất - các định kỳ bình thường hóa hủy bỏ.
+Nếu $Q$Đối với, ví dụ:$Q(x' \mid x) = Q(x \mid x') = \mathcal{N}(x, \sigma^2){}$, chấp nhận được để đơn giản hóa$a = p(x') / p(x)$ chỉ cần tỷ lệ tỷ lệ, kết hợp số lượng thường sẽ bị tiêu diệt
 
-Mạng lưới này được đảm bảo sẽ hội tụ với p ((x) trong điều kiện nhẹ. Nhưng hội tụ có thể chậm nếu đề xuất quá nhỏ (quá trình ngẫu nhiên) hoặc quá lớn (đánh giá cao).
+Trong điều kiện nhiệt độ, dây chuyền bảo đảm nhận được$p(x)$Nhưng đề nghị tiến triển quá nhỏ gần như như quá lớn, quá lớn thường xuyên bị từ chối, đều có thể dẫn đến sự chậm lại.
 
-**Why it works.**Tỷ lệ chấp nhận đảm bảo sự cân bằng chi tiết: xác suất ở x và di chuyển đến x' bằng với xác suất ở x' và di chuyển đến x. Sự cân bằng chi tiết cho thấy p(x) là phân bố tĩnh của chuỗi.
+**为什么有效。**接受比确保细致平衡(Dân tích chi tiết): nằm $x$Không di chuyển đến$x'$                                                                                                                                                                                                                                                              $x'$Không di chuyển đến$x$概率──细致平衡 nghĩa là $p(x)$Đó là sự phân bố ổn định của chuỗi. Vì vậy, quá trình quá trình, mô hình xuất phát từ.$p(x)$
 
-**Practical considerations:**
-- **Burn-in**: loại bỏ các mẫu N đầu tiên. chuỗi cần thời gian để đạt được phân phối tĩnh từ điểm khởi đầu của nó.
-- **Thinning**: giữ mỗi mẫu k-th để giảm sự tương quan tự động.
-- **Multiple chains**: chạy nhiều chuỗi từ các điểm khởi đầu khác nhau. Nếu chúng hội tụ đến cùng một phân bố, bạn có bằng chứng về hội tụ.
-- **Acceptance rate**: cho các đề xuất Gaussian trong d chiều, tỷ lệ chấp nhận tối ưu là khoảng 23% (Roberts & Rosenthal, 2001).
+**实践注意事项：**
+- **预热（Burn-in）：**丢弃前 $N$个样本,链 từ điểm khởi điểm đến điểm phân phối ổn định cần thời gian.
+- **抽稀（Thinning）：**Mỗi lần$k$个样本保留一个, sau đó hạ tự liên quan.
+- **多链（Multiple Chains）：**Từ các điểm khác nhau vận hành nhiều chuỗi. Nếu nhận được phân phối giống nhau, bạn đã nhận được chứng cứ nhận.
+- **接受率（Acceptance Rate）：**Đối với$d$维高斯提议, tỷ lệ chấp nhận tối ưu là khoảng 23% (Robert v. Rosenthal, 2001): "Too high means chain almost not moving, too low means almost rejecting everything" (Trong quá cao nghĩa là chuỗi gần như không di chuyển, quá thấp nghĩa là từ chối hầu như mọi thứ).
 
-### Quá trình Stochastic trong AI
+### AI 中的随机过程(Stochastic Processes trong AI)
 
-| Process | AI Application |
+| 过程 | AI 应用 |
 |---------|---------------|
-| Random walk | Exploration in RL, Node2Vec embeddings |
-| Markov chain | Text generation, MCMC sampling |
-| Brownian motion | Diffusion models (forward process) |
-| Langevin dynamics | Score-based generative models, SGLD |
-| Markov decision process | Reinforcement learning |
-| Metropolis-Hastings | Bayesian inference, posterior sampling |
+| 随机游走 | RL 探索、Node2Vec 嵌入 |
+| 马尔可夫链 | 文本生成、MCMC 采样 |
+| 布朗运动 | 扩散模型的前向过程 |
+| 朗之万动力学 | 基于得分的生成模型、SGLD |
+| 马尔可夫决策过程 | 强化学习 |
+| Metropolis-Hastings | 贝叶斯推断、后验采样 |
 
 ```figure
 random-walk-diffusion
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Máy mô phỏng đi bộ ngẫu nhiên
+### 第 1 步:随机游走模拟器(Bước 1: Chơi bộ đi ngẫu nhiên)
 
 ```python
 import numpy as np
@@ -260,9 +260,9 @@ def random_walk_2d(n_steps, seed=None):
     return x, y
 ```
 
-1D walk lưu trữ tổng tích lũy. Mỗi bước là +1 hoặc -1. Sau n bước, vị trí là tổng. Sự khác biệt tăng tuyến tính với n, do đó lệch chuẩn tăng như sqrt(n.
+Một bước trong quá trình tích lũy lưu trữ, mỗi bước là +1 hoặc -1,$n$Vị trí sau các bước là tổng hợp các bước này.$n$线性增长, vì vậy tiêu chuẩn khác nhau$\sqrt{n}$增长──
 
-### Bước 2: Dòng dây chuyền Markov
+### 第 2 步: 马可夫链(Step 2: chuỗi Markov)
 
 ```python
 class MarkovChain:
@@ -294,9 +294,9 @@ class MarkovChain:
         return np.abs(stationary)
 ```
 
-Phân bố tĩnh là vector tự động trái của P với giá trị tự động 1. Chúng ta tìm thấy nó bằng cách tính toán vector tự động của P^T (trả chuyển các vector tự động trái thành vector tự động phải).
+Định dạng phân bố là $P$Đối với các tính năng giá trị 1 của các tính năng trái.$P^T$Chất lượng đặc trưng tìm thấy nó, vì chuyển đổi từ left characteristic to right characteristic to right characteristic to right.
 
-### Bước 3: Động lực Langevin
+### 第 3 步:朗之万动力学(Bước 3: động lực Langevin)
 
 ```python
 def langevin_dynamics(grad_U, x0, dt, temperature, n_steps, seed=None):
@@ -310,9 +310,9 @@ def langevin_dynamics(grad_U, x0, dt, temperature, n_steps, seed=None):
     return np.array(trajectory)
 ```
 
-Phong trào đẩy x về phía năng lượng thấp. tiếng ồn ngăn chặn nó bị kẹt. Ở trạng thái cân bằng, phân bố các mẫu tương xứng với exp ((-U(x) / nhiệt độ).
+梯度将 $x$推向低能量区域,噪音防止它 bị mắc kẹt.$\exp(-U(x)/\text{temperature})$Đúng là vậy.
 
-### Bước 4: Metropolis-Hastings
+### 第 4 步:Mètropolis-Hastings(Bước 4: Metropolis-Hastings)
 
 ```python
 def metropolis_hastings(target_log_prob, proposal_std, x0, n_samples, seed=None):
@@ -331,11 +331,11 @@ def metropolis_hastings(target_log_prob, proposal_std, x0, n_samples, seed=None)
     return np.array(samples), acceptance_rate
 ```
 
-Các thuật toán đề xuất một điểm mới, kiểm tra xem nó có xác suất cao hơn (hoặc chấp nhận với xác suất tương xứng với tỷ lệ), và lặp lại. Tỷ lệ chấp nhận nên khoảng 23-50% cho sự trộn tốt.
+算法 đưa ra điểm mới, kiểm tra xem tỷ lệ xác suất của nó có cao hơn hay không, hoặc để chấp nhận nó so với tỷ lệ xác suất của thành tích, sau đó lặp lại.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Thực tế, bạn sử dụng thư viện đã được thiết lập cho các thuật toán này. Nhưng hiểu cơ học là quan trọng để gỡ lỗi và điều chỉnh.
+Thực tế sẽ sử dụng cơ sở trưởng thành để thực hiện các thuật toán này, nhưng hiểu cơ chế về điều chỉnh và điều chỉnh rất quan trọng.
 
 ```python
 import numpy as np
@@ -347,7 +347,7 @@ print(f"Expected distance: {np.sqrt(10000):.1f}")
 print(f"Actual distance: {abs(walk[-1])}")
 ```
 
-### Numpy cho các matrices chuyển tiếp
+### 使用 numpy 处理转移矩阵(numpy cho các matrices chuyển tiếp)
 
 ```python
 import numpy as np
@@ -363,15 +363,15 @@ for _ in range(100):
 print(f"Stationary distribution: {np.round(distribution, 4)}")
 ```
 
-Bội số phân bố ban đầu bằng P nhiều lần. Sau đủ lần lặp lại, nó hội tụ với phân bố tĩnh bất kể bạn bắt đầu ở đâu. Đây là phương pháp năng lượng để tìm ra vector tự chủ bên trái.
+将初始分布反复乘以$P$                                                                                                                                                                                                                                                              
 
-### Kết nối với các khung thực tế
+### Với hệ thống thực tế liên kết với các hệ thống thực tế)
 
-- **PyTorch diffusion:**- `DDPMScheduler`Trong khuôn mặt ôm `diffusers`thực hiện các chuỗi Markov phía trước và ngược
-- **NumPyro / PyMC:**Sử dụng MCMC (NUTS samplingler, cải thiện trên Metropolis-Hastings) cho suy luận Bayesian
-- **Gymnasium (RL):**Chức năng bước môi trường xác định quá trình quyết định Markov
+- **PyTorch 扩散：**Nhìn khuôn mặt `diffusers`Trung `DDPMScheduler`实现前向和反向马尔可夫链
+- **NumPyro / PyMC：**Sử dụng MCMC  tiến hành phân tích, trong đó không có mẫu đơn không quay, NUTS) cải tiến Metropolis-Hastings
+- **Gymnasium（RL）：**环境的步骤 函数定义  Máy có thể quyết định quá trình
 
-### Kiểm tra sự hội tụ chuỗi Markov
+### 验证马尔可夫链收(Tìm chứng sự hội tụ của chuỗi Markov)
 
 ```python
 import numpy as np
@@ -385,77 +385,89 @@ print(f"Spectral gap: {spectral_gap:.4f}")
 print(f"Approximate mixing time: {1/spectral_gap:.1f} steps")
 ```
 
-Khoảng cách quang phổ cho bạn biết chuỗi quên đi trạng thái ban đầu nhanh như thế nào. Khoảng cách 0,2 nghĩa là khoảng 5 bước để trộn. Khoảng cách 0,01 nghĩa là khoảng 100 bước. Luôn kiểm tra điều này trước khi chạy mô phỏng dài - một chuỗi trộn chậm tính toán chất thải.
+谱间隙 nói với bạn chuỗi quên trạng thái ban đầu có nhiều hơn. 间隙 là 0.2 có nghĩa là khoảng 5 bước trộn, 间隙 là 0.01 có nghĩa là khoảng 100 bước.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-stochastic-process-advisor.md`-- một lời nhắc giúp xác định khung quy trình stochastic áp dụng cho một vấn đề nhất định
+本课产 出:
+- `outputs/prompt-stochastic-process-advisor.md`: giúp đánh giá cho quyết định vấn đề thích hợp với các loại tự nhiên quá trình khung
 
-## Kết nối
+## 关联知识(Công nối)
 
-| Concept | Where it shows up |
+| 概念 | 出现场景 |
 |---------|------------------|
-| Random walk | Node2Vec graph embeddings, exploration in RL |
-| Markov chain | Token generation in LLMs, MCMC sampling |
-| Brownian motion | Forward diffusion process in DDPM, SDE-based models |
-| Langevin dynamics | Score-based generative models, stochastic gradient Langevin dynamics (SGLD) |
-| Stationary distribution | MCMC convergence target, PageRank |
-| Metropolis-Hastings | Bayesian posterior sampling, simulated annealing |
-| Temperature | LLM sampling, Boltzmann exploration in RL, simulated annealing |
-| Mixing time | Convergence speed of MCMC, spectral gap analysis |
-| Absorbing state | End-of-sequence token, terminal states in RL |
-| Detailed balance | Correctness guarantee for MCMC samplers |
+| 随机游走 | Node2Vec 图嵌入、RL 探索 |
+| 马尔可夫链 | 大语言模型（Large Language Model，LLM）词元生成、MCMC 采样 |
+| 布朗运动 | DDPM 前向扩散、基于随机微分方程（Stochastic Differential Equation，SDE）的模型 |
+| 朗之万动力学 | 基于得分的生成模型、随机梯度朗之万动力学（SGLD） |
+| 平稳分布 | MCMC 收敛目标、PageRank |
+| Metropolis-Hastings | 贝叶斯后验采样、模拟退火 |
+| 温度 | LLM 采样、RL 中的玻尔兹曼探索、模拟退火 |
+| 混合时间 | MCMC 收敛速度、谱间隙分析 |
+| 吸收态 | 序列结束词元、RL 终止状态 |
+| 细致平衡 | MCMC 采样器正确性保证 |
 
-Các mô hình phân tán xứng đáng được chú ý đặc biệt. DDPM (Ho et al., 2020) xác định chuỗi Markov phía trước:
+扩散模型值得特别关注──去噪散概率模型(Deniasing Diffusion Probabilistic Models,DDPM,Ho等,2020) define一条前向马尔可夫链:
 
-```
-q(x_t | x_{t-1}) = N(x_t; sqrt(1-beta_t) * x_{t-1}, beta_t * I)
-```
-
-khi beta_t là một lịch trình tiếng ồn. Sau bước T, x_T là khoảng N(0, I).
-
-```
-p_theta(x_{t-1} | x_t) = N(x_{t-1}; mu_theta(x_t, t), sigma_t^2 * I)
+```math
+q(x_t \mid x_{t-1}) = \mathcal{N}\left(x_t; \sqrt{1-\beta_t} \, x_{t-1}, \beta_t I\right)
 ```
 
-Mỗi bước của thế hệ là một bước trong một chuỗi Markov học.
+Trong số đó $\beta_t$Vì tiếng ồn.$T$步后,$x_T$gần như phục vụ$\mathcal{N}(0, I)$❖ Quá trình phản chiều bởi dự đoán tiếng ồn
 
-SGLD (Stochastic Gradient Langevin Dynamics) kết hợp giảm gradient mini-batch với tiếng ồn Langevin. Thay vì tính toán độ tốc đầy đủ, bạn sử dụng ước tính stochastic và thêm âm thanh chuẩn. Khi tốc độ học tập giảm, SGLD chuyển từ tối ưu hóa sang lấy mẫu -- bạn có được mẫu sau Bayesian gần như miễn phí. Đây là một trong những cách đơn giản nhất để có được ước tính không chắc chắn từ một mạng lưới thần kinh.
+```math
+p_\theta(x_{t-1} \mid x_t) = \mathcal{N}\left(x_{t-1}; \mu_\theta(x_t, t), \sigma_t^2 I\right)
+```
 
-Ý tưởng quan trọng trong tất cả các mối liên hệ này: các quy trình stochastic không chỉ là các công cụ lý thuyết. Chúng là cơ chế tính toán bên trong các hệ thống AI hiện đại. Khi bạn điều chỉnh nhiệt độ của một LLM, bạn đang điều chỉnh một chuỗi Markov. Khi bạn đào tạo một mô hình phân tán, bạn đang học cách đảo ngược một quá trình giống như chuyển động Brownian. Khi bạn chạy suy luận Bayesian, bạn đang xây dựng một chuỗi hội tụ với phía sau.
+Mỗi bước tạo là một bước học được của chuỗi Markov.
 
-## Các bài tập
+随机梯度朗之万动力学(Stochastic Gradient Langevin Dynamics,SGLD) sẽ giảm gradient khối lượng nhỏ kết hợp với 朗之万噪音. Không tính được gradient hoàn chỉnh, nhưng sử dụng ước tính随机并添加经校准的噪音.
 
-1. **Simulate 1000 random walks of 10000 steps.**Chụp bản phân phối các vị trí cuối cùng. Kiểm tra nó là khoảng Gaussian với trung bình 0 và lệch chuẩn sqrt(10000) = 100.
+穿越这些联系的关键洞见是:随机过程不仅仅是理论工具,也是现代 AI 系统内部的计算机制――调整LLM 温度,就是调整马尔可夫链;训练扩散模型,就是学习反转类似布朗运动的过程;运行贝叶斯推断,就是构建收到后验的链――
 
-2. **Build a text generator using a Markov chain.**Trình luyện trên một tập hợp nhỏ: cho mỗi từ, đếm chuyển tiếp đến từ tiếp theo. Xây dựng các trận chuyển tiếp. Tạo ra các câu mới bằng cách lấy mẫu từ chuỗi.
+## 练习(Các bài tập)
 
-3. **Implement simulated annealing**sử dụng Metropolis-Hastings. Bắt đầu ở nhiệt độ cao (tận dụng hầu hết mọi thứ) và dần dần làm mát (tận dụng chỉ cải tiến). Sử dụng nó để tìm tối thiểu của một chức năng với nhiều tối thiểu địa phương.
+1. **模拟 1000 次、每次 10000 步的随机游走。** vẽ phân bố vị trí cuối cùng, xác minh nó gần như là giá trị trung bình 0 标准差 $\sqrt{10000} = 100$Sự phân bố cao...
 
-4. **Compare Langevin dynamics at different temperatures.**Mô hình từ tiềm năng hố hai U(x) = (x^2 - 1)^2. ở nhiệt độ thấp, các mẫu tập hợp trong một hố.
+2. **使用马尔可夫链构建文本生成器。**Trong bài tập trên các ngôn ngữ nhỏ, tập luyện số lần chuyển đổi từng từ đến một từ sau, xây dựng chuyển đổi mô hình.
 
-5. **Implement the forward diffusion process.**Bắt đầu với một tín hiệu 1D (ví dụ, một sóng âm đạo). Thêm tiếng ồn dần dần hơn 100 bước với một lịch trình tiếng ồn tuyến tính. Hãy cho thấy tín hiệu suy giảm xuống là tiếng ồn tinh khiết. Sau đó thực hiện một biểu tượng đơn giản đảo ngược quá trình (ngay cả một sự ngây thơ mà chỉ trừ được tiếng ồn ước tính).
+3. **使用 Metropolis-Hastings 实现模拟退火（Simulated Annealing）。**Từ nhiệt độ cao, hầu như chấp nhận tất cả các đề xuất, từ từ giảm nhiệt, chỉ chấp nhận cải tiến.
 
-## Các điều khoản chính
+4. **比较不同温度的朗之万动力学。**Từ hai tình huống$U(x) = (x^2 - 1)^2$采样──低温时样本聚集在一个势,高温时分布在两个势──找到链开始在两个势之间混合的临界温度──
 
-| Term | What people say | What it actually means |
+5. **实现前向扩散过程。**Từ một chiều tín hiệu, ví dụ như sóng âm, sử dụng điều chỉnh tiếng ồn tuyến tính, dần dần thêm tiếng ồn trong 100 bước.
+
+### 提示(Công cớ)
+
+**练习 1。**Với 1000 giống.`random_walk_1d(10000, seed=i)`Và giữ vị trí cuối cùng của mỗi lần. Chọn xem giá trị trung bình có gần 0, tiêu chuẩn có gần 100, cũng như khoảng 68% vị trí cuối cùng có rơi giữa -100 đến 100 không.
+
+**练习 2。**统计 số lần xuất hiện của mỗi từ đối với từ lân cận, sau đó phân chia mỗi dòng bằng tổng số lần của dòng, làm cho mỗi dòng của nó và là 1  sẽ truyền các矩阵`MarkovChain(transition_matrix, state_names)`Không được điều chỉnh`simulate`◊ kiểm tra mỗi đối tượng từ trong các bản xuất bản có xuất hiện trong bộ phận ngôn ngữ không?
+
+**练习 3。**              $\exp(-\Delta / T)$ chấp nhận điểm khác, và sẽ làm mỗi bước sau $T$乘以一个因子 ((如 0.99) ⋅ trên một hàm có giá trị tối thiểu được biết,并将结果与精细网格搜索对比.
+
+**练习 4。**梯度为 $4x(x^2 - 1)$, vì vậy truyền tải cho chúng ta`langevin_dynamics(grad_U, x0, dt, temperature, n_steps)`❖ nằm trong $x = 0$Độ cao của các vị trí là 1, do đó nhiệt độ thống kê từ 0,05 đến 1 giờ.$x$Các dấu hiệu thay đổi số lần, tìm kiếm số bắt đầu tăng nhiệt độ nhanh chóng.
+
+**练习 5。**调用 `diffusion_forward(signal, 100)`, sẽ là bước cuối cùng của $\bar{\alpha}$计算为 $(1 - \beta_t)$    $\bar{\alpha}$远离 0, chỉ ra tín hiệu không phải là tiếng ồn đơn thuần, vì vậy hãy nâng cao `beta_end`✿ Đầu tiên dùng tiếng ồn thực sự để kiểm tra máy ✿:$(x_t - \sqrt{1 - \bar{\alpha}_t} \epsilon)/\sqrt{\bar{\alpha}_t}$必须精确恢复原始信号――
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Random walk | "Coin-flip movement" | A process where position changes by random increments at each step |
-| Markov property | "Memoryless" | The future depends only on the present state, not on the history |
-| Transition matrix | "The probability table" | P[i][j] = probability of moving from state i to state j |
-| Stationary distribution | "The long-run average" | The distribution pi where pi*P = pi -- the chain's equilibrium |
-| Brownian motion | "Random jiggling" | The continuous-time limit of a random walk, B(t) ~ N(0, t) |
-| Langevin dynamics | "Gradient descent with noise" | Update rule that combines deterministic gradient and random perturbation |
-| MCMC | "Walking toward the target" | Constructing a Markov chain whose stationary distribution is the one you want |
-| Metropolis-Hastings | "Propose and accept/reject" | MCMC algorithm that uses acceptance ratios to ensure convergence |
-| Temperature | "The randomness knob" | Parameter controlling the tradeoff between exploration and exploitation |
-| Diffusion process | "Noise in, noise out" | Forward: gradually add noise. Reverse: gradually remove it. Generates data. |
+| 随机游走（Random Walk） | “抛硬币式移动” | 每步位置按随机增量变化的过程 |
+| 马尔可夫性质（Markov Property） | “无记忆” | 未来只依赖当前状态，不依赖历史 |
+| 转移矩阵（Transition Matrix） | “概率表” | $P[i][j]$ = 从状态 $i$ 转移到状态 $j$ 的概率 |
+| 平稳分布（Stationary Distribution） | “长期平均” | 满足 $\pi P = \pi$ 的分布 $\pi$，即链的平衡状态 |
+| 布朗运动（Brownian Motion） | “随机抖动” | 随机游走的连续时间极限，$B(t) \sim \mathcal{N}(0, t)$ |
+| 朗之万动力学（Langevin Dynamics） | “带噪声的梯度下降” | 结合确定性梯度与随机扰动的更新规则 |
+| 马尔可夫链蒙特卡洛（MCMC） | “走向目标” | 构造平稳分布等于目标分布的马尔可夫链 |
+| Metropolis-Hastings | “提议并接受/拒绝” | 通过接受比确保收敛的 MCMC 算法 |
+| 温度（Temperature） | “随机性旋钮” | 控制探索与利用权衡的参数 |
+| 扩散过程（Diffusion Process） | “加噪再去噪” | 前向逐渐添加噪声，反向逐渐移除噪声，从而生成数据 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- **Ho, Jain, Abbeel (2020)**- "Thử bác bỏ các mô hình xác suất phân tán". Bài báo DDPM đã khởi động cuộc cách mạng mô hình phân tán.
-- **Song & Ermon (2019)**-- "Mô hình hóa tổng thể bằng cách ước tính các gradient của phân phối dữ liệu". Phương pháp dựa trên điểm sử dụng động lực Langevin cho việc lấy mẫu.
-- **Roberts & Rosenthal (2004)**-- "Thống kê Markov và thuật toán MCMC". Lý thuyết đằng sau khi và tại sao MCMC hoạt động.
-- **Norris (1997)**- "Markov Chains". - Cuốn sách giáo khoa tiêu chuẩn.
-- **Welling & Teh (2011)**"Sự học Bayesian thông qua động lực Langevin Gradient Stochastic". Kết hợp SGD với động lực Langevin cho suy luận Bayesian có thể mở rộng.
+- **Ho、Jain、Abbeel（2020）**:去噪散概率模型(Denoising Diffusion Probabilistic Models)。开启扩散模型变革的DDPM 论文,清晰推导前向与反向马尔可夫链。
+- **Song 与 Ermon（2019）**: Thông qua ước tính phân bố dữ liệu được tạo thành xây dựng mô hình(Tình hình hóa tổng thể bằng cách ước tính các gradient phân phối dữ liệu)。 sử dụng các phương pháp dựa trên điểm số──
+- **Roberts 与 Rosenthal（2004）**:一般状态空间马尔可夫链与MCMC 算法(General state space Markov chains and MCMC algorithms)  Giải thích MCMC 何时以及为何有效的理论──
+- **Norris（1997）**Các chuỗi Markov (Markov Chains)  tiêu chuẩn giáo dục, bao gồm thu nhập, phân phối ổn định và lần đầu tiên đến thời gian.
+- **Welling 与 Teh（2011）**Thông qua các bước tiến theo học của Bayez (Bayez) (Basean Learning via Stochastic Gradient Langevin Dynamics)

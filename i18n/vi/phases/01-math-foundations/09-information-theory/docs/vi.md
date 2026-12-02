@@ -1,155 +1,161 @@
-# Lý thuyết thông tin
+# 信息论(Thi lý thông tin)
 
-> Lý thuyết thông tin đo lường sự ngạc nhiên.
+> 信息论 đo mức độ bất ngờ, hàm mất mát dựa trên nó.
 
 **Type:** Learn
-**Language:**Python
-**Prerequisites:** Phase 1, Lesson 06 (Probability)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 06 课（概率）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xét entropy, cross-entropy, và KL divergence từ đầu và giải thích mối quan hệ của họ
-- Kết luận tại sao giảm thiểu tổn thất entropy chéo tương đương với tối đa hóa xác suất log
-- Xét thông tin lẫn nhau giữa các tính năng và mục tiêu để xếp hạng tầm quan trọng của tính năng
-- Giải thích sự phức tạp như kích thước từ vựng hiệu quả mà mô hình ngôn ngữ chọn từ
+- Từ零计算(Entropy) 交叉(Cross-entropy) và KL 散度(KullbackLeibler Divergence,KL), giải thích mối quan hệ giữa chúng
+- 推导为什么最小化交叉损失等于最大化对数似然
+- 计算特征与目标之间的互信息(Tương đối thông tin), theo thứ tự về tầm quan trọng của các đặc điểm
+- 将困惑度(Perplexity) giải thích cho ngôn ngữ mô hình chọn lựa khi đối mặt với
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Anh gọi`CrossEntropyLoss()`bạn thấy "sự phức tạp" trong mỗi bài báo về ngôn ngữ. bạn đọc về sự khác biệt KL trong VAE, chưng cất, và RLHF.
+Bạn tập mỗi phân loại mô hình khi bạn sẽ được điều chỉnh `CrossEntropyLoss()`, trong các bài luận về mô hình ngôn ngữ sẽ thấy sự bối rối, trong sự biến đổi tự lập trình lập trình, Variational Autoencoder, VAE) 蒸 và dựa trên phản ứng con người (Reflection Learning from Human Feedback, RLHF) sẽ được đọc đến KL 散度.
 
-Lý thuyết thông tin cho bạn ngôn ngữ để lý luận về sự không chắc chắn, nén và dự đoán. Claude Shannon phát minh ra nó vào năm 1948 để giải quyết các vấn đề giao tiếp.
+信息论 đã cung cấp thảo luận về sự không chắc chắn, nén và dự đoán ngôn ngữ. Claude Shannon đã thành lập nó vào năm 1948, nhằm giải quyết vấn đề giao thông.
 
-Bài học này xây dựng mọi công thức từ đầu để bạn thấy chúng đến từ đâu và tại sao chúng hoạt động.
+Bài học này từ không xây dựng mỗi công thức, để bạn hiểu nguồn gốc của chúng và tại sao nó hiệu quả.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Nội dung thông tin (Sự ngạc nhiên)
+### 信息量:意外程度(Tổng thông tin (Sự ngạc nhiên))
 
-Khi một điều gì đó không có khả năng xảy ra, nó mang lại nhiều thông tin hơn.
+Khi điều gì đó không thể xảy ra, mang theo thông tin thêm.
 
-Nội dung thông tin của một sự kiện có khả năng p là:
+概率为$p$Các sự kiện,其信息量(Danh nội dung thông tin)为:
 
-```
-I(x) = -log(p(x))
-```
-
-Sử dụng log base 2 cho bạn bit, sử dụng log tự nhiên cho bạn nats, cùng một ý tưởng, đơn vị khác nhau.
-
-```
-Event              Probability    Surprise (bits)
-Fair coin heads    0.5            1.0
-Rolling a 6        0.167          2.58
-1-in-1000 event    0.001          9.97
-Certain event      1.0            0.0
+```math
+I(x) = -\log(p(x))
 ```
 
-Một số sự kiện không có thông tin nào, bạn đã biết chúng sẽ xảy ra.
-
-### Entropy (Tầm ngạc nhiên trung bình)
-
-Entropy là sự bất ngờ mong đợi trên tất cả các kết quả có thể của một phân phối.
+以 2 为底对数得到比特(Bit), tự nhiên对数得到奈特(Nat) ⋅概念相同,单位不同──
 
 ```
-H(P) = -sum( p(x) * log(p(x)) )  for all x
+事件               概率           意外程度（比特）
+公平硬币正面       0.5            1.0
+掷出 6 点          0.167          2.58
+千分之一的事件     0.001          9.97
+必然事件           1.0            0.0
 ```
 
-Một đồng xu công bằng có entropy tối đa cho một biến nhị phân: 1 bit. Một đồng xu thiên vị (99% đầu) có entropy thấp: 0,08 bit. Bạn đã biết điều gì sẽ xảy ra, vì vậy mỗi lần lùi cho bạn biết hầu như không có gì.
+Số lượng thông tin về những sự kiện nhất định là không, bởi vì bạn đã biết chúng sẽ xảy ra.
 
-```
-Fair coin:    H = -(0.5 * log2(0.5) + 0.5 * log2(0.5)) = 1.0 bit
-Biased coin:  H = -(0.99 * log2(0.99) + 0.01 * log2(0.01)) = 0.08 bits
-```
+### :平均意外程度 (Tỷ lệ bất ngờ trung bình)
 
-Entropy đo lường sự không chắc chắn không thể giảm trong phân bố.
+ là một kỳ vọng không ngờ về kết quả phân phối tất cả các khả năng.
 
-### Cross-Entropy (Tức năng mất mát bạn sử dụng hàng ngày)
-
-Cross-entropy đo lường sự ngạc nhiên trung bình khi bạn sử dụng phân phối Q để mã hóa các sự kiện thực sự đến từ phân phối P.
-
-```
-H(P, Q) = -sum( p(x) * log(q(x)) )  for all x
+```math
+H(P) = -\sum_{x} p(x) \log(p(x))
 ```
 
-P là phân bố thực (chữ liệu). Q là dự đoán của mô hình của bạn. Nếu Q phù hợp hoàn hảo với P, sự thấu trăng bằng entropy. Bất kỳ sự không phù hợp nào sẽ làm cho nó lớn hơn.
+Giá trị tối đa của biến đổi 2元 của đồng xu công bằng: 1 比特──有偏硬币(99% 为正面) của  rất thấp: 0.08 比特──你基本知道结果,因此每次抛几乎不提供信息──
 
-Trong phân loại, P là một vector nóng (tầng thực có xác suất 1, mọi thứ khác là 0). Điều này đơn giản hóa sự chéo entropy thành:
-
-```
-H(P, Q) = -log(q(true_class))
-```
-
-Đó là toàn bộ công thức mất lượng trần trần để phân loại.
-
-### KL Sự khác biệt (trái cách giữa các phân phối)
-
-KL khác biệt đo lường mức độ bất ngờ thêm bạn nhận được khi sử dụng Q thay vì P.
-
-```
-D_KL(P || Q) = sum( p(x) * log(p(x) / q(x)) )  for all x
-             = H(P, Q) - H(P)
+```math
+\begin{aligned}
+\text{Fair coin:} \quad & H = -(0.5 \log_2(0.5) + 0.5 \log_2(0.5)) = 1.0 \text{ bit} \\
+\text{Biased coin:} \quad & H = -(0.99 \log_2(0.99) + 0.01 \log_2(0.01)) = 0.08 \text{ bits}
+\end{aligned}
 ```
 
-Cross-entropy là entropy cộng với sự phân chia KL. Vì entropy của sự phân bố thực là không đổi trong quá trình tập luyện, giảm thiểu cross-entropy là giống như giảm thiểu sự phân chia KL. Bạn đang đẩy phân bố mô hình của bạn về phía sự phân bố thực.
+ Đánh giá phân bố không thể loại bỏ không chắc chắn.
 
-KL divergence không đối xứng: D_KL(P  Q) != D_KL(Q  P). Nó không phải là một thước đo khoảng cách thực.
+### 交叉: 你每日使用的损失函数(Cross-Entropy (Công trình mất mát bạn sử dụng mỗi ngày))
 
-### Thông tin lẫn nhau
+交叉衡量用分布 $Q$编码 thực tế đến với bản thân $P$Trong thời gian xảy ra, trung bình có nhiều sự bất ngờ.
 
-Thông tin lẫn nhau đo lường biết một biến cho bạn biết bao nhiêu về một biến khác.
-
-```
-I(X; Y) = H(X) - H(X|Y)
-        = H(X) + H(Y) - H(X, Y)
+```math
+H(P, Q) = -\sum_{x} p(x) \log(q(x))
 ```
 
-Nếu X và Y độc lập, thông tin chung là không. Biết một không nói gì về người khác. Nếu chúng tương quan hoàn hảo, thông tin chung bằng entropi của bất kỳ biến nào.
+$P$是真实分布(标签),$Q$                                                                                                                                                                                                                                                              $Q$Với$P$完全一致,交叉就等于──任何不匹配都会使它增大──
 
-Trong việc lựa chọn tính năng, thông tin lẫn nhau cao giữa một tính năng và mục tiêu có nghĩa là tính năng đó hữu ích.
+分类中,$P$是独热向量(One-hot Vector,真实类别概率为 1,其余为 0) ・・・因此交叉简化为:
 
-### Entropy có điều kiện
-
-H(Y trong X) đo mức độ không chắc chắn về Y sau khi bạn quan sát X.
-
-```
-H(Y|X) = H(X,Y) - H(X)
+```math
+H(P, Q) = -\log(q(\text{true\_class}))
 ```
 
-Hai cực đoan:
-- Nếu X hoàn toàn xác định Y, thì H(Y ≠X) = 0. Biết X loại bỏ tất cả sự không chắc chắn về Y. Ví dụ: X = nhiệt độ ở độ C, Y = nhiệt độ ở độ Fahrenheit.
-- Nếu X không nói gì với bạn về Y, thì H(YX ải) = H(Y). Biết X không làm giảm sự không chắc chắn của bạn. Ví dụ: X = đánh đồng, Y = thời tiết ngày mai.
+Đây là công thức hoàn chỉnh của phân loại giao dịch: tối đa hóa xác suất dự đoán đúng loại.
 
-Entropy có điều kiện luôn không âm và không bao giờ vượt quá H(Y):
+### KL 散度: khoảng cách giữa phân phối
 
-```
-0 <= H(Y|X) <= H(Y)
-```
+KL 散度衡用 $Q$ thay thế $P$时增加了多少意外程度──
 
-Trong máy học, entropy có điều kiện xuất hiện trong các cây quyết định. Tại mỗi chia, thuật toán chọn tính năng X làm giảm thiểu H(Y) - tính năng loại bỏ sự không chắc chắn nhất về nhãn Y.
-
-### Nhóm nhôm
-
-H ((X,Y) là entropy của phân phối chung của X và Y cùng nhau.
-
-```
-H(X,Y) = -sum sum p(x,y) * log(p(x,y))   for all x, y
+```math
+\begin{aligned}
+D_{KL}(P \,\|\, Q) &= \sum_{x} p(x) \log(p(x) / q(x)) \\
+&= H(P, Q) - H(P)
+\end{aligned}
 ```
 
-Cất lượng chính:
+交叉等于加 KL 散度──trong thời gian tập luyện phân bố thực sự của 恒定, do đó tối thiểu hóa交叉等于 tối thiểu hóa KL 散度──
 
-```
-H(X,Y) <= H(X) + H(Y)
+KL 散度不对称:$D_{KL}(P \Vert Q) \ne D_{KL}(Q \Vert P)$Không phải là một thước đo khoảng cách thực sự.
+
+### 互信息(Tác giả lẫn nhau)
+
+互信息衡量知道一个变量之后,能获得多少关于另一个变量的信息──
+
+```math
+\begin{aligned}
+I(X; Y) &= H(X) - H(X \mid Y) \\
+&= H(X) + H(Y) - H(X, Y)
+\end{aligned}
 ```
 
-Sự bình đẳng tồn tại khi X và Y độc lập. Nếu họ chia sẻ thông tin, entropy chung là ít hơn tổng của entropy riêng lẻ. entropy "không còn" chính xác là thông tin lẫn nhau.
+Nếu $X$Với$Y$独立,互信息为零,知道一个变量不能提供另一个变量的信息―― Nếu cả hai hoàn toàn liên quan,互信息等于任意一个变量──
+
+Trong các đặc điểm chọn, đặc điểm và mục tiêu của thông tin tương tác cao, minh họa đặc điểm hữu ích; thông tin tương tác thấp, minh họa nó là tiếng ồn.
+
+### 条件(Tình trạng Entropy)
+
+$H(Y \mid X)$衡量观察 $X$后,$Y$Còn nhiều sự không chắc chắn.
+
+```math
+H(Y \mid X) = H(X,Y) - H(X)
+```
+
+两种极端情况:
+- Nếu $X$完全决定 $Y$,则 $H(Y \mid X) = 0$✿ biết ✿$X$- Đúng rồi.$Y$:$X$= 摄氏温度,$Y$= 华氏温度.
+- Nếu $X$Không cung cấp bất cứ điều gì về $Y$        $H(Y \mid X) = H(Y)$✿ biết ✿$X$完全不会减少不确定性──ví dụ:$X$= kết quả của việc bỏ tiền tệ,$Y$= Cuaca ngày mai
+
+条件始终非负,且不超过 $H(Y)$- Có thể là:
+
+```math
+0 \le H(Y \mid X) \le H(Y)
+```
+
+Trong học máy, các phương pháp quyết định sẽ sử dụng các điều kiện.$H(Y \mid X)$Các đặc điểm nhỏ nhất$X$, tức là loại bỏ nhãn$Y$Đặc điểm không chắc chắn nhất:
+
+### 联合(Thiên nhập chung)
+
+$H(X,Y)$ $X$Với$Y$联合分布的──
+
+```math
+H(X,Y) = -\sum_{x} \sum_{y} p(x,y) \log(p(x,y))
+```
+
+关键性质:
+
+```math
+H(X,Y) \le H(X) + H(Y)
+```
+
+Khi đó$X$Với$Y$Nếu chúng chia sẻ thông tin, thì kết hợp nhỏ hơn so với nhau.
 
 ```mermaid
 graph TD
-    subgraph "Information Venn Diagram"
+    subgraph "信息维恩图（Information Venn Diagram）"
         direction LR
         HX["H(X)"]
         HY["H(Y)"]
-        MI["I(X;Y)<br/>Mutual<br/>Information"]
+        MI["I(X;Y)<br/>互信息"]
         HXgY["H(X|Y)<br/>= H(X) - I(X;Y)"]
         HYgX["H(Y|X)<br/>= H(Y) - I(X;Y)"]
         HXY["H(X,Y) = H(X) + H(Y) - I(X;Y)"]
@@ -166,120 +172,126 @@ graph TD
     HXY -.- HYgX
 ```
 
-Các mối quan hệ:
-- H(X,Y) = H(X) + H(Y
-- (X;Y) = H(X) - H(IX
-- H(X,Y) = H(X) + H(Y) - I(X;Y)
+关系如下:
+- $H(X,Y) = H(X) + H(Y \mid X) = H(Y) + H(X \mid Y)$
+- $I(X;Y) = H(X) - H(X \mid Y) = H(Y) - H(Y \mid X)$
+- $H(X,Y) = H(X) + H(Y) - I(X;Y)$
 
-### Thông tin lẫn nhau (Thâm sâu)
+### 深入理解互信息(Thiết tin lẫn nhau (Thâm sâu))
 
-Thông tin lẫn nhau I(X;Y) định lượng mức độ biết một biến làm giảm sự không chắc chắn về biến khác.
+互信息 $I(X;Y)$量化知道 sau khi một biến đổi, sự không chắc chắn của biến đổi khác giảm nhiều hơn.
 
+```math
+\begin{aligned}
+I(X;Y) &= H(X) - H(X \mid Y) \\
+&= H(Y) - H(Y \mid X) \\
+&= H(X) + H(Y) - H(X,Y) \\
+&= \sum_{x} \sum_{y} p(x,y) \log\left(\frac{p(x,y)}{p(x) \, p(y)}\right)
+\end{aligned}
 ```
-I(X;Y) = H(X) - H(X|Y)
-       = H(Y) - H(Y|X)
-       = H(X) + H(Y) - H(X,Y)
-       = sum sum p(x,y) * log(p(x,y) / (p(x) * p(y)))
-```
 
-Các tính chất:
-- I ((X;Y) >= 0 luôn luôn. Bạn không bao giờ mất thông tin bằng cách quan sát một cái gì đó.
-- I(X;Y) = 0 nếu và chỉ khi X và Y độc lập.
-- I(X;Y) = I(Y;X). Nó là đối xứng, không giống như sự phân biệt KL.
-- I ((X;X) = H ((X). Một biến chia sẻ tất cả thông tin của nó với chính nó.
+性质:
+- 始终有$I(X;Y) \ge 0$✿ Quan sát sẽ khiến bạn mất thông tin✿
+- Khi và chỉ khi$X$Với$Y$独立时,$I(X;Y) = 0$
+- $I(X;Y) = I(Y;X)$Nó có tính đối xứng, khác với KL 散度.
+- $I(X;X) = H(X)$变量与自己共享全部信息──
 
-**Mutual information for feature selection.**Trong ML, bạn muốn các tính năng có thông tin về mục tiêu. Thông tin chung cho bạn một cách định nghĩa để xếp hạng các tính năng:
+**用互信息做特征选择。**Trong học máy, bạn cần phải có khả năng cung cấp các tính năng của thông tin mục tiêu. Thông tin tương tác cung cấp một phương pháp sắp xếp tính năng dựa trên lý thuyết:
 
-1. Đối với mỗi tính năng X_i, tính toán I(X_i; Y) nơi Y là biến mục tiêu.
-2. Các tính năng xếp hạng theo điểm MI.
-3. Giữ các tính năng k trên.
+1. Đối với mỗi đặc điểm$X_i$,计算 $I(X_i; Y)$, trong số đó $Y$là mục tiêu biến đổi.
+2. 按互信息(MI) 得分对特征排序──
+3. 保留前 $k$个特征:
 
-Điều này hoạt động cho bất kỳ mối quan hệ nào giữa tính năng và mục tiêu -- tuyến tính, không tuyến tính, đơn điệu, hay không. Sự tương quan chỉ bắt được mối quan hệ tuyến tính. MI bắt được mọi thứ.
+Điều này áp dụng cho mối quan hệ tùy chọn giữa các đặc điểm và mục tiêu: tuyến tính, không tuyến tính, đơn调 hoặc không đơn调. Các hệ số liên quan của Pearson chỉ có thể nắm bắt mối quan hệ tuyến tính.
 
-| Method | Detects | Computational cost | Handles categorical? |
+| 方法 | 可检测关系 | 计算成本 | 能处理类别变量？ |
 |--------|---------|-------------------|---------------------|
-| Pearson correlation | Linear relationships | O(n) | No |
-| Spearman correlation | Monotonic relationships | O(n log n) | No |
-| Mutual information | Any statistical dependency | O(n log n) with binning | Yes |
+| 皮尔逊相关（Pearson Correlation） | 线性关系 | $O(n)$ | 否 |
+| 斯皮尔曼相关（Spearman Correlation） | 单调关系 | $O(n \log n)$ | 否 |
+| 互信息（Mutual Information） | 任意统计依赖 | 使用分箱时 $O(n \log n)$ | 是 |
 
-### Đánh nhẹ nhãn và phân khúc chéo
+### 标签平滑与交叉(Làm nhãn làm mượt và chéo-entropy)
 
-Phân loại tiêu chuẩn sử dụng các mục tiêu cứng: [0, 0, 1, 0].
+标准分类使用硬目标:[0, 0, 1, 0]──真实类别概率为 1,其余为 0──标签平滑(Lebel Smoothing) 用软目标替代它们:
 
-```
-soft_target = (1 - epsilon) * hard_target + epsilon / num_classes
-```
-
-Với epsilon = 0,1 và 4 lớp:
-- Mục tiêu cứng: [0, 0, 1, 0]
-- Mục tiêu mềm: [0,025, 0,025, 0,925, 0,025]
-
-Từ quan điểm lý thuyết thông tin, thanh trơn nhãn làm tăng sự phân phối mục tiêu. Các mục tiêu cứng một nóng có entropy 0 - không có sự không chắc chắn. Các mục tiêu mềm có entropy tích cực.
-
-Tại sao điều này giúp ích:
-- Thiết lập các mô hình từ việc dẫn các logit đến các giá trị cực đoan (những logit vô hạn sẽ cần thiết để phù hợp hoàn hảo với một mục tiêu nóng trong khi giao hợp entropy)
-- Hành động như một sự thường xuyên hóa: mô hình không thể 100% tự tin
-- Cải thiện hiệu chuẩn: xác suất dự đoán phản ánh tốt hơn sự không chắc chắn thực sự
-- Giảm khoảng cách giữa việc đào tạo và hành vi suy luận
-
-Sự mất entropy chéo với thanh thản nhãn trở thành:
-
-```
-L = (1 - epsilon) * CE(hard_target, prediction) + epsilon * H_uniform(prediction)
+```math
+\text{soft\_target} = (1 - \epsilon) \cdot \text{hard\_target} + \epsilon / \text{num\_classes}
 ```
 
-Thuật ngữ thứ hai trừng phạt những dự đoán không đồng nhất -- một sự điều chỉnh trực tiếp về sự tin tưởng.
+Khi đó$\epsilon = 0.1$Có 4 loại:
+- 硬目标:[0, 0, 1, 0]
+- 软目标:[0.025, 0.025, 0.925, 0.025]
 
-### Tại sao sự phân loại qua nhau là sự mất mát
+Từ góc độ quan điểm thông tin, nhãn hiệu đồng đều tăng mục tiêu phân phối ── cứng độc lập mục tiêu  0, không có sự không chắc chắn ── mềm mục tiêu  vì chính xác ──
 
-Ba quan điểm, cùng kết luận.
+Những lợi ích của việc làm như thế:
+- 防止模型将 logits 推到极端值 ((在交叉下, 为了完全匹配独热目标,需要无穷大的 logits)
+- 起正则化作用: mô hình không thể đạt được 100% sự tự tin
+- 改善校准:预测概率更能反映真实不确定性
+- Giảm sự khác biệt giữa việc đào tạo và hành vi tư vấn
 
-**Information theory view.**Cross-entropy đo số lượng bit bạn lãng phí bằng cách sử dụng phân phối của mô hình thay vì phân phối thực sự.
+Sử dụng 标签平滑后交叉损失变为:
 
-**Maximum likelihood view.**Đối với các mẫu đào tạo N với lớp y_i thực:
-
-```
-Likelihood     = product( q(y_i) )
-Log-likelihood = sum( log(q(y_i)) )
-Negative log-likelihood = -sum( log(q(y_i)) )
-```
-
-Dòng cuối là mất đi entropy chéo. Giảm thiểu entropy chéo = tối đa hóa khả năng dữ liệu đào tạo theo mô hình của bạn.
-
-**Gradient view.**Độ nghiêng của sự hòa trộn liên quan đến các logit đơn giản (được dự đoán - đúng). sạch, ổn định và nhanh chóng tính toán.
-
-### Bits vs Nats
-
-Sự khác biệt duy nhất là cơ sở log.
-
-```
-log base 2   -> bits      (information theory tradition)
-log base e   -> nats      (machine learning convention)
-log base 10  -> hartleys  (rarely used)
+```math
+L = (1 - \epsilon) \cdot \text{CE}(\text{hard\_target}, \text{prediction}) + \epsilon \cdot H_{\text{uniform}}(\text{prediction})
 ```
 
-1 nat = 1/ln(2) bit = 1,4427 bit. PyTorch và TensorFlow sử dụng log tự nhiên (nats) theo mặc định.
+Thứ hai là hình phạt phân phối phân phối trung bình, trực tiếp đối với niềm tin được điều chỉnh.
 
-### Sự bối rối
+### 交叉为何是标准分类损失( Tại sao Cross-Entropy là sự mất mát phân loại)
 
-Sự bối rối là số lượng biểu thức của sự phân cực. Nó cho bạn biết số lượng thực tế của các lựa chọn tương tự khả năng mô hình không chắc chắn giữa.
+三个视角, kết luận giống nhau.
+
+**信息论视角。**交叉 đo lường phân phối mô hình thay vì phân phối thực sự đã lãng phí nhiều bit.
+
+**最大似然视角。**对于真实类别为 $y_i$của $N$个训练样本:
+
+```math
+\begin{aligned}
+\text{Likelihood} &= \prod_i q(y_i) \\
+\text{Log-likelihood} &= \sum_i \log(q(y_i)) \\
+\text{Negative log-likelihood} &= -\sum_i \log(q(y_i))
+\end{aligned}
+```
+
+Cuối cùng là giao thông 损失 损失 最小化交叉  = tối đa hóa mô hình dưới hình thức 训练数据的似然
+
+**梯度视角。**交叉对逻辑的梯度就是 (预测 - true),简洁、稳定、计算快──因此它与软max 非常契合──
+
+### 比特与奈特(Bits vs Nats)
+
+Sự khác biệt duy nhất là đối với số lượng.
 
 ```
-Perplexity = 2^H(P,Q)   (if using bits)
-Perplexity = e^H(P,Q)   (if using nats)
+以 2 为底的对数  -> 比特（bits，信息论传统）
+以 e 为底的对数  -> 奈特（nats，机器学习惯例）
+以 10 为底的对数 -> 哈特莱（hartleys，很少使用）
 ```
 
-Một mô hình ngôn ngữ với độ phức tạp 50 trung bình là nhầm lẫn như thể nó phải chọn một cách đồng đều từ 50 mã thông báo tiếp theo có thể.
+1 nat = $1/\ln(2)$bit = 1.4427 bit──PyTorch 和 TensorFlow 默认使用自然对数(奈特)──
 
-GPT-2 đạt được độ phức tạp ~ 30 trên các tiêu chuẩn chung.
+### 困惑度(Khác bối rối)
+
+困惑度 là chỉ số của giao dịch, cho thấy mô hình không thể xác định lựa chọn, tương đương với số lượng các lựa chọn có thể khác.
+
+```math
+\begin{aligned}
+\text{Perplexity} &= 2^{H(P,Q)} \quad \text{(if using bits)} \\
+\text{Perplexity} &= e^{H(P,Q)} \quad \text{(if using nats)}
+\end{aligned}
+```
+
+困惑度为 50 个语言模型, trung bình, tương đương với phải chọn trung bình từ 50 个可能的下一个词元中──越低越好──
+
+GPT-2 trong các lĩnh vực có đầy đủ dữ liệu đào tạo có thể đạt được số lượng cá nhân trên cơ sở thường xuyên khoảng 30.
 
 ```figure
 entropy-kl
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Nội dung thông tin và entropy
+### 第 1 步:信息量与(Bước 1: Nội dung thông tin và entropy)
 
 ```python
 import math
@@ -304,7 +316,7 @@ print(f"Biased coin entropy: {entropy(biased_coin):.4f} bits")
 print(f"Fair die entropy:    {entropy(fair_die):.4f} bits")
 ```
 
-### Bước 2: Sự phân biệt giữa entropy chéo và KL
+### 第 2 步:交叉与 KL 散度(Bước 2: Sự phân biệt giữa entropy và KL)
 
 ```python
 def cross_entropy(p, q, base=2):
@@ -330,7 +342,7 @@ print(f"KL divergence (good):     {kl_divergence(true_dist, good_model):.4f} bit
 print(f"KL divergence (bad):      {kl_divergence(true_dist, bad_model):.4f} bits")
 ```
 
-### Bước 3: Cross-entropy như mất phân loại
+### 第 3 步:将交叉用作分类损失(Bước 3: Cross-entropy như mất phân loại)
 
 ```python
 def softmax(logits):
@@ -356,7 +368,7 @@ print(f"Loss:        {loss:.4f} nats")
 print(f"Perplexity:  {math.exp(loss):.2f}")
 ```
 
-### Bước 4: Cross-entropy bằng với xác suất log âm
+### 第 4 步:交叉等于负对数似然(Bước 4: Cross-entropy bằng log-chỉ khả năng âm)
 
 ```python
 import random
@@ -383,7 +395,7 @@ print(f"Negative log-likelihood: {nll:.6f}")
 print(f"Difference:              {abs(ce_loss - nll):.2e}")
 ```
 
-### Bước 5: Thông tin lẫn nhau
+### 第 5 步:互信息(Step 5: Thông tin lẫn nhau)
 
 ```python
 def mutual_information(joint_probs, base=2):
@@ -408,9 +420,9 @@ print(f"MI (independent): {mutual_information(independent):.4f} bits")
 print(f"MI (dependent):   {mutual_information(dependent):.4f} bits")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các khái niệm tương tự sử dụng NumPy, cách bạn sẽ sử dụng chúng trong thực tế:
+Sử dụng NumPy để thực hiện cùng một khái niệm, đây cũng là cách sử dụng trong thực tế:
 
 ```python
 import numpy as np
@@ -437,35 +449,45 @@ print(f"Cross-ent:  {np_cross_entropy(true, pred):.4f} nats")
 print(f"KL div:     {np_kl_divergence(true, pred):.4f} nats")
 ```
 
-Anh đã xây dựng từ đầu cái gì?`torch.nn.CrossEntropyLoss()`Bây giờ bạn biết tại sao mất mát giảm trong quá trình đào tạo: phân bố dự đoán của mô hình của bạn đang gần hơn với phân bố thực sự, được đo bằng các nât của thông tin lãng phí.
+Anh đã thực hiện từ không.`torch.nn.CrossEntropyLoss()`内部计算──现在你知道训练中损失为什么下降了: bằng cách đo số lượng chất lượng của thông tin lãng phí, phân bố dự đoán của mô hình đang tiến gần phân bố thực tế──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Xét số lượng chữ cái của bảng chữ cái tiếng Anh bằng cách giả định phân bố đồng nhất (26 chữ cái).
+1. 假设英语字母均分布(26 个字母),计算其,再用实际字母频率估计──哪个更高?为什么?
 
-2. Một mô hình xuất logits [5.0, 2.0, 0.5] cho một mẫu với lớp thực 1. tính toán mất tích entropy chéo bằng tay, sau đó xác minh bằng cách của bạn `cross_entropy_loss`- Phương thức nào sẽ tạo ra lỗ không?
+2. 模型对真实类别为 1 的样本输出 logits [5.0, 2.0, 0.5]──手算交叉损失,再用你的 `cross_entropy_loss`函数验证──What logits 会得到零损失?
 
-3. Hãy cho thấy sự phân biệt KL không đối xứng. Chọn hai phân bố P và Q và tính toán D_KL_P_K khi Q) và DL(Q khi P). Giải thích lý do tại sao chúng khác nhau.
+3. 展示 KL 散度不对称── chọn hai phân bố $P$和 $Q$,计算 $D_{KL}(P \Vert Q)$Với$D_{KL}(Q \Vert P)$Hãy giải thích tại sao chúng khác nhau.
 
-4. Xây dựng một hàm tính toán sự phức tạp cho một chuỗi dự đoán token. Với danh sách các cặp (true_token_index, predicted_logits), trả lại sự phức tạp của chuỗi.
+4. 构建函数,计算词元预测序列的困惑度──给定 (true_token_index, predicted_logits) đối với danh sách, quay lại序列的困惑度──
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**Sử dụng 26 个相等的概率调用 `entropy`, kết quả phải là$\log_2 26 \approx 4.70$比特──真字母频率 không đồng đều, do đó sử dụng chúng tính toán phải thấp hơn──
+
+**练习 2。**Đối với logits 计算 `softmax`, rồi lấy chỉ số 1 đường độ $-\ln$,并与 `cross_entropy_loss(1, logits)`So sánh; cả hai đều phải gần 3.06 ⋅ chỉ khi logic của loại 1 lớn hơn hai loại khác, mất mát sẽ gần 0 ⋅
+
+**练习 3。**Sử dụng hai hình dạng khác nhau phân bố nhỏ, ví dụ:$P = [0.9, 0.1]$和 $Q = [0.5, 0.5]$, theo hai thứ tự phân biệt调用`kl_divergence` Hai giá trị này chắc chắn khác nhau, vì mỗi hướng đều có phân bố khác nhau đối với giá trị tăng giá trị đối với số.
+
+**练习 4。**Đối với mỗi đối tượng tính toán`cross_entropy_loss(true_token_index, predicted_logits)`,đang tìm giá trị trung bình, truyền lại `perplexity` $V$个词元上的平均 logits 检查:困惑度必须等于 $V$
+
+## 关键术语(Key Terms)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Information content | "Surprise" | The number of bits (or nats) needed to encode an event: -log(p) |
-| Entropy | "Randomness" | The average surprise across all outcomes of a distribution. Measures irreducible uncertainty. |
-| Cross-entropy | "The loss function" | Average surprise when using model distribution Q to encode events from true distribution P. |
-| KL divergence | "Distance between distributions" | Extra bits wasted by using Q instead of P. Equals cross-entropy minus entropy. Not symmetric. |
-| Mutual information | "How related are X and Y" | Reduction in uncertainty about X from knowing Y. Zero means independent. |
-| Softmax | "Turn logits into probabilities" | Exponentiate and normalize. Maps any real-valued vector to a valid probability distribution. |
-| Perplexity | "How confused the model is" | Exponential of cross-entropy. The effective vocabulary size the model is choosing from at each step. |
-| Bits | "Shannon's unit" | Information measured with log base 2. One bit resolves one fair coin flip. |
-| Nats | "ML's unit" | Information measured with natural log. Used by PyTorch and TensorFlow by default. |
-| Negative log-likelihood | "NLL loss" | Identical to cross-entropy loss for one-hot labels. Minimizing it maximizes the probability of correct predictions. |
+| 信息量（Information Content） | “意外程度” | 编码事件所需的比特数（或奈特数）：$-\log(p)$ |
+| 熵（Entropy） | “随机性” | 分布所有结果的平均意外程度，衡量不可消除的不确定性。 |
+| 交叉熵（Cross-entropy） | “损失函数” | 用模型分布 $Q$ 编码来自真实分布 $P$ 的事件时，平均的意外程度。 |
+| KL 散度（KL Divergence） | “分布间的距离” | 用 $Q$ 代替 $P$ 浪费的额外比特，等于交叉熵减熵，不对称。 |
+| 互信息（Mutual Information） | “X 和 Y 有多相关” | 知道 $Y$ 后，$X$ 的不确定性减少的量。零表示独立。 |
+| Softmax | “把 logits 转为概率” | 求指数并归一化，将任意实数向量映射为有效概率分布。 |
+| 困惑度（Perplexity） | “模型有多困惑” | 交叉熵的指数，模型每一步选择时面对的有效词表大小。 |
+| 比特（Bits） | “Shannon 的单位” | 用以 2 为底的对数衡量的信息。1 比特消除一次公平抛硬币的不确定性。 |
+| 奈特（Nats） | “机器学习的单位” | 用自然对数衡量的信息，是 PyTorch 和 TensorFlow 的默认单位。 |
+| 负对数似然（Negative Log-likelihood，NLL） | “NLL 损失” | 对独热标签而言等同于交叉熵损失。最小化它就是最大化正确预测的概率。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Shannon 1948: A Mathematical Theory of Communication](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf)- giấy gốc, vẫn có thể đọc được
-- [Visual Information Theory (Chris Olah)](https://colah.github.io/posts/2015-09-Visual-Information/)- giải thích trực quan tốt nhất về sự phân biệt entropy và KL
-- [PyTorch CrossEntropyLoss docs](https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)- làm thế nào khung thực hiện những gì bạn vừa xây dựng
+- [Shannon 1948：通信的数学理论](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf)- Original bài báo, cho đến nay vẫn đáng đọc
+- [可视化信息论（Chris Olah）](https://colah.github.io/posts/2015-09-Visual-Information/)-  Giải thích rõ ràng về sự phân tán của KL
+- [PyTorch CrossEntropyLoss 文档](https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)- Framework làm thế nào để thực hiện các chức năng bạn đang xây dựng
