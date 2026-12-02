@@ -1,27 +1,27 @@
-# Elveriler ve Düzenler  Ülkesiz Orkestrasyon
+# 交接与例程:无状态编排(Handoffs and Routines  İletiksiz Orkestra)
 
-> OpenAI'nin Swarm (Oktyabr 2024) iki primitif'e çoklu ajan orkestrasyonu destil etti: **routines**(elçiye talimatlar + araçlar sistem uyarısı olarak) ve **handoffs**(Bir diğer ajanı geri getiren bir araç). Devlet makinesi yok, DSL'yi branş etmeyin. OpenAI Ajanlar SDK (Mart 2025) üretim varisi. Swarm kendisi en temiz kavramsal referans olarak kalır  tüm kaynağı birkaç yüz satırda yer alır. Şekil viral çünkü API yüzeyi yaklaşık olarak "agent = prompt + tools; handoff = function returning agent".
+> OpenAI Swarm(2024 年 10 月)将多智能体编排提炼为两种原语:**例程（Routine）**, yani sistem gösteri sözcüğünün talimatı + 工具 olarak;**交接（Handoff）**, yani başka bir Ajan'ın aracıdır. 没有状态机或分支领域特定语言(DSL),LLM 调用正确交接工具来路由.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~60 分钟
 
-## Sorun
+## 问题(Sorun)
 
-Her multi-agent çerçevesinde DSL'lerini öğrenmenizi ister: LangGraph düğümleri ve kenarları, CrewAI ekipleri ve görevleri, AutoGen GroupChat ve yöneticileri. DSL'ler gerçek soyutlamalardır, ancak bu şeyleri olması gerektiğinden daha ağır hissettirirler.
+Her çok zeki bir çerçeve kendi DSL'sini öğrenmek ister:LangGraph 节点和边、CrewAI 团队和任务、AutoGen GroupChat 和管理者──DSL gerçek bir soyuttur ama gerçek ihtiyaçlardan daha ağır görünsün──
 
-Swarm ters yöne doğru itmektedir: modelin zaten sahip olduğu araç çağrı yeteneğini kullanın. Elveriler araç çağrıları haline gelir. Orkestör şu anda konuşmayı tutan ajandır. Devlet makinesi ajanların sistem isteklerinde iç içindir.
+Swarm aksine, modelin mevcut araç kullanma yeteneğini kullanmaktadır.
 
-## Anlam
+## 概念(Könce)
 
-### İki ilkel
+### 两种原语(İki ilkel)
 
-**Routine.**Bir ajanın rolünü ve mevcut araçları belirleyen bir sistem uyarısı. "Sen bir triage ajanısın; kullanıcı geri ödeme hakkında sorarsa geri ödeme ajanına teslim et".
+**例程（Routine）。** define smart body role and system tip word of available tools,可视为一组有限范围的指令:你是分流智能体; Eğer kullanıcı para iadesi sorarsa, para iadesi için geri gönderilmiş olan akıllı vücutlara iletişime geçsin.
 
-**Handoff.**Swarm çalıştırma süresi, Agent'in geri dönüş değerini algılar ve aktif ajanı bir sonraki dönüş için değiştirir.
+**交接（Handoff）。**智能体可调用、返回新代理对象的工具──Swarm 运行时检测 检测 代理 返回值,将下一轮活动智能体切换为它──
 
-Bütün soyutlama bu.
+Bu tüm çöplemedir.
 
 ```
 def transfer_to_refunds():
@@ -34,106 +34,107 @@ triage_agent = Agent(
 )
 ```
 
-Sıralama ajanının sistem istekleri, kullanıcı mesajına göre doğru teslimatı seçmesini sağlar. LLM'nin araç çağrısı yönlendirme yapar.
+Çekilen akıllı sistem ipucu kelimesi kullanıcının mesajına göre doğru iletişim oluşturmak için kullanılır.
 
-### Neden viral?
+### Neden viral oldu ?
 
-- **Small API.**Öğrenmek için iki kavram var.
-- **Uses what the model already does.**Araç çağrısı zaten tedarikçiler arasında üretim derecesindedir.
-- **No state-machine burden.**Grafiği tanımlamazsın, ajanların istekleri kime teslim ettiklerini anlatır.
+- **小型 API。**Sadece iki kavramı öğrenmek zorundayım.
+- **复用模型已有能力。**Çeşitli servisçilerin araçları üretim seviyesine ulaştı.
+- **没有状态机负担。**Bilgisayarı tanımlamak için kullanılır.
 
-### Ülkesiz ticaret
+### 无状态权衡 (Devletsiz ticaret)
 
-Swarm, çalışmalar arasında açıkça devletsizdir. Çerçeve bir çalışmalar sırasında bir mesaj tarihi tutar, ancak hiçbir şey kalmaz. Hatıra, süreklilik, uzun süreli görevler  tüm arayanın sorunu.
+Swarm 明确在运行之间无状态──框架运行中保存消息历史,但不持久化任何内容──记忆、连续性、长任务都由调用者负责──
 
-Üretim (OpenAI Agents SDK, Mart 2025) bu değişen ana şeylerden biriydi: SDK, teslimatın ilkel tutulduğu halde, yerleşik oturum yönetimi, koruma rayları ve izleme ekler.
+生产继任者 OpenAI Agents SDK (OpenAI Agents SDK) [1]2025年 3月) ana değişikliklerden biri şu noktadır: iletişimini korumak, aynı zamanda içe oturma yönetimi, koruma mekanizması ve takip etmeyi artırmak.
 
-### Swarm/Handoffs uygun olduğunda
+### Swarm/交接何时适合 (Swarm/handffs uygun olduğunda)
 
-- **Triage patterns.**Ön hattı ajanı, kullanıcıyı uzmanlara yönlendirir.
-- **Skill-based handoffs.**"Eğer görev için kod gerekiyorsa kodleyicisi arayın; araştırma gerekiyorsa araştırmacıyı arayın".
-- **Short, bounded conversations.**Müşteri desteği, FAQ-to-ticket, basit iş akışları.
+- **分流模式（Triage patterns）。**Birliğindeki akıllı vücut kullanıcıya özel akıllı vücut yollarını açar.
+- **基于技能的交接。** görev kod kullanmak için kodlayıcıyı, araştırma yapmak için araştırmacıyı kullanmak için kod kullanmak için görev.
+- **短而有界的对话。**客服、常见问题到工单、简单工作流──
 
-### Swarm'ın mücadele ettiği zaman
+### Swarm'ın sıkıntıları (Swarm'ın mücadele ettiği zaman)
 
-- **Long sessions with shared memory.**Handoffs, konuşma durumunu yeni ajanın istek artı geçmişine geri koymuştur.
-- **Parallel execution.**Handoff, aktif ajanın bir seferde  anahtarlarıdır. Paralelism, arayanın birden fazla Swarm çalışmasını orkestralamasını gerektirir.
-- **Audit and replay.**Devletsiz koşular tam olarak tekrarlanması zordur; LLM'nin teslimat seçimi belirlenmez.
+- **有共享记忆的长会话。**交接将对话状态重设为新智能体提示词加历史──调用者管理的记忆没有,就没有跨智能体持久状态──
+- **并行执行。**交接每次只换一个活动智能体――并行需要调用者编排多次 Swarm 运行――
+- **审计与重放。**无状态运行难以精确重放;LLM'nin bağlantı seçimi belirsizliği
 
-### OpenAI Ajanlar SDK (Mart 2025)
+### OpenAI Ajanları SDK(2025 年 3 月 / Mart 2025)
 
-Üretim varisi şunları ekliyor:
+生产继任者增加:
 
-- **Session state.**Çekilenler arasında sürekli bir iplik.
-- **Guardrails.**Giriş/çıktı doğrulama kaçağı.
-- **Tracing.**Her araç çağrısı ve teslimatı kayıtlıdır.
-- **Handoff filters.**Ne bağlamı transfer ettiğini kontrol et.
+- **会话状态（Session state）。**跨运行持久对话线程──
+- **防护机制（Guardrails）。**输入输出验证子。
+- **追踪（Tracing）。**记录每次工具调用和交接──
+- **交接过滤器（Handoff filters）。**Kontrol et, kontrol et.
 
-Elverme ilkeleri hayatta kalır; üretim ergonomikleri etrafında eklenir.
+交接原语保存, çevresinde üretim kolaylığı işlevlerini arttırdı.
 
-### Swarm vs GroupChat
+### Swarm vs GroupChat(Swarm vs GroupChat)
 
-Her ikisi de LLM yönlendirme kullanır, ancak farklılıkları var **who picks next**- ...
+İkisi de LLM ile birlikte,**谁选下一位**Farklı:
 
-- Grup Çat: bir seçiciler (fonksiyon veya LLM) sonraki konuşmayı dışarıdan seçer.
-- Swarm: mevcut ajan, bir teslim aracı çağırarak halefini seçer.
+- Grup Çat: dışı seçme cihazı (Fonktu veya LLM)
+- Swarm: 当前智能体通过交接工具选择继任者──
 
-Swarm "Agent neyin bir sonraki kararını verir"; GroupChat "menedjer neyin bir sonraki kararını verir". Swarm'ın kararı aktif ajanın araç çağrısında yaşar; GroupChat'ın hayatı `GroupChatManager`- Evet .
+Swarm 智能体决定下一步,GroupChat 管理者决定下一步──Swarm 决策位于活动智能体的工具调用,GroupChat 决策位于 `GroupChatManager`- Evet.
 
 ```figure
 sw-handoff-routing
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`Swarm'i sıfırdan uyguluyor: Bir ajan veri sınıfı, bir teslim mekanizması (üçüm geri verir ajan), ve ajan anahtarlarını algılayan bir çalıştırma döngüsü.
+`code/main.py`Swarm:Agent 数据类、交接机️工具返回 Agent) 检测智能体切换的运行循环──
 
-Demo: bir triage ajanı geri ödeme, satış veya destek uzmanları için yollar. Her uzmanın kendi araçları vardır.
+演示:分流智能体路由给退款、销售或支持专职智能体──各自拥有工具,运行循环印每次交交交──
 
-Çık:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`outputs/skill-handoff-designer.md`Bu, belirli bir görev için bir transfer topolojisini tasarlar: hangi ajanlar var, hangi transferleri çağırabilirler, hangi bağlamı aktarır.
+`outputs/skill-handoff-designer.md`Görev tasarımında bağlantılamalar: hangi akıllı organlar var, hangi bağlantıları kullanabilir, hangi bağlantıları aşağıda aktarılabilir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Kontrol listesini:
+检查清单:
 
-- **Handoff logging.**Her teslimat bir olayı izler ve ajanlardan ajanlara bağlamlı bir anlık görüntüler yazır.
-- **Context transfer rules.**Neyi taşıyacağınızı belirleyin: tam geçmiş (maliyet), son N mesajları veya bir özet.
-- **Guardrail on handoff.**Farklı araç yetkileri olan bir uzmanın teslimatı doğrulanmalıdır  aksi takdirde hızlı enjeksiyon istenmeyen teslimatları zorlayabilir.
-- **Loop detection.**İki ajan ileri geri dönerken ortak bir başarısızlık olur. Son K yüzük kontrolü ile tespit edilir.
-- **Fallback agent.**Eğer bir teslim hedef mevcut değilse, güvenli bir özürlüğe geri dönün.
+- **交接日志。**Her iletişim yazısı kaynaklı akıllı vücut, hedef akıllı vücut, aşağıdaki hızlı fotoğrafın takip olayları içerir.
+- **上下文转移规则。**Bu yüzden, bu konuda bir karar vermemek için,
+- **交接防护机制。**Farklı araç yetkileri olan özel akıllı vücut bağlantısı onaylanmalıdır, yoksa de zorla yapılabilir zorla yapılır.
+- **循环检测。** iki akıllı vücut tekrar bir araya gelmek için sık sık görülen bir hata; basit son K ikinci döngü kontrol kontrol kontrolü ile 
+- **兜底智能体。**目標不存在時,返回安全默认智能体──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`İkinci turun aktif ajanının geri ödeme yapıldığını onaylayın.
-2. Bir döngü tespit kuralı ekleyin: Aynı iki ajan üç kez sırayla teslim olduysa, çıkış zorlayın.
-3. OpenAI Agents SDK dosyalarını teslimat filtreleri üzerine okuyun. "Handov-on-Handoff" sürümünü uygulayın: giden ajan, gelen ajanın devralmasından önce bağlamı bir mermi özetine sıkıştırır.
-4. Swarm'ın teslimatını GroupChatManager seçicisi ile karşılaştırın. Hangi desen hızlı enjeksiyonu kötüleştirir ve neden?
-5. Swarm yemek kitabı okuyun.https://developers.openai.com/cookbook/examples/orchestrating_agents). Açık bir tasarım kararı belirleyin Swarm OpenAI Ajanları SDK'sinin değiştirildiğini veya korunulduğunu yapar.
+1. 运行  İşlem`code/main.py`, geri dönüş akıllı vücut, ikinci tur etkinlik akıllı vücut geri dönüş akıllı vücut olduğunu onaylamak.
+2. 增加循环检测规则:同两智能体连续交接 3次就强制退出,设计底行为──
+3. 阅读 OpenAI Agents SDK 交接过器文档──实现交接时摘要:移交方先把上下文压缩为要点摘要,再让接收方接管──
+4. Swarm ile karşılaştırın Grup Çat Yöneticisi ile karşılaştırın Seçim Aracı.
+5. 阅读 Swarm gösterge gösterge göstergehttps://developers.openai.com/cookbook/examples/orchestrating_agents），指出OpenAI Ajanlar SDK  değiştirmek veya korumak için bir belirgin Swarm  tasarım kararları。
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Routine | "The agent prompt" | System prompt + tool list. Defines role and available handoffs. |
-| Handoff | "Transfer to another agent" | A tool the active agent can call that returns a new Agent. The runtime switches active agent. |
-| Stateless | "No memory between runs" | Swarm does not persist anything; memory is the caller's responsibility. |
-| Active agent | "Who's speaking now" | The agent currently holding the conversation. Handoff changes this. |
-| Context transfer | "What moves on handoff" | Policy for what history the incoming agent sees: full, last N, or summarized. |
-| Handoff loop | "Agents ping-pong" | Failure mode where two agents keep handing back to each other. |
-| OpenAI Agents SDK | "Production Swarm" | March 2025 successor; adds sessions, guardrails, tracing on top of the handoff primitive. |
-| Handoff filter | "Gate on transfer" | SDK feature to inspect and modify context at the handoff boundary. |
+| 例程（Routine） | “智能体提示词” | 系统提示词 + 工具列表，定义角色和可用交接。 |
+| 交接（Handoff） | “转给另一个智能体” | 活动智能体可调用、返回新 Agent 的工具，运行时切换活动智能体。 |
+| 无状态（Stateless） | “运行间没有记忆” | Swarm 不持久化任何内容，记忆由调用者负责。 |
+| 活动智能体（Active agent） | “现在谁在说” | 当前持有对话的智能体，交接改变它。 |
+| 上下文转移（Context transfer） | “交接带走什么” | 接收智能体可见历史的策略：完整、最近 N 条或摘要。 |
+| 交接循环（Handoff loop） | “智能体来回推” | 两个智能体不断交回彼此的故障模式。 |
+| OpenAI Agents SDK | “生产级 Swarm” | 2025 年 3 月继任者，在交接原语之上增加会话、防护、追踪。 |
+| 交接过滤器（Handoff filter） | “转移关卡” | SDK 在交接边界检查和修改上下文的功能。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [OpenAI cookbook — Orchestrating Agents: Routines and Handoffs](https://developers.openai.com/cookbook/examples/orchestrating_agents) Referans kelime
-- [OpenAI Swarm repo](https://github.com/openai/swarm) orijinal uygulanma, kavramsal referans olarak saklanır
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) Sessiyon ve izleme ile üretim halefi
-- [Anthropic handoff-in-Claude notes](https://docs.anthropic.com/en/docs/claude-code) Claude Code alt üyeleri nasıl bir teslimat biçimi kullanıyor `Task`
+- [OpenAI 示例指南：编排智能体，例程与交接（Orchestrating Agents: Routines and Handoffs）](https://developers.openai.com/cookbook/examples/orchestrating_agents)Açıklama:
+- [OpenAI Swarm 仓库（repo）](https://github.com/openai/swarm):保留作概念参考的原始实现
+- [OpenAI Agents SDK 文档（docs）](https://openai.github.io/openai-agents-python/): toplantı ve takip yapımcıları
+- [Anthropic Claude 交接说明（handoff-in-Claude notes）](https://docs.anthropic.com/en/docs/claude-code)Claude Code 子智能体 nasıl geçiyor`Task`Kullanımlı iletişim modeli

@@ -1,166 +1,167 @@
-# Oylama, Kendi Katkı ve Tartışma Topolojisi
+# 投票、自一致性与辩论拓(Voting, Self-Consistency, and Debate Topology)
 
-> En ucuz birleştirme: örnek N bağımsız ajanlar, çoğunluk oyları. Wang et al. 2022 kendi kendine tutarlılık bunu bir model örnek N kez yaptı. Multi-agent onu genişletiyor **heterogeneous**Monoculture'den kaçmak için farklı modeller, farklı uyarılar, farklı sıcaklıklar, farklı bağlamlar. Çoğunluk oyundan öte, topoloji meseleleri tartışılır: MultiAgentBench (arXiv:2503.01935, ACL 2025) yıldız / zincir / ağaç / grafik koordinasyonu değerlendirdi ve buldu **graph best for research**AgentVerse (ICLR 2024) iki yenilikçi örneği belgelendirir  gönüllü davranışlar ve uyum davranışları  ve uyum hem bir özellik (tümleşme bulmak) hem de bir risk (grup düşüncesi, Ders 24). Bu ders topoloji alanını haritalar, her variansı inşa eder ve koordinasyon vergisini ölçer.
+> En uygun bir birleşim ise, N 个独立智能体并多数投票――Wang 等人 2022 yılının öz uyumluluğu (Self-consistency)**异构（Heterogeneous）**成员扩展它,使用不同模型、提示词、温度、上下文摆脱单一模型生态──除多数投票外,辩论拓也重要:MultiAgentBench(arXiv:2503.01935,ACL 2025)评估星形/链/树/图协调,发现**图最适合研究**, Yaklaşık 4 智能体以上 协调税 (Koordinasyon vergisi) ──AgentVerse (ICLR 2024) kaydetmek gönüllü davranış ve topluluk davranışından iki tür ortaya çıkan model, hem çoğunluktan hem de ortak fikirle ilgili işlevlerden, hem de grup düşüncesi, #24 课)风险──本课映射拓空间、构建各变体并测协调税──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 07 (Society of Mind and Debate), Phase 16 · 14 (Consensus and BFT)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 07 心智社会与辩论（Society of Mind and Debate）, Phase 16 · 14 共识与拜占庭容错（Consensus and BFT）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Sorun)
 
-Tartışma doğruluğunu artırabilir (Du et al., arXiv:2305.14325).
+辩论能提高准确率 (Dü等,arXiv:2305.14325),也可能降低──是否有益取决于四项结构选择:
 
-1. Kim kime konuşuyor (topoloji).
-2. Kaç tur (Du 2023: hem turlar hem de ajanlar bağımsız olarak önemlidir).
-3. Ajanların heterogen olup olmadığını (farklı temel modeller mono kültürü kırar).
-4. Bir düşman sesinin var olup olmadığını (Çeliç-maning vs. Çöp-maning).
+1. Kim ile kim iletişim kurar, yani拓──
+2. Çok az tur (Dü 2023: tur sayısı ve akıllı vücut sayısı bağımsız olarak önemlidir)
+3. Evet, farklı bir yapı, farklı bir temel model.
+4. Bu, bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir defasında bir bir defasında bir bir defasında bir defasında bir bir defasında bir bir defasında bir defasında bir bir defasında bir bir bir defasında bir bir defasında bir bir defasında bir bir bir bir defasında bir defasında bir bir bir defasında bir bir bir defasda bir bir bir defasda bir bir bir defasda bir bir bir defasda bir bir defasda bir defasda bir defasda bir bir bir bir bir bir defasda bir defasda bir defasda bir defasda bir defasda bir bir defasda bir defasda bir defasda bir defasda bir defasda bir defasda bir defasda bir defasça bir defasça bir defasça bir defasça bir defasça bir de de de bir de de de de de bir defasça bir de de de de
 
-Bir göreve "beş ajanı çalıştırıp oy veren" takımlar genellikle tek bir ajanla karşılaştırılır. Başarısızlıklar rastgele değildir. Topoloji ve heterogenliği izlerler. Bu ders topoloji haritasıdır.
+给任务附加运行 5 智能体再投票的团队常比单智能体退步──失败不随机,而是随机与异构性变化──本课就是拓地图──
 
-## Anlam
+## 概念(Könce)
 
-### Kendi kendine uyumlulık, tek model temel çizgi
+### 自一致性:单模型基线(Öz tutarlılığı, tek model temel çizgi)
 
-Wang et al. 2022 ("Öz tutarlılığı Düşünce Dönüşüm zincirini geliştirir") aynı model N defaları sıcaklık > 0 ve akıl yolu cevaplarında çoğunlukla oy kullanan örnekler aldı. GSM8K'da sonuç: tek açgözlülükle çözülen bir örnekle N=40'lık önemli kazançlar.Öz tutarlılık, birden fazla ajan oy kullanmasının öncüdür.
+Wang 等人 2022 自一致性改善思维链推理在温度 > 0 时对同模型采样 N 次,推理路径答案多数投票。GSM8K 上 N=40 ⇒                                                                                                                                                                                                                                       
 
-Sınır: kendi kendine tutarlılık bir temel model kullanır. Hatalar yapı ile ilişkilendirilir. Eğer model sistematik bir önyargıya sahipse, tüm N örnekleri bunu paylaşıyor.
+ limiti: sadece bir temel model kullanın, yanlış doğal ilişkilendirilen  model sistemli bir önyargı olduğunda,  örnekler bunu paylaşıyor 
 
-### Çoklu temsilci oylaması, heterogen genişleme
+### 多智能体投票:异构扩展(Büyük ajan oylaması, heterogen genişleme)
 
-N örneklerini N * farklı* ajanlarla değiştirin. Farklı temel modeller (Claude, GPT, Llama), farklı istekler, farklı araç erişimleri. Fayda: ilişkisiz hatalar. Maliyet: farklı ajanlar farklı miktarlarda maliyetler öder; koordinasyonları genel maliyetler ekler.
+以 N个*不同*智能体替代 N 次采样:不同基础模型(Claude、GPT、Llama) 提示词、工具访问──收益是错误不相关;代价是各智能体成本不同,协调增加开销──
 
-Heterogene tartışma için 2026 tarihli isim **A-HMAD** Düşmanlı Heterogene Multi-Agent Tartışma. Evrensel olarak kabul edilmedi, ancak makaleler "mono kültür çöküşünden kaynaklanan ilişkili hataları azaltan farklı modeller tartışmaları" için terimi kullanıyor.
+2026 yılının farklı yapı tartışmasının tipik adı**A-HMAD**, karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı
 
-### Dört topoloji
+### 四种拓(Dört topolojisi)
 
 ```
-star                chain               tree                graph
+星形                链形                树形                图
 
     ┌─A─┐           A─B─C─D         ┌──A──┐              A───B
     │   │                           │     │              │ × │
     B   C                           B     C              D───C
     │   │                          / \   / \
-    D   E                         D   E F   G           (fully connected)
+    D   E                         D   E F   G           （全连接）
 ```
 
-Yıldız: bir merkezi, diğerleri sadece merkeze konuşuyor.
-Zincir: doğrusal, her ajan önceki birinin çıkışını görür.
-Ağaç: hiyerarşik, hiyerarşik ajan sistemleri tarafından kullanılır (Deneyim 06).
-Grafik: herhangi biri-herhangi biri. Tamamen bağlantılı kliş ve keyfi DAG'lar içerir.
+星形(Star): bir merkez, kalanı sadece bir merkez ile iletişim, bir diğer yolsuz iletişim gözetmeni-işçi olarak eşittir.
+链(Chain):线性,每个智能体看前一个输出,类似流水线──
+树(Ağaç): seviye, seviye akıllı vücut sistemi kullanımı(第 06 课)
+图(Graf): herhangi bir bağlantı, tüm bağlantı grupları ve herhangi bir DAGı içerir.
 
-### Koordinasyon vergisi (MultiAgentBench)
+### 协调税 (Koordinasyon vergisi,MultiAgentBench)
 
-MultiAgentBench (MARBLE, ACL 2025, arXiv:2503.01935) araştırma, kodlama ve planlama dahil bir görev kümesinde yıldız, zincir, ağaç, grafikle benchmarked. Anahtar ölçüm sonuçları:
+MultiAgentBench ((MARBLE,ACL 2025,arXiv:2503.01935)
 
-- **Graph**Topoloji araştırma görevlerinde kazanır. Bilgi her yere akıyor; ajanlar birbirlerini eleştirebilir.
-- **Star**HAB filtreliyor ve konsolidasyon yapılıyor.
-- **Chain**adım adım boru hattlarında kazançlar (adrenal rafine).
-- **Coordination tax**Grafik topolojisinde 4 ajanın ötesinde görünmektedir.
+- **图**Bu nedenle, bu konuda bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araştırma yaparak, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek eleştirmek için.
+- **星形**Bu yüzden, bu konuda çok fazla bilgi almak için lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen
+- **链**Bu da bir çok farklı bir şey.
+- 4'den fazla akıllı vücut ortaya çıktı**协调税**, Zaman ve kelime maliyeti, kalite oranından daha hızlı büyüyor.
 
-4 ajan tavanı temel değil, empiriyeldir. 2026 LLM bağlam kapasitesini yansıtır: her ajanın bağlamı eşdeğerlerin çıkışlarıyla dolur ve herkes herkesi görebildikten sonra eklemci N + 1'nin sınır değerinin düşmesi.
+4 智能体上限是经验性的,不是根本限制──它反映了2026年LLM 上下文容量:每个上下文被同伴输出填满,当人可见彼此时,加入第 N+1 个的边际价值下降──
 
-### Çoklu ajan tartışması stratejileri ("Çılgınlık yapmalı mıyız?")
+### 多智能体辩论策略(Büyük ajanlar tartışması stratejileri,Çılgınlık mı yapmalıyız?)
 
-ArXiv:2311.17371 MAD stratejilerinin 2023 son araştırmasıdır. Diğerleri tarafından tekrarlanan ana bulgu: * yapısal olarak benzer* olan MAD varianları (bağımsız örnekleme + toplama) genellikle aynı bütçeyi kullanırken kendi tutarlılığını daha düşük performans gösterir. MAD, ajanlar gerçekten heterogen olduğunda ve tartışmaların karşıtlık yapısı olduğunda (bir ajan karşı çıkıyor).
+ArXiv:2311.17371 is 2023 yılının MAD 策略综述──经他人复现的关键发现:* yapı benzer* öz uyumluluk(独立采样 + 聚合) 的 MAD 变体,在相同预算下常不如自一致性──真正异构且具有对抗结构──一个智能体反对) 当,MAD 最大帮助──
 
-### AgentVerse ortaya çıkan kalıplar
+### AgentVerse 涌现模式(AgentVerse ortaya çıkan kalıplar)
 
-AgentVerse (ICLR 2024, https://proceedings.iclr.cc/paper_files/paper/2024/file/578e65cdee35d00c708d4c64bce32971-Paper-Conference.pdf) açık bir tasarım olmadan bile çoklu ajan tartışmasından ortaya çıkan iki davranışın belgelenmesini sağlar:
+AgentVerse(ICLR 2024,https://proceedings.iclr.cc/paper_files/paper/2024/file/578e65cdee35d00c708d4c64bce32971-Paper-Conference.pdf）记录了即使未显式设计也会涌现的两种行为：
 
-- **Volunteer.**Bir ajan, yardım teklif eder ("Bir sonraki adımı atabilirim") isteksiz.
-- **Conformity.**Bir ajan, eleştirmen yanlış olduğunda bile, bir eleştirmenle uyumlu bir tutum geliştirir.
+- **志愿（Volunteer）。**智能体主动提供帮助: 我可以接下一步──它分配子任务给最有能力的智能体,因此有益──
+- **从众（Conformity）。**Hatta eleştirmenlerin hataları, akıllı beden de düzenlenmiş bir durumdur.
 
-Uygunluk, anlaşmaya kadar tartışmaların zorbaları ödüllendirdiği neden.
+Bu nedenle, tartışmanın nedenini açıklayan bir grup kişi, tartışmanın nedenini açıklayan bir grup kişiye karşı bir grup kişiye karşı bir tartışma yaparak tartışmaya devam etti.
 
-### Heterogenite: doğruluk hareket eden gerçek düğme
+### 异构性:真正影响准确率的维度(Heterogenity: doğru hareket eden gerçek düğme)
 
-Uygulama literatüründeki 2024-2026 model: N ajanlarından birini farklı bir temel model için değiştirmek, N'yi 1 ile artırmaktan daha büyük bir doğruluk artışı verir.
+20242026 yıl pratik literatür sunum kuralları: N 个智能体之一的换换为不同基础模型,比把 N 增加 1 更能提升准确率──直觉在单一一生态:一个新的独立错误来源比额外相关样本更值钱──
 
-Üç farklı model, temiz bir temel gerçeği olan çoğu görevde bir modelin beş kopyasını yener.
+Sonuç olarak, farklı yapıların sayılarını kazanmak için çok sayıda bir temel görev vardır.
 
-### Jüri yöntemleri
+### Jury üyeleri
 
-Sibyl çerçevesinde (Minsky-LLM literatüründe alıntılanan) bir " jüri " resmileştirir. Bu, her aşamada oy kullanarak cevapları düzelten küçük bir dizi uzman ajanın oluşturduğu bir gruptur.
+Sibyl  framework(Minsky-LLM 文献引用)形式化陪审团(Jury) :少量专职智能体每阶段投票细化答案──不同于普通多数投票,陪审团有角色:一个交叉质询,一个提供上下文,一个评估可信性──它介于普通投票(便宜,单单一生态) 与完整 MAD(昂贵,易从众) 之间──
 
-### Oylama ve tartışma baskısı olduğunda
+### 辩论投票何时占优 (Debate ile oy kullanma baskısı olduğunda)
 
-- Bu sorunun temel gerçeği vardır (gerçek, matematik, kod davranış).
-- Ajanlar farklı kaynaklara veya araçlara erişebilir (heterogenlik mevcuttur).
-- Rondlar sınırlıdır (2-3 tipik) ve ayrı bir yargıç veya doğrulayıcı vardır.
-- Bütçe 3-5 ajanı sağlar. 5-7'in dışında grafik topolojisi, koordinasyon vergisi hakimdir.
+- 问题有真实基准 (söz: gerçek, matematik, kod davranış), oylama, anlamlı bir seçim.
+- 智能体可访问不同来源或工具,能够构建──
+- 轮 sayısı vardır, genellikle 2-3, ve bağımsız yargıç veya onaylayıcı vardır.
+- Bütçe desteği 3-5 akıllı vücut, planlama 5-7 saatten fazla koordinasyon vergisi yönetimidir.
 
-### Eğer tartışmalar ile oy kullanmak acı verirse
+### 辩论投票何时有害 (Debate ile oy kullanmak acı verdiğinde)
 
-- Sorular, fikir şeklinde, ajanlar en güvenilir, en doğru olmayan yanıtlara birleşiyor.
-- Bütün ajanlar bir temel model paylaşır.
-- Rondlar sınırsızdır.
-- Görev basit. N=5'te kendi kendine tutarlı bir ajan daha ucuz ve aynı derecede doğru.
+- 问题偏观点,收到最自信而非最正确答案──
+- Aynı temel model, tek yaşam biçimi anlaşılmayı anlamsız kılar.
+- 轮数无界,从众总会胜出──
+- 任务简单,单智能体 N=5 自一致性更便宜且同样准确──
 
 ```figure
 sw-debate-topology
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`Uygulamaları:
+`code/main.py`实现:
 
-- `run_star(agents, hub, question)` Her çalışanın merkezi anketleri, toplamlar.
-- `run_chain(agents, question)` sıradan gelişme.
-- `run_tree(root, children, question)` derinlik-2 toplama ile hiyerarşik.
-- `run_graph(agents, question, rounds)`- Tümüne açık tartışma, sınırlı döngüler.
-- Bir senaryolu heterogenlik diyalog: her ajanın bir `error_bias`sistematik yanlışlığını göstermektedir.
-- Her topolojinin N=3, 5, 7'de çalıştırılan ve raporlar (düzgünlik, total_tokens, wallclock_simulated) yapan bir ölçüm harnesini.
+- `run_star(agents, hub, question)`:枢纽轮询各工作者并聚聚──
+- `run_chain(agents, question)`- Evet.
+- `run_tree(root, children, question)`: derinlik 2 聚合的层级结构──
+- `run_graph(agents, question, rounds)`:有界轮数全互连辩论──
+- 脚本化异构性调节: her akıllı beden için `error_bias`Sistematik hata göstermek.
+- 测量框架在 N=3、5、7 运行各拓,报告 (doğrulık, toplam_tokens, duvar saati_simülasyon)
 
-Çık:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Beklenen çıkış: topoloji bir tablo × N → (doğrulık, tokenler, gecikme). Araştırma tarzı görevlerde grafik N=3-5'te kazanır; hızlı gerçeklik görevlerinde yıldız kazanır; N=7'deki grafik koordinasyon vergisini gösterir (gecikme doğruluğundan daha hızlı şişer).
+预期输出:拓 × N →(准确率、词元、延迟)表──研究型任务 N=3-5 时图胜出,快速事实任务星形胜出;N=7 的图体现协调税,延迟比准确率增长更快──
 
-## Kullan
+## 实际应用(Use It)
 
-`outputs/skill-topology-picker.md`Bir görev açıklamasını okuyan ve topoloji (yıldız / zincir / ağaç / grafik), bir N (ajan sayısı), bir heterogenite profili (kullanılacak temel modeller) ve yuvarlak bir çizgi öneren bir beceri.
+`outputs/skill-topology-picker.md`读取任务描述,推拓(星形/链/树/图)、N(智能体数)、异构性配置(使用哪些基础模型) 与轮数上限──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Herhangi bir grup için:
+任何集成都应:
 
-- Başlayın .**self-consistency at N=5**Bu ucuz bir temel model.
--  yükselt**heterogeneous voting at N=3**Eğer doğruluk önemlise, delta'yı ölç.
-- Sadece **debate topology**Eğer görev yapılandırılmışsa ( Araştırma, çok adımlı) ve sınırlı döngüler mümkünse.
-- Küçük bir azınlık sürekli haklı olduğunda, bir çeşitlilik sinyali var.
-- "10 kat daha iyi bir fiyatla daha iyi bir doğruluk" bir iş kararıdır.
+- Güçlü bir temel modelden.**N=5 自一致性**Başlayın, kolay bir şekilde.
+- 准确率                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          **N=3 异构投票**,测量差值──
+- Sadece görevlerin yapılandırılması ve kontrol edilebilir sırada, sadece yükseltme**辩论拓扑**- Evet.
+- 始终记录少数──少数持续正确多样性信号──
+- Aynı zamanda test divarı saat 、 sözcük ve doğruluk oranı 10 倍 費用 换更高的准确率 是业务决策
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Graf topolojisi için koordinasyon-davranış eğriyi çiz: doğruluk vs N, simgeler vs N.
-2. A-HMAD uygulaması: kasıtlı olarak farklı önyargılar olan üç ajan.
-3. Grafik topolojisine oy kullanmayan, sadece son konsensüs oranını belirleyen bir "hakim" rolü ekleyin.
-4. AgentVerse makalesini okuyun (ICLR 2024). Uygulamalarınızın en güçlü şekilde hangi yeni davranışları gösterdiğini belirleyin.
-5. MultiAgentBench (arXiv:2503.01935) Bölüm 4 (topoloji deneyleri).
+1. 运行  İşlem`code/main.py`, çizim çizim koordinasyon vergi eğilimi: N ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ≠ ∞ ≠ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ 
+2.  A-HMAD'ı gerçekleştirmek için üç akıllı vücut farklı farklılıklara sahip.
+3. Şekilde oy kullanmamak için yapılan seçimler, kararların sonuçlarını değiştirir mi?
+4. 阅读 AgentVerse (ICLR 2024), içinde en belirgin 涌现行为­ı gerçekleştirmek için dikkat çekti.
+5. 阅读 MultiAgentBench(arXiv:2503.01935) 第 4 节拓实验, kendi test frameworkı ile文中一项任务复现图最适合研究──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Self-consistency | "Sample N times, vote" | Wang 2022. Single model, N temperature>0 samples, majority vote on reasoning paths. |
-| Heterogeneity | "Different models" | Ensemble of different base models or prompt families. Breaks monoculture. |
-| MAD | "Multi-agent debate" | Generic term for agents exchanging critiques over rounds. See Du 2023. |
-| A-HMAD | "Adversarial Heterogeneous MAD" | MAD variant emphasizing different models + adversarial structure. |
-| Topology | "Who talks to whom" | Star, chain, tree, graph. Determines information flow. |
-| Coordination tax | "Diminishing returns" | Above ~4 agents on graph, cost grows faster than quality. |
-| Volunteer behavior | "Unprompted help" | AgentVerse emergent pattern: an agent offers to take a step. |
-| Conformity behavior | "Agreement under pressure" | AgentVerse emergent pattern: an agent aligns with a critic. |
-| Jury | "Small specialized panel" | Sibyl-style ensemble with roles (examiner, context, scorer). |
+| 自一致性（Self-consistency） | “采样 N 次，投票” | Wang 2022，单模型温度>0 采样 N 次，按推理路径多数投票。 |
+| 异构性（Heterogeneity） | “不同模型” | 不同基础模型或提示词族的集成，打破单一生态。 |
+| 多智能体辩论（Multi-agent debate，MAD） | “多智能体辩论” | 多轮互评的总称，见 Du 2023。 |
+| 对抗异构 MAD（A-HMAD） | “对抗异构多智能体辩论” | 强调不同模型与对抗结构的 MAD 变体。 |
+| 拓扑（Topology） | “谁与谁交流” | 星形、链、树、图，决定信息流。 |
+| 协调税（Coordination tax） | “收益递减” | 图上约 4 个以上智能体，成本比质量增长更快。 |
+| 志愿行为（Volunteer behavior） | “主动帮助” | AgentVerse 涌现模式，智能体主动接一步。 |
+| 从众行为（Conformity behavior） | “压力下同意” | AgentVerse 涌现模式，智能体迎合批评者。 |
+| 陪审团（Jury） | “小型专职小组” | Sibyl 式角色集成：质询者、上下文提供者、评分者。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Wang et al. — Self-Consistency Improves Chain of Thought Reasoning](https://arxiv.org/abs/2203.11171) Tek model için başlangıç
-- [Du et al. — Improving Factuality and Reasoning via Multiagent Debate](https://arxiv.org/abs/2305.14325) Her iki ajan da ve atış da bağımsız olarak önemlidir.
-- [MultiAgentBench / MARBLE](https://arxiv.org/abs/2503.01935) Topoloji referans gösterme grafik araştırma için en iyi, boru hattları için zincir
-- [Should we be going MAD?](https://arxiv.org/abs/2311.17371) MAD stratejisi araştırması; MAD'nin genellikle eşit bütçeye sahipken kendi kendine uyumsuzluktan dolayı kaybediyor olduğunu buldu
-- [AgentVerse (ICLR 2024)](https://proceedings.iclr.cc/paper_files/paper/2024/file/578e65cdee35d00c708d4c64bce32971-Paper-Conference.pdf) Gönüllülik ve uyumlulık belirgin modelleri
-- [MARBLE repo](https://github.com/ulab-uiuc/MARBLE) Referans referans değerinin uygulanması
+- [Wang 等：自一致性改善思维链推理（Self-Consistency Improves Chain of Thought Reasoning）](https://arxiv.org/abs/2203.11171)Şekil:
+- [Du 等：多智能体辩论改善事实性与推理（Improving Factuality and Reasoning via Multiagent Debate）](https://arxiv.org/abs/2305.14325)Akıllı beden sayısı ve rota sayısı bağımsız olarak önemlidir
+- [MultiAgentBench / MARBLE](https://arxiv.org/abs/2503.01935)Toplak, en uygun çalışma, en uygun su hattı
+- [我们应该采用 MAD 吗（Should we be going MAD?）](https://arxiv.org/abs/2311.17371)Bu, aynı bütçeyi düzenli olarak kendi kendine aktarma ve uyum sağlama konusunda bir temel oluşturur.
+- [AgentVerse（ICLR 2024）](https://proceedings.iclr.cc/paper_files/paper/2024/file/578e65cdee35d00c708d4c64bce32971-Paper-Conference.pdf)Volunteering & the crowd
+- [MARBLE 仓库（repo）](https://github.com/ulab-uiuc/MARBLE): temel referans gerçekleştirmek

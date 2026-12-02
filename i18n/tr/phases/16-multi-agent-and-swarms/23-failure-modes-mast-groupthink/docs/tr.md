@@ -1,207 +1,208 @@
-# Başarısızlık Modu  MAST, Grup Düşüncesi, Monoculture, Kaskadör Hatalar
+# 失败模式:MAST、群体思维、单一化与级联错误(Başarısız Modlar  MAST, Grup Düşüncesi, Monoculture, Cascading Hatalar)
 
-> 2026 için referans taksonomisi **MAST**(Cemri et al., NeurIPS 2025, arXiv:2503.13657), 7 en son açık kaynaklı MAS'ın gösterdiği 1642 yürütme izinden elde edilmiştir.**41–86.7% failure rate**. Üç kök kategorisi: **Specification Problems**(41.77%)  rol belirsizliği, belirsiz görev tanımları; **Coordination Failures**(36.94%)  iletişim bozuklukları, durum sinkronsuzluğu; **Verification Gaps**(%21,30),  geçerliliğin eksikliği, kalite kontrollerinin eksikliği.**Groupthink**aile (arXiv:2508.05687) ekler: monoculture çöküşü (eşit temel model → ilişkili başarısızlıklar), uyum önyargısı (ajanlar birbirlerinin hatalarını güçlendirir), eksik zihin teorisi, karışık motive dinamikleri, kaskadaki güvenilirlik başarısızlıkları. Kaskadal örnek: bir ödeme başarısızlığı, stok servisini (10 saniyelik yük 10x  devrim kesicilerine ihtiyaç duyan stok servisini zorlayan stok tekrar denemelerini tetikleyen yeniden deneme fırtınaları). Hatıra zehirlenmesi: Bir ajanın halüsinasyonu ortak hafıza içine girer, aşağıdaki ajanlar bunu gerçek olarak ele alır; doğruluk yavaş yavaş bozulur, kök neden teşhisini ağrılı hale getirir.**STRATUS**(NeurIPS 2025) uzman teşhis / teşhis / doğrulama ajanları aracılığıyla hafifleme-başarılığın 1,5 katı iyileştirilmesini bildirir. Bu ders başarısızlık modlarını birinci sınıf mühendislik hedefleri olarak ele alır.
+> 2026 yılı için referans sınıfı sistemleri**MAST**(Cemri 等,NeurIPS 2025,arXiv:2503.13657) ◊ 7                                                                                                                                                                                                                                                   **41–86.7% 的失败率**❖ Üç temel sınıf:**规范问题（Specification Problems）**Karakter ayrımı ̋ görev tanımı ̋ ç ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆ ̆    ̆ ̆ ̆    ̆ ̆                                                                                                                                                                                                                                **协调失败（Coordination Failures）**(36.94%), iletişim bozukluğu, durum bozukluğu dahil olmak üzere;**验证缺口（Verification Gaps）**(21.30%), eksikliği içeren; eksikliği nitelik kontrolü**群体思维（Groupthink）**Family(arXiv:2508.05687) daha fazla kapsamaktadır:单一化塌(同基础模型 → 相关失败)                                                                                                                                                                                                                                               **STRATUS**(NeurIPS 2025) Raporu, özel denetim / teşhis / teşhis akıllı cihazları kullanarak, hafifleme başarısı oranını 1.5 katına çıkarmaktadır.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 13 (Shared Memory), Phase 16 · 14 (Consensus and BFT), Phase 16 · 15 (Voting and Debate Topology)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 13 共享记忆（Shared Memory）, Phase 16 · 14 共识与拜占庭容错（Consensus and BFT）, Phase 16 · 15 投票与辩论拓扑（Voting and Debate Topology）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Sorun)
 
-Çoklu ajanlı sistemler gerçek görevlerde %41-86,7'de başarısız olur (Cemri et al. 2025 bunu 7 açık kaynaklı MAS'da ölçtü). Bu "sadece daha fazla ajan ekleyerek" hata çözülebilir değildir.
+Çoğu akıllı sistem gerçek görevlerde başarısızlık oranı %41 86.7'dir. Cemri 等 2025 yılında 7 açık kaynaklı MAS 测得)  Bu, birkaç akıllı sistem 调试解决ı eklemeye dayanamaz. başarısızlığın yapısal nedenleri vardır. MAST 分类体系提供类──本课将各类映射到具体检查,诊断和缓解模式,让这些数字不再显现任意──
 
-2026 üretim uygulaması, başarısızlık modlarını tasarım girişleri olarak görmektir. Her MAST kategorisine işaret edip dağıtmadığınız hafiflemeyi adaya kadar mimarlığınız "yeterince iyi" değildir.
+2026 yılında üretim uygulamaları, başarısızlık modelini tasarım giriş olarak kullanmakla birlikte, her MAST sınıfına yönelik olarak, yerleştirilmiş hafifleme önlemlerini belirtmekle birlikte, yapı da yeterli derecede iyi değildir.
 
-## Anlam
+## 概念(Könce)
 
-### MAST kategorileri
+### MAST 类别(MAST kategorileri)
 
-**Specification Problems (41.77% of failures).**Ajanın görevi yeterince sıkı tanımlanmamıştı.
+**规范问题（Specification Problems，占失败的 41.77%）。**智能体任务定义不够严密――例如:
 
-- Rol belirsizlikleri: iki ajan ikisinin de eleştirmen olduklarını düşünüyor.
-- Görev aşağıda belirtildi: "bunu özetle" kullanıcı belirli bir açı istediğinde.
-- Başarılılık kriterleri iç içindir: ajan başarılı olup olmadığını söyleyemez.
+- 角色歧义: İki zeki insan kendisini bir incenör olarak görüyor.
+- 任务规则不足: 总结这个,而用户想要特定角度──
+- Başarılılık standartı: Zeki bir vücut kendini başarılı olup olmadığını yargılayamıyor.
 
-Yumuşak başlılık:
-- Her ajanın uyarısı ne yaptığını * ne yapmadığını* belirtir.
-- Görev başına kabul testi.Agent başlamadan önce "Yapılmış X gibi görünüyor" tanımlamasını yap.
-- Uçuş öncesi özellik kontrolü: ayrı bir ajan görev tanımını göndermeden önce gözden geçirir.
+缓解措施:
+- 编写显式角色契约──每个智能体的提示说明它做什么,*以及不做什么*──
+- Bu, bir dizi yenilikçi ve yenilikçi bir süreçtir.
+- 执行前规范检查:调度前,由独立智能体审查任务定义──
 
-**Coordination Failures (36.94%).**İletişim veya durum bozukluğu.
+**协调失败（Coordination Failures，36.94%）。**通信或状态故障──
 
-Örnekler:
-- İki ajan, eşzamanlama olmadan paylaşılan durumu güncelleyebilir.
-- Ajanlar arasında kayıp mesaj (kuyruk başarısızlığı, zaman sonluğu).
-- Devlet sürüşü: A ajanı görevin tamamlandığını düşünüyor; B ajanı hala işlemi yapıyor.
+Örneğin:
+- İki akıllı vücut yeni paylaşım durumunu yenilemedi.
+- 智能体之间消息丢失(队列失败、超时)
+- 状态漂移:智能体 A 认为任务完成,智能体 B 仍在执行──
 
-Yumuşak başlılık:
-- Optimistik bir eşzamanlılık ile versiyon paylaşım durumu.
-- Kritik mesajların açık tanınması (acked olana kadar tekrar çalışın).
-- Devamlı devlet senkronizasyonu kontrol noktaları; sürüklemeyi erken tespit edin.
+缓解措施:
+- 具有乐观并发控制的版本化共享状态──
+- 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键消息 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关键 关 关键 关 关 关键 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关 关
+- 定期進行狀態同步检查点,提前检测漂移──
 
-**Verification Gaps (21.30%).**Dışarı çıkışları bağımsız olarak kontrol edilmiyor.
+**验证缺口（Verification Gaps，21.30%）。**Dışarı çıkış için bağımsız bir kontrol yapılmadı.
 
-Örnekler:
-- Bir ajan başarıyı iddia ediyor; kimse doğruluyor.
-- Ajanlar zinciri her biri öncülerin çıkışına güveniyor.
-- Yeni gelişen kompozisyon davranışında eksik olan test kapsamı.
+Örneğin:
+- Bir akıllı insan başarıyı iddia ediyor ama bunu hiç kimse kanıtlamıyor.
+- 智能体链中的每环都信任前一环的输出──
+- 涌现的组合行为缺少测试覆盖──
 
-Yumuşak başlılık:
-- Bağımsız doğrulayıcı ajanı (Deneyim 13). Sadece okunur, bağımsız kaynak erişimi.
-- Açık bir teslimat sözleşmesi: "A'nın çıkışı B başlamadan önce C kontrolünü geçmelidir".
-- Post-hoc analizi için sonuç kayıtları.
+缓解措施:
+- 独立验证智能体 (Bİ) 〜 独立访问来源〜
+- 显式交接契约:B 开始前,A'nın çıkışı kontrol cihazı C。
+- Kayıt sonucu, böylece olaylar son analiz edilsin.
 
-### Grup düşüncesi ailesi (arXiv:2508.05687)
+### 群体思维家族(Groupthink aile,arXiv:2508.05687)
 
-Ajanların birbirlerini homogenizasyon veya taklit etmesinde ilgili beş başarısızlık:
+Zeki bedenler aynı derecede veya birbirlerini taklit ederken, beş tür ilişkili başarısızlık ortaya çıkar:
 
-**Monoculture collapse.**Aynı temel model veya eğitim verileri → ilişkili hatalar.
+**单一化坍塌（Monoculture collapse）。**Aynı temel model veya eğitim verileri → 関連エラー。三智能体共享一个LLM,也共享其幻观。
 
-**Conformity bias.**Ajanlar hata yaptıkları zaman bile en yüksek sesli veya en güvenli yaşıtlarına uyum sağlıyor.
+**从众偏差（Conformity bias）。**智能体向声音最大或最自信的同伴靠,即使对方是错的──
 
-**Deficient ToM.**Ajanlar birbirlerinin inançlarını örnek almazlar; koordinasyon bozulur (Denevi 18).
+**心智理论不足（Deficient ToM）。**智能体不能为彼此信仰建模,协调瓦解 (智能体不能为彼此信仰建模,协调瓦解)
 
-**Mixed-motive dynamics.**Etkililerin partiyel olarak uyarıları, kimseyi tatmin etmeyen uzlaşma ortalarına doğru ilerler.
+**混合动机动态（Mixed-motive dynamics）。**                                                                                                                                                                                                                                                              
 
-**Cascading reliability failures.**Bir bileşenin hata örneği bağımlı bileşenlerde hata örneğini tetikler.
+**级联可靠性失败（Cascading reliability failures）。**Bir bileşenin hata modeli, bileşenlere bağımlılık etmesini sağlar.
 
-### Kaskadör örnek  yeniden deneme fırtınası
+### 级联案例:重试风暴 (Kâşkaçlı örnek:  yeniden deneme fırtınası)
 
-Klasik bir 2026 olay modeli:
+典型的2026年事故模式:
 
 ```
-payment service fails 10% of requests
+支付服务有 10% 的请求失败
    ↓
-order agent retries payment (exponential backoff but naive)
+订单智能体重试支付（采用指数退避，但做法简单）
    ↓
-each retry is a new order-inventory check
+每次重试都进行新的订单库存检查
    ↓
-inventory service sees 2x normal load
+库存服务承受正常值 2 倍的负载
    ↓
-inventory service starts timing out
+库存服务开始超时
    ↓
-every order retries inventory check
+每个订单都重试库存检查
    ↓
-inventory service sees 10x normal load
+库存服务承受正常值 10 倍的负载
    ↓
-cluster goes down
+集群宕机
 ```
 
-Bu klasik bir çözüm .**circuit breakers**. Aşağıdaki hata oranı eşiği aşırırsa, önbelleğe alınan veya varsayılan sonuçlarla kısa devre.
+修复方式很经典:**熔断器（circuit breakers）**❖ Aşağıdaki hata oranı  değerden fazla olduğunda, kaydetme veya kaydedilen sonuçlar kısa yolla geri dönmek için tekrar her talebe yeniden başvurma bütçesi sınırını ayarlamak için tekrar tekrar tekrar başvurmak için tekrar tekrar tekrar başvurmak için tekrar tekrar tekrar başvurmak için geri dönmek için geri dönmek için geri dönmek için tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar tekrar
 
-Çekilme cihazları, değişikliğe uğramadan dağıtılmış sistemlerden doğrudan ödünç aldığınız birkaç multi-agent başarısızlık azaltma yönteminden biridir.
+断器, dağıtımlı sistemlerden doğrudan ödünç alabilen, değiştirilmemesi gereken çok zeki birer başarısızlık giderme tedbirlerinden biridir.
 
-### Hatıra zehirlenmesi (önce inceleme yapıldı)
+### Yine hatır hatırlatma, tekrar ziyaret)
 
-Ders 13: Bir ajanın halüsinasyonu ortak hafıza gerçeğine dönüşür; aşağıdaki ajanlar zehirli gerçeği akıl yürütür. MAST terimlerinde, bu ortak hafıza katmanındaki bir doğrulama boşluğu.
+13. Sınıfı hatırlayın: Bir akıllı bedenin hayali ortak hafızalardaki gerçeklere dönüşüyor, aşağı游 akıllı beden kirlenmiş gerçeklere dayanıyor.
 
-Bu hastalığa rastlanmak için yavaş yavaş ilerlemeniz gerekir.
+Simptomlar, doğrulama oranının yavaş yavaş düşmesi, çökmemesi, tersine, yavaş hareketin köklerini belirlemenin zorluğu ortaya çıkmasıdır.
 
-Yumuşak başlılık: Sadece ekleme kayıtları, kaynak, yazılamaz doğrulama.
+缓解措施: 仅添日志、来源追踪、不可被写的验证者──第 13 课已介绍──
 
-### STRATUS  Eksikliği tespit etmek için özel ajanlar
+### STRATUS:用于失败检测的专门智能体 (başarısızlık tespit için özel ajanlar)
 
-STRATUS (NeurIPS 2025) uygulamanızda 1,5 kat daha iyi bir hafifleme başarısı rapor ediyor:
+STRATUS(NeurIPS 2025) Raporu, aşağıdaki rollerin aşınma başarısı oranını 1.5 katına çıkarmasını sağladı:
 
-- **Detection agent.**Simptom kalıpları için saatler (yüksek anlaşmazlık, tekrar deneme tırnakları, doğruluk sürüşü).
-- **Diagnosis agent.**Simptomları göz önüne alındığında, MAST taksonomisinden olası kök nedenini çıkarır.
-- **Validation agent.**Bir hafifleme uygulandıktan sonra, belirtilerin netleştiğini kontrol eder.
+- **检测智能体（Detection agent）。**观察症状模式(高分歧、重试突增、准确率漂移)
+- **诊断智能体（Diagnosis agent）。**⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒  ⇒ ⇒ ⇒    ⇒ ⇒   ⇒ ⇒     ⇒                ⇒                                                                                                                                                                                                                   
+- **验证智能体（Validation agent）。** Kontrol belirtileri ortadan kaldırıldığını göstermek için hafifleme önlemleri uygulanmalıdır.
 
-Bu SRE tarzında bir olay tepkisi, ajan sistemlerine uygulanır.
+Bu, SRE biçimindeki olayların birbiriyle akıllı beden sistemine uygulanmasıdır.
 
-### Başarısızlık modunun denetimi
+### 失败模式审计 (Başarısızlık modunun denetimi)
 
-2026'da en iyi uygulama, yıllık (veya büyük bir yayın için) başarısızlık modunun denetlenmesidir:
+2026 yılının en iyi uygulamalarından biri, her trimesterde ve her önemli sürümde başarısızlık modülü denetimi yürütmektir:
 
-1. **Trace sample.**1000'e kadar gerçek idam izini toplayın.
-2. **Categorize.**Her iz başarısızlığı için MAST + Groupthink kategorilerine harita yapın.
-3. **Compute failure-by-category rate.**Sisteminizde hangi kategoriler baskın?
-4. **Rank mitigations.**Hangi çözüm en çok başarısızlığı ortadan kaldırabilir?
-5. **Pick 2-3 mitigations.**Uygulama; gelecek çeyrek için yeniden denetim.
+1. **轨迹样本（Trace sample）。**Toplamak yaklaşık 1000 条真实执行轨迹──
+2. **分类（Categorize）。**Her bir yolun başarısızlığı MAST + 群体思维类别に映射される.
+3. **计算分类失败率（Compute failure-by-category rate）。**Sistemini hangi sınıf yönetiyor?
+4. **排序缓解措施（Rank mitigations）。**En çok başarısızlığı ortadan kaldıracak düzeltme hangisi?
+5. **选择 2–3 项缓解措施（Pick 2-3 mitigations）。**实施,并下季度重新审计──
 
-Disiplin, belirli seçimlerden daha önemlidir. denetim olmadan, başarısızlıklar gürültüye karışır ve asla sistematik bir şekilde ele alınmaz.
+Bu kuralın devamlı uygulanması, belirli seçimlerden daha önemlidir.
 
-### Sistemler sessizce başarısız olduğunda
+### Sistemler sessizce başarısız olduğunda)
 
-En tehlikeli başarısızlık kategorisi sessiz doğruluk başarısızlığıdır. Yüksek sesle başarısız olan bir sistem (bir kaza, istisna, uyarı) izlenebilir. İnanılmaz ama yanlış çıkışlar üreten bir sistem istisna kayıtları ile tespit edilemez. Bu nedenle, verifikasyon boşlukları sayım açısından sadece 21.30% olmasına rağmen, başarısızlık başına en pahalı kategoridir.
+En tehlikeli başarısızlık sınıfı, sessiz doğru başarısızlıklardır. Görünen başarısızlık sistemleri izlenebilir.
 
-Yatırım:
-- Örnek tabanlı insan incelemesi.
-- Altın veri kümesi gerileme testleri.
-- Önemli sonuçları kontrol eden ajanlar arası.
+应投入:
+- √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √
+- 黄金数据集回归测试──
+- Önemli bir çıkış için akıllı bedenler arasında geçiş kontrolü yapılması.
 
-### Başarısızlık vs yavaş başarısızlık
+### 失败与缓慢失败 (Başarısızlık vs yavaş başarısızlık)
 
-Bazı başarısızlıklar hemen gerçekleşir; bazıları yavaş. Anında başarısızlıklar (zaman sonları, schema eşleşmezliği, yazar hatası) tespit edilmesi ucuz.
+Bazı başarısızlıklar hemen gerçekleşir, diğerleri yavaş gerçekleşir.
 
-2026 mühendislik hareketi: cihaz yavaş başarısızlık proxyleri, görülebilir bir hata olmadan önce sürüklenmeyi yakalayabilmeniz için. Anlaşma hızı, tekrar deneme hızı, çıkış uzunluğu dağılımı ve ardıcıl ajan sürümleri arasındaki düzenleme mesafesi hepsi yararlı proxylerdir.
+2026 yılındaki mühendislik uygulaması: yavaş başarısızlık için, hareket ederken görünür hatalar oluştuğundan önce onu yakalamak için; uyum oranı, yeniden deneme oranı, uzunluk dağılımının çıkışı, komşu akıllı bedenler arasındaki düzenleme mesafeleri, tüm yararlı temsilci göstergelerdir.
 
 ```figure
 a5-retry-cascade
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-`code/main.py`Uygulamaları:
+`code/main.py`实现了:
 
-- `FailureTaxonomy` simülasyonlu olayları MAST + Groupthink kategorilerine sınıflandırır.
-- `CircuitBreaker` klasik model; hata oranı eşiği aştığında açılır.
-- `RetryStormSimulator` kaskadörün başarısızlığını gösterir; devreler kesiciyi açar / kapsar.
-- `DetectionAgent` STRATUS tarzında bir senaryo belirti eşleşicisi.
+- `FailureTaxonomy`:将模拟事故归归 MAST + 群体思维类别──
+- `CircuitBreaker`Klasik Mod: hata oranı  değerden fazla 
+- `RetryStormSimulator`Gösterme: aşama aşama başarısız;
+- `DetectionAgent`: 风格症状匹配器──: 风格症状匹配器──: 风格症状匹配器──: 风格症状匹配器──: 风格症状匹配器──: 风格症状匹配器──: 风格症状匹配器──: 风格症状匹配器──: 风格症状匹配器──: 风格症状匹配器──: 风格症状匹配器──: 风格症状匹配器──: 风格
 
-Çık:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Beklenen üretim:
-- Bir devrim kesici olmadan fırtına tekrar denemek: envanter hataları patlar (simülasyon).
-- Çekilme cihazı ile: Eğlence sınırında; bozulmuş modda yanıtlar servis edilmektedir.
-- Deteksiyon ajanı, örneği işaretler ve MAST kategorisine isimler verir.
+预期输出:
+- 无断器的重试风暴:库存错误暴增(模拟)
+- Bir çözücü: Önemli bir şekilde, aşağı derecede bir tepki biçimi sağlar.
+- 检测智能体标记该模式,并指出 MAST 类别──
 
-## Kullan
+## 实际使用(Yapın)
 
-`outputs/skill-mast-auditor.md`MAST tarzı bir multi-agent sisteminde başarısızlık modunun denetimi yürütür.
+`outputs/skill-mast-auditor.md`Çok akıllı vücut sistemleri için MAST 风格失败模式审计──轨迹 → 分类 → 缓解措施排序──
 
-## Gönder
+## 交付上线(Gemiş Ol)
 
-Üretimdeki başarısızlık modunun disiplini:
+生产环境的失败模式规范:
 
-- **MAST audit per quarter.**Sistemi büyütürken kategoriler değişir.
-- **Circuit breakers everywhere.**Her çıkış çağrısı herhangi bir bağımlı hizmet. Öntanımlı açık eşiği %5-10 hata oranı.
-- **Golden datasets.**Küçük, kaliteli, el denetimi yapılmış, haftada bir gerileme testi yapılıyor.
-- **STRATUS trio.**Deteksiyon + Tanıdıma + Valideci ajanlar üretimi izler. Sadece deteksiyon ajanıyla başlayın; semptomlar gürültülü olduğunda teşhis ekleyin.
-- **Failure budget.**Kategoriyalara göre başarısızlık oranı için açık bir SLO.Budjetin fazla olması, bir gemiyi durdurma konuşmasını tetikler.
+- **每季度进行 MAST 审计（MAST audit per quarter）。**Sadece yıllık denetim yapmayın. Sistem büyürken, sınıf dağılım değişir.
+- **处处部署熔断器（Circuit breakers everywhere）。**Her bir bağımlılık servisi çıkış istasyonunun kullanımı gerekir.
+- **黄金数据集（Golden datasets）。**Küçük tip, yüksek kaliteli, yapay denetim.
+- **STRATUS 三角色（STRATUS trio）。**检测 + 诊断 + 验证智能体监控生产──检测智能体开始; 症状噪声多时增加诊断──
+- **失败预算（Failure budget）。**SLO belirlenmiş olarak ayarlanmıştır.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`- Çekici fırtınayı tekrar kontrol eder.
-2. A.**slow-failure proxy**: 3 paralel ajan arasında uyum oranı. Keskin düştüğünde uyarı tetikleyin.
-3. Cemri et al. (arXiv:2503.13657). 7 MAS sistemlerinden birini seçin ve en büyük 3 başarısızlık kategorisini haritasın.
-4. Groupthink kağıdı (arXiv:2508.05687) okuyun.
-5. Bildiğiniz belirli bir çok ajanlı sistem için STRATUS tarzı bir tespit-tanıf-tvrayma üçlüğü tasarlayın. Hangi belirtiler tespit izliyor? Hangi hafiflemeleri teşhis önerir? Validasyon nasıl işe yarayacaklarını doğruluyor?
+1. 运行  İşlem`code/main.py`❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖
+2. 实现一个**缓慢失败代理指标（slow-failure proxy）**Üç paralel akıllı vücut birliği oranı, birleştirme oranı düşüşe uğradığında, akıllı vücut çıkış ilişkisini, birleştirme sürüşünü, yavaş yavaş yükseltmek için,
+3. 阅读 Cemri 等(arXiv:2503.13657) ―― seçmek için 7 MAS 系统inden birini,映射前三大失败类别── bunlar MAST'in öngörülerine nasıl karşılık gelir?
+4. 阅读群体思维论文(arXiv:2508.05687) 指出五种模式中,哪种最难在生产环境检测提出一个代理标标
+5. STRATUS 风格检查,诊断,验证三角色――检查关注哪些症状?检查推缓解措施?验证它们如何有效?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MAST | "The 2026 taxonomy" | Cemri 2025; 3 root categories + 14 sub-types of failures. |
-| Specification Problem | "Role ambiguity" | Task or role under-defined; agents do not know what to do. |
-| Coordination Failure | "State drift" | Communication or sync breakdown between agents. |
-| Verification Gap | "No one checked" | Outputs accepted without independent validation. |
-| Groupthink family | "Homogeneity failures" | Monoculture, conformity, deficient ToM, mixed-motive, cascading. |
-| Monoculture collapse | "Same model, same hallucinations" | Correlated errors from shared base model or training data. |
-| Retry storm | "Cascading error amplification" | One failure triggers retries which amplify load downstream. |
-| Circuit breaker | "Fail fast on error rate" | Open when error rate exceeds threshold; short-circuit with default. |
-| STRATUS | "Incident response trio" | Detection + diagnosis + validation agents. 1.5x mitigation success. |
-| Memory poisoning | "Hallucinations propagate" | Shared-memory fact tainted; downstream agents reason on poison. |
+| MAST | “2026 年分类体系” | Cemri 2025；3 个根本类别 + 14 种失败子类型。 |
+| 规范问题（Specification Problem） | “角色歧义” | 任务或角色定义不足，智能体不知道该做什么。 |
+| 协调失败（Coordination Failure） | “状态漂移” | 智能体之间通信或同步故障。 |
+| 验证缺口（Verification Gap） | “无人检查” | 未经独立验证就接受输出。 |
+| 群体思维家族（Groupthink family） | “同质化失败” | 单一化、从众、ToM 不足、混合动机、级联。 |
+| 单一化坍塌（Monoculture collapse） | “相同模型，相同幻觉” | 共享基础模型或训练数据导致的相关错误。 |
+| 重试风暴（Retry storm） | “级联错误放大” | 一次失败触发重试，放大下游负载。 |
+| 熔断器（Circuit breaker） | “按错误率快速失败” | 错误率超过阈值时断开，以默认结果短路返回。 |
+| STRATUS | “事故响应三角色” | 检测 + 诊断 + 验证智能体。缓解成功率提高到 1.5 倍。 |
+| 记忆投毒（Memory poisoning） | “幻觉传播” | 共享记忆事实被污染，下游智能体据此推理。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) MAST taksonomisi, NeurIPS 2025
-- [Groupthink failures in multi-agent LLMs](https://arxiv.org/abs/2508.05687) Monoculture, conformity ve beş aile taksonomisi
-- [STRATUS — specialized agents for MAS incident response](https://neurips.cc/) NeurIPS 2025 prosedürüne giriş ( tespit + teşhis + doğrulama)
-- [Release It! — stability patterns (Nygard)](https://pragprog.com/titles/mnee2/release-it-second-edition/) Kanonik devreler kesici referansı
-- [Anthropic — Multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) üretim arızası notları
+- [Cemri 等：多智能体 LLM 系统为何失败？（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657):MAST 分类体系,NeurIPS 2025
+- [多智能体 LLM 中的群体思维失败（Groupthink failures in multi-agent LLMs）](https://arxiv.org/abs/2508.05687): tekleştirme, çoklu ve beş sınıflı sistemlerden oluşuyor.
+- [STRATUS：用于 MAS 事故响应的专门智能体（specialized agents for MAS incident response）](https://neurips.cc/): NeurIPS 2025 论文集条目(检测 + 诊断 + 验证)
+- [Release It!：稳定性模式（stability patterns，Nygard）](https://pragprog.com/titles/mnee2/release-it-second-edition/): klasik 断器参考资料。
+- [Anthropic：多智能体研究系统（Multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system)Production failure mode笔记──

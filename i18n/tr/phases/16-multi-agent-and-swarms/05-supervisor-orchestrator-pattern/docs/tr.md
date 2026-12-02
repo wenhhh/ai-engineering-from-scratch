@@ -1,135 +1,136 @@
-# Gözetmen / Orkestratör-İşçi Örneği
+# 监督者 / 编排者-工作者模式(Sövizör / Orkestör-İşçi Şablonu)
 
-> Bir lider ajan planlar ve delegeler; uzman işçiler paralel bağlamlarda yürütür ve rapor verir. Bu, Anthropic'in Araştırma sisteminin arkasındaki bir örnektir (Claude Opus 4 öncülük olarak, Sonnet 4 subagent olarak), iç araştırma değerlendirmelerinde tek ajan Opus 4'e göre +90.2% olarak ölçülmüştür. Anthropic'in mühendislik yazısı, BrowseComp'deki farklılığın %80'inin sadece token kullanımı ile açıklandığını bildirir. Bu ders, ilklerden denetleme örneğini oluşturur ve 2026'da üretim dağıtımlarından mühendislik derslerini kapsar.
+> Bir liderlik ekibi akıllı bedenin planlama ve vekillik sorumlu,专职工作者在并行上下文中执行并汇报──这是人类研究系统背后的模式(Claude Opus 4 任领队,Sonnet 4 任子智能体),内部研究评估中单智能体 Opus 4 提升 90.2%──Antropic 工程文章称,仅词量就能解释 BrowseComp 上80% 的方差:多智能体胜出,大大原因是每个子智能获得全新的上下文窗口──本课从原体语构建监督者模式,并介绍 2026年生产部署中的工程经验──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `threading`), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Sorun)
 
-Araştırma tek ajan sistemlerinin başarısız olduğu prototip bir görevdir. "23-2026 yılları arasında çok ajan sistemlerinde ne değişmiştir?" diye sorarsanız, tek ajan beş makaleyi sıradan okuyor, bağlamının yarısını metinleriyle dolduruyor ve sonra hepsini birlikte düşünüyor. Beşinciye ulaştığında ilk makaleyi unutuyor. Paralelleşemez.
+Araştırma, tek akıllı sistemin başarısız olmasının tipik bir görevi. Sizce 2023-2026 yılları arasında birçok akıllı sistemde ne değişiklikler oldu?
 
-Gözetmen örneği bunu düzeltir: bir lider ajanı arama planlıyor, her alt soruyu bir işçiye delegeler ediyor ve sentezler. Her işçi dar bir soru için kendi 200k jeton penceresini alır. Önder asla çiğ kağıtları görmez  sadece işçi özetlerini.
+监督者模式解决这个点:领队智能体规划搜索,把每个子问题委派给工作者,最后综合结果――每个工作者获得自己的200k词元窗口为一个狭窄的问题――领队从未看原始论文,只看工作者摘要――
 
-Anthropic'in üretim Araştırma sistemi, iç araştırma değerlendirmelerinin %90.2'si ile tek bir Opus 4'ün karşılaştırıldığını bildirir. Aynı yayın, BrowseComp'in %80'inin sadece *token kullanımı* ile açıklandığını belirtir.
+Antropik Üretim Sınıfı Araştırma  Sistem rapor, iç araştırma değerlendirmesinde tek bir Opus 4 ından %90.2 arttı. Aynı makale, * yalnızca kelimelerin kullanım miktarını* açıklayabilmesi için BrowseComp 方差in %80'ini açıklayabilmektedir.
 
-## Anlam
+## 概念(Könce)
 
-### - Şekil
+### 模式(Şablon)
 
 ```
                  ┌──────────────┐
-                 │   Lead       │  plans, decomposes,
-                 │  (Opus 4)    │  synthesizes
+                 │   主智能体   │  规划、分解、
+                 │  (Opus 4)    │  综合
                  └──┬────┬───┬──┘
                     │    │   │
             ┌───────┘    │   └───────┐
             ▼            ▼           ▼
       ┌─────────┐  ┌─────────┐  ┌─────────┐
-      │ Worker1 │  │ Worker2 │  │ Worker3 │
+      │ 工作者1 │  │ 工作者2 │  │ 工作者3 │
       │(Sonnet) │  │(Sonnet) │  │(Sonnet) │
       └─────────┘  └─────────┘  └─────────┘
-         fresh       fresh        fresh
-         context     context      context
+         全新         全新         全新
+         上下文       上下文       上下文
 ```
 
-Ögürlük asla hammaddeyi okumayı, işçiler birbirlerinin çalışmalarını, ögürün sentezlenmesi kadar görmez.
+领队从不读原始材料──直到领队综合时,工作者也看不到彼此工作──每条箭头都是携带有限范围的交付物品的交接(Handoff)──
 
-### Neden kazanıyor?
+### Neden geçerli?
 
 Üç mekanizma:
 
-1. **Fresh context per subagent.**"FIPA-ACL mirası"nı keşfeden bir işçi, 40 bin tokeni taşımaz.
-2. **Specialization via prompt.**Önderin emri "şehirlen ve sentezlen" değil, " araştır". Her çalışanın emri dar: "X'de ne değişmiş bul. "
-3. **Parallelism.**İşçiler aynı anda çalışıyorlar.`max(worker_times) + plan + synthesis`- Hayır .`sum(worker_times)`- Evet .
+1. **每个子智能体拥有全新上下文（Fresh context）。**Araştırma FIPA-ACL 传承 工作者不携带领队规划时消耗的40k 词元,而为一个问题获得200k 窗口──
+2. **通过提示词专门化。**领队提示词是分解与综合,不是研究──每个工作者提示词范围狭窄:找出X的变化──聚焦提示词产生聚焦输出──
+3. **并行性（Parallelism）。**工作者并发运行──壁钟时间(Dök saat zamanı) 大致为 `max(worker_times) + plan + synthesis`- Hayır .`sum(worker_times)`- Evet.
 
-### Mühendislik dersleri (Antropik 2025)
+### 工程经验(Mühendislik dersleri,Antropik 2025)
 
-Anthropic yazısı, 2026 yılı için hâlâ geçerli olan birkaç üretim dersi listelerini listeler:
+Anthropic 文章 listede 2026 yılına kadar hâlâ uygulanacak birkaç üretim deneyimi bulunmaktadır:
 
-- **Scale effort to query complexity.**Basit sorular: bir ajan, 3-10 araç çağrısı. Karmaşık sorular: 10+ ajan.
-- **Broad then narrow.**Önce geniş alt sorulara ayrılır, sonra cevap derinliği gerekirse, her alt soruya daha fazla işçi doğurur.
-- **Rainbow deployments.**Agentler uzun süredir ve devletlidir. Geleneksel mavi-yeşil işe yaramaz. Antropik gökkuşağı kullanır: eski sürümler boşalırken yeni sürümlerin yavaş yavaş yayılması.
-- **Token usage dominates.**Multi-agent, tek-agent tokenlerinin 15x'idir. Sadece görev değeri maliyeti haklı çıkarırsa çalıştırın.
+- **按查询复杂度调整投入（Scale effort）。**简单查询:一个智能体,3-10次工具调用──复杂查询:10 个以上智能体──必须由领队估计而不是调用者──
+- **先广后窄。**Önce geniş çaplı sorunlara ayrılır, eğer cevap derin kazarak, tekrar her çocuk sorusu için daha fazla işçi yaratmak gerekir.
+- **彩虹部署（Rainbow deployments）。**智能体长时间运行且有状态,传统蓝绿部署不适用──Anthropic 使用彩虹部署: eski sürümler aşamalı olarak stok çalışmalarını tamamlıyor, aynı zamanda aşamalı olarak yeni sürümler sunmaktadır──
+- **词元使用量占主导。**Çok zeki bir vücut yaklaşık olarak tüketimi bir zeki bir vücut 15 倍 词元。 sadece görev değeri maliyetini desteklemek için yeterli olarak çalışır.
 
-### Grafik-devlik dönüş
+### 图原生的转向 (Grafik-devlik dönüş)
 
-LangGraph başlangıçta bir `langgraph-supervisor`Yüksek düzeyde bir kütüphane ile `create_supervisor`LangChain, 2025 yılında tavsiyede yardımcı olanlara yardımcı olmak için, yönetici modelini doğrudan araç çağrısı yoluyla uygulamaya yöneltti. Çünkü araç çağrısı, yönetici'nin gördüğü şey üzerinde daha fazla kontrol sağlar.
+LangGraph ilk olarak sunuldu `langgraph-supervisor`库及高级 yardımcı fonksiyonlar `create_supervisor`◊2025 yıl, LangChain 改为推直接通过工具调用实现监督者模式,因为工具调用能更好地控制*监督者看什么*,即上下文工程(文本工程) ◊库仍然可用,但文档现在推工具调用形式──
 
-### Başarısız modları
+### 故障模式 (Başlamadan oluştuğu modlar)
 
-- **Lead hallucinates the plan.**Eğer lider gerçek soruyu çözemeden alt sorular ortaya çıkarsa, işçiler yanlış hedefe doğru bir araştırma yaparlar.
-- **Workers over-explore.**Açık bir kapsam sınırları olmadan, işçiler kendilerine verilen alt sorunun ötesine doğru ilerler ve sentez aşamasını kirletirler.
-- **Synthesis conflicts.**İki işçi çelişkili gerçekleri iletir. Önder ya tekrar sormalıdır (bir yuvarlak ekle) veya anlaşmazlığı açıkça not etmelidir.
+- **领队为计划产生幻觉。**Eğer liderlik takımının oluşturduğu çocuk sorunu gerçek sorunu çözmezse, işçi yanlış hedefe yönelik olarak kesin bir araştırma yapar.
+- **工作者过度探索。**                                                                                                                                                                                                                                                              
+- **综合冲突（Synthesis conflicts）。**İki işçi geri dönmek zorundalar. İki işçi geri dönmek zorundalar.
 
-### Müdürün yanıldığında
+### 何時不适合监督者 (Neden?
 
-- **Sequential tasks.**Eğer adım 2'nin adım 1'in çıkışına gerçekten ihtiyacı varsa paralellik hiçbir şey satın almaz.
-- **Simple queries.**Tek ajan, işçilerin doğurulmasından önce liderin "skala çaba" kontrolünü kullanın.
-- **Strict determinism.**Gözetmen, LLM tarafından seçilen bir delegasyon kullanır.
+- **串行任务。**Eğer ikinci adım gerçekten birinci adım çıkış gerektirirse, bu da fayda sağlamayacaktır.
+- **简单查询。**单智能体处理更快、更便宜──创建工作者前,让领队先检查投入规模──
+- **严格确定性。**监督者采用 LLM 选择式委派派──审计/重放比适应性更重要时,静态图更合适──
 
 ```figure
 supervisor-hierarchy
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `threading`. Önder bir soruyu alt sorulara parçalayır, işçiler her alt soruya eş zamanlı olarak çalışır ve önder sentez eder. Gerçek LLM'ler yoktur  işçiler getirip toplamak simüle etmek için yazılmıştır.
+`code/main.py`Kullanım`threading`实现管理三个并行工作者的监督者──领队把查询拆成子问题,工作者分别并发处理,再由领队综合──不使用真实LLM,工作者以脚本模拟获取资料并生成摘要──
 
-Ana yapı:
+关键结构:
 
-- `Lead.plan(query)`Bir soruyu 3 alt soruya ayırır.
-- `Worker.run(sub_q)`sahte bir özet gönderir (prodüksiyonda herhangi bir araç kullanan bir ajan olabilir).
-- `Lead.run(query)`İşçilerin iplerini, bağlarını ve sentezlerini teker teker teker.
+- `Lead.plan(query)`Soruları üç bölümde bölmek istiyorum.
+- `Worker.run(sub_q)`返回模拟摘要(生产中可替换为任意工具使用智能体) 』
+- `Lead.run(query)`Yolda çalışmaya başlayan işçi, yolun sonunu bekle, yeniden genel sonuçlar getir.
 
-Çık:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Çıktılık planı, paralel işçi izlerini başlangıç/sonluk zaman damgaları ve son sentezi gösterir. Duvar saati kazanır: 0.3 saniyelik üç işçi 0.35 saniye içinde koştu, 0.9 değil.
+输出展示计划、含起止时间的并行工作者轨迹,以及最终综合结果──----------; 输出展示计划、含起止时间的并行工作者轨迹,以及最终综合结果──-------------------; 输出展示计划、含起止时间的并行工作者轨迹,以及最终综合结果──-------; 输出展示时间收益:三个时间耗时0.3秒工作者完成时间为0.35秒,而不是0.9秒.
 
-## Kullan
+## 实际应用(Use It)
 
-`outputs/skill-supervisor-designer.md`Kullanıcı sorguyu alır ve bir denetim örneği tasarımı üretir: lider sistem sorgu, işçi rolleri, alt sorgu parçalanma kuralları ve sentez şablonu.
+`outputs/skill-supervisor-designer.md`接收用户查询,生成监督者模式设计:领队系统提示词、工作者角色、子问题分解规则、综合模板──构建新的研究型智能体系统前使用它──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Gözetmenlik örneğini kullanmadan önce kontrol listesi:
+部署监督者模式前的检查清单:
 
-- **Model pairing.**Dönüşüm düzeyi modeli üzerinde liderlik (Opus sınıfı, `o3`Daha hızlı ve daha ucuz bir model üzerinde çalışanlar (Sonet, `o4-mini`)
-- **Worker timeout.**2x ortalama çalışma süresinden fazla çalışan herkes öldürülür; lider ya daha dar bir kapsamla yeniden doğar ya da olmadan devam eder.
-- **Token cap per worker.**Zor bir sınır (sayın 10x beklenen sentez giriş) kaçak bir işçinin bütçeyi patlatmasını engeller.
-- **Observability.**Önderin planını, her çalışanın araç çağrısını ve sentezi takip edin.
-- **Rainbow rollout.**Devletlerin uzun süreli ajanları, sıcak değişim değil, yavaş yavaş bir sürüm geçişine ihtiyaç duyarlar.
+- **模型搭配（Model pairing）。**领队使用推理级模型(Opus 级、`o3`级),工作者使用更快、更便宜的模型(Sonet、`o4-mini`)。
+- **工作者超时。**İşçi sayısı 2 katı aşan çalışma süresi sonlandırıldı; liderlik grubu yeniden kurulmaya, ya da eksik olmaya devam etti.
+- **每个工作者的词元上限。**硬限制 (örneğin, 10 katı)
+- **可观测性（Observability）。**追踪队计划、每个员工的工具调调和综合过程,这是事后调试的基础──
+- **彩虹发布（Rainbow rollout）。**长时间运行的有状态智能体需要逐步版本切换,而非热替换──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Bu demo'da, hangi işçi sayısında, atlama maliyeti paralel tasarruftan daha fazla mı?
-2. İşçi zamanlaması uygulayın: 0.5 saniyeden uzun süre çalışan herhangi bir işçiyi öldürün ve kalan sonuçları sentezleştirin.
-3. Önderin sentezine çatışma tespit adımını ekleyin: iki işçi çelişkili cevaplar verirse, önder bir tanesini seçmek yerine anlaşmazlığı not eder. LLM'yi çağırmadan çelişkiyi nasıl tespit edersiniz?
-4. Anthropic'in Araştırma-Sistem Mühendisliği yazısını okuyun.
-5. LangGraph'in karşılaştırması `create_supervisor`(Memleket) vs. yeni araç çağrısı önerisi. Bu size denetçinin gördüğü şeylerin üzerinde daha iyi bir kontrol sağlar. Neden Anthropic açıkça sadece alt cevapları ve ham işçi bağlamını senteze geçirir?
+1. 运行  İşlem`code/main.py`, yeniden liderlik takımını 3 işçi yerine 5 işçi oluşturmak için değiştirmek, observe wall钟时间. Bu gösteride, işçi sayısı ne kadar zaman, oluşturma açık satışları, aynı zamanda tasarruftan daha fazla?
+2. 实现工作者超时:终止超过0.5秒工作者,让领队综合剩余结果――一个工作者被终止的需要如何可观测性才能知道某个工作者被终止的需要?
+3. Koordinasyonlar: İki işçi bir çatışma yanıtına geri dönerse, liderlik bir takım tarafından seçilmeden ayrılığa işaret edilir.
+4. 阅读人类研究 系统工程文章,列出这个简化演示要投入生产需要采用的三项实践――
+5. LangGraph'in eski sürümüne karşılaştır `create_supervisor`Yeni araçlar ile birlikte, hangi yönetici daha iyi kontrol edebilir? Neden Antropik 明确 sadece karmaşık adımların ötürü cevaplar verir, işçi orijinal olarak neden?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Supervisor | "Lead agent" | An orchestrator agent that plans, delegates, and synthesizes. Does not do the work itself. |
-| Worker | "Subagent" | A focused agent invoked by the supervisor with narrow scope and its own context window. |
-| Orchestrator-worker | "Supervisor pattern" | Same thing, different name. The 2026 literature uses both. |
-| Fresh context | "Clean window" | A worker's context starts from its system prompt and assigned question, not the lead's history. |
-| Rainbow deployment | "Gradual rollout" | Long-running stateful agents need versioned drain-and-replace, not blue-green. |
-| Token dominance | "Context is the variable" | 80% of research-eval variance comes from total tokens used, not model choice, per Anthropic. |
-| Scale effort | "Match agent count to complexity" | Lead estimates query difficulty, spawns 1 vs 10+ workers accordingly. |
-| Synthesis conflict | "Workers disagree" | Two workers return contradictory facts; the lead must surface disagreement, not silently pick one. |
+| 监督者（Supervisor） | “领队智能体” | 负责规划、委派和综合的编排智能体，不亲自执行工作。 |
+| 工作者（Worker） | “子智能体” | 由监督者调用、范围狭窄并拥有独立上下文窗口的聚焦智能体。 |
+| 编排者-工作者（Orchestrator-worker） | “监督者模式” | 同一事物的不同名称，2026 年文献中两者都有使用。 |
+| 全新上下文（Fresh context） | “干净窗口” | 工作者上下文从自身系统提示词和分配的问题开始，不含领队历史。 |
+| 彩虹部署（Rainbow deployment） | “渐进发布” | 长时间运行的有状态智能体需要按版本排空存量再替换，而非蓝绿部署。 |
+| 词元主导（Token dominance） | “上下文是变量” | 据 Anthropic，研究评估 80% 的方差来自总词元用量，而非模型选择。 |
+| 调整投入（Scale effort） | “智能体数量匹配复杂度” | 领队估计查询难度，据此创建 1 个或 10 个以上工作者。 |
+| 综合冲突（Synthesis conflict） | “工作者意见不一” | 两个工作者返回矛盾事实；领队必须呈现分歧，而非静默选一方。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Anthropic engineering — How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) denetim modelinin üretim referansı
-- [LangGraph workflows and agents](https://docs.langchain.com/oss/python/langgraph/workflows-agents) Araç çağıran denetçi artık önerilen form
-- [LangGraph supervisor reference](https://reference.langchain.com/python/langgraph-supervisor) 2026 üretiminde hala kullanılan miras yardımcı
-- [OpenAI cookbook — Orchestrating Agents: Routines and Handoffs](https://developers.openai.com/cookbook/examples/orchestrating_agents) Transfer tabanlı denetim varianti
+- [Anthropic 工程：我们如何构建多智能体研究系统（How we built our multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system):监督者模式的生产参考: Kontrol eden modellerin üretim referansı
+- [LangGraph 工作流与智能体（LangGraph workflows and agents）](https://docs.langchain.com/oss/python/langgraph/workflows-agents)Şimdiki öneriler:
+- [LangGraph 监督者参考（LangGraph supervisor reference）](https://reference.langchain.com/python/langgraph-supervisor): Eski yardımcı kutu, 2026 yıl üretiminde hala kullanılıyor
+- [OpenAI 示例指南：编排智能体，例程与交接（Orchestrating Agents: Routines and Handoffs）](https://developers.openai.com/cookbook/examples/orchestrating_agents)Bağlantılara dayalı:

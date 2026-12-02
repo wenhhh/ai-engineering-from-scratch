@@ -1,29 +1,29 @@
-# Yerarşik Mimarlık ve Başarısızlık Modu
+# 层级架构及其故障模式 (Hiyerarşik mimarlık ve başarısızlık modusu)
 
-> Yerarşik, yöneticilerden yöneticilerden yöneticilerden çalışanlardan daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla yöneticilerden daha fazla`Process.hierarchical`ders kitabı versiyonu: a `manager_llm`LangGraph eşdeğeri `create_supervisor(create_supervisor(...))`Bu, iş gerçek bir org çizelgesinde olduğu zaman doğal bir kalıptır. Aynı zamanda yönetimsel döngüye düşeceği en olası kalıptır.
+> 层级结构 (hierarşik)就是嵌套的监督者:管理智能体下设子管理者,再下设工作者──CrewAI `Process.hierarchical`Yapılan bir çalışma:`manager_llm`动态委派任务并验证输出──LangGraph 对应形式为 `create_supervisor(create_supervisor(...))`◊ İşler gerçekten organizasyon yapısını gösterdiğinde, bu model doğal olarak ortaya çıkar. Ancak yönetim döngüsüne en kolay düşer: yönetim akıllı vücut yanlış dağıtım çalışmaları, yanlış anlaşılması ve düşük düzeyde çıkışlar veya anlaşılmadığı bir şekilde.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 05 (Supervisor Pattern)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 05 监督者模式（Supervisor Pattern）
+**Time:** ~60 分钟
 
-## Sorun
+## 问题(Sorun)
 
-Bir kez yönetici örneği tıklandığında, doğal bir sonraki adım "işçilerin kendileri yönetici ise ne olacak?"
+Anlamak için, doğal olarak sorular sorulur:  Eğer işçi kendisi de                                                                                                                                                                                                                                                      
 
-Sorun: LLM yöneticileri insan yöneticileriyle aynı değildir. Bir insan yöneticisi raporlarının bildikleri konusunda sabit geçmişlere sahiptir. LLM yöneticisi her dönüşü, org'u bağlamında olan her şeyden yeniden akla getirir. Bu bağlamda küçük bir sürükleme ve tüm ağaç işyi yanlış yerleştirir.
+Sorun şu ki, LLM yöneticisi insan yöneticisiyle eşit değildir. İnsanın altındaki bireylere karşı neyin sabit bir önceden farkındadır.
 
-## Anlam
+## 概念(Könce)
 
-### Şekil
+### 结构(Şekil)
 
 ```
-                 Manager
+                 管理者
                  ┌─────┐
                  └──┬──┘
            ┌────────┴────────┐
            ▼                 ▼
-       Sub-Mgr A         Sub-Mgr B
+       子管理者 A        子管理者 B
        ┌─────┐           ┌─────┐
        └──┬──┘           └──┬──┘
          ┌┴──┬──┐          ┌┴──┐
@@ -31,100 +31,101 @@ Sorun: LLM yöneticileri insan yöneticileriyle aynı değildir. Bir insan yöne
        W1  W2  W3         W4  W5
 ```
 
-Her iç düğüm planlar, delegeler ve sentezler.
+Her iç noktayı planlama, görev ve bütünleşme sorumlusu olarak sadece bir noktayı gerçekleştirmekle görevlendirilir.
 
-### # Parladığı yerde #
+### 适用优势(Yıldızlar parlıyor)
 
-- **Clear org mapping.**Eğer gerçek görev bölümselse ("dokümanı yasal olarak incelemek, finansal olarak incelemek, mühendislik olarak incelemek, sonra exec için özetlemek") hiyerarşi açıkça görülür.
-- **Local summarization.**Her alt yöneticiler, üst yöneticiler tarafından görmeden önce takımlarının çıkışını sentezler.
+- **明确的组织映射。**Eğer gerçek görevler bölümlere göre ayrılırsa, 法务评审文档,财务评审文档,工程评审文档,再汇总给高管), seviye ilişkisi çok açık bir şekilde görülür.
+- **局部汇总（Local summarization）。**Her bir yöneticinin önce tüm ekip çıkışı, sonra üst düzey yöneticilere teslim edilmesi görülür.
 
-### Kırık olduğu yerlerde
+### 失效之处 (Kırık olduğu yer)
 
-2026'da yapılan ölüm sonrası testler üç başarısızlık modunu bulmaya devam ediyor:
+2026 yıl复盘反复发现三种故障模式:
 
-1. **Task assignment error.**Yöneticisi hedefi okuyor, bir parçalanmayı halüsinasyonlar yapar ve yanlış alt yöneticisine delegasyon yapar. Alt yöneticinin verilen şeyi itaatle çalıştığı için hata sadece en üst sentezde ortaya çıkar.
-2. **Output misinterpretation.**Alt yöneticisi "X iddiasını doğrulayamıyor". Top yöneticisi "X iddiası onaylanmamış" olarak özetler.
-3. **Consensus loops.**İki alt yöneticinin görüşleri farklıdır; üst yöneticiler onları uzlaşmaları için çağırır; onlar yeniden görevlendirilir; işçiler yeniden çalışırlar; alt yöneticiler biraz farklı cevaplar verir; döngü. CrewAI'nin `Process.hierarchical`Bu konuda adım sınırları ile korunmak gerekir, ama sınırın kendisi artık bir hiperparametre.
+1. **任务分配错误（Task assignment error）。**Yöneticiler, hedefleri okuduklarında, bir çözümleme programı oluşturarak, görevleri yanlış yöneticilere bırakırlar.
+2. **输出误解（Output misinterpretation）。**Sonraki yazı: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler: "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "Sözler" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" "S" " " " "S" " " " "S" " " " " " "S" " " " " "S"" " " " " "S" """"" "" "" " "" "" "" " " " "" "" "" "" "" "" "" " " " " "" "" "" "" ""
+3. **共识循环（Consensus loops）。**两个子管理者意见不一;顶层要求协调;它们重新向下委派;工作者重跑;子管理者回归有稍有不同的答案;如此循环──CrewAI 的 `Process.hierarchical`Sınıfın sınırlandırılması için adım sayısını kullanmak, ancak sınır kendiliğinden de süper parametre haline geldi.
 
-### Önemli soru
+### Çözümsel soru)
 
-Sıralı (lineer boru hattı) vs hiyerarşik: göreviniz aslında bağımsız alt takımlara sahip mi, yoksa bir ağaç gibi davranan bir çizgi akış mıdır?
+串行 (線性流水線) 還是层级:任务真的有独立子团队,还是一个伪装成树的线性流程?
 
-### Rol çerçevesinin uygulanması
+### 角色框架实现 (Role Framework uygulaması)
 
-CrewAI'nin `Process.hierarchical`Müdür, uzman ekipler üzerinden bir yöneticinin LLM'sini bağlar.
+CrewAI'nin `Process.hierarchical`Bu nedenle, bu konuda bir daha bilgi edinmek için bir çalışma yapın.
 
-- En üst düzey görev alır,
-- mürettebatlara alt görevler verir,
-- mürettebatın çıkışlarını değerlendirir,
-- kabul, yeniden devretme veya tekrarlama karar verir.
+- Top seviye görevleri,
+- Görevleri ekibe ayırmak,
+- 评估团队输出,
+- İtiraf etmeyi veya yeniden görevlendirmeyi kararlılıkla kabul etmemek.
 
-Belge: https://docs.crewai.com/en/introduction(Közel kavramlar altında "Hiyerarşik süreç" için bakınız).
+文档:https://docs.crewai.com/en/introduction（在核心概念Temel Kavrayışlar 下查找层级流程 Hierarşik süreç)
 
-### Grafik çerçevesinin uygulanması
+### 图框架实现 (Grafik çerçevesinin uygulanması)
 
-LangGraph , yuva yapılmış kullanıyor .`create_supervisor`İç yöneticinin kendi grafikleri vardır; dış yöneticisi iç grafikleri açık olmayan bir düğüm olarak değerlendirir. Bu, debugging için CrewAI'den daha temizdir (her grafikleri ayrı ayrı geçebilirsiniz), ancak ağacın dinamik yeniden şekillendirilmesini ifade etmek daha zordur.
+LangGraph kullanın `create_supervisor`调用──内层监督者拥有自己的图,外层把内层图视为不透明节点──调试时比CrewAI更清晰,因为可以分别单步检查每张图;但更难表达树结构的动态重塑──
 
-İpucu: https://reference.langchain.com/python/langgraph-supervisor.
+Referans:https://reference.langchain.com/python/langgraph-supervisor。
 
 ```figure
 swarm-hierarchy-token
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`3 seviye hiyerarşi vardır:
+`code/main.py`3 katlı bir yapı:
 
-- üst düzey yöneticisi: bir görevi "muhendislik" ve " hukuki" bölümlere ayırır.
-- Mühendislik alt yöneticisi: "frontend" ve "backend" işçilere ayrılır,
-- Yasal alt yöneticisi: bir işçi.
+- Üst düzey yöneticiler: 工程和法务分支 olarak görevleri ayırmak,
+- 工程子管理者: 拆为前端和后端工作者,
+- 法务子管理者:一个工作者。
 
-Demo mutlu yolla karşıtlık gösterir (herkes aynı fikirde)**perturbed path**Yöneticinin ayrıştırılması "yasal" olarak "maliye" olarak yanlış etiketlediği ve hata kaskasasını izlediği yerde  alt yöneticinin itaatli bir şekilde finans işi yapması, üst sentezörün finans bulgularını rapor etmesi, orijinal yasal sorunun cevabı kalmamış kalması.
+演示对比正常路径 (normal yollarla)**扰动路径（Perturbed path）**Top Level Breakdown Time will 法务误标为财务,观察错级联传播──子管理者忠实执行财务工作, top level综合器报告财务发现,原来的法务问题无人回答──
 
-Çık:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Çıktım, her iki yolun da açık bir yan yana "ne istendi" vs. "ne teslim edildi" gösterir.
+输出并排 展示 两条路中提出了什么要求与交付了什么──
 
-## Kullan
+## 实际应用(Use It)
 
-`outputs/skill-hierarchy-fitness.md`Görevlerin hiyerarşik, sıradan veya düz yönetici kullanılması gerektiğini değerlendirir. Girişler: görev açıklaması, org yapısı, uzlaşma bütçesi. Çıktı: belirli başarısızlık modlarına karşı korunmak için bir model önerisi.
+`outputs/skill-hierarchy-fitness.md`评估给定任务应使用层级、串行还是平监督者──输入: görev açıklaması、组织结构、协调预算──输出:模式建议及需要防范的具体故障模式──输入: görev açıklaması、组织结构、协调预算──输出:模式建议及需要防范的具体故障模式──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Eğer hiyerarşik bir gemi varsa:
+交付层级模式时:
 
-- **Cap tree depth at 2.**Üç seviyede zaten çoğu hata gözlemlenebilirlikten gizlenir.
-- **Explicit reconciliation budget.**Yöneticinin en üst düzey görevlerini yapmadan önce en fazla bir sayı ayarlayın.
-- **Provenance on every synthesis.**Her düğümün özetinde hangi yaprak çıkışı üretildiğini belirtmek gerekir.
-- **Alert on decomposition drift.**Yöneticinin parçalanmasını adım adım kaydet; kullanıcı sorguyla karşılaştırın.
+- **树深度上限设为 2。**Üç katılık, çoğu hataların gözlemleyici alanlardan uzaklaşmasına izin verir.
+- **明确协调预算。**Settings top-level administrator, genellikle 2 olarak, son karar vermeden önce en büyük sıra sayısını yapmalıdır.
+- **每次综合保留来源（Provenance）。**Her düğümün özetinin, üretilen yaprak düğümünün çıkışını alıntılamalıdır.
+- **分解漂移告警。**Her adım kayıt yöneticisi çözülmüş sonuç, kullanıcı sorguları ile karşılaştırı­
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Yukarı çıkışın kullanıcı sorusundan tamamen farklı olması için kaç düzeyde yöneticinin teslim olması gerekir?
-2. Üçüncü bir seviye ekleyin (yukarı → alt → alt → işçi). Bozuklu yolun derinlik büyüdükçe ne kadar sıklıkla kendini düzelttiğini ölçün.
-3. Her alt yöneticide, orijinal kullanıcı sorusu her zaman değişmeden sorulan bir "kanar" işçisi uygulayın.
-4. CrewAI'nin yazısını okuyun.`Process.hierarchical`CrewAI'nin uyguladığı bir beton koruma rayı (adım sınırı, manager_llm kısıtlaması) tanımlayın ve hangi başarısızlık modunu hedeflemesini açıklayın.
-5. Yatağındaki LangGraph denetleyicilerini CrewAI hiyerarşikleriyle karşılaştırın.
+1. 运行  İşlem`code/main.py`, normal ve rahatsız edici yollarla karşılaştırıldığında. Birkaç kat yöneticiden geçerek, üst kat çıkışlar tamamen kullanıcılardan uzaklaşır mı?
+2. 增加第三层(顶层 → 子层 → 子子层 → 工作者) ・・・ ölçüm derinliği arttıkça, rahatsızlıklı yolların kendiliğinden düzeltilmesi ve tamamen uzaklaşmanın gerçekleşme sıklığı──
+3. Bu nedenle, bu konuyla ilgili olarak, yöneticilerin nasıl tepki vermesi gerekir?
+4. 阅读 CrewAI's `Process.hierarchical`文档,指出一一具体防护机制 (步数限制,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者,管理者, etc.).
+5. LangGraph  监督者 ve CrewAI 级模式ı karşılaştırın. Hangi tür daha düşük maliyetli kontrol koordinasyon döngüsü olabilir?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Hierarchical | "Org chart pattern" | Supervisors over supervisors; only leaves do work. |
-| Manager LLM | "The boss" | The LLM that decomposes, assigns, and validates at an internal node. |
-| Decomposition drift | "The boss lost the plot" | Top manager's split no longer covers the original question. |
-| Reconciliation loop | "Endless meetings" | Sub-managers disagree; top re-delegates; workers re-run; loop until budget exhausted. |
-| Depth-2 ceiling | "Don't go deeper than 2 levels" | Empirical guardrail: 3+ levels collapses observability. |
-| Canary question | "Ground truth at every level" | A worker that is always asked the original query unchanged, to detect drift. |
-| Provenance chain | "Who said what" | Trace from each synthesis back to the leaf outputs that produced it. |
+| 层级结构（Hierarchical） | “组织结构图模式” | 监督者之上还有监督者，只有叶节点执行工作。 |
+| 管理者 LLM（Manager LLM） | “老板” | 在内部节点负责分解、分配和验证的 LLM。 |
+| 分解漂移（Decomposition drift） | “老板偏离了主题” | 顶层管理者的拆分不再覆盖原始问题。 |
+| 协调循环（Reconciliation loop） | “无休止开会” | 子管理者有分歧，顶层重新委派，工作者重跑，循环到预算耗尽。 |
+| 深度 2 上限（Depth-2 ceiling） | “别超过 2 层” | 经验防护机制：3 层及以上会摧毁可观测性。 |
+| 金丝雀问题（Canary question） | “每层都有真实基准” | 始终原样接收原始查询、用于检测漂移的工作者。 |
+| 来源链（Provenance chain） | “谁说了什么” | 从每次综合追溯到生成它的叶节点输出。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [CrewAI introduction — Process.hierarchical](https://docs.crewai.com/en/introduction) Yöneticisi ile ders kitabı hiyerarşik LLM
-- [LangGraph supervisor reference](https://reference.langchain.com/python/langgraph-supervisor) Yörüngede bulunan bir gözetmen tarafından`create_supervisor`
-- [Anthropic engineering — Research system](https://www.anthropic.com/engineering/multi-agent-research-system) Antropic neden hiyerarşikten daha fazla flat supervisor seçti
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) MAST taksonomisi; koordinasyon hataları bölümü
+- [CrewAI 简介：Process.hierarchical（CrewAI introduction）](https://docs.crewai.com/en/introduction)Üretim:带管理者 LLM'ın öğretim sınıfı modeli
+- [LangGraph 监督者参考（LangGraph supervisor reference）](https://reference.langchain.com/python/langgraph-supervisor):  `create_supervisor`嵌套监督者
+- [Anthropic 工程：Research 系统（Research system）](https://www.anthropic.com/engineering/multi-agent-research-system)Antropik neden niyetli seçim 平監督者而非層級模式
+- [Cemri 等：多智能体 LLM 系统为何失败（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657)MAST 分类法; koordin故障 bölüm记录了分解漂移

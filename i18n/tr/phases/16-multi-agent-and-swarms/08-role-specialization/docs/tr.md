@@ -1,133 +1,134 @@
-# Rol Uzmanlığı  Planlayıcı, Eleştirmen, İcracı, Deneyci
+# 角色专门化:规划者、批评者、执行者、验证者(Role Specialization  Planlayıcı, Eleştirmen, İcracı, Verifier)
 
-> 2026'da en yaygın çok ajanlı parçalanma: bir ajan planlar, bir yönetir, bir eleştirir veya doğruluyor. MetaGPT (arXiv:2308.00352) bunu rol isteklerine kodlanmış SOP'ler olarak resmileştirir  Ürün Yöneticisi, Mimar, Proje Yöneticisi, Mühendis, Sorucu Mühendis  aşağıdaki `Code = SOP(Team)`- Evet . ChatDev (arXiv:2307.07924) dizayner, programcı, yorumcu, testçi dizaynını "çap zinciri" ile "kommunikatif halüsinasyon" ile zincirler (ajanlar açıkça eksik detayları talep eder). Verifiyeci yük taşıyıcıdır: Cemri et al. (MAST, arXiv:2503.13657) gösterir her multi-ajan başarısızlığı kayıp veya kırık doğrulama izlenebilir. PwC, CrewAI'de yapılandırılmış onay döngüslerinden 7× doğruluk artışı (% 10 → 70%) rapor etti.
+> 2026 yılının en yaygın çok akıllı vücut bölümü: bir planlama, bir yürütme, bir eleştirme veya doğrulama. MetaGPT(arXiv:2308.00352) bunu rol gösterici kelimelerde standart çalışma kurallarına kodlanmış olarak biçimlendirecektir.`Code = SOP(Team)` ChatDev(arXiv:2307.07924)  Chat Chain  Chat Chain                                                                                                                                                                                                                                                  
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model), Phase 16 · 05 (Supervisor)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）, Phase 16 · 05 监督者（Supervisor）
+**Time:** ~60 分钟
 
-## Sorun
+## 问题(Sorun)
 
-Genel çoklu ajanlı sistemler genel çıkış üretir. Grup sohbetinde üç kodlayıcı aynı ortalama kodun üç tadını yazar. Daha fazla ajan ekleyebilir, daha fazla yuvarlak ekleyebilir ve yine de kalite eşiğini geçemezsiniz.
+Genel olarak birçok akıllı sistem üretildi. Grup konuşmalarından üç kodlayıcı aynı düz kodun üç versiyonunu yazdı. Akıllı sistem artışı, sıra artışı, hala kaliteye ulaşamadı.
 
-Bu, bir sistemin temel düzeltme ile içsel anlaşmazlığa sahip olması anlamına gelir. Bu sistemin temel düzeltme ile içsel anlaşmazlıkları vardır.
+Çözüm daha fazla akıllı beden değil, farklı akıllı bedenlerdir.
 
-## Anlam
+## 概念(Könce)
 
-### Dört kanonik rol
+### 四种标准角色 (Dört kanonik rol)
 
-**Planner.**Hedef okuyor, adım listesi veya bir spesifikasyon oluşturur. Araçlar: bilgi alımı, belgeleri. Çıktı: yapılandırılmış plan.
+**规划者（Planner）。**读取目标,产出步骤列表或规范──工具:知识检索、文档──输出: yapılandırma planı──
 
-**Executor.**Bir planı bir adımdan bir okuyor, eser üretir. Araçlar: gerçek çalışma araçları (kod kompiliörü, kabuğu, API istemcisi). Çıktı: eser.
+**执行者（Executor）。**Her aşamada bir çalışma planı yapılır.
 
-**Critic.**Yönetici'nin niyetine karşı çıkışını okuyor. Araçlar: eserlere sadece okuyucu erişim, statik analiz. Çıktı: kabul/dönüş nedenlerle.
+**批评者（Critic）。**Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılan çalışmaların sonuçları: Yapılanların sonuçları: Yapılanların sonuçları: Yapılanın Yapılanılanlar: Yapılanlar Yapılan çalışmaların sonuçları: Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılan Yapılanılanlar Yapılan Yapılan Yapılanılanılan Yapılan Yapılan Yapılan İşler Yapılan İşler Yapılan İşler Yapılan İşler Yapılan İşler Yapılanlar Yapılan İşler Yapılan İşler Yapılanlar Yapılan İşler Yapılan İşler Yapılan İşler Yapılanlar Yapılan İşler Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılan İşler Yapılanlar Yapılan İşler Yapılan İşler Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılanlar Yapılan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan Yandan
 
-**Verifier.**Artifakti okuyor ve belirleyici bir kontrol yürütüyor. Araçlar: test koşucusu, tip kontrolcü, şema onaylayıcı. Çıktı: kanıt ile geç / başarısız.
+**验证者（Verifier）。**读取交付物,运行确定性检查──工具:测试运行器、类型检查器、模式校验器──输出:通过/失败及证据──
 
-Eleştirmen, öznel, görüşlü, genellikle LLM tabanlıdır.
+批評家主觀、有立场, genellikle LLM'ye dayanır;验证者客观、确定性, genellikle kodlara dayanır.
 
-### MetaGPT'nin SOP örneği
+### MetaGPT'nin SOP 模式(MetaGPT'nin SOP örneği)
 
-MetaGPT (arXiv:2308.00352) yazılım mühendisliği SOP'lerini rol istekleri olarak kodlar:
+MetaGPT(arXiv:2308.00352)将软件工程 SOP 编码为角色提示词:
 
-- **Product Manager**- PRD'nin yazdığı gibi.
-- **Architect**Sistem tasarımı üretir.
-- **Project Manager**Görevleri bölüyor.
-- **Engineer**araçlar.
-- **QA Engineer**Testler yaptırıyor.
+- **产品经理（Product Manager）**编写产品需求文档(PRD) 』
+- **架构师（Architect）**产出系统设计──
+- **项目经理（Project Manager）**- Çıkarım.
+- **工程师（Engineer）**实现──
+- **质量保证工程师（QA Engineer）**运行测试──
 
-Her rolün kapsamlı bir giriş/çıktı şeması vardır.`Code = SOP(Team)`formülasyon  Deterministik SOP'ler bir LLM ekibiyi öngörülebilir bir boru hattına dönüştürür.
+Her rolün sert bir giriş çıkış modeli vardır. Rol gösterisi, rol açıklaması. Rol* nedir?`Code = SOP(Team)`Bu ifade: kesin SOP LLM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
 
-### ChatDev'in iletişimsel halüsinasyonu.
+### ChatDev'in iletişim biçimi (ChatDev'in iletişimsel halüsinasyonu)
 
-ChatDev bir anahtar hareket ekler: bir icracı planda olmayan belirli bir ayrıntıya ihtiyaç duyduğunda, devam etmeden önce tasarımcıya açıkça sorar. Bu, ayrıntıyı makul bir şekilde icat etmenin klasik LLM başarısızlığını önler.
+ChatDev 增加一个关键动作:执行者需要计划中未给出的具体细节时,先明确询问设计师再继续――; Bu, LLM'nin mantıklı bir şekilde yapım yapmasının başarısız olmasını önleyebilir.
 
-Uygulama: rol sorgulaması "verilmediğiniz belirli bilgilere ihtiyacınız olduğunda, çıkış üretmeden önce ilgili rolün adını sorun".
+实现方式:角色提示词包含需要未提供具体信息时,先按角色名称询问相关角色,再产出结果──
 
-### Neden doğrulayıcı en önemli
+### 验证者为何最重要 (Neden doğrulayıcı en önemli)
 
-Cemri et al. (MAST) 1642 çoklu ajan uygulama başarısızlığını takip etti. 21.3% doğrulama boşluklarıydı  sistem kimse kontrol etmediği bir cevap gönderdi. Geri kalan 79% genellikle "sessiz bir şekilde başarısız olan bir kontrol vardı veya hiç çalıştırılmadı".
+Cemri 等人(MAST) 1642 defa çok zeki bir yapı tarafından gerçekleştirilmemiş başarısızlıkları takip edilmiştir. 21.3% verifikasyon eksikliği, yani sistem insan kontrollerinin cevaplarını teslim etmiştir.
 
-PwC (CrewAI dağıtımları, 2025) bir yapılandırılmış doğrulama döngüsünün eklenmesinin doğruluğunu %10'dan %70'e taşıdığını bildirdi.
+PwC  rapor(2025 yıl CrewAI 部署), yapılandırma test döngüsünden sonra, doğruluk oranı %10'dan %70'e yükseldi.
 
-### Eleştirmen vs. doğrulayıcı
+### 批评者与验证者(Tevkedici vs. doğrulayıcı)
 
-- Eleştirmen, bir eseryi kalitesi için değerlendiren bir Yüksek Lisans Derecesidir.
-- Bir doğrulayıcı, eser üzerinde çalışan bir belirleyici programdır.
+- Eleştirmenler, değerlendirme ile ilgili maddi değerlerin değerlendirilmesi ile ilgili olarak eleştiriler tarafından eleştirilmektedir.
+- 验证人, teslimat üzerinde yürütülen belirlenme prosedürüdür.
 
-İkisi de kullanın. Eleştirmen, verifikatörün ifade edemediği tad sorunlarını yakalar. Verifikatör, eleştirmenin göremediği hataları yakalar çünkü sadece çalıştırma sırasında ortaya çıkarlar.
+两者都用──评论家发现验证者无法表达的品味问题;验证者发现只有运行时出现、评论家看不到的缺陷──
 
-### Anti-önüm
+### 反模式(Anti-önüm)
 
-Sisteminizde her rol bir LLM'dir ve her rolün çıkışı "Bana iyi görünüyor". Klasik MAST başarısızlık modudur.
+Sistem her rol LLM'dir, her rolün çıkışı 我看没问题── bu tipik MAST故障模式── en az bir kodla değil LLM'nin kararını kabul eden/ başarısız olan bir tescilciyi artırmak──
 
-### Çerçeve haritalamaları
+### 框架映射(Kader haritası)
 
-- **CrewAI** `Agent(role, goal, backstory)`ders kitabı uzmanlık yüzeyi.
-- **LangGraph** düğümler özel isteklere sahip olabilir; kenarlar boru hattını zorlar.
-- **AutoGen** Grup Çat'ta tek kelime isimleri ile rolü özel konuşma ajanları.
-- **OpenAI Agents SDK** Rol uzmanı ajanlar arasında el ele alma araçları.
+- **CrewAI**- ...`Agent(role, goal, backstory)`Bu, bir eğitim programı.
+- **LangGraph**: Bölümler özel öneriler vardır, sınırları zorla yürütülür 流水線。
+- **AutoGen**:GroupChat 中使用单词名称、面向特定角色的可谈话的代理──
+- **OpenAI Agents SDK**: roller özel ajanlar arasında iletişim araçları
 
 ```figure
 swarm-roles
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`basit bir Python fonksiyonu oluşturan 4 rollü bir boru hattı uyguluyor:
+`code/main.py`实现构建简单 Python 函数的 4 角色流水线:
 
-- **Planner**bir spesifikasyon üretir.
-- **Executor**bir kod dizini oluşturur.
-- **Critic**(LLM simülasyonu) açık sorunları işaretler.
-- **Verifier**oluşturulan kodı kum kutuya (`exec`) bir test durumuna karşı.
+- **规划者（Planner）**产出规范──
+- **执行者（Executor）**Çıkışlı bir şey.
+- **批评者（Critic）**模拟LLM, belirgin sorunları belirtmek
+- **验证者（Verifier）**"Şah kutusu"`exec`) 中运行生成代码, test test用例检验──
 
-Demo iki kez çalışır: bir kez uygulayıcı doğru kod üretirken (kritik + doğrulayıcı her ikisi de geçer), bir kez uygulayıcı açık olmayan kod üretirken (kritik yanlışlığı kaçırır çünkü makul görünüyor, doğrulayıcı test başarısız olduğu için yakalar).
+Gösterim iki kez yürütülüyor: bir kez uygulayıcı doğru kod üretir, eleştirmen ve onaylayıcı geçer; bir kez de kural dışı kod üretir, eleştirmen kodun mantıklı görünmesini ve eksiklerini kaybeder, onaylayıcı testin başarısız olduğunu bulur.
 
-Çık:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`outputs/skill-role-designer.md`Bir görev alır ve rol listesi (3-5 rol), her rol için giriş/çıktı şeması ve doğrulayıcı kontrolü üretir.
+`outputs/skill-role-designer.md`接收任务,产出角色名单(3-5 个角色) 、 her rolün giriş çıkış modeli ve验证人检查──在将智能体接入框架前使用──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Kontrol listesini:
+检查清单:
 
-- **At least one deterministic verifier.**Hiç de tüm-LLM.
-- **Explicit I/O schema per role.**Planlayıcı bir spesifikasyon gönderir, proza değil; uygulayıcı bu şemaları okuyor.
-- **Communicative dehallucination.**İnkârcı, bilgi eksik olduğunda planlayıcısına sormalıdır; asla icat etme.
-- **Critic/verifier ordering.**Önce eleştirmen çalıştır ( ucuz, tasarım sorunlarını yakalar), ikinci doğrulayıcı (yavaş, hataları yakalar).
-- **Loop budget.**Max 2 eleştirmen-işleyici gözden geçirme turları insan olarak yükselmeden önce.
+- **至少一个确定性验证者。**绝不全部使用 LLM。
+- **每个角色明确输入输出模式。**规划者回归规范而非散文;执行者读取该模式──
+- **沟通式去幻觉。**Bilgi eksikliği sırasında, yürütücü, planlayıcıyı sormalıdır, kesinlikle yapmaz.
+- **批评者/验证者顺序。**Önceden eleştirmenler, daha önce eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha sonra eleştirmenler, daha daha daha fazla eleştirmenler, daha daha daha daha daha iyi bir şekilde eleştirmenler.
+- **循环预算。**批評家と執行者最多修改 2 轮,再升级交由人類──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`ve doğrulayıcı eleştirmenin kaçırdığı hatayı nasıl yakaladığını gözlemleyin.`return`) bir ek doğrulayıcı olarak.
-2. 5. rolü ekleyin: "gereklilik analitiği" kullanıcı isteğini planlama hazır bir spesifikasyon olarak çevirir. Hangi iletişimsel halüsinasyon istekleri ona doğru akmalı?
-3. MetaGPT Bölümü 3'ü okuyun ("Agentler"). MetaGPT'nin 5 rolünün her birinin giriş/çıktı şeması listelenmelidir.
-4. ChatDev'in sohbet zinciri şablonunu okuyun (arXiv:2307.07924 Şekil 3). İletişimsel halüsinasyonun sonsuz bir döngü kırıldığı yerleri belirleyin.
-5. PwC'nin 7× doğruluk kazanımı doğrulama döngüslerinden geldi. Bir doğrulama cihazı eklemenin yardımcı olmayacağı üç görevi varsayın  doğruluğun belirleyici kontrolü imkansız veya yasaklı bir şekilde pahalı olduğu yerlerde.
+1. 运行  İşlem`code/main.py`, gözlemci nasıl eleştirmenlerin eksiklerini bulur.`return`Bir sonraki sayıdaki statik analiz kontrolü bir ek testici olarak.
+2. 增加第五个角色需求分析员, kullanıcı isteklerini teslim edilebilir planlayıcı kurallarına dönüştürmek.
+3. MetaGPT'yi okuyun 3. bölüm: Akıllı vücut (Agent) , list out its 5 个角色的输入输出模式──
+4. 阅读 ChatDev 聊天链图(arXiv:2307.07924 图 3), iletişim biçiminde görselliklerin orijinal sınırsız döngüyü kırmalarını belirtmektedir.
+5. PwC'nin 7 katı doğruluk oranı, test döngüsünden elde edilen kazançlardan oluşmaktadır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Role specialization | "Different agents, different jobs" | Distinct system prompts tuned for planner/executor/critic/verifier roles. |
-| SOP pattern | "Encoded standard operating procedure" | MetaGPT's framing: strict I/O schemas per role turn a team into a pipeline. |
-| Communicative dehallucination | "Ask before inventing" | ChatDev pattern: executor asks planner when a detail is missing rather than making one up. |
-| Critic | "LLM reviewer" | Subjective, opinionated reviewer. Catches taste issues. Can be fooled by plausible prose. |
-| Verifier | "Deterministic check" | Code-based pass/fail. Test runner, type checker, schema validator. Cannot be fooled. |
-| Verification gap | "No one checked" | 21.3% of MAST failures. Answer shipped without a check that would have caught the bug. |
-| Revision loop | "Critic sends it back" | Critic rejection triggers executor re-run with feedback. Needs a budget. |
-| All-LLM anti-pattern | "Looks good to me" | Every role is an LLM, no deterministic check. Classic MAST failure. |
+| 角色专门化（Role specialization） | “不同智能体，不同工作” | 为规划者/执行者/批评者/验证者调校不同系统提示词。 |
+| SOP 模式（SOP pattern） | “编码的标准操作规程” | MetaGPT 思路：每个角色严格的输入输出模式把团队变成流水线。 |
+| 沟通式去幻觉（Communicative dehallucination） | “先问，别编” | ChatDev 模式：缺细节时执行者问规划者，而非编造。 |
+| 批评者（Critic） | “LLM 评审员” | 主观、有立场的评审者，发现品味问题，但可能被合理文字蒙蔽。 |
+| 验证者（Verifier） | “确定性检查” | 基于代码判定通过/失败，如测试运行器、类型检查器、模式校验器，不会被蒙蔽。 |
+| 验证缺口（Verification gap） | “没人检查” | 占 MAST 失败的 21.3%。交付答案时未运行本能发现缺陷的检查。 |
+| 修改循环（Revision loop） | “批评者退回” | 批评者拒绝后，执行者根据反馈重跑，需要预算。 |
+| 全 LLM 反模式（All-LLM anti-pattern） | “我看没问题” | 每个角色都是 LLM，没有确定性检查，是典型 MAST 故障。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Hong et al. — MetaGPT: Meta Programming for Multi-Agent Collaboration](https://arxiv.org/abs/2308.00352) SOP-as-role-prompt referans kağıdı
-- [Qian et al. — Communicative Agents for Software Development (ChatDev)](https://arxiv.org/abs/2307.07924) Çat zinciri + iletişimsel halüsinasyon
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) MAST taksonomisi; doğrulama boşlukları başarısızlıkların % 21,3'ünü oluşturur
-- [CrewAI docs — Agent roles](https://docs.crewai.com/en/introduction) üretim rolü özellik yüzeyi
+- [Hong 等：MetaGPT，多智能体协作元编程（MetaGPT: Meta Programming for Multi-Agent Collaboration）](https://arxiv.org/abs/2308.00352):SOP 作为角色提示词的参考论文
+- [Qian 等：软件开发沟通智能体（Communicative Agents for Software Development，ChatDev）](https://arxiv.org/abs/2307.07924)Çatın Çen + 沟通式去幻觉
+- [Cemri 等：多智能体 LLM 系统为何失败（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657)MAST, %21,3'ü başarısızlıktan sorumlu.
+- [CrewAI 文档：智能体角色（Agent roles）](https://docs.crewai.com/en/introduction):生产角色定义接口

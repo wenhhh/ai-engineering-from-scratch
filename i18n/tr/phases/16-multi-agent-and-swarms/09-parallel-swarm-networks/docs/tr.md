@@ -1,133 +1,134 @@
-# Paralel / Swarm / Ağlı Arsitekler
+# 并行 / 群体 / 网络化架构(Parallel / Swarm / Networked Architectures)
 
-> Gözetmen ile karşılaştırıldığında, merkezi karar verme yetkisi yoktur. Ajanlar ortak etkinlik otobüsünü okuyor, işleri asinkron olarak alıyor, sonuçları yazıyor. LangGraph, merkezi olmayan, dinamik ortamlar için açıkça "Swarm Architecture" i destekler. Matrix (arXiv:2511.21686) hem kontrol hem de veri akışını, orkestratör botluğunun ortadan kaldırılması için dağıtılmış kuyruklar üzerinden geçen serileşmiş mesajlar olarak temsil eder. Bu anlaşma açıkça belirlenmiştir: ölçeklendirme için belirleme ve izlenebilirlik. Swarm birçok bağımsız alt sorunlu görevlere uyum sağlar; tek tutarlı bir plana ihtiyaç duyan görevlere uyum sağlamır.
+> Kontrolcülerin aksine, burada merkez karar vericileri yoktur. Akıllı bedenler, farklı çalışma ve yazma sonuçları elde eder. LongGraph 明确支持向去中心化动态环境的群体架构 (Swarm Architecture) .Matrix (arXiv:2511.21686) kontrol akımını ve veri akımını dağıtılmış sıralar ile aktarılan sıralı mesajlar olarak gösterir.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`, `queue`)
-**Prerequisites:** Phase 16 · 05 (Supervisor Pattern), Phase 16 · 04 (Primitive Model)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `threading`, `queue`), TypeScript
+**Prerequisites:** Phase 16 · 05 监督者模式（Supervisor Pattern）, Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Sorun)
 
-Gözetmen birkaç işçiye kadar ölçeyor. Yüzlerce ne olacak? Gözetmenin kendisi şişlik boğaz haline geliyor: kim ne yapması hakkında her karar bir ajan aracılığıyla yürütülüyor.
+监督者, birkaç işçiye kadar genişleyebilir, bu birkaç yüz kişiye kadar?
 
-Swarm mimarileri tasarımı tersine çevirir. Merkez planlayıcı çalışmayı göndermek yerine, işçiler ortak bir kuyruktan çalışmayı seçerler. "Koordinasyon" etkinlik otobüsü semantikasına eklenir. Orkestratör yok; kuyruk yapana kadar sistem ölçeklenir.
+群体架构反转设计── artık merkez planlayıcıları tarafından gönderilmez, fakat işçi ortak bir takımdan görev alır──协调内置于事件总线语义────编辑者无,系统可以持续扩展,直到队列达到极限──
 
-## Anlam
+## 概念(Könce)
 
-### Şekil
+### 结构(Şekil)
 
 ```
-                ┌──── shared queue ────┐
+                ┌──── 共享队列 ───────┐
                 │                      │
        ┌────────┼────────┐  ◄──────┬───┘
        ▼        ▼        ▼         │
-     Worker  Worker  Worker   Worker
-      A       B       C        D
+     工作者   工作者   工作者   工作者
+      A        B        C        D
        │        │        │         │
        └────────┴────────┴─────────┘
                  │
                  ▼
-            results pool
+               结果池
 ```
 
-Her işçi tekrar eder: bir görevi çek, işlem yap, sonuç yaz (ve seçeneği olarak takip takipleri).
+没有编排者──每个工作者重复:拉取任务、处理、写结果,并可将后续任务进入队──
 
-### Bir sürü uyum sağladığında
+### 群体何时适合 (Sovya uyum sağladığında)
 
-- **Many independent tasks.**Çekim, dönüşüm, sınıflandırma.
-- **Variable-duration work.**Bazı görevler 100 ms alıyorsa diğerleri 10s alıyorsa, bir sürüm yükleri otomatik olarak dengeleyecektir  hızlı işçiler sonraki görevleri çekmek.
-- **Throughput over determinism.**Tamamen tamamlanma süresiyle ilgileniyorsun, sıkı siparişlerle değil.
+- **大量独立任务。**抓取、转换、分类, görevler birbirine bağlı değildir.
+- **耗时不同的工作。**Bazı görevler 100 ms, diğerleri 10s sürerse, gruplar otomatik olarak yükü dengeleyebilir, hızlı işçiler bir sonraki görev alır; denetçi ise sürenin tahmin edilmesi gerekir.
+- **吞吐量优先于确定性。**关注总完成时间,而非严格顺序──
 
-### # Bir sürü düştüğünde #
+### 群体何时失败 (Sovun başarısız olduğu zaman)
 
-- **Ordered workflows.**Eğer 3 adım 2'nin çıkışına ihtiyaç duyarsa, bir soğan 2 adım tamamlanmadan önce 3 adım ateşleme riski taşır.
-- **Global-plan tasks.**Karmaşık araştırma soruları planlamacıdan yararlanır.
-- **Debugging.**Merkez kayıtları ve asinkron çalışmalar olmadığından, bir böceği yeniden üretmek pahalıdır.
+- **有序工作流。**3. adım 2. adım çıkış gerektirir.
+- **需要全局计划的任务。**复杂研究问题受益于规划者──研究员群体产出独立事实,而非连贯报告──
+- **调试。**没有中心日志,又是异步工作,复现缺陷成本高──
 
-### Matrix (arXiv:2511.21686)
+### Matrix ((arXiv:2511.21686)
 
-Matrix, 2025'te yayımlanan bir makaledir ve bu sayede hem kontrol akışı hem de veri akışı, dağıtılmış kuyruklarda serilize edilmiş mesajlardır. Merkez koordinatörü yoktur. Hata toleransı mesaj dayanıklılığından kaynaklanır. Skalabillik mesaj aracı'nın sorunu, sistemin değil.
+Matrix, 2025 yılında grup düşüncelerinin doğal sonuna kadar götürülmesiyle ilgili bir makaledir: kontrol akımı ve veri akımı, dağılımı bir dizi dizi içinde sıralanmış bir haberdir.
 
-Katkı: çoklu ajan koordinasyonunun "bu ajan hangi mesaj konuyu abone ediyor?" yerine "önetici hangi ajanı seçer?" şeklinde bir programlama modeli. Bu, sistemin bir pub/altı etkinlik ağına benziyor.
+贡献 (a) 贡献 (a) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b) 贡献 (b)  贡献 (b)                                                                                                                                                                                                                                                                                  
 
-### Grafik çerçevelerinde bir sürü
+### 图框架中的群体(Grafik çerçevelerinde bir sürü)
 
-LangGraph 2025 belgelerinde "Swarm Architecture" açıkça çoklu ajan modellerinden biri olarak tanımlanır: ajanlar düğümlerdir, ancak kenarlar döngülerle yönlendirilmiş bir grafik oluşturur ve herhangi bir düğüm havuzdan etkinleştirilebilir.
+LangGraph 2025 文档明确将群体架构列为多智能体模式之一:智能体是节点,边构成有环有图,任何节点都可从池中激活──工作者根据条件选择可用工作,而不是监督者分配──
 
-### Başarısızlık modusu: açlık ve sıcak noktalama
+### 故障模式: açlık ve sıcak nokta yoğunluğu
 
-Eğer tüm işçiler en hızlı görevi yaparlarsa, uzun süreli görevler tek kalana kadar asla seçilmez.
+Eğer tüm işçiler en hızlı görevi alırsa, uzun görevler sadece kalanlara kadar devam eder.
 
-Yumuşak başlılık:
-- Açıkça yaşlanarak öncelikli kuyruklar (bekleme süresi ile önceliği artırın).
-- İşçi uzmanlığı: Bazı işçiler sadece "uzun" görevler alır.
-- Geri basınç: sıraya kaç hızlı görev girdiyse sınırlayın.
+缓解措施:
+- 带显式老化(老龄化) 的优先队列:等越久,优先级越高──
+- 工作者专门化: Bazı işçiler sadece uzun görevler alır.
+- 背压(Back-pressure): sıra sıralarına giren kısa görevlerin sayısını sınırlamak
 
-### İçeriğe dayalı yönlendirme bağlantısı
+### Kontent tabanlı yönlendirme bağlantısı)
 
-İçerik tabanlı yönlendirme ile doğal olarak bir dizi çift oluşturun (Dene 22. Genel bir kuyruk yerine, mesaj tipi başına bir kuyruk vardır. Uzman işçiler yalnızca tiplerine abone olurlar. Bu, binlerce ajanın ölçekine kadar uzanan mesaj otobüs mimarlarının temelini oluşturur.
+群体天然适合基于内容的路由 (Üzerinde Temel Routing, 第22 课)  Sadece genel sıralar kullanmak yerine, her haber türü için,专职工作者 yalnızca kendi türünü abone eder.
 
 ```figure
 sw-work-stealing
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`paylaşılan bir ipten çekilen 4 işçi iplik bir sürüsü uyguluyor `queue.Queue`Görevlerin değişken süresi vardır (bazı hızlı, bazıları yavaş).
+`code/main.py`实现从共享 `queue.Queue`拉取任务的 4 工作者线程群群── görev süresi farklı, 快有慢──演示对比:
 
-- **Sequential baseline:**Bir işçi tüm görevleri seri olarak işliyor.
-- **Fixed assignment:**belirli bir işçiye önceden atanan her görev (nözetçi tarzında).
-- **Swarm:**İşçiler ortak bir kuyruktan çekiliyorlar.
+- **串行基线：**Bir işçi tüm görevleri halleder.
+- **固定分配：**Her görev önceden belirli bir işçiye, bir denetçi modeline benzer şekilde dağıtılır.
+- **群体：**工作者 from shared squire 拉取任务── İşçi ortak bir ekipten görev alıyor.
 
-Swarm balances otomatik olarak yüklenir; sabit görevler verilen görev yavaş olduğunda hızlı çalışanları hareketsiz bırakır.
+群体自动平衡负载; 固定分配在分配任务较慢时,使快工作者置──
 
-Çık:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Çıktılık, çalışan başına görev sayısını (sürük eşitsiz ama optimal bir şekilde dağıtılır) ve duvar saatini gösterir.
+输出显示各工作者任务数 (r) 群体分配不均但优优) 和壁钟时间──
 
-## Kullan
+## 实际应用(Use It)
 
-`outputs/skill-swarm-fit.md`Bir görevden swarm vs. supervisor kullanılması gerektiğini değerlendirir. Girişler: görev bağımsızlığı, süresi varyansi, sipariş gereksinimleri, hata çözülebilirliği gereksinimleri.
+`outputs/skill-swarm-fit.md`评估任务应使用群体还是监督者──输入任务独立性、耗时差、排序要求、可调试性需要──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Kontrol listesini:
+检查清单:
 
-- **Priority queue with aging.**Uzun görevli açlıktan kaçınmak.
-- **Worker idempotency.**Bir işçi çalışmanın ortasında kaza yaparsa bir görev birden fazla kez atılabilir.
-- **Durable queue.**Yapım için Kafka, Redis Akışları veya veritabanı destekleyen bir kuyruk kullanın. `queue.Queue`Sadece hafıza.
-- **Observability per task.**Her görevde bir iz kimliği vardır; her işçi bu işten başlayıp biter.
-- **Back-pressure.**Eğer sıra işçilerin boşaltmasından daha hızlı büyürse, üreticinin yavaşlamasını sağlayın.
+- **带老化的优先队列。**防止长任务 açlık.
+- **工作者幂等性（Idempotency）。**工作者中途崩时, görevler çok kez çekilebilir.
+- **持久队列（Durable queue）。**生产中使用 Kafka、Redis Streams 或数据库队列──`queue.Queue`Sadece kayıtta.
+- **按任务观测。**Her görevde bir izleme kimliği var, her çalışan kayıtlı olarak çalışmaktadır.
+- **背压。**队列增长快于工作者消耗时,减慢生产者──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Değişken süresi iş yükü üzerinde süren sürenden ne kadar hızlı?
-2. Öncelik kuyruk variansı ekle (kullanım `queue.PriorityQueue`) Görev "Önem" alanına öncelik belirleyin.
-3. Bir işçi en yavaş işçiye göre 3 kat daha fazla görev işlediğinde sıcak nokta algılayıcısını uygulayın.
-4. Matrix makalesini okuyun (arXiv:2511.21686) soyut ve Bölüm 3. Matrix'in kabul ettiği (skalabilme kazancı) ve bıraktığı (içime geçiş, belirleme) belirli bir ödemeyi tanımlayın.
-5. Swarm demo'sunu bir `queue.Queue`Görevler heterogen olduğunda hangi yönlendirme kuralları mantıklıdır?
+1. 运行  İşlem`code/main.py`◊ Zamanı değişen iş yükü içinde, gruplar sabit dağılımdan ne kadar hızlı?
+2. 增加优先队列变体(用 `queue.PriorityQueue`)。 görevin önemine göre 字段分配優先, observer susun loading下低優先任務が飢えているか.
+3. 实现热点检测器:任一工作者处理任务超过最慢工作者 3倍时记录日志――Bu görevlerin zaman harcamasının dağılımı hakkında ne gösterir?
+4. 阅读Matrix 论文(arXiv:2511.21686) özet ve 3. bölüm, bir spesifik kazançla bir kurbanla bir genişleme ile bir geri dönüşü ve kesinliği belirtir.
+5. Onu oluşturmak için kullanın.`queue.Queue`, işçi sadece belirli tipleri abone eder.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Swarm architecture | "Decentralized agents" | Workers pull from shared queue; no central orchestrator. |
-| Event bus | "Agents subscribe to topics" | Message broker that routes tasks to workers by type or content. |
-| Starvation | "Task never runs" | Low-priority task never gets picked because higher-priority work arrives continuously. |
-| Hot-spotting | "One worker drowns" | Load imbalance where one worker gets most tasks. |
-| Back-pressure | "Slow down the producer" | Mechanism that signals upstream to stop producing when the queue fills up. |
-| Idempotent worker | "Safe to re-run" | A task processed twice produces the same result. Required because workers may crash mid-run. |
-| Durable queue | "Survives crashes" | Queue backed by disk or replicated storage; tasks are not lost when a worker crashes. |
-| Matrix framework | "Full message-passing swarm" | Both data and control flow are serialized messages on distributed queues. |
+| 群体架构（Swarm architecture） | “去中心化智能体” | 工作者从共享队列拉取任务，无中心编排者。 |
+| 事件总线（Event bus） | “智能体订阅主题” | 按类型或内容向工作者路由任务的消息代理。 |
+| 饥饿（Starvation） | “任务从不运行” | 高优先级工作持续到达，使低优先级任务一直无人领取。 |
+| 热点集中（Hot-spotting） | “一个工作者被淹没” | 大部分任务落到一个工作者的负载不均。 |
+| 背压（Back-pressure） | “减慢生产者” | 队列满时通知上游停止生产的机制。 |
+| 幂等工作者（Idempotent worker） | “可安全重跑” | 同一任务处理两次产生相同结果；工作者可能中途崩溃，因此必须如此。 |
+| 持久队列（Durable queue） | “崩溃后仍存活” | 磁盘或复制存储支持的队列，工作者崩溃不会丢任务。 |
+| Matrix 框架（Matrix framework） | “完全消息传递的群体” | 数据流和控制流都是分布式队列上的序列化消息。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [LangGraph workflows and agents — Swarm Architecture](https://docs.langchain.com/oss/python/langgraph/workflows-agents) açık bir sürüm desteği
-- [Matrix — A Decentralized Framework for Multi-Agent Systems](https://arxiv.org/abs/2511.21686) Tam mesaj geçiren bir sürüm
-- [Anthropic engineering — why supervisor not swarm in Research](https://www.anthropic.com/engineering/multi-agent-research-system) belirli bir üretim sistemi neden açıkça sürüden önce denetçiyi seçti
-- [AutoGen v0.4 actor-model docs](https://microsoft.github.io/autogen/stable/) olay yönlendirici aktör yeniden yazmak, v0.2'nin GroupChat'ten daha yakındır
+- [LangGraph 工作流与智能体：群体架构（Swarm Architecture）](https://docs.langchain.com/oss/python/langgraph/workflows-agents): açık grup destek
+- [Matrix：多智能体系统去中心化框架（A Decentralized Framework for Multi-Agent Systems）](https://arxiv.org/abs/2511.21686):完全消息传递群体
+- [Anthropic 工程：Research 为何选监督者而非群体（why supervisor not swarm in Research）](https://www.anthropic.com/engineering/multi-agent-research-system)Bu seçim neden yapıldı?
+- [AutoGen v0.4 行为者模型文档（actor-model docs）](https://microsoft.github.io/autogen/stable/)Evren Sürükleyen Aktörler: GroupChat daha yakın gruplara

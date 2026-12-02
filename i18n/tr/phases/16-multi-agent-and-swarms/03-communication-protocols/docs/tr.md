@@ -1,48 +1,48 @@
-# İletişim Protokolleri
+# 通信协议(İletişim Protokolleri)
 
-> Aynı dili konuşamayan ajanlar bir takım değil, boşluğa bağırıp duran yabancılar.
+> 无法说同一种语言的智能体 (Agent) değil bir takım, ama虚空喊话的陌生人──
 
 **Type:** Build
 **Languages:** TypeScript
-**Prerequisites:** Phase 14 (Agent Engineering), Lesson 16.01 (Why Multi-Agent)
-**Time:** ~120 minutes
+**Prerequisites:** Phase 14 智能体工程（Agent Engineering）, Lesson 16.01 为什么使用多智能体（Why Multi-Agent）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- MCP araç keşif ve çağrı uygulaması, böylece ajanlar dış sunucuların ortaya koyduğu araçları kullanabilirler.
-- Bir A2A ajan kartı ve bir ajanın HTTP üzerinden çalışmayı başka birine devretmesine izin veren görev son noktasını oluşturun
-- MCP (alışa erişim), A2A (astadan-astaneye), ACP (işletme denetimi) ve ANP (merkezi olmayan güven) ile karşılaştırın ve hangi protokolün hangi sorunu çözdüğünü açıklayın.
-- Bir sistemde birden fazla protokolü kablolamak , bu sistemde ajanlar MCP üzerinden araçları keşfeder ve A2A üzerinden görevleri delegeder
+- 实现 MCP 工具发现调用,让智能体能使用外部服务器暴露的工具
+-  A2A  Akıllı Cards ve görev noktaları oluşturun, bir akıllı Cards HTTP üzerinden diğer bir görevlendirmeye çalışsın
+- MCP'yi (MCP) (A2A) (智能体间通信) (ACP) (Enterprise Auditing) ve ANP'yi (Decentralization Trust) karşılaştırın.
+- Aynı sistemde bağlantı kurmak için çok sayıda protokol, akıllı vücutların MCP'yi bulma araçlarını A2A'ya gönderme görevlerini yapmasını sağlar.
 
-## Sorun
+## 问题(Problem)
 
-Sisteminizi birden fazla ajanlara ayırıyorsunuz bir araştırmacı, bir kodlayıcı, bir eleştirmen.
+Sistemleri birden fazla akıllı organizmaya ayırdın: araştırmacılar, düzenleyiciler, değerlendirmeciler.
 
-İlk deneme açıktır: ipler geçin. Araştırmacı bir metin parçasını gönderir, kodlayıcı onu nasıl yapabilirse öyle analiz eder. Programcı bir araştırma özetini yanlış yorumlayana kadar çalışır, ya da iki ajan birbirini bekleyen bir çıkışsızlık veya farklı ekipler tarafından oluşturulan ajanların işbirliği yapması gerekir.
+İlk olarak düşüneceğimiz deneme çok doğrudan: bir parça yazıya geri dönerken, araştırmacı, bir parça yazıya geri dönerken, bir parça yazmayı başarırken, bir parça yazmayı başarırken, bir parça yazmayı başarmaz.
 
-Bu iletişim protokolü sorunu. ajanların bilgi alışverişini nasıl yapacağı hakkında ortak bir sözleşme olmadan, çoklu ajan sistemleri kırılgan, dinlenemez ve kişisel olarak yazdığınız bir avuç ajanın ötesinde ölçeklendirme imkansızdır.
+Bu iletişim anlaşması sorunu. Paylaşılan bir bilgi alışveriş anlaşması olmadan, çok zeki bir sistem zayıf ve denetlenemez.
 
-Yapay zeka ekosisteminin yanıtları dört protokol ile, her biri farklı bir sorunun çözümüyle olmuştur:
+AI Ekoloji, sorunları çözmek için dört protokol verdi:
 
-- **MCP**Araçlara erişim için
-- **A2A**ajan-ajen işbirliği için
-- **ACP**Kurumsal denetim için
-- **ANP**Merkezsiz kimlik ve güven için
+- **MCP**Kullanımlı ziyaret
+- **A2A**Akıllı bedenler arasında işbirliği yaparak
+- **ACP**İşletme denetimi için kullanılır
+- **ANP**Merkezsizliğe ve güvenceye yönelik
 
-Bu ders derinlere gidiyor. Her bir özellikten gerçek tel biçimlerini okuyacak, çalışacak uygulamaları inşa edecek ve dörtünü de tek bir sisteme bağlayacaksınız.
+Bu ders bu protokolleri derinlemesine inceleyecek.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Protokol Manzarası
+### 协议全景(Prokol Manzarası)
 
-Bu dört protokolü farklı bir soruya cevap veren katman olarak düşünün:
+Bu dört anlaşmayı farklı bir aşama olarak görerek, her aşama farklı bir soruya cevap verir:
 
 ```mermaid
 flowchart TD
-  ANP["ANP — How do agents trust strangers?<br/>Decentralized identity (DID), E2EE, meta-protocol"]
-  A2A["A2A — How do agents collaborate on goals?<br/>Agent Cards, task lifecycle, streaming, negotiation"]
-  ACP["ACP — How do agents talk in auditable systems?<br/>Runs, trajectory metadata, session continuity"]
-  MCP["MCP — How does an agent use a tool?<br/>Tool discovery, execution, context sharing"]
+  ANP["ANP：智能体如何信任陌生方？<br/>去中心化身份（DID）、E2EE、元协议"]
+  A2A["A2A：智能体如何围绕目标协作？<br/>智能体卡片、任务生命周期、流式传输、协商"]
+  ACP["ACP：智能体如何在可审计系统中交流？<br/>运行、轨迹元数据、会话连续性"]
+  MCP["MCP：智能体如何使用工具？<br/>工具发现、执行、上下文共享"]
 
   style ANP fill:#f3e8ff,stroke:#7c3aed
   style A2A fill:#dbeafe,stroke:#2563eb
@@ -50,60 +50,60 @@ flowchart TD
   style MCP fill:#d1fae5,stroke:#059669
 ```
 
-Onlar rekabetçi değiller. Farklı seviyelerde farklı sorunları çözüyorlar.
+ Onlar rekabetçi değil, farklı sorunları farklı seviyelerde çözmektedir.
 
-### MCP (Yedekleme)
+### MCP (Çözüm)
 
-MCP'nin derinlemesine kapsamlı olduğu 13. aşamada.**client-server**Bir sunucu tarafından açıklanan araçları ajanın (klientin) keşfetmesi ve çağrısı yapan protokol.
+阶段 13 已深入介绍 MCP──简要回顾:MCP 标准化 LLM 连接外部工具和数据源的方式──它是一种**客户端-服务器（Client-server）**协议,由智能体 (客户端) 发现并调用服务器暴露的工具──
 
 ```mermaid
 sequenceDiagram
-    participant Agent as Agent (client)
-    participant MCP1 as MCP Server<br/>(database, API, files)
+    participant Agent as 智能体（客户端）
+    participant MCP1 as MCP 服务器<br/>（数据库、API、文件）
 
-    Agent->>MCP1: list tools
-    MCP1-->>Agent: tool definitions
-    Agent->>MCP1: call tool X
-    MCP1-->>Agent: result
+    Agent->>MCP1: 列出工具
+    MCP1-->>Agent: 工具定义
+    Agent->>MCP1: 调用工具 X
+    MCP1-->>Agent: 结果
 ```
 
-MCP **agent-to-tool**Bu ajanların birbirleriyle konuşmasına yardımcı olmaz.
+MCP**智能体到工具（Agent-to-tool）**Bilgisayarın birbirleriyle iletişim kurmasına izin vermemek için sorumlu değil.
 
-### A2A (Agent2Agent Protokolü)
+### 智能体间协议(Agent2Agent Protokolü,A2A)
 
-**Created by:**Google (şimdi Linux Vakfı altında `lf.a2a.v1`)
-**Spec version:**1.0.0
-**Problem:**Özerk ajanlar nasıl işbirliği yaparlar, müzakere ederler ve görevleri birbirlerine nasıl delegelerler?
+**创建者：**Google(现归 Linux Foundation 管理,名称为 `lf.a2a.v1`)
+**规范版本：**1.0.1
+**问题：**Özerk akıllı vücutlar birbirleriyle nasıl işbirliği yaparlar?
 
-A2A , protokolün bir parçasıdır .**peer-to-peer agent collaboration**MCP bir ajanı araçlara bağladığında, A2A bir ajanı diğer ajanlara bağlar.**Agent Card**Bilinen bir URL'de, diğer ajanlar görevleri keşfeder, müzakere eder ve ona devreder.
+A2A yönünde**对等智能体协作（Peer-to-peer agent collaboration）**A2A'da diğer akıllı cihazlara bağlanacak.**智能体卡片（Agent Card）**Diğer akıllı kuruluşlar bunu bulup, görüşmeler yaparak ve görevlerini yerine getirerek kullanıyor.
 
-#### A2A Nasıl Çalışır
+#### A2A 如何工作(A2A Nasıl Çalışır)
 
 ```mermaid
 sequenceDiagram
-    participant Client as Client Agent
-    participant Remote as Remote Agent
+    participant Client as 客户端智能体
+    participant Remote as 远程智能体
 
     Client->>Remote: GET /.well-known/agent-card.json
-    Remote-->>Client: Agent Card (skills, modes, security)
+    Remote-->>Client: 智能体卡片（技能、模式、安全）
 
-    Client->>Remote: POST /message:send
-    Remote-->>Client: Task (submitted/working)
+    Client->>Remote: POST /message:send (returnImmediately)
+    Remote-->>Client: 任务（TASK_STATE_SUBMITTED 或 TASK_STATE_WORKING）
 
-    alt Polling
+    alt 轮询（Polling）
         Client->>Remote: GET /tasks/{id}
-        Remote-->>Client: Task status + artifacts
-    else Streaming
+        Remote-->>Client: 任务状态 + 交付物
+    else 流式传输（Streaming）
         Client->>Remote: POST /message:stream
         Remote-->>Client: SSE: statusUpdate
         Remote-->>Client: SSE: artifactUpdate
-        Remote-->>Client: SSE: completed
+        Remote-->>Client: SSE: statusUpdate TASK_STATE_COMPLETED，流关闭
     end
 ```
 
-#### Gerçek Ajan Kartı
+#### Gerçek Akıllı Kişiler Kartı
 
-A2A ajan kartı doğada böyle görünüyor.`GET /.well-known/agent-card.json`- ...
+Aşağıda gerçekte gösterilen A2A 智能体卡片,通過 `GET /.well-known/agent-card.json`提供:
 
 ```json
 {
@@ -157,62 +157,62 @@ A2A ajan kartı doğada böyle görünüyor.`GET /.well-known/agent-card.json`- 
       }
     }
   },
-  "security": [{ "bearer": [] }]
+  "securityRequirements": [{ "schemes": { "bearer": { "list": [] } } }]
 }
 ```
 
-Dikkat edilmesi gereken önemli şeyler:
-- **Skills**Bu, bir istemci ajansının isteklerini ele alabilmeyeceğini belirler.
-- **supportedInterfaces**Tek bir ajan aynı anda JSON-RPC, REST ve gRPC konuşabilir.
-- **Security**Müşteri tek bir talebi yapmadan önce neye ihtiyacı olduğunu bilir.
+需要注意的要点:
+- **技能（Skills）**Bu nedenle, bu uygulamaların tümü, kendi bilgisayarlarının ve bilgisayarlarının kullanımına yönelik olarak kullanılabilir.
+- **supportedInterfaces**列出多种协议绑定──一个智能体可以同时支持JSON-RPC、REST 和 gRPC──
+- **安全（Security）**机内置于卡片:`securitySchemes`Her bir programın adı,`securityRequirements`Önemli olan uygulamaların belirlenmesi.
 
-#### Görev Yaşam Çeviri
+#### 任务生命周期 (Task Hayat Çikli)
 
-Görevler A2A'nın temel çalışma birimidir.
+任务是A2A'nın çekirdek çalışma birimidir,                                                                                                                                                                                                                                                       `TASK_STATE_`Önceki:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> submitted
-    submitted --> working
-    working --> input_required: needs more info
-    input_required --> working: client sends data
-    working --> completed: success
-    working --> failed: error
-    working --> canceled: client cancels
-    submitted --> rejected: agent declines
+    [*] --> SUBMITTED
+    SUBMITTED --> WORKING
+    WORKING --> INPUT_REQUIRED: 需要更多信息
+    INPUT_REQUIRED --> WORKING: 客户端发送数据
+    WORKING --> COMPLETED: 成功
+    WORKING --> FAILED: 错误
+    WORKING --> CANCELED: 客户端取消
+    SUBMITTED --> REJECTED: 智能体拒绝
 
-    completed --> [*]
-    failed --> [*]
-    canceled --> [*]
-    rejected --> [*]
+    COMPLETED --> [*]
+    FAILED --> [*]
+    CANCELED --> [*]
+    REJECTED --> [*]
 
-    note right of completed
-        Terminal states are immutable.
-        Follow-ups create new tasks
-        within the same contextId.
+    note right of COMPLETED
+        终态不可变。
+        后续请求创建新任务，
+        仍属于相同 contextId。
     end note
 ```
 
-Tüm 8 devlet (spektrin aynı zamanda tanımladığı `UNSPECIFIED`Burada atılan bir bekçi olarak:
+Bütün 8 种状态如下规范也定义为哨兵值`UNSPECIFIED`, burada provinciye):
 
-| State | Terminal? | Meaning |
+| 状态 | 是否终态？ | 含义 |
 |---|---|---|
-| `TASK_STATE_SUBMITTED` | No | Acknowledged, not yet processing |
-| `TASK_STATE_WORKING` | No | Actively being processed |
-| `TASK_STATE_INPUT_REQUIRED` | No | Agent needs more info from client |
-| `TASK_STATE_AUTH_REQUIRED` | No | Authentication needed |
-| `TASK_STATE_COMPLETED` | Yes | Finished successfully |
-| `TASK_STATE_FAILED` | Yes | Finished with error |
-| `TASK_STATE_CANCELED` | Yes | Canceled before completion |
-| `TASK_STATE_REJECTED` | Yes | Agent declined the task |
+| `TASK_STATE_SUBMITTED` | 否 | 已确认，尚未处理 |
+| `TASK_STATE_WORKING` | 否 | 正在处理 |
+| `TASK_STATE_INPUT_REQUIRED` | 否 | 智能体需要客户端提供更多信息 |
+| `TASK_STATE_AUTH_REQUIRED` | 否 | 需要身份认证 |
+| `TASK_STATE_COMPLETED` | 是 | 成功结束 |
+| `TASK_STATE_FAILED` | 是 | 因错误结束 |
+| `TASK_STATE_CANCELED` | 是 | 完成前取消 |
+| `TASK_STATE_REJECTED` | 是 | 智能体拒绝任务 |
 
-Bir görev son durumuna ulaştığında değişmez. Daha fazla mesaj yok. Takipler aynı görev içinde yeni bir görev oluşturur.`contextId`- Evet .
+任务 once entering terminal state) onalmaz, artık mesaj almaz.`contextId`Yeni bir görev oluşturun.
 
-#### Kablo Formatı
+#### 传输格式(Wire Format)
 
-A2A JSON-RPC 2.0 kullanıyor. Gerçek mesaj değişimi nasıl görünüyor:
+A2A JSON-RPC 2.0 kullanıyor.
 
-**Client sends a task:**
+**客户端发送消息：**
 ```json
 {
   "jsonrpc": "2.0",
@@ -232,7 +232,7 @@ A2A JSON-RPC 2.0 kullanıyor. Gerçek mesaj değişimi nasıl görünüyor:
 }
 ```
 
-**Agent responds with a task:**
+**智能体以任务响应：**
 ```json
 {
   "jsonrpc": "2.0",
@@ -266,53 +266,53 @@ A2A JSON-RPC 2.0 kullanıyor. Gerçek mesaj değişimi nasıl görünüyor:
 }
 ```
 
-**Streaming via SSE:**
+**通过 SSE 流式传输：**
 ```text
 POST /message:stream HTTP/1.1
-Content-Type: application/json
+Content-Type: application/a2a+json
 A2A-Version: 1.0
 
-data: {"task":{"id":"task-123","status":{"state":"TASK_STATE_WORKING"}}}
+data: {"task":{"id":"task-123","contextId":"ctx-123","status":{"state":"TASK_STATE_WORKING"}}}
 
-data: {"statusUpdate":{"taskId":"task-123","status":{"state":"TASK_STATE_WORKING","message":{"role":"ROLE_AGENT","parts":[{"text":"Searching documentation..."}]}}}}
+data: {"statusUpdate":{"taskId":"task-123","contextId":"ctx-123","status":{"state":"TASK_STATE_WORKING","message":{"messageId":"msg-002","role":"ROLE_AGENT","parts":[{"text":"Searching documentation..."}]}}}}
 
-data: {"artifactUpdate":{"taskId":"task-123","artifact":{"artifactId":"art-1","parts":[{"text":"partial findings..."}]},"append":true,"lastChunk":false}}
+data: {"artifactUpdate":{"taskId":"task-123","contextId":"ctx-123","artifact":{"artifactId":"art-1","parts":[{"text":"partial findings..."}]},"append":true,"lastChunk":false}}
 
-data: {"statusUpdate":{"taskId":"task-123","status":{"state":"TASK_STATE_COMPLETED"}}}
+data: {"statusUpdate":{"taskId":"task-123","contextId":"ctx-123","status":{"state":"TASK_STATE_COMPLETED"}}}
 ```
 
-### AKT (Agent İletişim Protokolü)
+### 智能体通信协议 (Agent İletişim Protokolü, ACP)
 
-**Created by:**IBM / BeeAI
-**Spec version:**0.2.0 (OpenAPI 3.1.1)
-**Status:**Linux Vakfı altında A2A'ya birleşme
-**Problem:**Ajanlar tam denetim, seans devamlılığı ve yörenin takip edilmesi ile nasıl iletişim kurarlar?
+**创建者：**IBM / BeeAI
+**规范版本：**0.2.0(OpenAPI 3.1.1)
+**状态：**Linux Foundation'da A2A'ya dahil olmak üzere
+**问题：**智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智能体 智
 
-ACP'dir.**enterprise protocol**Birçok özetin iddia ettiği aksine, ACP'nin yaptığı **not**JSON-LD kullanın. Bu açık API'den açık bir REST/JSON API'dir.**TrajectoryMetadata**: her ajan cevabı, onu üreten akıl yürütme adımlarının ve araç çağrılarının ayrıntılı bir günlük taşıyabilir.
+ACP**企业协议（Enterprise protocol）**                                                                                                                                                                                                                                                              **不**JSON-LD kullanıyor. OpenAPI tarafından tanımlanan doğrudan REST/JSON API'si sayesinde.**轨迹元数据（TrajectoryMetadata）**Bu cevapların her biri, bu cevapların oluşturulması için gereken detayları taşıyabilir.
 
 ```mermaid
 sequenceDiagram
-    participant Client
-    participant ACP as ACP Agent
-    participant Audit as Audit Log
+    participant Client as 客户端
+    participant ACP as ACP 智能体
+    participant Audit as 审计日志
 
     Client->>ACP: POST /runs (mode: sync)
-    ACP->>ACP: Process request...
-    ACP->>Audit: Log trajectory:<br/>reasoning + tool calls
-    ACP-->>Client: Response + TrajectoryMetadata
-    Note over Audit: Every step recorded:<br/>tool_name, tool_input,<br/>tool_output, reasoning
+    ACP->>ACP: 处理请求……
+    ACP->>Audit: 记录轨迹：<br/>推理 + 工具调用
+    ACP-->>Client: 响应 + TrajectoryMetadata
+    Note over Audit: 记录每一步：<br/>tool_name, tool_input,<br/>tool_output, reasoning
 ```
 
-#### AKC'de bulunan Ajan Discovery
+#### AKT'de Akıllı Organlar Bulma (AKT'de Akıllı Organlar Bulma)
 
-ACP dört keşif yöntemini tanımlar:
+ACP'ler dört keşif yöntemini tanımladı:
 
 ```mermaid
 graph LR
-    A[Agent Discovery] --> B["Runtime<br/>GET /agents"]
-    A --> C["Open<br/>.well-known/agent.yml"]
-    A --> D["Registry<br/>Centralized catalog"]
-    A --> E["Embedded<br/>Container labels"]
+    A[智能体发现] --> B["运行时发现<br/>GET /agents"]
+    A --> C["开放发现<br/>.well-known/agent.yml"]
+    A --> D["注册表发现<br/>集中式目录"]
+    A --> E["嵌入式发现<br/>容器标签"]
 
     style B fill:#dbeafe,stroke:#2563eb
     style C fill:#d1fae5,stroke:#059669
@@ -320,7 +320,7 @@ graph LR
     style E fill:#f3e8ff,stroke:#7c3aed
 ```
 
-- Evet .**AgentManifest**A2A'nın ajan kartından daha basit:
+**智能体清单（AgentManifest）**A2A'nın akıllı kartlarından daha basit:
 
 ```json
 {
@@ -344,25 +344,25 @@ graph LR
 }
 ```
 
-#### Yaşam Dönemi
+#### 运行生命周期 (Hayat döngüsü)
 
-ACP, "Taşlar" yerine "Runs" kullanır.
+Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uygulama: Uyg
 
-| Mode | Behavior |
+| 模式 | 行为 |
 |---|---|
-| `sync` | Blocking. Response contains the complete result. |
-| `async` | Returns 202 immediately. Poll `GET /runs/{id}` for status. |
-| `stream` | SSE stream. Events fire as the agent works. |
+| `sync` | 阻塞。响应包含完整结果。 |
+| `async` | 立即返回 202。轮询 `GET /runs/{id}` 获取状态。 |
+| `stream` | SSE 流。智能体工作时触发事件。 |
 
 ```mermaid
 stateDiagram-v2
     [*] --> created
     created --> in_progress
-    in_progress --> completed: success
-    in_progress --> failed: error
-    in_progress --> awaiting: needs input
-    awaiting --> in_progress: client resumes
-    in_progress --> cancelling: cancel request
+    in_progress --> completed: 成功
+    in_progress --> failed: 错误
+    in_progress --> awaiting: 需要输入
+    awaiting --> in_progress: 客户端恢复
+    in_progress --> cancelling: 取消请求
     cancelling --> cancelled
 
     completed --> [*]
@@ -370,9 +370,9 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-#### YoluMetadata (Audit Yolları)
+#### 轨迹元数据(TrajectoryMetadata): audit轨迹(Audit Trail)
 
-Bu ACP'nin temel farkı. Her mesaj parçası, ajanın tam olarak ne yaptığını gösteren metadataları içerebilir:
+Bu, AKP'nin önemli bir farkıdır. Her haber bölümünde, akıllı bedenin ne yaptığını doğru göstermek için veri bulunur:
 
 ```json
 {
@@ -393,9 +393,9 @@ Bu ACP'nin temel farkı. Her mesaj parçası, ajanın tam olarak ne yaptığın�
 }
 ```
 
-Düzenlenmiş endüstriler için bu altın. Her cevap kanıtlanabilir bir mantık zinciri ile gelir: hangi araçlar çağrıldı, hangi girişler kullanıldı, hangi çıkışlar alındı.
+Bu, denetlenmiş endüstriler için çok değerlidir. Her cevapla birlikte kanıtlanabilir bir tavsiyede bulunur: hangi araçları kullanıldığını, hangi girişleri kullandığını, hangi çıkışları aldığını, artık kara kutu olmadığını gösterir.
 
-ACP ayrıca **CitationMetadata**Kaynak atıfı için:
+AKT'nin kaynaklara ait olan destekleri**引用元数据（CitationMetadata）**- ...
 
 ```json
 {
@@ -407,30 +407,30 @@ ACP ayrıca **CitationMetadata**Kaynak atıfı için:
 }
 ```
 
-### ANP (Agent Ağ Protokolü)
+### 智能体网络协议(Agent Network Protocol,ANP)
 
-**Created by:**Açık kaynaklı topluluk (GaoWei Chang tarafından kurulmuştur)
-**Repo:** [github.com/agent-network-protocol/AgentNetworkProtocol](https://github.com/agent-network-protocol/AgentNetworkProtocol)
-**Problem:**Farklı kuruluşların ajanları merkezi bir yetki olmadan nasıl birbirlerine güvenirler?
+**创建者：**开源社区(由高威长发起)
+**仓库：** [github.com/agent-network-protocol/AgentNetworkProtocol](https://github.com/agent-network-protocol/AgentNetworkProtocol)
+**问题：**Çeşitli organizasyonların akıllı organları merkezi yetkisi olmadan nasıl birbirlerine güvenirler?
 
-ANP'nin adı **decentralized identity protocol**W3C Merkezi Tanımlayıcıları (DID) ve uçtan sona şifreleme kullanarak güven oluşturur. A2A'nın aksine, bilinen uç noktaları üzerinden ajanları keşfetmek için, ANP ajanların kimliklerini kriptografik olarak kanıtlamalarını sağlar.
+ANP**去中心化身份协议（Decentralized identity protocol）**, W3C üzerinden 去中心化标识符(Decentralized Identifier,DID) 和端到端加密(End-to-end şifreleme,E2EE) 建立信任──A2A 通过已知端点发现智能体,而ANP 允许智能体使用密码学证明身份──
 
-ANP üç katmanlı:
+ANP 分三层:
 
 ```mermaid
 graph TB
-    subgraph Layer3["Layer 3: Application Protocol"]
-        AD[Agent Description Documents]
-        DISC[Discovery endpoints]
+    subgraph Layer3["第 3 层：应用协议"]
+        AD[智能体描述文档]
+        DISC[发现端点]
     end
-    subgraph Layer2["Layer 2: Meta-Protocol"]
-        NEG[AI-powered protocol negotiation]
-        CODE[Dynamic code generation]
+    subgraph Layer2["第 2 层：元协议"]
+        NEG[AI 驱动的协议协商]
+        CODE[动态代码生成]
     end
-    subgraph Layer1["Layer 1: Identity & Secure Communication"]
+    subgraph Layer1["第 1 层：身份与安全通信"]
         DID["did:wba (W3C DID)"]
         HPKE[HPKE E2EE - RFC 9180]
-        SIG[Signature verification]
+        SIG[签名验证]
     end
 
     Layer3 --> Layer2
@@ -441,9 +441,9 @@ graph TB
     style Layer3 fill:#f3e8ff,stroke:#7c3aed
 ```
 
-#### DID belgeleri (gerçek yapı)
+#### DID 文档的真实结构(DID Belgeler, Gerçek Yapı)
 
-ANP ,  adı verilen özel bir DID yöntemi kullanır .`did:wba`(Web Temel Ajan)`did:wba:example.com:user:alice`karar verir `https://example.com/user/alice/did.json`- ...
+ANP 使用名为 `did:wba`(Web-Based Agent) 的自定义 DID 方法──DID `did:wba:example.com:user:alice`解析为 `https://example.com/user/alice/did.json`- ...
 
 ```json
 {
@@ -491,41 +491,41 @@ ANP ,  adı verilen özel bir DID yöntemi kullanır .`did:wba`(Web Temel Ajan)`
 }
 ```
 
-Dikkat edilmesi gereken önemli şeyler:
-- **Key separation**İmza anahtarları (secp256k1) şifrelenme anahtarlarından (X25519) ayrıdır.
-- **`humanAuthorization`**Bu anahtarlar kullanmadan önce açık bir insan onayına (biometrik, şifre, HSM) ihtiyaç duyar.
-- **`keyAgreement`**HPKE uçtan uç şifreleme için anahtarlar kullanılır (RFC 9180).
-- - Evet .**service**Bölümde ajan tanımlama belgesine bağlantılar bulunmaktadır.
+需要注意的要点:
+- 强制**密钥分离（Key separation）** Signalama anahtarı: Secp256k1)
+- **`humanAuthorization`**Bu anahtarların kullanımı için öncelikle belirgin bir insan onayına ihtiyaç vardır.
+- **`keyAgreement`**密钥用于HPKE 端到端加密(RFC 9180)。
+- **service**部分链接到智能体描述文档(Agent Description) 💚
 
-#### ANP'de Güven Nasıl Çalışır
+#### ANP 中的信任如何工作(ANP'de Güven Nasıl Çalışır)
 
-ANP yapıyor.**not**Güvenin web-of-trust veya onaylama grafikini kullanın. Güven iki taraflı ve etkileşime göre doğrulanır:
+ANP **不**kullanın. İncedi: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İtiraf: İt: İtiraf: İt: İtiraf: İt: İtiraf: İt: İtiraf: İt: İt: İt: İt: İt: İtiraf: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt: İt
 
 ```mermaid
 sequenceDiagram
-    participant A as Agent A
-    participant Domain as Agent A's Domain
-    participant B as Agent B
+    participant A as 智能体 A
+    participant Domain as 智能体 A 的域名
+    participant B as 智能体 B
 
-    A->>B: HTTP request + DID + signature
-    B->>Domain: Fetch DID document (HTTPS)
-    Domain-->>B: DID document + public key
-    B->>B: Verify signature with public key
-    B-->>A: Issue access token
-    A->>B: Subsequent requests use token
-    Note over A,B: Trust = TLS domain verification<br/>+ DID signature verification<br/>+ Principle of least trust
+    A->>B: HTTP 请求 + DID + 签名
+    B->>Domain: 获取 DID 文档（HTTPS）
+    Domain-->>B: DID 文档 + 公钥
+    B->>B: 用公钥验证签名
+    B-->>A: 签发访问令牌
+    A->>B: 后续请求使用令牌
+    Note over A,B: 信任 = TLS 域名验证<br/>+ DID 签名验证<br/>+ 最小信任原则
 ```
 
-Güven üç kaynaktan gelir:
-1. **Domain-level TLS**DID belgesinin ev sahibi doğrulanır
-2. **DID cryptographic signatures**ajanın kimliğini doğrula
-3. **Principle of least trust**Sadece en az izinler verir.
+信任有三个来源:
+1. **域名级 TLS**验证 DID 文档的托管主机
+2. **DID 密码学签名**验证智能体身份 (Bilişim)
+3. **最小信任原则（Principle of least trust）**Sadece en az bir sınırlama veriliyor.
 
-İpuçlara dayalı güven yayımı ya da PageRank puanlaması yok.
+没有基于流言(gossip) 的信任传播或 PageRank 评分──你通过每个智能体的 DID 直接验证它──
 
-#### Meta-Protokol müzakere
+#### 元协议协商(Meta-Protokol müzakere)
 
-Bu ANP'nin en yeni özelliği. Farklı ekosistemlerden iki ajan buluştuğunda, önceden anlaşılmış veri biçimlerine ihtiyaçları yoktur.
+Bu ANP'nin en yeni özelliği. Farklı ekosistemlerden gelen iki akıllı vücutla karşılaştığında, önceden belirlenmiş bir veri biçimi gerekmez, doğal dille görüşülebilir:
 
 ```json
 {
@@ -539,51 +539,51 @@ Bu ANP'nin en yeni özelliği. Farklı ekosistemlerden iki ajan buluştuğunda, 
 
 ```mermaid
 sequenceDiagram
-    participant A as Agent A
-    participant B as Agent B
+    participant A as 智能体 A
+    participant B as 智能体 B
 
     A->>B: protocolNegotiation (candidateProtocols)
-    B->>A: protocolNegotiation (counter-proposal)
+    B->>A: protocolNegotiation（反提案）
     A->>B: protocolNegotiation (accepted)
-    Note over A,B: Agents dynamically generate code<br/>to handle the agreed format.<br/>Max 10 rounds, then timeout.
+    Note over A,B: 智能体动态生成代码<br/>处理约定格式。<br/>最多 10 轮，随后超时。
 ```
 
-Ajanlar bir biçim üzerinde anlaşıncaya kadar ileri-geri (maksimum 10 atış) giderler, sonra da onu yönetmek için dinamik bir kod oluştururlar.`negotiating`- Evet .`rejected`- Evet .`accepted`- Evet .`timeout`- Evet .
+智能体来回交交涉(最多10轮),直至就式达成,再动态生成处理该式的代码──状态值为 `negotiating`- Evet.`rejected`- Evet.`accepted`- Evet.`timeout`- Evet.
 
-Bu, daha önce hiç görüşmemiş iki ajanın, ortak bir şema önceden tanımlamadan nasıl iletişim kuracağını anlayabilmeleri anlamına gelir.
+Bu, daha önce hiç karşılaşmamış iki akıllı vücutın, kimsenin önceden tanımladığı ortak bir modü olmadığı, kendiliğinden iletişim biçimini belirleyebildiği anlamına gelir.
 
-### Karşılaştırma (Düzeltilmiş)
+### karşılaştırma, değiştirilmiştir
 
 | | MCP | A2A | ACP | ANP |
 |---|---|---|---|---|
-| **Created by** | Anthropic | Google / Linux Foundation | IBM / BeeAI | Community |
-| **Spec format** | JSON-RPC | JSON-RPC / REST / gRPC | OpenAPI 3.1 (REST) | JSON-RPC |
-| **Primary use** | Agent to Tool | Agent to Agent | Agent to Agent | Agent to Agent |
-| **Discovery** | Tool listing | `/.well-known/agent-card.json` | `GET /agents`, `/.well-known/agent.yml` | `/.well-known/agent-descriptions`, DID service endpoints |
-| **Identity** | Implicit (local) | Security schemes (OAuth, mTLS) | Server-level | W3C DID (`did:wba`) with E2EE |
-| **Audit trail** | N/A | Basic (task history) | TrajectoryMetadata (tool calls, reasoning) | Not formally specified |
-| **State machine** | N/A | 9 task states | 7 run states | N/A |
-| **Streaming** | N/A | SSE | SSE | Transport-agnostic |
-| **Unique feature** | Tool schemas | Agent Cards + Skills | Trajectory audit trail | Meta-protocol negotiation |
-| **Best for** | Tools & data | Dynamic collaboration | Regulated industries | Cross-org trust |
-| **Status** | Stable | Stable (v1.0) | Merging into A2A | Active development |
+| **创建者** | Anthropic | Google / Linux Foundation | IBM / BeeAI | 社区 |
+| **规范格式** | JSON-RPC | JSON-RPC / REST / gRPC | OpenAPI 3.1（REST） | JSON-RPC |
+| **主要用途** | 智能体到工具 | 智能体到智能体 | 智能体到智能体 | 智能体到智能体 |
+| **发现机制** | 工具列表 | `/.well-known/agent-card.json` | `GET /agents`、`/.well-known/agent.yml` | `/.well-known/agent-descriptions`、DID 服务端点 |
+| **身份** | 隐式（本地） | 安全方案（OAuth、mTLS） | 服务器级 | W3C DID（`did:wba`）与 E2EE |
+| **审计轨迹** | 不适用 | 基础（任务历史） | TrajectoryMetadata（工具调用、推理） | 未正式规定 |
+| **状态机** | 不适用 | 9 种任务状态 | 7 种运行状态 | 不适用 |
+| **流式传输** | 不适用 | SSE | SSE | 与传输无关 |
+| **独有特性** | 工具模式 | 智能体卡片 + 技能 | 轨迹审计记录 | 元协议协商 |
+| **最适合** | 工具与数据 | 动态协作 | 受监管行业 | 跨组织信任 |
+| **状态** | 稳定 | 稳定（v1.0） | 正在并入 A2A | 积极开发中 |
 
-### Birlikte Nasıl Çalışırlar
+### 如何协同工作(Birlikte Nasıl Çalışırlar)
 
-Bu protokoller birbirini kapsaymaz. Gerçekçi bir işletme sistemi birden fazla kullanır:
+Bu anlaşmalar birbirini kapsamıyor, gerçek işletme sistemleri aynı anda çeşitli türleri kullanıyor:
 
 ```mermaid
 graph TB
-    subgraph org["Your Organization"]
-        RA[Research Agent] <-->|A2A| CA[Coding Agent]
-        RA -->|MCP| SS[Search Server]
-        CA -->|MCP| GS[GitHub Server]
-        AUDIT["All agent responses carry<br/>ACP TrajectoryMetadata"]
+    subgraph org["你的组织"]
+        RA[研究智能体] <-->|A2A| CA[编码智能体]
+        RA -->|MCP| SS[搜索服务器]
+        CA -->|MCP| GS[GitHub 服务器]
+        AUDIT["所有智能体响应都携带<br/>ACP TrajectoryMetadata"]
     end
 
-    subgraph ext["External (DID verified via ANP)"]
-        EA[External Agent]
-        PA[Partner Agent]
+    subgraph ext["外部（通过 ANP 验证 DID）"]
+        EA[外部智能体]
+        PA[合作方智能体]
     end
 
     RA <-->|ANP + A2A| EA
@@ -594,30 +594,30 @@ graph TB
     style AUDIT fill:#fef3c7,stroke:#d97706
 ```
 
-- **MCP**Her ajanı aletlerine bağlar.
-- **A2A**(İçi ve dış) ajanlar arasındaki işbirliğiyi ele alır.
-- **ACP**Denetim edilebilirlik için cevapları trajektör metadatalarında sarar
-- **ANP**Kontrol etmediğiniz ajanlar için kimlik doğrulama sağlar.
+- **MCP**Her akıllı vücut kendi aletlerine bağlanmalıdır
+- **A2A**处理内外智能体 arasındaki işbirliği
+- **ACP**Bu nedenle, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu süreçte, bu, bu süreçte, bu, bu süreçte, bu, bu, bir parçası, bir parçası, bir parçası, bir parçası, bir diğer diğer diğer diğer diğer diğer, diğer diğer, diğer diğer diğer, da, diğer diğer diğer diğer diğer diğer diğer, için, bir diğer diğer diğer diğer, bir diğer, daha da, daha fazla değerlendiriyor.
+- **ANP**Senin kontrolün altında olmayan akıllı bedenler için kimlik doğrulama
 
 ```figure
 swarm-message-bus
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Temel Mesaj Türleri
+### 第 1 步:核心消息类型(Core Mesaj Türleri)
 
-Her çoklu ajan sistemi bir mesaj biçimi ile başlar. Gerçek protokollerin kullandığı harita türlerini tanımlarız:
+Her çok akıllı sistem mesaj biçiminden başlar. Gerçek protokol ile kullanılan içerik türleri tanımlanır:
 
 ```typescript
 import crypto from "node:crypto";
 
-type MessageRole = "user" | "agent";
+type MessageRole = "ROLE_USER" | "ROLE_AGENT";
 
 type MessagePart =
-  | { kind: "text"; text: string }
-  | { kind: "data"; data: unknown; mediaType: string }
-  | { kind: "file"; name: string; url: string; mediaType: string };
+  | { text: string }
+  | { data: unknown; mediaType: string }
+  | { url: string; filename: string; mediaType: string };
 
 type TrajectoryEntry = {
   reasoning: string;
@@ -651,15 +651,15 @@ function createMessage(
 }
 
 function textMessage(role: MessageRole, text: string): AgentMessage {
-  return createMessage(role, [{ kind: "text", text }]);
+  return createMessage(role, [{ text }]);
 }
 ```
 
-Not: `MessagePart`A2A ve ACP özellikleri gibi multimodal (metin, yapılandırılmış veriler, dosyalar) `TrajectoryEntry`AKT'in TrajectoryMetadata'sına eşleşen akıl zinciri yakalar.
+Dikkat:`MessagePart`Gerçek A2A ve ACP  kuralları ile aynı şekilde birçok modoldaki destekle­lenmektedir.`text`- Evet.`data`Ya da`url`) bölüklerin türünü karar verdi, kullanımı sona erdi.`kind`Etiketler:`TrajectoryEntry`捕获推理链,对应 ACP's TrajectoryMetadata
 
-### Adım 2: A2A Ajan Kartı ve Kayıt
+### 第 2 步:A2A 智能体卡片与注册表(A2A Ajan Kartı ve Kayıt)
 
-Gerçek A2A özelliklerine uyan bir ajan keşfi yapın:
+Gerçek A2A                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
 ```typescript
 type Skill = {
@@ -671,11 +671,17 @@ type Skill = {
   outputModes: string[];
 };
 
+type AgentInterface = {
+  url: string;
+  protocolBinding: string;
+  protocolVersion: string;
+};
+
 type AgentCard = {
   name: string;
   description: string;
   version: string;
-  url: string;
+  supportedInterfaces: AgentInterface[];
   capabilities: {
     streaming: boolean;
     pushNotifications: boolean;
@@ -716,28 +722,28 @@ class AgentRegistry {
 }
 ```
 
-Bu basit bir isim-ya da yetenek haritasından daha zengin. A2A özelliklerinin desteklediği gibi yetenek etiketleri, giriş MIME türleri veya isimle ajanları keşfedebilirsiniz.
+Bu basit isimden kapasiteyi haritalama kadar çok daha zengin bir yöntemdir. Gerçek A2A 规范支持的方式 gibi, beceri etiketleri 輸入 MIME 类型或名称发现智能体──
 
-### Adım 3: A2A Görev Yaşam Dönemi
+### 第 3 步:A2A 任务生命周期(A2A görev yaşam döngüsü)
 
-Tam görev durum makinesini oluştur:
+构建完整的任务状态机:
 
 ```typescript
 type TaskState =
-  | "submitted"
-  | "working"
-  | "input-required"
-  | "auth-required"
-  | "completed"
-  | "failed"
-  | "canceled"
-  | "rejected";
+  | "TASK_STATE_SUBMITTED"
+  | "TASK_STATE_WORKING"
+  | "TASK_STATE_INPUT_REQUIRED"
+  | "TASK_STATE_AUTH_REQUIRED"
+  | "TASK_STATE_COMPLETED"
+  | "TASK_STATE_FAILED"
+  | "TASK_STATE_CANCELED"
+  | "TASK_STATE_REJECTED";
 
 const TERMINAL_STATES: TaskState[] = [
-  "completed",
-  "failed",
-  "canceled",
-  "rejected",
+  "TASK_STATE_COMPLETED",
+  "TASK_STATE_FAILED",
+  "TASK_STATE_CANCELED",
+  "TASK_STATE_REJECTED",
 ];
 
 type TaskStatus = {
@@ -761,13 +767,14 @@ type Task = {
 };
 
 type TaskEvent =
-  | { kind: "statusUpdate"; taskId: string; status: TaskStatus }
+  | { statusUpdate: { taskId: string; status: TaskStatus } }
   | {
-      kind: "artifactUpdate";
-      taskId: string;
-      artifact: Artifact;
-      append: boolean;
-      lastChunk: boolean;
+      artifactUpdate: {
+        taskId: string;
+        artifact: Artifact;
+        append: boolean;
+        lastChunk: boolean;
+      };
     };
 
 type TaskHandler = (
@@ -799,22 +806,22 @@ class TaskManager {
     if (!handler) {
       const task = this.createTask(contextId);
       task.status = {
-        state: "rejected",
+        state: "TASK_STATE_REJECTED",
         timestamp: Date.now(),
-        message: textMessage("agent", `No handler for ${agentName}`),
+        message: textMessage("ROLE_AGENT", `No handler for ${agentName}`),
       };
       return task;
     }
 
     const task = this.createTask(contextId);
     task.history.push(message);
-    task.status = { state: "submitted", timestamp: Date.now() };
+    task.status = { state: "TASK_STATE_SUBMITTED", timestamp: Date.now() };
 
     this.processTask(task, handler, message).catch((err) => {
       task.status = {
-        state: "failed",
+        state: "TASK_STATE_FAILED",
         timestamp: Date.now(),
-        message: textMessage("agent", String(err)),
+        message: textMessage("ROLE_AGENT", String(err)),
       };
     });
     return task;
@@ -827,11 +834,9 @@ class TaskManager {
   cancelTask(taskId: string): boolean {
     const task = this.tasks.get(taskId);
     if (!task || TERMINAL_STATES.includes(task.status.state)) return false;
-    task.status = { state: "canceled", timestamp: Date.now() };
+    task.status = { state: "TASK_STATE_CANCELED", timestamp: Date.now() };
     this.emit(taskId, {
-      kind: "statusUpdate",
-      taskId,
-      status: task.status,
+      statusUpdate: { taskId, status: task.status },
     });
     return true;
   }
@@ -840,7 +845,7 @@ class TaskManager {
     const task: Task = {
       id: crypto.randomUUID(),
       contextId: contextId ?? crypto.randomUUID(),
-      status: { state: "submitted", timestamp: Date.now() },
+      status: { state: "TASK_STATE_SUBMITTED", timestamp: Date.now() },
       artifacts: [],
       history: [],
     };
@@ -853,42 +858,39 @@ class TaskManager {
     handler: TaskHandler,
     message: AgentMessage
   ) {
-    task.status = { state: "working", timestamp: Date.now() };
+    task.status = { state: "TASK_STATE_WORKING", timestamp: Date.now() };
     this.emit(task.id, {
-      kind: "statusUpdate",
-      taskId: task.id,
-      status: task.status,
+      statusUpdate: { taskId: task.id, status: task.status },
     });
 
     try {
       for await (const event of handler(task, message)) {
         if (TERMINAL_STATES.includes(task.status.state)) break;
 
-        if (event.kind === "statusUpdate") {
-          task.status = event.status;
+        if ("statusUpdate" in event) {
+          task.status = event.statusUpdate.status;
         }
-        if (event.kind === "artifactUpdate") {
+        if ("artifactUpdate" in event) {
+          const update = event.artifactUpdate;
           const existing = task.artifacts.find(
-            (a) => a.id === event.artifact.id
+            (a) => a.id === update.artifact.id
           );
-          if (existing && event.append) {
-            existing.parts.push(...event.artifact.parts);
+          if (existing && update.append) {
+            existing.parts.push(...update.artifact.parts);
           } else {
-            task.artifacts.push(event.artifact);
+            task.artifacts.push(update.artifact);
           }
         }
         this.emit(task.id, event);
       }
     } catch (err) {
       task.status = {
-        state: "failed",
+        state: "TASK_STATE_FAILED",
         timestamp: Date.now(),
-        message: textMessage("agent", String(err)),
+        message: textMessage("ROLE_AGENT", String(err)),
       };
       this.emit(task.id, {
-        kind: "statusUpdate",
-        taskId: task.id,
-        status: task.status,
+        statusUpdate: { taskId: task.id, status: task.status },
       });
     }
   }
@@ -901,11 +903,11 @@ class TaskManager {
 }
 ```
 
-Bu gerçek A2A görev yaşam döngüsünü uyguluyor: gönderilen, çalışan, girme-gerekli, terminal durumları. İşleştiriciler SSE akış modeli ile eşleşen olayları (istatis güncellemeleri ve artefakt parçaları) üreten asink jeneratörlerdir.
+Gerçek A2A görev yaşam döngüsünü gerçekleştirmek için:`TASK_STATE_SUBMITTED`- Evet.`TASK_STATE_WORKING`- Evet.`TASK_STATE_INPUT_REQUIRED`Son olarak son durumuna girdi.`statusUpdate`ile`artifactUpdate`事件の異步生成器, SSE 流承载の包装形式と一致する──
 
-### 4. Adım: AKT tarzı denetim yolu
+### 第4 步:ACP 风格的审计轨迹(ACP-Style Audit Trail)
 
-Yolu izleme ile iletişim kurmak:
+İletişim ve yol izleme:
 
 ```typescript
 type AuditEntry = {
@@ -1004,11 +1006,11 @@ class AuditableRunner {
 }
 ```
 
-Her ajan çalışması tam bir denetim girişini oluşturur: ne girdi, ne çıktı ve araç çağrılarının ve bunun arasında düşünme adımlarının tüm trajektörünü.
+Her akıllı vücut tarafından gerçekleştirilen her bir işlem, tam bir denetim maddesi oluşturur: giriş nedir, çıkış nedir, ve ikisi arasında tam bir araç kullanımı ve düşünme adımları tarzı.
 
-### Adım 5: ANP-Stil Kimlik Doğrulama
+### 第5 步:ANP 风格的身份验证(ANP-Style Kimlik Doğrulama)
 
-DID tabanlı kimlik ve doğrulama oluşturmak:
+DID'ye dayalı kimlik ve doğrulama mekanizması oluşturmak:
 
 ```typescript
 type VerificationMethod = {
@@ -1127,21 +1129,21 @@ function signPayload(identity: AgentIdentity, payload: string): string {
 }
 ```
 
-Bu gerçek ANP kimlik modelini yansıtır: ajanlar ayrı kimlik doğrulama, anahtar anlaşma ve insan yetkisi anahtarları ile DID belgelerine sahiptir.`IdentityRegistry`DID çözünürlüğünü simüle eder (prodüksiyonda bu, ajanın alanına HTTP getirir).
+Bu, gerçek ANP'ye karşı bir kimlik modeli: Zeki bir vücut DID  dosyası, tanıtım, anahtar danışmanlığı ve insan yetkisi kullanımı için açıklı anahtarlara sahiptir.`IdentityRegistry`模拟 DID 解析(生产中应通过 HTTP 从智能体域名获取)
 
-### Adım 6: Protokol Geçidi
+### 第 6 步:协议网关(Protocol Gateway)
 
-Dört protokolü de tek bir sisteme bağlayın:
+Dört protokolü birleştirmek:
 
 ```mermaid
 graph LR
-    REQ[Incoming Request] --> ANP_V{ANP: Verify DID}
-    ANP_V -->|Valid| A2A_D{A2A: Discover Agent}
-    ANP_V -->|Invalid| REJECT[Reject]
-    A2A_D -->|Found| ACP_A[ACP: Audit Run]
-    A2A_D -->|Not Found| REJECT
-    ACP_A --> A2A_T[A2A: Create Task]
-    A2A_T --> RESULT[Task + Audit Entry]
+    REQ[传入请求] --> ANP_V{ANP：验证 DID}
+    ANP_V -->|有效| A2A_D{A2A：发现智能体}
+    ANP_V -->|无效| REJECT[拒绝]
+    A2A_D -->|找到| ACP_A[ACP：审计运行]
+    A2A_D -->|未找到| REJECT
+    ACP_A --> A2A_T[A2A：创建任务]
+    A2A_T --> RESULT[任务 + 审计条目]
 
     style ANP_V fill:#d1fae5,stroke:#059669
     style A2A_D fill:#dbeafe,stroke:#2563eb
@@ -1216,13 +1218,13 @@ class ProtocolGateway {
 }
 ```
 
-Kapı bir çağrıda dört şey yapar:
-1. **ANP**: DID imzası ile arayanın kimliğini doğruluyor
-2. **A2A**: Hedef ajanı keşfeder ve yeteneklerini kontrol eder
-3. **ACP**: İcracılığı bir denetim izine çevirir ve bir yoldur
-4. **A2A**: Tam yaşam döngüsü izleme ile bir görev oluşturur
+Bir kez kullanıldığında dört şey yapılır:
+1. **ANP**: DID 签名验证调用者身份 (DID) ile yapılan
+2. **A2A**: hedef tespit akıllı vücut并检查能力
+3. **ACP**: Gelişmiş yolculuğu gerçekleştirmek için
+4. **A2A**: Tam yaşam döngüsünü takip etme görevini oluşturmak
 
-### 7 . Adım: Her şeyi bir arada yapın
+### 第7 步:连接全部组件(Wire It All Together)
 
 ```typescript
 async function protocolDemo() {
@@ -1231,7 +1233,13 @@ async function protocolDemo() {
     name: "researcher",
     description: "Searches and summarizes findings",
     version: "1.0.0",
-    url: "https://researcher.local/a2a/v1",
+    supportedInterfaces: [
+      {
+        url: "https://researcher.local/a2a/v1",
+        protocolBinding: "JSONRPC",
+        protocolVersion: "1.0",
+      },
+    ],
     capabilities: { streaming: true, pushNotifications: false },
     defaultInputModes: ["text/plain"],
     defaultOutputModes: ["text/plain", "application/json"],
@@ -1250,7 +1258,13 @@ async function protocolDemo() {
     name: "coder",
     description: "Writes code from specs",
     version: "1.0.0",
-    url: "https://coder.local/a2a/v1",
+    supportedInterfaces: [
+      {
+        url: "https://coder.local/a2a/v1",
+        protocolBinding: "JSONRPC",
+        protocolVersion: "1.0",
+      },
+    ],
     capabilities: { streaming: false, pushNotifications: false },
     defaultInputModes: ["text/plain", "application/json"],
     defaultOutputModes: ["text/plain"],
@@ -1275,9 +1289,13 @@ async function protocolDemo() {
     "researcher",
     async function* (task, message) {
       yield {
-        kind: "statusUpdate" as const,
-        taskId: task.id,
-        status: { state: "working" as const, timestamp: Date.now() },
+        statusUpdate: {
+          taskId: task.id,
+          status: {
+            state: "TASK_STATE_WORKING" as const,
+            timestamp: Date.now(),
+          },
+        },
       };
 
       researchTrajectory.push({
@@ -1302,41 +1320,45 @@ async function protocolDemo() {
       });
 
       yield {
-        kind: "artifactUpdate" as const,
-        taskId: task.id,
-        artifact: {
-          id: crypto.randomUUID(),
-          name: "research-results",
-          parts: [
-            {
-              kind: "data" as const,
-              data: {
-                findings: [
-                  "React 19 compiler auto-memoizes components",
-                  "No more manual useMemo/useCallback needed",
-                  "Compiler runs at build time, not runtime",
-                ],
-                sources: ["react.dev/blog/react-19"],
+        artifactUpdate: {
+          taskId: task.id,
+          artifact: {
+            id: crypto.randomUUID(),
+            name: "research-results",
+            parts: [
+              {
+                data: {
+                  findings: [
+                    "React 19 compiler auto-memoizes components",
+                    "No more manual useMemo/useCallback needed",
+                    "Compiler runs at build time, not runtime",
+                  ],
+                  sources: ["react.dev/blog/react-19"],
+                },
+                mediaType: "application/json",
               },
-              mediaType: "application/json",
-            },
-          ],
+            ],
+          },
+          append: false,
+          lastChunk: true,
         },
-        append: false,
-        lastChunk: true,
       };
 
       yield {
-        kind: "statusUpdate" as const,
-        taskId: task.id,
-        status: { state: "completed" as const, timestamp: Date.now() },
+        statusUpdate: {
+          taskId: task.id,
+          status: {
+            state: "TASK_STATE_COMPLETED" as const,
+            timestamp: Date.now(),
+          },
+        },
       };
     }
   );
 
   auditRunner.registerAgent("researcher", async () => ({
     output: [
-      textMessage("agent", "React 19 compiler auto-memoizes components"),
+      textMessage("ROLE_AGENT", "React 19 compiler auto-memoizes components"),
     ],
     trajectory: researchTrajectory,
   }));
@@ -1366,7 +1388,7 @@ async function protocolDemo() {
   );
 
   console.log("\n2. Identity Verification (ANP)");
-  const message = textMessage("user", "Research React 19 compiler features");
+  const message = textMessage("ROLE_USER", "Research React 19 compiler features");
   const signature = signPayload(coderIdentity, message.id);
   const verified = identityRegistry.verify(
     coderIdentity.did,
@@ -1422,47 +1444,47 @@ protocolDemo().catch((err) => {
 });
 ```
 
-## Sorun Ne?
+## 常见故障 (Neler yanlış gidiyor)
 
-Protokoller mutlu yolları çözüyor.
+协议解决顺利执行的路径──生产中还出现以下问题:
 
-**Schema drift.**A ajanı bir kart reklamı yayınlıyor .`application/json`Bu, bir diğer diğer özelliktir. ama JSON şeması sürümler arasında değişir. Ajan B eski biçimi analiz eder ve çöp alır. Düzelt: sürüm becerilerinizi ve çıkış şemelerini. A2A spesifikasyonu destekler `version`Bu nedenle Ajan Kartlar'a.
+**模式漂移（Schema drift）。**智能体 A 发布卡片,声明输出 `application/json`, ama versiyonlar arasında JSON  modu değişir. B 旧形式解析,無效成果を獲得します.`version`İşte bu yüzden.
 
-**State machine violations.**Bir ajanı yöneten bir `completed`Bu işlem, yeni bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program oluşturmak için, bir program, bir program oluşturmak için, bir program, bir program oluşturmak için, bir program, bir program, oluşturmak için,`TaskManager`Bu konuda bir karar verildi.`break`Terminali durumlardan sonra.
+**违反状态机约束。**智能体处理器 üretimi `TASK_STATE_COMPLETED`status update, again trying to produce more delivered items── görev değişmez, kod kalıcı olarak bırakılıyor, yeniliyor veya bırakılıyor──修复:产出前检查终态──上述`TaskManager`Son halinden geçiyor.`break`Bu kuralları zorla uygulamak.
 
-**Trust resolution failures.**A ajanı B ajanının DID'ini doğrulamaya çalışıyor, ancak B ajanının alanı çökmüştür. DID belgesini alamazsınız. Açmayı başarısız mı ediyorsunuz (anlatılmamış ajanları kabul ediyor musunuz) veya kapatmayı başarısız mı ediyorsunuz (her şeyi reddediyorsunuz)? ANP en az güven ilkesine uygun olarak kapatmayı önerir.
+**信任解析失败。**A 试试验证 B'nin DID, ancak B'nin domen adı servis机, DID'yi elde edemiyor 文档。你选择故障放行(Fayl open,接受未验证智能体),还是故障拒绝(Fayl closed,全部拒绝)?ANP 根据最小信任原则建议故障拒绝。
 
-**Trajectory bloat.**ACP yörüngesi kaydesi güçlü ama pahalıdır. Bir çalışmada 200 araç çağrısı yapan karmaşık bir ajan, büyük denetim girişleri üretir. Düzeltme: yapılandırılabilir sözcüklülik seviyelerinde kayıt yörüngesi. Uyumlulık için araç isimlerini ve IO'yu kaydedin, düzenlenmeyen iş yükleri için mantık adımlarını atın.
+**轨迹膨胀。**ACP 轨迹日志 işlevleri güçlü, ancak satışları yüksek. 200 kez yapılan çalışmalar için karmaşık akıllı kuruluşlar büyük bir denetim programı oluşturur.
 
-**Discovery thundering herd.**50 ajan tüm sorgu `GET /agents`TTL ile cache Agent Kartları, aşamalı keşif aralıkları veya seçim yerine push tabanlı kayıt kullanın.
+**发现惊群（Discovery thundering herd）。**50 个智能体启动时同时查询 `GET /agents`▽修复:为卡片缓存设置生存时间 (TTL),错开发现间隔,或用推送式注册代替轮询──
 
-## Kullan
+## 实际应用(Use It)
 
-### Gerçek Uygulamalar
+### Gerçek gerçekleştirim (Gerçek uygulamalar)
 
-**A2A**Google'ın en olgun.[official spec](https://github.com/google/A2A)Eğer ajanlarınız dinamik keşif ve işbirliğine ihtiyaç duyarsanız buradan başlayın.
+**A2A**Google'ın en büyüğü.[官方规范](https://github.com/google/A2A)Linux Foundation'da Python ve TypeScript SDK mevcuttur.
 
-**ACP**A2A'ya birleşiyor. IBM'in [BeeAI project](https://github.com/i-am-bee/acp)Bu nedenle, A2A'nın kullanımı için A2A'nın kullanılması gereken araçlar ve araçlar için A2A'nın kullanılması gereken araçlar ve araçlar için A2A'nın kullanılması gereken araçlar ve araçlar için A2A'nın kullanılması gereken araçlar ve araçlar için A2A'nın kullanılması gereken araçlar ve araçlar için A2A'nın kullanılması gereken araçlar ve araçlar için A2A'nın kullanılması gereken araçlar için de A2A'nın kullanılması gerekmektedir.
+**ACP**A2A'ya giriyorum. IBM'in.[BeeAI 项目](https://github.com/i-am-bee/acp)ACP'nin REST'in önceliği için bir alternatif oluşturulması, ancak bu süreçte verilerin kavramı A2A'da kullanılıyor.
 
-**ANP**En deneysel.[community repo](https://github.com/agent-network-protocol/AgentNetworkProtocol)Meta-protokol müzakere konsepti gerçekten yeni.
+**ANP**En güçlü deney.[社区仓库](https://github.com/agent-network-protocol/AgentNetworkProtocol)Python SDK'yi sağlamak için (AgentConnect) ⋅ Yeni bir fikir var.
 
-**MCP**Eğer ajanların araç kullanmasını istiyorsanız, MCP standarttır.
+**MCP**已在阶段 13 介绍──若需要智能体使用工具,MCP就是标准──
 
-### Doğru Protokolü Seçmek
+### 选择合适协议(Tam protokolü seçmek)
 
 ```mermaid
 graph TD
-    START{Do agents need<br/>to use tools?}
-    START -->|Yes| MCP_R[Use MCP]
-    START -->|No| TALK{Do agents need to<br/>talk to each other?}
-    TALK -->|No| NONE[You don't need<br/>a protocol]
-    TALK -->|Yes| AUDIT{Need audit trails<br/>for compliance?}
-    AUDIT -->|Yes| ACP_R[A2A + ACP<br/>trajectory patterns]
-    AUDIT -->|No| ORG{All agents<br/>within your org?}
-    ORG -->|Yes| A2A_R[A2A<br/>Agent Cards + Tasks]
-    ORG -->|No| INFRA{Shared<br/>infrastructure?}
-    INFRA -->|Yes| BROKER[A2A + message broker]
-    INFRA -->|No| ANP_R[ANP + A2A<br/>DID verification]
+    START{智能体是否需要<br/>使用工具？}
+    START -->|是| MCP_R[使用 MCP]
+    START -->|否| TALK{智能体是否需要<br/>相互交流？}
+    TALK -->|否| NONE[无需<br/>协议]
+    TALK -->|是| AUDIT{合规是否需要<br/>审计轨迹？}
+    AUDIT -->|是| ACP_R[A2A + ACP<br/>轨迹模式]
+    AUDIT -->|否| ORG{所有智能体都<br/>在你的组织内？}
+    ORG -->|是| A2A_R[A2A<br/>智能体卡片 + 任务]
+    ORG -->|否| INFRA{是否共享<br/>基础设施？}
+    INFRA -->|是| BROKER[A2A + 消息代理]
+    INFRA -->|否| ANP_R[ANP + A2A<br/>DID 验证]
 
     style MCP_R fill:#d1fae5,stroke:#059669
     style A2A_R fill:#dbeafe,stroke:#2563eb
@@ -1471,44 +1493,44 @@ graph TD
     style BROKER fill:#e0e7ff,stroke:#4338ca
 ```
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `code/main.ts`-- Dört protokol modelinin tamamı
-- `outputs/prompt-protocol-selector.md`-- sisteminiz için protokoller seçmenize yardımcı olan bir istek.
+本课产 出:
+- `code/main.ts`Dört protokol modüsünün tam gerçekleşmesi
+- `outputs/prompt-protocol-selector.md`: help为系统选择协议的提示词
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Multi-hop task delegation.**`TaskManager`Bu nedenle bir ajan yöneticisi alt görevleri diğer ajanlara delegede edebilir. Araştırmacı bir görev alır, alt görevleri iki uzman ajanına "arşiv" ve "cümlelendirir", her ikisinin tamamlanmasını bekler, sonra sonuçları kendi eserlerine birleştirir.
+1. **多跳任务委派（Multi-hop task delegation）。**扩展 `TaskManager`, akıllı vücut işleyicisine diğer akıllı vücut komisyon görevlerine izin verir. Araştırmacı görevleri alır, arama ve özet görevlerini iki özel akıllı vücutla bölür, ikisini tamamlamak için bekler, sonuçları kendi teslimatlarına birleştirir.
 
-2. **Streaming audit trail.**Değiştir `AuditableRunner`Tam sonuç beklemek yerine, ver `AuditEntry`Trajektör girişleri eklendiğinde gerçek zamanlı güncelleştirmeler.
+2. **流式审计轨迹。**修改 `AuditableRunner`Bu, bir süre sonra da bir süre sonra gerçekleşecek olan bir gelişme şeklinde gerçekleşecek.`AuditEntry`更新──使用生成审计快照的异步生成器──
 
-3. **DID rotation.**Anahtar dönüşümünü ekle `IdentityRegistry`Bir ajan , yeni bir DID belgesini güncelleştirilmiş anahtarlarla yayınlayıp bir `previousDid`Verifiyeciler, bir süre içinde hem mevcut hem de önceki anahtarın imzalarını kabul etmelidir.
+3. **DID 轮换（DID rotation）。**Çı`IdentityRegistry`增加密钥轮换──智能体应能发布更新密钥的新 DID 文档,同时维护 `previousDid`引用──验证人应在宽限期内同时接受当前密钥与当前一密钥的签名──
 
-4. **Protocol negotiation.**ANP'nin meta-protokolu kavramını uygula.`protocolNegotiation`İhtiyaclı biçimlerde mesajlar (örneğin, "JSON-RPC konuşabilirim" vs. "REST'i tercih ederim"). Maksimum 3 turdan sonra, bir biçim veya zaman kesimi konusunda anlaşırlar. Anlaşılmış biçim hangisini belirler `TaskManager`veya `AuditableRunner`- Kullanıyorlar.
+4. **协议协商。**ANP'nin iki akıllı vücut değişimi, seçim biçimini içerir.`protocolNegotiation`消息(如我支持 JSON-RPC与我偏好 REST) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) )  )                                                                                                                                                                                                           `TaskManager`Ya da`AuditableRunner`- Evet.
 
-5. **Rate-limited discovery.**Bir ekle`RateLimitedRegistry`Bu kartı aramaya göre, bir TTL ile kaydedilir ve bir saniye başına bir ajan için keşif sorgularını sınırlandırır.
+5. **限流发现。**添加 `RateLimitedRegistry` ambalaj cihazı, yapılandırılabilir TTL 缓存智能体卡查询,并限制每秒发现查询的数量──模拟100智能体启动时互相发现的惊惊群,测量差──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| MCP | "The protocol for AI tools" | A client-server protocol for agents to discover and use tools. Agent-to-tool, not agent-to-agent. |
-| A2A | "Google's agent protocol" | A peer-to-peer protocol for agent collaboration under the Linux Foundation. Discovery via Agent Cards, 9-state task lifecycle, streaming via SSE. Supports JSON-RPC, REST, and gRPC bindings. |
-| ACP | "Enterprise agent messaging" | IBM/BeeAI's REST API for agent runs with TrajectoryMetadata: every response carries the full chain of reasoning and tool calls. Merging into A2A. |
-| ANP | "Decentralized agent identity" | A community protocol using `did:wba` (DID) for cryptographic identity, HPKE for E2EE, and AI-powered meta-protocol negotiation for agents that have never seen each other. |
-| Agent Card | "An agent's business card" | A JSON document at `/.well-known/agent-card.json` describing skills, supported MIME types, security schemes, and protocol bindings. |
-| DID | "Decentralized ID" | W3C standard for cryptographically verifiable identities hosted on the agent's own domain. ANP uses `did:wba` method. |
-| TrajectoryMetadata | "The audit receipt" | ACP's mechanism for attaching reasoning steps, tool calls, and their inputs/outputs to every agent response. |
-| Meta-protocol | "Agents negotiating how to talk" | ANP's approach where agents use natural language to dynamically agree on data formats, then generate code to handle them. |
-| Task | "A unit of work" | A2A's stateful object tracking work from submission through completion. Immutable once terminal. |
+| 模型上下文协议（Model Context Protocol，MCP） | “AI 工具协议” | 供智能体发现并使用工具的客户端-服务器协议。面向智能体到工具，而非智能体到智能体。 |
+| A2A | “Google 的智能体协议” | Linux Foundation 下的智能体对等协作协议。通过智能体卡片发现，具有 9 状态任务生命周期，经 SSE 流式传输，支持 JSON-RPC、REST、gRPC 绑定。 |
+| ACP | “企业智能体消息传递” | IBM/BeeAI 面向智能体运行的 REST API，带有 TrajectoryMetadata：每个响应携带完整推理链和工具调用。正在并入 A2A。 |
+| ANP | “去中心化智能体身份” | 社区协议，使用 `did:wba`（DID）提供密码学身份，使用 HPKE 提供 E2EE，并为素未谋面的智能体提供 AI 驱动的元协议协商。 |
+| 智能体卡片（Agent Card） | “智能体名片” | 位于 `/.well-known/agent-card.json` 的 JSON 文档，描述技能、支持的 MIME 类型、安全方案和协议绑定。 |
+| 去中心化标识符（Decentralized Identifier，DID） | “去中心化 ID” | W3C 标准，提供可通过密码学验证、托管在智能体自有域名上的身份。ANP 使用 `did:wba` 方法。 |
+| 轨迹元数据（TrajectoryMetadata） | “审计回执” | ACP 为每个智能体响应附加推理步骤、工具调用及其输入输出的机制。 |
+| 元协议（Meta-protocol） | “智能体协商如何交流” | ANP 的做法：智能体用自然语言动态约定数据格式，再生成处理这些格式的代码。 |
+| 任务（Task） | “工作单位” | A2A 的有状态对象，从提交到完成追踪工作。进入终态后不可变。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Google A2A specification](https://github.com/google/A2A)-- resmi özellikler ve SDK'lar (v1.0.0, Linux Foundation)
-- [IBM/BeeAI ACP specification](https://github.com/i-am-bee/acp)-- OpenAPI 3.1 özellikleri ajan çalışmalar ve yörüngeler için metadata
-- [Agent Network Protocol](https://github.com/agent-network-protocol/AgentNetworkProtocol)-- DID tabanlı kimlik, E2EE, meta-protokola müzakere
-- [Model Context Protocol docs](https://modelcontextprotocol.io/)-- Anthropic'in MCP özellikleri (Faz 13'te kapsamlı)
-- [W3C Decentralized Identifiers](https://www.w3.org/TR/did-core/)-- ANP'nin temelinde bulunan kimlik standardı
-- [RFC 9180 (HPKE)](https://www.rfc-editor.org/rfc/rfc9180)-- ANP'nin E2EE için kullandığı şifreleme sistemi
-- [FIPA Agent Communication Language](http://www.fipa.org/specs/fipa00061/SC00061G.html)- Modern ajan protokollerinin akademik öncü.
+- [Google A2A 规范（Google A2A specification）](https://github.com/google/A2A):官方规范和 SDK(v1.0.1,Linux Vakfı)
+- [IBM/BeeAI ACP 规范（IBM/BeeAI ACP specification）](https://github.com/i-am-bee/acp): OpenAPI 3.1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+- [智能体网络协议（Agent Network Protocol）](https://github.com/agent-network-protocol/AgentNetworkProtocol)DID'nin kimliği, E2EE'nin anlaşması ve anlaşma üzerine kurulu.
+- [模型上下文协议文档（Model Context Protocol docs）](https://modelcontextprotocol.io/):Antropik'in MCP 规范(阶段 13 已介绍)
+- [W3C 去中心化标识符（W3C Decentralized Identifiers）](https://www.w3.org/TR/did-core/)ANP: Dependence Identity Standards
+- [RFC 9180（HPKE）](https://www.rfc-editor.org/rfc/rfc9180)E2EE'nin şifreleme programına yönelik ANP:
+- [FIPA 智能体通信语言（FIPA Agent Communication Language）](http://www.fipa.org/specs/fipa00061/SC00061G.html)Modern Akıllı Cilt Sözleşmesi

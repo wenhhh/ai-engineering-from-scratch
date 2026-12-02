@@ -1,169 +1,203 @@
-# A2A  Ajan-Ajan Protokolü
+# A2A:智能体间协议 (Agent-Agent Protokolü)
 
-> Google, A2A'yı Nisan 2025'te duyurdu. Nisan 2026'a kadar özellikleri https://a2a-protocol.org/latest/specification/ve 150'den fazla kuruluş bunu destekliyor. A2A, MCP'nin yatay tamamlayıcıdır (Deneyim 13): MCP dikey (ajan  araçlar), A2A ise eşeğen (ajan  ajan). Agent Kartları (kaşif), eserlerle (metin, yapılandırılmış veriler, video), açık olmayan görev yaşam döngüleri ve ot. Üretim sistemleri giderek daha fazla MCP ile A2A eşleştirir. Google Cloud, 2025-2026 yılları boyunca Vertex AI Ajan Oluşturucu'na A2A desteğini ekledi.
+> Google 2025 Nisan ayında A2A'yı duyurdu; 2026 Nisan ayında, kural yer aldı.https://a2a-protocol.org/latest/specification/，已有150 多个组织支持──A2A:MCP(第 13 课) 横向补充:MCP:MCP:纵向(智能体  工具),A2A:对等(智能体  智能体) ⋅它定义智能体卡片(发现) 、带交付物件任务(文本、结构化数据、视频) 、不透明任务生命周期和认证──生产系统越来越地结合MCP与A2A──Google Cloud 20252026年为 Vertex AI Agent Builder 加入A2A 支持──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `http.server`, `json`)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `http.server`, `json`), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Sorun)
 
-Bu nedenle, bir diğer ajanın diğer bir sistemdeki başka bir ajanı araması gerekir. Nasıl? HTTP bir son noktasını ortaya koyabilir, özel bir JSON şeması tanımlayabilir ve diğer tarafın konuşmasını umarsınız. Her çift ajan özel bir entegrasyon haline gelir.
+Bu nedenle, bu durumun bir diğer sistemdeki akıllı birimi nasıl yönlendireceğini belirlemek için, HTTP'yi nasıl kullanırız?
 
-A2A, bu çağrı için evrensel kablo protokolüdür. Standart keşif, standart görev modeli, standart ulaşım, standart eserler. HTTP+REST gibi ama birinci sınıf vatandaşlar olarak ajanlar için.
+A2A, bu tür bir uygulama için kullanılan genel transmisyon protokolüdür. Standart keşif, görev modeli, transmisyon, teslimat nesneleridir. HTTP+REST'e benzer, ancak akıllı cisimleri birinci sınıf vatandaş olarak görüyoruz.
 
-## Anlam
+## 概念(Könce)
 
-### Dört unsur
+### 四个要素 (Dört unsur)
 
-**Agent Card.**JSON belgesini `/.well-known/agent.json`Bu, bir kişinin adı, becerileri, son noktaları, desteklenen yöntemleri, yazar gereksinimleri ile ilgili.
+**智能体卡片（Agent Card）。**位于 `/.well-known/agent-card.json`JSON dosyası, tanımlama adı, becerileri,`supportedInterfaces`(端点 URL、协议绑定、协议版本)、默认输入与输出媒体类型,以及认证要求(`securitySchemes`ile`securityRequirements`)―通过读取卡片完成发现―
 
+```http
+GET /.well-known/agent-card.json HTTP/1.1
+Host: agent.example.com
 ```
-GET https://agent.example.com/.well-known/agent.json
-→ {
-    "name": "code-review-agent",
-    "skills": ["review-python", "review-typescript"],
-    "endpoints": {
-      "tasks": "https://agent.example.com/tasks"
+
+```json
+{
+  "name": "code-review-agent",
+  "description": "Reviews Python and TypeScript code.",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://agent.example.com",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {"streaming": false, "pushNotifications": false},
+  "securitySchemes": {
+    "bearer": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}
+  },
+  "securityRequirements": [{"schemes": {"bearer": {"list": []}}}],
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "review-python",
+      "name": "Review Python",
+      "description": "Reviews Python code.",
+      "tags": ["code-review", "python"]
     },
-    "auth": {"type": "bearer"},
-    "modalities": ["text", "structured"]
-  }
+    {
+      "id": "review-typescript",
+      "name": "Review TypeScript",
+      "description": "Reviews TypeScript code.",
+      "tags": ["code-review", "typescript"]
+    }
+  ]
+}
 ```
 
-**Task.**İş birimi. Hayat döngüsü olan asynk, durumlu bir nesne:`submitted → working → completed / failed / canceled`Bir müşteri bir görev gönderir, anketler gönderir veya güncellemelere abone olur.
+**任务（Task）。**工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作单位, 工作; 工作单位, 工作; 工作单位, 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; 工作; ; 工作; 工作; `TASK_STATE_SUBMITTED`→ `TASK_STATE_WORKING`→ `TASK_STATE_COMPLETED`- Ne ?`TASK_STATE_FAILED`- Ne ?`TASK_STATE_CANCELED` Müşteri gönderir bir mesaj, sunucu oluşturur bu görev, müşteri yeniden sorgu veya abonelik güncelleştirir.
 
-**Artifact.**Bir görev tarafından üretilen sonuç türü. Metin, yapılandırılmış JSON, görüntü, video, ses. Sanat eserleri yazılır, böylece farklı modaliteler birinci sınıftır.
+**交付物（Artifact）。**任务产出的结果类型:文本、结构化 JSON、图像、视频、音频──交付物带类型:每个部分携带 `text`- Evet.`raw`- Evet.`url`Ya da`data`之一,并可标明其 `mediaType`, farklı biçimlerde herkes eşit vatandaş.
 
-**Opaque lifecycle.**A2A, uzaktan ajanın görevi nasıl çözeceğini belirlemez. Müşteri, durum geçişlerini ve eserleri görür; uygulamanın herhangi bir çerçeveyi kullanması özgürdür.
+**不透明生命周期（Opaque lifecycle）。**A2A Not specified remote intelligent body* how* to solve tasks──客户端 see status transformation with delivery objects, realization可自由使用任何框架──
 
-### MCP/A2A bölümü
+### MCP/A2A 分工 ((MCP/A2A bölümü)
 
-- **MCP**(Deneyim 13): ajan  aracı. ajan bir araç sunucusuna JSON-RPC üzerinden okur/yazır. Öntanımlı olarak devletsiz.
-- **A2A**-Agent  Agent.Per protokolü; her iki taraf da kendi akıl yürütme ile ajanlar.
+- **MCP**(第 13 课): Akıllı vücut  工具── Akıllı vücut JSON-RPC üzerinden araç hizmetçisine okuyucu yazmak,默认无状态──
+- **A2A**Bu nedenle, bu iki taraf da kendi görüşlerine sahip olan akıllı bedenlerdir.
 
-Bir A2A eşleri tarafında MCP araçları çağırır.
+Üretim çok akıllı sistem aynı anda iki kullanmak A2A diğer taraflar için kendi tarafında MCP  araçları kullanmak,分工使两个关注点清晰──
 
-### Bulma akışı
+### 发现流程 (Körüşme akışı)
 
+```mermaid
+sequenceDiagram
+    participant C as 客户端
+    participant S as 智能体服务器
+    C->>S: GET /.well-known/agent-card.json
+    S-->>C: 智能体卡片 JSON
+    C->>S: POST /message:send (returnImmediately)
+    S-->>C: task, TASK_STATE_SUBMITTED
+    C->>S: GET /tasks/{id}
+    S-->>C: TASK_STATE_WORKING
+    C->>S: GET /tasks/{id}
+    S-->>C: TASK_STATE_COMPLETED, artifacts
 ```
-Client                     Agent server
-  ├──GET /.well-known/agent.json──>
-  <──Agent Card JSON─────────────
-  ├──POST /tasks {skill, input}──>
-  <──201 task_id, state=submitted
-  ├──GET /tasks/{id}──────────────>
-  <──state=working, 42% done──────
-  ├──GET /tasks/{id}──────────────>
-  <──state=completed, artifacts──
-```
 
-Ya da akışla: SSE aboneliği`/tasks/{id}/events`- Geçici güncellemeler için.
+Bunlar HTTP + JSON  Bağlı yollar, her istek taşıyor `A2A-Version: 1.0`- Anlaşıldı,`SendMessage`Görev bitmiş veya kesilmiş bir duruma girene kadar, bu nedenle, askeri müşteri toplantısı ayarlandı.`configuration.returnImmediately`Hemen geri dön.
 
-### Müellif
+Ayrıca işlenebilir:`POST /message:stream`返回服务器发送事件(Server-Send Events,先返回 `task`, tekrar geri dön .`statusUpdate`ile`artifactUpdate`事件), ve `/tasks/{id}:subscribe`Operasyonda görev yeniden bağlanmak için kullanılır.`final`- Evet.
 
-A2A üç ortak örneği destekler:
+### 认证(Aut)
 
-- **Bearer token** OAuth2 veya açık olmayan.
-- **mTLS** karşılıklı TLS; kuruluşlar birbirlerine kimliklerini kanıtlar.
-- **Signed requests**- HMAC, yararlı yük üzerinde.
+A2A 支持三种常见模式:
 
-Auth, ajan kartında açıklanmıştır. Müşteriler bulup uyarlar.
+- **持有者令牌（Bearer token）**:OAuth2 或不透明令牌(`httpAuthSecurityScheme`Ya da`oauth2SecurityScheme`)。
+- **双向 TLS（mTLS）**Birbirlerine kanıtlamalarını organize etmek`mtlsSecurityScheme`)。
+- **API 密钥（API key）**: Location request head、 query parameter veya Cookie's key`apiKeySecurityScheme`)。
 
-### 150'den fazla kuruluş Nisan 2026'a kadar
+认证要求在智能体卡片中声明:`securitySchemes`名称各方案,`securityRequirements`Öneriler: Müşteri bulduğu ve takip ettiği yöntemi takip etmesi gerekir.
 
-İşletme kurulumu A2A ölçeğini hızlandırdı. Başlık: A2A, işletme ajan sistemlerinin güven sınırlarını geçmesinin yolu haline geldi. Google Cloud Vertex AI Agent Builder A2A desteğini gönderdi; Microsoft Agent Framework onu destekler; çoğu ana çerçeve (LangGraph, CrewAI, AutoGen) A2A adaptörlerini gönderdi.
+### 2026 yılına kadar 150 organizasyon daha var.
 
-### A2A'nın kazandığı yer
+企业采用推动A2A 扩展──关键在于:A2A 成为企业智能体跨信任边界的方式──Google Cloud 为 Vertex AI Agent Builder 推出A2A 支持,Microsoft Agent Framework 也支持,多数主要框架(LangGraph、CrewAI、AutoGen)提供A2A 适配器──
 
-- **Cross-organization calls.**A şirketindeki ajan B şirketindeki ajanı arıyor. A2A olmadan her çift özel bir sözleşme olur.
-- **Heterogeneous frameworks.**LangGraph ajanı CrewAI ajanı özel Python ajanı arıyor.
-- **Typed artifacts.**Video sonucu, yapılandırılmış JSON, ses  hepsi birinci sınıf.
-- **Long-running tasks.**Çürük yaşam döngüsü + anketler saatlerce süren görevleri kolaylaştırır.
+### A2A'nın avantajları(A2A'nın kazandığı yer)
 
-### A2A'nın mücadele ettiği yer
+- **跨组织调用。**A  şirket akıllı vücut调用 B 公司智能体── A2A yok, her kişi için yapılandırma anlaşması gerekir──
+- **异构框架。**LangGraph 智能体调用 CrewAI,再调用自定义 Python 智能体,A2A 统一接口──
+- **类型化交付物。**视频结果、结构化 JSON、音频都是一等公民──
+- **长任务。**Açıklama olmayan yaşam döngüsü + sorgular, birkaç saatlik görevleri kolaylaştırır.
 
-- **Latency-sensitive micro-calls.**A2A'nın yaşam döngüsü asynk. Sub-millisecond ajan-a-agent uyumlu değil; doğrudan RPC kullanın.
-- **Tight-coupled in-process agents.**Eğer her iki ajan da aynı Python işleminde çalışırsa, A2A'nın HTTP geri dönüş yolculuğu aşırı derecede.
-- **Small teams.**Spec overhead gerçek; sadece içsel ajanlar için resmiye ihtiyaç duyulmayabilir.
+### A2A'nın zorlukları (A2A'nın mücadele ettiği yer)
 
-### A2A vs ACP, ANP, NLIP
+- **延迟敏感的微调用。**A2A  yaşam döngüsü değişik, milli saniye akıllı vücut arasında düzenlenmeye uygun değil, doğrudan RPC ile kullanılmalıdır.
+- **进程内紧耦合智能体。**Python'un iki tarafında bir sürece A2A'nın HTTP dönüşü çok ağır.
+- **小团队。**规范有实际开销,纯内部智能体不必如此正式的.
 
-2024-2026 yıllarında ilgili birkaç özellik ortaya çıktı:
+### A2A vs ACP, ANP, NLIP)
 
-- **ACP**(IBM/Linux Vakfı)  A2A'nın öncesi, daha dar kapsam.
-- **ANP**(Agent Network Protocol)  Eş-Kahtap-Kahtap-Kahtap, Merkezsiz-İlk.
-- **NLIP**(Ecma Doğal Dil İşbirliği Protokolü, standartlaştırılmış Aralık 2025)  Doğal dil içerik türü.
+2024 2026 yıllarında çeşitli ilgili kurallar ortaya çıktı:
 
-A2A, Nisan 2026 itibariyle en çok kabul edilen eşler arası protokoldür. karşılaştırma için arXiv:2505.02279 (Liu et al., "A Survey of Agent Interoperability Protocols") bakınız.
+- **ACP**(IBM/Linux Vakfı):A2A 前身,范围更狭──
+- **ANP**(Agent Network Protocol):侧重对等发现,去中心化优先
+- **NLIP**(Ecma 自然言語交互协议,Natural Language Interaction Protocol,2025 年 12 月標準化): 自然语言内容类型──
+
+截至 2026 年 4 月, A2A en çok karşılaştırma anlaşması kabul edilmiştir.
 
 ```figure
 sw-agent-card-discovery
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`A2A-minimal bir sunucu ve istemci uyguluyor `http.server`Ve JSON.
+`code/main.py`Kullanım`http.server`和 JSON, 1.0 HTTP+JSON'a dayalı  minimum A2A  sunucu ve müşteri  sunucu:
 
-- Açıklamalar`/.well-known/agent.json`- Evet .
-- kabul eder .`POST /tasks`- Evet .
-- Görev durumu yönetir,
-- Artefakları geri gönderir .`GET /tasks/{id}`- Evet .
+-  exposition `/.well-known/agent-card.json`- Evet .
+- 接收 `POST /message:send`- Evet .
+- 管理任务状态,
+- - Evet .`GET /tasks/{id}`Geri dönüş teslimatı.
 
-Müşteri:
+客户端:
 
-- Ajan kartını alır.
-- görev gönderir,
-- Seçimler tamamlanana kadar,
-- - Bu eser okur.
+- 获取智能体卡片,
+- 发送带 `returnImmediately`Haber,
+- Sorgu tamamlanana kadar,
+- 读取交付物──
 
-Çık:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Skenar, sunucuyu arka plan bir ipçeye başlatır, sonra da istemciyi ona karşı çalışır.
+脚本在后台线程启动服务器,再运行客户端访问它──你会看到完整流程:发现、提交、轮询、交付物──
 
-## Kullan
+## 实际应用(Use It)
 
-`outputs/skill-a2a-integrator.md`A2A entegrasyonu tasarlıyor: Agent Kart içeriği, görev skemeleri, yazar seçimi, akış ve anket.
+`outputs/skill-a2a-integrator.md`设计 A2A 集成:智能体卡片内容、任务模式、认证选择、流式或轮询──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Kontrol listesini:
+检查清单:
 
-- **Pin the spec version.**A2A hala gelişmekte. Ajan Kartı protokol versiyonunu açıklamalı.
-- **Idempotent task creation.**Çift gönderiler (ağ yeniden denemeleri) bir görev oluşturmalıdır.
-- **Artifact schemas.**Ajanın hangi şekilleri gönderdiğini bildirin; tüketicilerin onaylaması gerekir.
-- **Rate limits + auth.**A2A kamuya yöneliktir; standart web güvenliği uygulayın.
-- **Dead-letter for failed tasks.**Sürekli aralıklı arıza türleri için zaman içinde kalıpları kontrol edin.
+- **固定规范版本。**A2A                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `supportedInterfaces`条目都声明其  条目都声明其  条目都声明其`protocolVersion`,客户端则发送 `A2A-Version: 1.0`- Evet.
+- **幂等任务创建。**重复提交(网络重试) Sadece bir görev oluşturulmalıdır.`messageId`- Evet.
+- **交付物模式。**声明智能体回形状,消费者应验证──
+- **限流 + 认证。**A2A 面向公网,应用标准Web安全措施──
+- **失败任务进入死信。**随时检查模式,识别反复出现故障类型──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Müşteri sunucuyu keşfettiğini ve doğru eseri aldığını onaylayın.
-2. Servere ikinci bir beceri ekleyin (örneğin "cümle edin"). Ajan Kartı güncelleyin. Görev türüne göre beceri seçen bir istemci yazın.
-3. SSE akış sonucu uygulamak: `/tasks/{id}/events`Müşterinin farklı bir şekilde ne yapması gerekiyor?
-4. A2A takvimini okuyun (https://a2a-protocol.org/latest/specification/Bu demo'nun uygulandığı üç konuyu belirleyin.
-5. A2A (Agent Card keşfi) ile MCP (server tarafı yetenek listesi üzerinden) karşılaştırın `listTools`Kendini tanımlayan ajanlar ile yetenek denetleme arasındaki fark nedir?
+1. 运行  İşlem`code/main.py`, müşteri bulma servisinin doğru teslimatı almadığını doğrula.
+2. Çeviri: 1.0. Servisör ikinci beceri artırmak, yeni bir akıllı vücut kartı oluşturmak, görev biçiminde yazmak ve seçme becerileri geliştirmek.
+3.  gerçekleştirmek `POST /message:stream`:以服务器发送事件(Server-Send Events) 应答(先发送 `task`, yeniden göndermek`statusUpdate`事件), ve final status'a girerken kapanır.
+4. 阅读 A2A 规范(https://a2a-protocol.org/latest/specification/），指出规范要求但演示未实现的三项内容。
+5. A2A kartı bulma ile MCP karşılaştır`listTools`列举服务器能力──自描述智能体与能力探测之间有什么权衡?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| A2A | "Agent-to-agent" | Peer protocol for agents to call other agents across systems. Google 2025. |
-| Agent Card | "The agent's business card" | JSON at `/.well-known/agent.json` describing skills, endpoints, auth. |
-| Task | "The unit of work" | Async stateful object with a lifecycle; artifacts produced on completion. |
-| Artifact | "The result" | Typed output: text, structured JSON, image, video, audio. First-class media. |
-| Opaque lifecycle | "How it's solved is the agent's business" | Client sees state transitions; server is free to choose framework/tools. |
-| Discovery | "Finding the agent" | `GET /.well-known/agent.json` returns the card. |
-| MCP vs A2A | "Tools vs peers" | MCP: vertical agent ↔ tool. A2A: horizontal agent ↔ agent. |
-| ACP / ANP / NLIP | "Sibling protocols" | Adjacent specs; A2A is the most-adopted 2026. |
+| A2A | “智能体到智能体” | 跨系统调用其他智能体的对等协议，Google 2025。 |
+| 智能体卡片（Agent Card） | “智能体名片” | `/.well-known/agent-card.json` 中描述技能、`supportedInterfaces`、认证的 JSON。 |
+| 任务（Task） | “工作单位” | 有生命周期的异步有状态对象，完成后产出交付物。 |
+| 交付物（Artifact） | “结果” | 类型化输出：文本、结构化 JSON、图像、视频、音频，媒体是一等公民。 |
+| 不透明生命周期（Opaque lifecycle） | “如何解决归智能体管” | 客户端看到状态转换，服务器自由选择框架/工具。 |
+| 发现（Discovery） | “找到智能体” | `GET /.well-known/agent-card.json` 返回卡片。 |
+| MCP 与 A2A（MCP vs A2A） | “工具与对等方” | MCP 纵向智能体 ↔ 工具，A2A 横向智能体 ↔ 智能体。 |
+| ACP / ANP / NLIP | “兄弟协议” | 相邻规范，2026 年 A2A 采用最多。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [A2A specification](https://a2a-protocol.org/latest/specification/) Kanonik özellik
-- [Google Developers Blog — A2A announcement](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/) Nisan 2025'te başlatma tarihi
-- [A2A GitHub repo](https://github.com/a2aproject/A2A) Referans uygulamalar ve SDK'lar
-- [Liu et al. — A Survey of Agent Interoperability Protocols](https://arxiv.org/html/2505.02279v1) MCP, ACP, A2A, ANP karşılaştırması
+- [A2A 规范（A2A specification）](https://a2a-protocol.org/latest/specification/)Standards: standart kural
+- [A2A v1.0.1 发布（release）](https://github.com/a2aproject/A2A/tree/v1.0.1)Bu derslerin bir parçası.`docs/specification.md`ile`specification/a2a.proto`
+- [Google Developers Blog：A2A 公告（A2A announcement）](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/):2025 yıl 4 月发布文章
+- [A2A GitHub 仓库（repo）](https://github.com/a2aproject/A2A): SDK ile gerçekleştirilmeye ilişkin
+- [Liu 等：智能体互操作协议综述（A Survey of Agent Interoperability Protocols）](https://arxiv.org/html/2505.02279v1):MCP、ACP、A2A、ANP karşılaştırma
