@@ -1,125 +1,125 @@
-# Devlet Grafi Orkestrasyonu  Sürdürülebilir İcra ve Kontrol Noktalar
+#  Durable Execution and Checkpoints)
 
-> Agent bir durum makinesi; düğümler fonksiyonlardır; kenarlar geçişlerdir; her düğümden sonra durum kontrol noktasıdır. Son başarılı kontrol noktasında herhangi bir başarısızlıktan devam edin. LangGraph, düşük düzeyde durumlu orkestrasyonun bu modeli için 2026 referansıdır.
+> 智能体是状态机 (智能体是状态机) ),节点是函数,边是转移,每个节点之后都保存状态检查点──任何失败都从最近成功的检查点恢复──长图是2026 yılındaki bu alt katlı durum düzenleme modeli için bir referans gerçekleştirmesi──
 
 **Type:** Learn + Build
 **Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 12（工作流模式，Workflow Patterns）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- LangGraph'un temel modelini açıklayın: Tiplenmiş durum, işlev düğümleri, koşullu kenarlar ve düğüm sonrası kontrol noktaları olan devlet makinesi.
-- Dokümanların vurguladığı dört yetenekle ne anlatabilirsiniz: dayanıklı çalıştırma, akış, insan-da-da-da-da, kapsamlı hafıza.
-- LangGraph'in desteklediği üç orkestrasyon topolojisini açıklayın: denetçi, eşeğen (swarm), hiyerarşik (bir yuva yapan altgraflar).
-- Tiplenmiş durum, koşullu kenarları ve kontrol noktası/kurtarma döngüsü ile stdlib durum grafiğini uygulayın.
+- LangGraph'in çekirdek modeli:带类型状态、函数节点、条件边和节点后检查点的状态机──
+- Konu: "İşlemenin en iyi yolu" (Human-in-the-loop)
+- 解释 LangGraph 支持的三种编排拓:监督者 (Sövizör) 点对点群体 (Peace to Peer / Swarm) 分层 (Hirarkik,嵌套子图) ⋅
+- Standart Kütüpçüsü ile Tip Durumu, Şartlar ve Kontrol Noktası Kaydetme, Dönüşüm Değişimi Durumu Şekilleri
 
-## Sorun
+## 问题(Problem)
 
-Ajanlar ve iş akışları bir sorunu paylaşıyor: 40 adımlı bir çalışmanın 38'inci adımdan başarısız olduğu zaman, ikinci sınıf devlet modelleri, yeni çalışmalar varsayılan bir kütüphane etrafında tekrar girişimleri hackleyen operatörleri bırakır.
+智能体和工作流'un ortak bir sorunu var: 40 步运行38 步失败时,你希望从38 步恢复,而不是重头开始──不把状态放在核心位置的模型,迫使运维人员围绕假设每次都是全新运行库,拼重试逻辑──
 
-LangGraph'in tasarım cevabı: durum birinci sınıf bir türden nesnedir, mutasyonlar açıkça belirlenir ve kontrol noktaları her düğümden sonra kalır.`load_state(session_id)`- Arayın.
+LangGraph'in tasarım cevabı: Durum eşit bir tip nesne, değişim açıkça gerçekleşir, her noktadan sonra devamlı bir kontrol noktasıdır.`load_state(session_id)`- Evet.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Grafiği
+### 图(Grafiği)
 
-Bir grafik aşağıdakilerle tanımlanır:
+图由以下内容定义:
 
-- **State type.**Her düğümün okuduğu ve mutasyon yapdığı bir dikt (veya Pydantic modeli).
-- **Nodes.**Saf fonksiyonlar `(state) -> state_update`Güncellemeler geri döndükten sonra devlete birleştirilir.
-- **Edges.**Kodular arasındaki koşullu veya doğrudan geçişler.
-- **Entry and exit.** `START`ve `END`Sentinel düğümleri sınırı işaretler.
+- **状态类型（State type）。**带类型字典或Pydantic 模型,每个节点都读取并修改它──
+- **节点（Nodes）。**纯函数 `(state) -> state_update`                                                                                                                                                                                                                                                              
+- **边（Edges）。**节点之间的条件转移或直接转移──
+- **入口与出口（Entry and exit）。** `START`和 `END`Sence, bu bir savaş.
 
-Örnek: `classify`- Evet .`refund`- Evet .`bug`- Evet .`sales`- Evet .`done`düğümler  bir grafik olarak yönlendirme iş akışı.
+Örneğin, bir akıllı vücut içerir.`classify`- Evet.`refund`- Evet.`bug`- Evet.`sales`- Evet.`done`节点,即以图表示的路由工作流──
 
-### Sürekli çalıştırma
+### 持久执行(Gemgin bir şekilde yürütülür)
 
-Her düğüm döndükten sonra, çalıştırma süresi durumu serilize eder ve bir kontrol noktasına yazar (SQLite, Postgres, Redis, özel).`resume(session_id)`ve tam durumla N+1 adımından devam et.
+Her düğüm geri döndükten sonra, runtime 序列化状态,并写入检查点储存器(Checkpointer), kullanılabilir SQLite、Postgres、Redis veya kendi kendini tanımlamak için gerçekleştirmek.`resume(session_id)`, n + 1 步den itibaren kesin olarak devam eder.
 
-LangGraph dosyaları, önemli olan üretim kullanıcılarını açıkça vurguluyor: Klarna, Uber, JP Morgan. İddia grafik şekli değil; grafik şekli ve kontrol noktası kurtarmayı ucuzlaştırıyor.
+LangGraph'in belgesi, bu yetkinliğin Klarna, Uber, JP Morgan ve diğer üreticiler için önemli olduğunu belirtmektedir.
 
-### Akış
+### 流式输出(Ağlama)
 
-Her düğüm kısmi çıkış verebilir. Graf, düğüm-delta olayları için aramacıya akışlar. Böylece UIs graf çalıştırılırken güncellenir.
+Her bir düğüm, bir bölümün çıkışını elde edebilir.
 
-### - İnsanlık.
+### İnsanın döngüsünde)
 
-İşlemler: kritik bir düğümün önünde durak, insan için yüzey durumu, değişiklikleri kabul edin, devam edin. Kontrol noktası durumu zaten serileştirildiği için bunu kolaylaştırır.
+Yapılan yöntem: Yapılan değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış değişiklikleri yaparak, yapılmış olan değişiklikleri yaparak, yapılmış olan değişiklikleri yaparak, yapılmış olan değişiklikleri yaparak, yapılmış olan durumları yaparak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak, yapılmış olarak,
 
-### Hatıra
+### 记忆(hüye)
 
-Kısa süreli (bir çalışmanın içinde  konuşma tarihi durumunda) ve uzun süreli (çekici çalışmalar  kontrol noktası ve ayrı uzun süreli bir depo aracılığıyla devamlı). LangGraph araçlar aracılığıyla dış bellek sistemleriyle (Mem0, özel) entegre edilir.
+Kısa süreli hatıra, bir süreli olarak, yani bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreli olarak, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliğine, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreli, bir süreli, bir süreliçe, bir süreliçe, bir süreliçe, bir süreliçe, bir süreli, bir süreli, bir sürece, bir sürece, bir süreliçeçe, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürececececece, bir sürececececececececececececececececececececececececececececececececececececece
 
-### Üç topoloji
+### 三种拓(Üç topoloji)
 
-1. **Supervisor.**Merkez yönlendirici LLM uzman subbagentlere gönderir.`create_supervisor()`İçeride`langgraph-supervisor`(LangChain ekibi 2026'da bunu doğrudan daha fazla bağlam kontrolü için araç çağrıları yoluyla yapmayı önerse de).
-2. **Swarm / peer-to-peer.**Ajanlar doğrudan ortak bir araç yüzeyinden teslim edilir.
-3. **Hierarchical.**Yönetim alt-generleri yöneten denetçiler, yuva alt-graf olarak uygulanır.
+1. **监督者（Supervisor）。**Orta yoluyla LLM Bölümleri özel çocuk akıllı vücutlara gönderilmektedir.`langgraph-supervisor``create_supervisor()`LangChain'in 2026 yılında, aşağıdaki yazıyı daha iyi kontrol etmek için, doğrudan araçlar aracılığıyla gerçekleştirme çağrısı yapmasını önerdi.
+2. **群体 / 点对点（Swarm / peer-to-peer）。**智能体 共有工具接口直交,中央路由器 yok。
+3. **分层（Hierarchical）。**监督者管理子监督者, 通过嵌套子图实现──
 
-### Bu kalıp yanlış gittiğinde
+### Bu model nerede çıkabilir?
 
-- **Checkpoints too small.**Sadece kontrol noktaları konuşma dönerken araç durumu bırakır ve hafıza geri alınamayan yazılır.
-- **Non-deterministic nodes.**Resume, düğüm girişlerinin aynı durum güncelleştirmesini sağladığını varsayır.
-- **Over-use of conditional edges.**Her kenar koşullu bir grafik, mantık yapamayan bir durum makinesi.
+- **检查点太小（Checkpoints too small）。**Sadece konuşma döngüsünü korumak, araç durumunu ve hatıra yazısını geri kazanamayacak şekilde yeniden düzenlemesini gerektirir.
+- **非确定性节点（Non-deterministic nodes）。**恢复假设节点输入产生相同状态更新──随机种种、壁上时钟和外部 API 必须记录──
+- **过度使用条件边（Over-use of conditional edges）。**Her bir çizgi koşulsuz bir çizgi, tahmin edilemez bir durum.
 
 ```figure
 langgraph-state
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`stdlib durumlu bir grafik uyguluyor:
+`code/main.py`实现标准库有状态图:
 
-- `State` bir dikte ile yazılmış bir dikte`messages`- Evet .`step`- Evet .`route`- Evet .`output`- Evet .`human_approval`- Evet .
-- `Node` Çağrılama durumunu alıyor ve güncelleştirilmiş bir dikteyi iade ediyor.
-- `StateGraph` düğümler + kenarlar + koşullu kenarlar + çalıştır + devam edin.
-- `SQLiteCheckpointer`(memory fake)  her düğümden sonra durumunu serilize eder; `load(session_id)`Geri getirir.
-- Bir demo grafik: sınıflandır -> şubesi(refund / hata / satış) -> insan kapısı -> gönder.
+- `State`:带类型字典,包含 `messages`- Evet.`step`- Evet.`route`- Evet.`output`- Evet.`human_approval`- Evet.
+- `Node`: accept status、返回更新字典の可调用对象──
+- `StateGraph`:节点 + 边 + 条件边 + 运行 + 恢复。
+- `SQLiteCheckpointer`(内存模拟实现): her noktayı sıralanma durumu,`load(session_id)`Geri kazanmak için kullanılıyor.
+- 演示图:分类 -> 分支(退款 / 缺陷 / 销售) -> 人工门禁 -> 发送──
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
 ```
 
-İz ilk koşunun insan kapısında başarısız olduğunu gösteriyor, ısrarcılık, sonra son çıkışı üretmeyi yeniden başlatıyor.
+轨迹展示首次运行在人工门禁处失败、持久化,然后恢复并生成最终输出──
 
-## Kullan
+## 实际应用(Use It)
 
-- **LangGraph** Referans, üretim hazır. Kullanım `create_react_agent`- Evet .`create_supervisor`Ya da kendi grafikini yap.
-- **AutoGen v0.4**(Düşünme 14)  Yüksek rekabet senaryoları için oyuncu model alternatif.
-- **Claude Agent SDK**(Deneyim 17)  İçinde yerleştirilmiş seans mağazası ile yönetilen harness.
-- **Custom** durum şekli veya kontrol noktası arka uç üzerinde tam kontrol gerektirdiğinde.
+- **LangGraph**: kullanılabilir üretim için kullanılabilir`create_react_agent`- Evet.`create_supervisor`Ya da kendi resimlerini inşa et.
+- **AutoGen v0.4**(第 14 课): Face towards高并发场景的参与者模型 (Hazretçi modeli)
+- **Claude Agent SDK**(第 17 课):带内置会话存储的托管执行框架 (Bunlar)
+- **自定义（Custom）**: needs to precise control state structure or checkpoint after end time.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-state-graph.md`Herhangi bir hedef çalıştırma süresi içinde, kontrol noktası ve devamı kablo ile LangGraph şeklinde bir durum grafiği oluşturur.
+`outputs/skill-state-graph.md`Bu amaç için LangGraph'ı oluşturmak için kullanılır.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1.  Şartlı bir kenar ekle`classify`- ...`end`Eğer bir sınıflandırma güveninin bir eşiğin altında olduğu zaman, insan ayarlarını takip ederken koşuyu devam ettirin.`route`El ile.
-2. SQLite gibi sahte bir verilebilir.
-3. paralel kenarları uygulayın: iki düğüm aynı anda çalışır, özel bir azaltıcı ile birleşir.
-4. Oku `langgraph-supervisor`Oyuncakları buraya getir.`create_supervisor`- İz şekilleri karşılaştır.
-5. Akış ekleyin: her düğüm çalıştırılırken kısmi durum verir.
+1. 添加从 `classify`- Ne ?`end`Bu nedenle, bu seçenekler, bir diğer seçenek olarak kullanılır.`route`后恢复运行──
+2. SQLite sınıfı gerçek SQLite'e dönüştürülmüştür.
+3. 实现并行边: 两个节点并发运行,由自定义归约器(Reducer) 合并──在这里,不可变状态有什么价值?
+4. Okuyucu`langgraph-supervisor`参考文档──将玩具实现迁移到 `create_supervisor`,Railway Formation ile karşılaştırılsın
+5. 添加流式输出: her noktayı çalıştırıldığında, bölümünün çıkış durumunda, artırılana kadar basın.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| State graph | "Agent as state machine" | Typed state + nodes + edges + reducers |
-| Checkpointer | "Persistence backend" | Serializes state after every node; enables resume |
-| Reducer | "State merger" | Function that combines current state with a node's update |
-| Conditional edge | "Branch" | Edge chosen by a function of state |
-| Subgraph | "Nested graph" | A graph used as a node inside another graph |
-| Durable execution | "Resume from failure" | Restart at the last successful node with exact state |
-| Supervisor | "Router LLM" | Central dispatcher for specialist subagents |
-| Swarm | "P2P agents" | Agents hand off via shared tools; no central router |
+| 状态图（State graph） | “智能体即状态机” | 带类型状态 + 节点 + 边 + 归约器 |
+| 检查点存储器（Checkpointer） | “持久化后端” | 每个节点后序列化状态，支持恢复 |
+| 归约器（Reducer） | “状态合并器” | 将当前状态与节点更新组合起来的函数 |
+| 条件边（Conditional edge） | “分支” | 由状态函数选择的边 |
+| 子图（Subgraph） | “嵌套图” | 在另一个图中充当节点的图 |
+| 持久执行（Durable execution） | “从失败中恢复” | 以精确状态从最近成功节点重新开始 |
+| 监督者（Supervisor） | “路由 LLM” | 专门子智能体的中央分派器 |
+| 群体（Swarm） | “点对点智能体” | 通过共享工具交接，没有中央路由器 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) referans belgeleri
-- [langgraph-supervisor reference](https://reference.langchain.com/python/langgraph/supervisor/) Gözetmenlik örneği API
-- [AutoGen v0.4, Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) Oyuncu-Model Alternatif
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) Sessiyon mağazası ve alt üslenme
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview): referandum arşivleri
+- [langgraph-supervisor 参考文档（Reference）](https://reference.langchain.com/python/langgraph/supervisor/):监督者模式 API。
+- [AutoGen v0.4，Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/): participiye modele alternatif方案。
+- [Claude Agent SDK 概览（Overview）](https://platform.claude.com/docs/en/agent-sdk/overview): 会话存储与子智能体──

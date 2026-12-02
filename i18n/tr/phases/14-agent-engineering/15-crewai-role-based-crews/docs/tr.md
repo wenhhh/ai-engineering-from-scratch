@@ -1,67 +1,67 @@
-# Rol Baslı Ajan Takımları  Roller, Görevler, İşlemler
+# 角色に基づく智能体团队:角色、任务、执行过程(Roll Based Agent Teams  Roller, Görevler, İşlemler)
 
-> Dört ilkel: Ajan, Görev, Ekip, İşlem. İki üst düzey şekil: Ekipler (özerk, rol tabanlı işbirliği) ve Akışlar (event yönlendirilmiş, belirleyici). CrewAI 2026 referans uygulanmasıdır ve dokümanları kesintedir: "herhangi bir üretim hazır uygulaması için, bir Akış ile başlayın".
+> Çekil temel elementler: Akıllı vücut (Agent) 、 görev (Task) 、 ekip (Crew) 、 yürütme süreci (Process) ∼ İki çeşit üst katlı biçim: ekip (Crew) ∼ Ekip (Crew), bağımsız ∼ Rol Üzerinde işbirliği) ∼ ve ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 12 (Workflow Patterns), Phase 14 · 14 (Actor Model)
-**Time:** ~75 minutes
+**Languages:** Python (with numpy)
+**Prerequisites:** 阶段 14 · 12（工作流模式，Workflow Patterns）、阶段 14 · 14（参与者模型，Actor Model）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- CrewAI'nin dört ilkinin (Agent, Görev, Ekip, İşlem) ve her birinin sahip olduğu isimlerini verin.
-- Sequential, Hierarchical ve planlanan Konsens süreci arasında ayrım yapın; iş yüküne göre birini seçin.
-- Ekipleri (özerk rol tabanlı) ve Akışları (evet yönlendirici belirleyici) ayırt edin ve doktorların üretim önerilerini açıklayın.
-- Sınırlı aletler `@tool`dekorasyoncı ve `BaseTool`Alt sınıf; yapılandırılmış çıkışlar vs. serbest metin hakkında neden.
-- Dört CrewAI hafıza tipini ve her birinin ne zaman ödediğini söyleyin.
-- Kısa bir özet oluşturan bir stdlib üç ajan ekibi ( araştırmacı, yazar, editör) uygulayın.
-- CrewAI'nin üç başarısızlık modunu tespit edin: Hızlı şişkinlik, yöneticilerle LLM vergisi, kırılgan elveriler.
+- CrewAI'nin dört temel unsurunu açıklayın: Ajan, Görev, Ekip, İşlem ve kendi sorumlulukları.
+- 区分顺序式 (sequential) 分层式 (sequential) 分层式 (sequential) 分层式 (sequential) 分层式 (sequential) 分层式) 階層式 (sequential) 階層式 (sequential) 分层式) 階層式 (sequential) 階層式 (sequential) 階層式 (sequential) 階層式 (sequential) 階層式 (sequential) 階層式 (sequential) 階層式 (sequential) 階層式 (sequential) 階層式) 階層式 (sequential) 階層式 (sequential) 階層式) 階層式 (sequential) 階層式 (sequential) 階層式) 階層式 (sequential) 階層式) 階層式 (sequential) 階層式) 階層式 (sequential) 階層式) 階層式 (sequential) 階層式) 階層式 (sequential) 階層式) 階層式 (sequential) 階層式) 階層式 (sequential) 階層) 階層式 (sequential) 階層式) 階層式 (sequential) 階層) 階層式 (sequential) 階層) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (sequential) (con) (con) (con) (con) (con) (con) (con) (con) (con) (con) (con) (con) (con) (
+- 区分自主、角色基的 Crew与事件驱动、确定性的 Flow,解释文档中的生产建议──
+- - Evet .`@tool`装饰器和 `BaseTool`Klassı giriş araçları, analiz yapılandırılmış çıkış ve serbest metin arasındaki farkı
+- CrewAI'nin dört tür hafıza türünü ve kullanmaya değer olduklarını anlatın.
+- Python'da çalıştırılan araştırmacılar, yazarlar, editörler, kısa raporlar oluştururlar.
+- 识别 CrewAI's四种故障模式:提示词膨胀、管理者 LLM 额外成本、脆弱交接、将 Crew 直接用于生产──
 
-## Sorun
+## 问题(Problem)
 
-Bir de, bir müşteri bir hata dosyası gönderir ve belirleyici bir tekrarlama gerekir. ya da finans, bir LLM yönlendirilmiş ekibin her koşuş için ne kadar maliyetini sorar. ya da çağrıda hangi ajanın sabah 3'te durduğunu bilmesi gerekir.
+Özel işbirliği  gösterimde yanlış gibi görünse de, sonrasında müşteri raporları eksik, kesinlik geri dönüşü gerekir; mali soruları LLM yolundaki takım tarafından her seferinde ne kadar para harcanan; çalışanlar sabah 3'te hangi akıllı vücut durduğunu bilmeleri gerekir。
 
-Özgür formlu LLM yönlendirici ekipler bunların hiç birine temiz cevap vermez.
+Özgürlük biçimi LLM 路由的团队无法清楚地回答这些问题──纯 DAG可以回答,但失去了头脑风暴智能体所需的探索形式──
 
-CrewAI'nin bölümü iş konusunda dürüst. İşbirliği, rol tabanlı, keşif işi için ekipler.
+CrewAI'nin bölümü bu ağırlığı açıkça ortaya koyuyor:Krew, rol işbirliği üzerine çalışma çalışmalarını araştırmak için kullanılır;Flow, olay yönlendirmesi, kod tarafından kontrol edilebilir ve denetlenen üretim süreci için kullanılır. Aynı çerçeve, her bölümün ihtiyaçlarına göre seçilebilecek iki biçimi sunar.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Dört ilkel
+### 4 temel element (Dört ilk element)
 
-CrewAI'nin yüzeyi küçük, bunu ezberle ve geri kalanı yapılandır.
+CrewAI'nin bağlantısı büyük değil.
 
-- **Agent.** `role + goal + backstory + tools + (optional) llm`Bu, ajanın durduğu zaman ton, yargı şeklini şekillendirir.
-- **Task.** `description + expected_output + agent + (optional) context + (optional) output_pydantic`- Tekrar kullanılabilir birim.`expected_output`- Sözleşme.`context`çıkışlarının aktarıldığı yukarıdaki görevlerin listesi. `output_pydantic`yapılmış bir şekil oluşturur.
-- **Crew.**Kontaner, listesi sahibi.`agents`, listesi `tasks`, `process`, ve seçmeli `memory`+ `verbose`+ `manager_llm`ayarları.
-- **Process.**İcra stratejisi: sıralama, hiyerarşik, konsensüs (planlı)
+- **智能体（Agent）。** `role + goal + backstory + tools + (optional) llm`△背景故事 (History) ⇒至关重要, will affect语气、判断以及何时停止──工具是智能体调用的函数,下文详述──
+- **任务（Task）。** `description + expected_output + agent + (optional) context + (optional) output_pydantic`❖ kullanılabilir çalışma birimi`expected_output`Evet, evet.`context`列出输出见见传入的上游任务──`output_pydantic`强制结构化形态──
+- **团队（Crew）。**容器, sorumlu `agents`Liste,`tasks`Liste,`process`, ve seçilebilir`memory`+ `verbose`+ `manager_llm`设置──
+- **执行过程（Process）。**执行策略,包含 Sequential、Hierarchical、Consensus(计划中),决定运行形态──
 
-Ajanlar birbirlerini doğrudan görmezler, görev referans ajanları, mürettebat görevleri sıraya koyuyor, süreç bir sonraki görevi kimin seçtiğini belirler.
+智能体不能直接见到彼此──任务引用智能体, Crew 为任务排序, 进程决定由谁选择下一个任务──完整心智模型就是如此──
 
-> **Validated against**CrewAI 0.86 (2026-05). Yeni sürümler süreç türlerini yeniden adlandırılabilir veya birleştirilebilir; [CrewAI Processes docs](https://docs.crewai.com/concepts/processes)Bir şekil üzerine güvenmeden önce.
+> **核验版本（Validated against）**:CrewAI 0.86(2026-05)。新版本可能重命名或合并执行过程类型; 依赖特定形态前,请检查 [CrewAI 执行过程文档（Processes docs）](https://docs.crewai.com/concepts/processes)- Evet.
 
-### İleri sıra vs. Hiyerarşik vs. Konsens
+### 顺序式、分层式与共识式(Sequential vs Hierarchical vs Consensus)
 
-- **Sequential.**Görevler açıklama sırasıyla çalışmaktadır.`context`N+1 görevini yapın. En düşük maliyet. En tahmin edilebilir.
-- **Hierarchical.**Bir yöneticisi (ABL çağrısı) uzmanlar arasında yollar. CrewAI yöneticisini ya sizin`manager_llm`Bu işlemler, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir sonraki görevden sonra, bir diğer görevden sonra, bir diğer görevden sonra, bir diğer görevden sonra, bir diğer görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden sonra, bir görevden başlı olarak, bir görevden başlı olarak, bir görevden başlı olarak, bir görevden, bir görevden başlı olarak, bir görevden başlı olarak, bir görevden başlı olarak, yönlendirmeyi, yönlendirmeyi, yönlendirmeyi, yönlendirmeyi, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde, yönde,
-- **Consensus.**Şimdilik kamu API'de uygulanmamış, planlanmış. Dokümanlar gelecekte oylama tabanlı bir süreç için adını saklıyor.
+- **顺序式（Sequential）。**任务按声明顺序运行──任务 N 的输出可作为 `context`供任务 N+1 使用──成本最低、最可预测, sırasıyla belirlenmiş durumlara uygundur。
+- **分层式（Hierarchical）。**管理者智能体通过额外 LLM 调用在专门智能体之间路由──CrewAI 根据你的 `manager_llm`配置或默认设置创建管理者──管理者每轮选择下一个任务,并可拒绝或重新路由──适用四个或更多专门智能体──且顺序确实取决于前输的情况──
+- **共识式（Consensus）。**Bu sürece, bu süreci gelecekte oy kullanımı için sürdürmek için henüz gerçekleştirilmemiş.
 
-Hierarşik, her uzman çağrısının üstüne bir turlık LLM çağrısı (menjör) ekler. Token maliyeti beş adımlı bir çalışmada üç katına çıkabilir.
+Yerarşik olarak, her seferinde özel akıllı bedenlerin kullanımı dışında, her seferinde bir kez daha fazla yönetici LLM kullanımı vardır.
 
-### Ekipleri Akışlara Karşı
+### 团队与流程(Komisyonlar vs. Akışlar)
 
-Doktorlar 2026'da bu şekilde öne çıkıyor.
+Bu dosya 2026 yılında öncelikli olarak kullanılacak bir ifade çerçevesidir.
 
-- **Crew.**LLM'den kaynaklanan özerklik. Çerçeve çalıştırma zamanında şekli seçer. Araştırma, beyin fırtınası, ilk taslaklar için iyi. Yol cevabın bir parçası olan her yerde. Tekrar oynamak zor. Test etmek zor. Prototip için ucuz.
-- **Flow.**- Evrenle ilgili bir grafik.`@start`Girişi işaretliyor.`@listen(topic)`Bu, bir adımın diğer bir adımın bu konuyu yaydığı zaman ateş eden bir adımdır. Her adım basit Python'dur (bir Ekibi içten çağırabilirsiniz).
+- **团队（Crew）。**LLM'nin özerkliği, çalışma zamanında seçim biçimi, çalışmalara uygun, beyin fırtınası, ilk yazılar ve yolların kendisi de cevapların bir parçasıdır.
+- **流程（Flow）。**Senin kontrolündeki olaylar tarafından yönlendirilir.`@start`标记入口──`@listen(topic)`标记另一步发发发这个主题时触发的步骤──每一步都是普通 Python,内部调用 Crew──适合生产,可观察、可测试、确定性──
 
-Doktörlerin 2026 üretim önerisi: bir akışla başlayın.`Crew.kickoff()`Akış, size denetim izini verir, mürettebat size keşifini verir.
+文档在 2026年的生产建议是:从流 开始――自主性值其成本时,在流 步骤内部以`Crew.kickoff()`调用接入 机组合,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而不是二选一,而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而
 
-### Araç entegrasyonu
+### 工具集成(Alatların entegrasyonu)
 
-Bir ajanı bir araçla kullanmanın üç yolu var.
+给代理 提供工具有三种方式――选择适用最简单的方式――
 
-1. **`@tool` decorator.**Temiz fonksiyonlar araç haline gelir. İmza şema, dokstring LLM'nin gördüğü açıklama.
+1. **`@tool` 装饰器。**Bu, bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir
 
    ```python
    from crewai.tools import tool
@@ -72,7 +72,7 @@ Bir ajanı bir araçla kullanmanın üç yolu var.
        return run_search(query)
    ```
 
-2. **`BaseTool` subclass.**Açık args şeması, async desteği, tekrar deneme ile sınıf tabanlı araç. Araçın bir durumu (klient, bir önbelleği) veya yapılandırılmış args gerektiğinde kullanın.
+2. **`BaseTool` 子类。**类型 araçlara, açık bir parametre yapı tanımına (Schema),并支持异步执行和重试――; bu araçlar, müşteri ortamını,缓存 ve diğer durumları korumak veya yapılandırılmış parametreleri kullanmak zorunda kalır.
 
    ```python
    from crewai.tools import BaseTool
@@ -91,133 +91,133 @@ Bir ajanı bir araçla kullanmanın üç yolu var.
            return self.client.search(query, limit=limit)
    ```
 
-3. **Built-in toolkits.**CrewAI ilk taraflı adaptörler gönderir: `SerperDevTool`- Evet .`FileReadTool`- Evet .`DirectoryReadTool`- Evet .`CodeInterpreterTool`- Evet .`RagTool`- Evet .`WebsiteSearchTool`- Bir import ile kablolu.
+3. **内置工具包（Built-in toolkits）。**CrewAI 提供第一方适配器:`SerperDevTool`- Evet.`FileReadTool`- Evet.`DirectoryReadTool`- Evet.`CodeInterpreterTool`- Evet.`RagTool`- Evet.`WebsiteSearchTool`Bir kez aktarmak için.
 
-Yapılandırılmış çıkışlar Pydantic kullanıyor.`output_pydantic=MyModel`CrewAI, LLM tepkisini modelle karşılaştırır ve ya zorlar ya da tekrar dener.`expected_output`String. Özgür metin çıkışları taslaklar için iyidir; yapılandırılmış çıkışlar aşağı akıntılar tüketebilir.
+结构化输出使用 Pydantic──在 任务上传入 `output_pydantic=MyModel`CrewAI  Model test  LLM  Response, re execution forced transformation or re-try──配合明确的 `expected_output`字符串使用──自由文本输出适合草稿,结构化输出才能供下游 消费──
 
-### Hatıra hakları
+### 记忆子(Hatırlık hakları)
 
-CrewAI, dört bellek türünü kutudan çıkarır ve bir mürettebatın hepsini aynı anda etkinleştirmesini sağlar.
+CrewAI 开箱即用地提供四种记忆──它们可组合,一个 Crew可以同时启动所有四种──
 
-> **Validated against**CrewAI 0.86 (2026-05). Son yayınlar her şeyi birleştirilmiş bir yolla yönlendirir.`Memory`Aşağıdaki kavramsal model hala geçerli, ancak kamu sınıfı yüzeyi tek bir hale düşebilir.`Memory`Yeni versiyonlarda giriş noktası; kontrol [CrewAI memory docs](https://docs.crewai.com/concepts/memory)mevcut API için.
+> **核验版本（Validated against）**:CrewAI 0.86(2026-05)。近期版本通过统一的 `Memory`Sistem tüm içeriği, sistem bu dört depo kaplıyor. Aşağıdaki kavram modeli hala var, ancak yeni sürümün açık sınıfı arayüzleri tek bir olarak kabul edilebilir.`Memory`Giriş; 当前 API Lütfen okuyun[CrewAI 记忆文档（Memory docs）](https://docs.crewai.com/concepts/memory)- Evet.
 
-- **Short-term.**Bir seferinde konuşma tamponu, sonunda silinmiş.
-- **Long-term.**Sürümler boyunca devam eder. Vektor DB'de depolanır (Önlü standard olarak Chrome, değiştirilebilir).
-- **Entity.**"Müşteri X şirket planında" Şirket tarafından değil benzerlik tarafından belirlenir.
-- **Contextual.**Toplama zamanı geri alımı, ajanın ihtiyacı olan an için ilgili hafızaları çekir, önceden yüklenmemiş.
+- **短期记忆（Short-term）。**单次运行内对话缓冲区,结束时清除──
+- **长期记忆（Long-term）。**跨运行持久化,存储向量数据库,默认 Chroma,可替换──按当前任务的相似性检查──
+- **实体记忆（Entity）。**Her fiziksel faktör, örneğin 客户 X 使用企业套餐──按实体而非相似度索引,跨运行保留──
+- **上下文记忆（Contextual）。**Bu nedenle, bu durumla ilgili bir kaydı daha önce kaydetmiş olmamız gerekmektedir.
 
- Ekibine etkinleştir`memory=True`Bu özellikler, bir içe gömülme sağlayıcısı tarafından desteklenir (Ölkel AI'ye özelleştirilmiş, yerel olarak değiştirilebilir).
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `memory=True`Ya da yapılandırma türüne göre etkinleştirilmiştir. Alt seviyede, yapılandırılmış yerleşim sağlayıcısı kullanılır, öntanımlı OpenAI, yerleşim için değiştirilebilir.
 
-### Rol tabanlı ekipler uyumlu olduğunda
+### 基于角色的团队何时适用 (Role Based Teams Fit)
 
-- Adlı roller ve işbirliği iş akışı olan üç ila altı ajan, taslak, inceleme, planlama, beyin fırtınası.
-- LLM'nin bir sonraki adımı hakkında hükmünün değerin bir parçası olduğu yönlendirme (hierarşik).
-- Takımın okumaktan daha mutlu olduğu her yerde .`role + goal + backstory`Grafik tanımını okumaktan daha iyi.
+- Üç ila altı akıllı vücut, isimlendirilmiş roller ve işbirliği çalışma akımları, örneğin, tasarlama, inceleme, planlama, beyin tempolu.
+- LLM, bir sonraki adımın yargısını değerli bir yolla yönlendirir.
+- 团队更愿意阅读                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `role + goal + backstory`Bu, bir tablo değil.
 
-### - Hayır.
+### 何时不适用 (Böyle yapmadıkları zaman)
 
-- Sıkı sıralama ile belirleyici DAGlar. LangGraph kullanın (Deneyim 13). Graf şekli doğru soyutlama; CrewAI'nin rol çerçevesinde sürtünme vardır.
-- İkinci alt gecikme bütçeleri. Hiyerarşik geri dönüşler ekler. Hatta Sequential arka plan hikayeleri ve önceki çıkışları içeren istekleri seriye eder.
-- Tek ajan döngüleri. Çerçeveyi atlayın; bir ajan döngüsü (Deneyim 1) artı bir araç kayıtları daha kısa.
+- 严格排序的确定性 DAG── LangGraph kullanmak (第 13 课)──图形态才是合适抽象,CrewAI'nin rolü ifade edilmesi, engellerin artmasını sağlar──
+- 亚秒级延迟预算──hierarşik 增加往返, hatta sekwensiyel 也要序列化包含背景故事和先前输出的提示词──
+- 单智能体循环──跳过框架,智能体循环(第 1 课)加工具注册表更短──
 
-Ders 17 (Agent Framework Tradeoffs) bunu bir matriste açıklıyor. Kısa versiyonu: CrewAI "özellikle rol tabanlı" köşede oturuyor.
+Bölüm 28 课 编排模式,Orkestralama Şablonları)并列比较这些拓──简言之,CrewAI 位于协作式、基于角色这个类──
 
-### Bağımlılık şekli
+### Dependence şekli
 
-LangChain'den bağımsız. Python 3.10 ile 3.13. Kullanımları `uv`Yıldız sayımı:[crewAIInc/crewAI](https://github.com/crewAIInc/crewAI)AWS Bedrock entegrasyonu belgelenmiştir; tedarikçi referansları, QA iş yüklerinde önemli bir hızlanma ile LangGraph karşılaştırıldığında rapor eder, ancak metodoloji ( veri kümesi, donanım, değerlendirme ölçüsü) yayınlanmamıştır, bu nedenle çerçeve- tedarikçi sayısını yalnızca yönlendirme olarak değerlendirin.
+LangChain'den bağımsız olarak Python 3.10 ile 3.13, kullanımı desteklenir.`uv`△ 星标数参见 [crewAIInc/crewAI](https://github.com/crewAIInc/crewAI),快照截至2026-05──AWS Bedrock 集成有文档;厂商基准报告,问答工作负载上对LangGraph有明显加速,但方法,包括数据集、硬件、评估指标,未公开,因此框架厂商数字只能作为方向参考──
 
-### Bu kalıp yanlış gittiğinde
+### Bu model nerede çıkabilir?
 
-- **Prompt-bloat from backstories.**Bir ajan ve beş ajanlı ekibinin başına 2000 kelimelik bir arka hikaye ilk araç çağrısı öncesi bağlam bütçesini yakar. arka hikayeyi 200 kelime altında tutun. Ajanlar arasında ifadeleri tekrarlayın; ev tarzını beş kez tekrarlamayın.
-- **Manager-LLM token tax.**Hiyerarşik süreç, her uzman çağrısından önce bir yöneticinin LLM çağrısı ekler. Beş görevli bir ekip üzerinde beş yerine altı LLM çağrısı vardır ve yöneticinin çağrısı, tüm görev listesini ekleyip önceki çıkışları taşır.
-- **Brittle handoffs.**Görev N's `expected_output`N+1 görevi, `context`Bu yüzden, bu yeni bir programın, bu yeni bir programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni programın, bu yeni yeni programın, bu yeni yeni yeni programın, yeni yeni yeni yeni yeni yeni programın, yeni yeni yeni yeni yeni yeni yeni yeni yeni programın, yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni programı, yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni yeni`output_pydantic`N görevi üzerine N+1 görevi, serbest metin değil, bir yazılmış nesne okur.
-- **Crew-as-prod.**Ücretsiz formlı mürettebat, Flow kapak olmadan üretime gönderilmektedir. Çıktı değişkenliği yüksek; tekrar oynamak imkansızdır; çağrıda kötü bir koşuyu iyi bir koşuya karşı ayıramaz.
+- **背景故事导致提示词膨胀（Prompt-bloat from backstories）。**5 Zekiyatlı Birim Ekipleri'nde, her zekiyatlı birim 2000 kelimesi vardır, ilk araçta bu konuyu kullanır.
+- **管理者 LLM 的词元额外成本（Manager-LLM token tax）。**Yerarşik olarak, her özel akıllı vücut çağrısı için yöneticilerin sayısı arttırılır.
+- **脆弱交接（Brittle handoffs）。**任务 N 的 `expected_output`Bu, N+1 görevinin bir parçasıdır.`context`读取,尝试解析三个章节,但LLM 生成四个,下游代理只好即兴应对――为任务 N 添加 `output_pydantic`,使任务 N+1 读取带类型对象,而不是自由文本──
+- **将 Crew 直接用于生产（Crew-as-prod）。**Özgürlük Şekil  Flow  Paket  Paket  Çekim  Yapım, Çıkış  Değişiklik  Büyük  Geri dönüşülemez, Çalışan  Başarısızlık ile Başarılı İşler arasındaki farkı karşılayamaz.
 
 ```figure
 ae-crew-vs-flow
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`Her iki şekilden STDlib sürümlerini uyguluyor ve üç ajanlı bir ekip.
+`code/main.py`                                                                                                                                                                                                                                                              
 
-Şekil:
+结构如下:
 
-- `Agent`- Evet .`Task`CrewAI'nin yüzeyinle eşleşen veri sınıfları.
-- `SequentialCrew.kickoff(inputs)`Görevleri açıklama sırasıyla yürütür, çıkışları `context`- Evet .
-- `HierarchicalCrew.kickoff(topic)`Bir müdür ekliyor. Bir ajan her turda bir sonraki uzmanı seçer. "Yaptı"da durur.
-- `Flow`- Evet .`@start`ve `@listen(topic)`Dekorasyoncular, küçük bir olay döngüsü ve bir iz.
-- `tool(name)`CrewAI'nin dekorasyonunu yansıtan dekorasyoncu.`@tool`şekli.
-- `Memory`- Evet .`short_term`- Evet .`long_term`- Evet .`entity`Mağazalar; alaylı benzerlik, numpy kullanır.
-- Sahte LLM cevapları, rol ve giriş önlüğü ile anahtarlanmış sert kodlanmış dizilerdir.
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `Agent`- Evet.`Task`Veriler...
+- `SequentialCrew.kickoff(inputs)`按声明顺序运行任务,将输出作为 `context`串联传递──
+- `HierarchicalCrew.kickoff(topic)`添加管理者代理,每轮选择下一个专门智能体,到已完成时停止──
+- `Flow`包含 `@start`- Evet.`@listen(topic)`装饰器、小型事件循环和轨迹──
+- `tool(name)`装饰器对应 CrewAI's `@tool`形态──
+- `Memory`包含 `short_term`- Evet.`long_term`- Evet.`entity`存储;模拟相似度使用 numpy。
+- 模拟 LLM 响应是按角色和输入前索引的硬编码字符串──无网络,确定性运行──
 
-Beton demo: araştırmacı, yazar, editör ekibi "Agent mühendisliği 2026" üzerine kısa bir özet üretmektedir. Araştırmacı (gelenek) kaynakları çekmektedir. yazar taslakları. editör sıkıştırılır. Aynı ekip belirleyici şekli göstermek için bir akıştan geçer.
+具体演示:研究者、写作者、编辑组成团队,生成关于2026年智能体工程的简报──研究者拉取模拟来源,写作者起草,编辑精简──同一团队通过流 运行,展示确定性形态──
 
-Çek şunu:
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-İzleme kaplamaları: mürettebatın izlenimsel iplik çıkışları `context`, yöneticiler seçimi ( araştırmacı, yazar, editör, sonra "doldurulmuş") ile hiyerarşik ekip, açık konularla aynı üç adımı yürütme akışı (`researched`- Evet .`drafted`- Evet .`edited`), araç çağrıları yönlendirilir `@tool`, ve uzun süreli hafıza iki tekme üzerinden hayatta kalmak.
+轨迹覆盖:顺序团队通过 `context`串联输出;分层团队由管理者选择研究员、写作者、编辑,最后done;流程以明显主题 `researched`- Evet.`drafted`- Evet.`edited`运行相同三步;工具调用通过 `@tool`路由;长期记忆跨两次启动保留──
 
-Mürettebat izleri sıvıdır, yöneticiler prensip olarak yeniden düzenleyebilir.
+Ekip 轨迹可变,管理者原则上可重新排列;Flow 轨迹固定──如何选择,就是本课要点──
 
-## Kullan
+## 实际应用(Use It)
 
-- **CrewAI Flow**Akışın bir adım olması bile,`Crew.kickoff()`Akış, denetim sınırını belirler.
-- **CrewAI Crew (Sequential)**net bir işbirliği yaparak, özellikle ilk taslaklar ve inceleme döngüleri için.
-- **CrewAI Crew (Hierarchical)**Eğer bir yönlendirme çıkışa bağlıysa ve dört veya daha fazla uzmanınız varsa.
-- **LangGraph**(Disim 13) açık durum makineleri, kalıcı özetleme, sıkı düzenleme.
-- **AutoGen v0.4**(Disim 14) aktör model eşzamanlılığı ve hata izolesi için.
-- **OpenAI Agents SDK**(Disim 16) OpenAI-first ürünler için, el kolları ve koruma rayları ile.
-- **Claude Agent SDK**(Deneyim 17) subagent ve sesyon mağazası ile Claude-first ürünler için.
+- **CrewAI Flow**Üretim için kullanılır. Flow bile sadece bir adım, düzenlenir.`Crew.kickoff()`Bu, hala denetim sınırlarını sağlıyor.
+- **CrewAI Crew（Sequential）**Özellikle ilk başlık ve değerlendirme döngüsünde, belirgin bir işbirliği için kullanılır.
+- **CrewAI Crew（Hierarchical）**Bu durum, yollara bağlı olarak çıkışlara ve dört veya daha fazla özel akıllı vücutlara bağlı olarak kullanılır.
+- **LangGraph**(第 13 课) Açıklama durum makinesi için, kalıcı olarak geri kazanılmak için, sıkı bir düzenle­
+- **AutoGen v0.4**(第14 课) Katılımcı modeller için并发和故障隔离──
+- **OpenAI Agents SDK**(Bölüm 16) OpenAI'nin amacıyla kullanılmak için, iletişim ve koruma mekanizmalarına ihtiyaç duyulan ürünler
+- **Claude Agent SDK**(第17 课) Claude için kullanılır, ihtiyaçları için akıllı vücut ve konuşma depolama ürünleri
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-crew-or-flow.md`Hard, Crew-without-backstory, Flow-without-explicit-topics, Hierarchical ile üç uzmanın altında reddetmektedir.
+`outputs/skill-crew-or-flow.md`Görev seçmek için Crew veya Flow, ve en az gerçekleştirmek için oluşturmak.
 
 ## Tuzaklar
 
-- **Backstory as flavor.**Çıktıkları şekillendirir. Her ajan için üç variansı test eder.
-- **Skipping `expected_output`.**Görev başına bir sözleşme olmadan, aşağıdaki görevler LLM'nin ürettiği her şeyi alır.
-- **Memory always-on.**Uzun vadeli her çalışmayı yazar. vektör DB büyür. Arama gürültülü olur. Gerçek devamlı olan görevlere kapsam yazılır.
-- **Manager prompt drift.**Yerel yöneticinin istekleri gizli, yönlendirme garip hale gelirse, sözcük moduna atıp oku.
-- **Tool side effects in Crews.**Bir mürettebat, bir aracı beklenenden daha çok çağırabilir.
+- **将背景故事视为装饰（Backstory as flavor）。**Bu, çıkışı etkiler. Her akıllı vücut test üç değişken, fark gerçek varlık.
+- **跳过 `expected_output`。**Eğer her görev kesin bir anlaşma yoksa, aşağıda sadece LLM'nin kendi isteğiyle üretilen içeriğini alabilir.
+- **记忆始终开启（Memory always-on）。**Uzun süreli hafıza her seferinde yazılır, volumetrik veritabanı büyür, arama gürültüsü büyür.
+- **管理者提示词偏移（Manager prompt drift）。**Yerarşik yöneticisi tarafından belirtilmiş olan bir kelime vardır.
+- **Crew 中的工具副作用（Tool side effects in Crews）。**Ekip 调用工具的次数可能超过预期──POST、DELETE、支付应放在Flow 步骤中,绝不能作为 Crew 工具──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Sequential ekibini akışa dönüştürün, değişkenlik düştüğü noktaları sayın, okunma oranının düştüğünü not edin.
-2. Ekibe bir varlık belleğini ekleyin: bir müşteriyle ilgili gerçekler, tekme atma sırasında kalır.
-3. Yöneticinin yazarın çıkışının en az üç paragrafı olana kadar editörüne yönlendirmeyi reddettiği bir Hiyerarşik süreç uygulayın.
-4. - Bir tel .`BaseTool`(Sıkıştırılmış) bir web arama için alt sınıf.`@tool`Dekorasyon versiyonu.
-5. Ekle`output_pydantic=Brief`editör görevine,`Brief`- Evet .`title`- Evet .`summary`- Evet .`sections`. Yazıcı görevi çıkışı yanlış biçimlendirilmiş JSON bir kez yapın; takip CrewAI'nin tekrar deneme davranışını doğrulayın.
-6. CrewAI'nin doküman girişini okuyun.`crewai`STDlib versiyonu hangi garantiyi atladı?
-7. AgentOps veya Langfuse'i (Denevi 24) gerçek bir koşuya bağlayın.
+1. Bir ekip ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı
+2. Takım gerçek anı eklemek için, müşteri faktörlerini devamlı korumak için.
+3. 实现 Hierarchical 执行过程:写作者输出至少三个段落前,管理者拒绝路由到编辑――追踪重试――
+4. Bu yüzden de bu sayfalar çok fazla.`BaseTool`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `@tool`装饰器版本比较轨迹形态──
+5. Edit görev ekleme`output_pydantic=Brief`, içinden `Brief`包含 `title`- Evet.`summary`- Evet.`sections`❖ Yazıcı görevi, bir kez format hatası olan JSON'u çıkartmak için, yollarında CrewAI'nin yeniden deneme davranışını doğrulamak için.
+6. 阅读 CrewAI 文档介绍,将玩具实现迁移到真实 `crewai`API: Standart Kütüphanesi'nin versiyonu hangi garantiyi kaçırdı?
+7. "AgentOps" veya "Langfuse" için yapılan çalışmalarda hangi yollar kaybedildi?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent | "Persona" | Role + goal + backstory + tools |
-| Task | "Unit of work" | Description + expected output + assignee + optional structured output |
-| Crew | "Agent team" | Container for Agents + Tasks + Process |
-| Process | "Execution strategy" | Sequential / Hierarchical / Consensus (planned) |
-| Flow | "Deterministic workflow" | Event-driven, code-owned, testable |
-| Backstory | "Persona prompt" | Tone and judgment shaper for the Agent |
-| `@tool` | "Function tool" | Decorator that turns a function into a tool the Agent can call |
-| `BaseTool` | "Class tool" | Class-based tool with args schema, retries, async support |
-| Entity memory | "Per-entity facts" | Memory scoped to a customer / account / issue |
-| Long-term memory | "Cross-run memory" | Vector-backed memory that survives between kickoffs |
-| Contextual memory | "Just-in-time retrieval" | Memory pulled at the moment the Agent needs it |
-| Manager LLM | "Router agent" | Extra LLM in Hierarchical process that picks the next task |
-| `expected_output` | "Task contract" | String that tells the Agent (and audit) what shape to return |
+| 智能体（Agent） | “角色设定” | 角色 + 目标 + 背景故事 + 工具 |
+| 任务（Task） | “工作单元” | 描述 + 预期输出 + 执行者 + 可选结构化输出 |
+| 团队（Crew） | “智能体团队” | Agent + Task + Process 的容器 |
+| 执行过程（Process） | “执行策略” | Sequential / Hierarchical / Consensus（计划中） |
+| 流程（Flow） | “确定性工作流” | 事件驱动、代码掌控、可测试 |
+| 背景故事（Backstory） | “角色设定提示词” | 塑造 Agent 的语气和判断 |
+| `@tool` | “函数工具” | 将函数变为 Agent 可调用工具的装饰器 |
+| `BaseTool` | “类工具” | 基于类的工具，具有参数结构定义（Schema），支持重试和异步执行 |
+| 实体记忆（Entity memory） | “每实体事实” | 限定于客户、账户或问题的记忆 |
+| 长期记忆（Long-term memory） | “跨运行记忆” | 向量支持的记忆，跨启动保留 |
+| 上下文记忆（Contextual memory） | “即时检索” | Agent 需要时才拉取的记忆 |
+| 管理者 LLM（Manager LLM） | “路由智能体” | Hierarchical 中额外的 LLM，负责选择下一任务 |
+| `expected_output` | “任务契约” | 告诉 Agent 和审计应返回何种结构的字符串 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [CrewAI docs introduction](https://docs.crewai.com/en/introduction): kavramlar ve önerilen üretim yolu
-- [CrewAI Flows guide](https://docs.crewai.com/en/concepts/flows): olay yönlendirici şekil, `@start`- Evet .`@listen`
-- [CrewAI tools reference](https://docs.crewai.com/en/concepts/tools)- Evet .`@tool`- Evet .`BaseTool`, yerleşik alet takımları
-- [CrewAI memory](https://docs.crewai.com/en/concepts/memory)Kısa süreli, uzun süreli, kurum, bağlamsal
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents): multi-agent yardım ettiğinde ve yardım etmediğinde
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview): devlet makinesi alternatif
+- [CrewAI 文档介绍（Docs introduction）](https://docs.crewai.com/en/introduction): kavram ve önerilen üretim yolları
+- [CrewAI 流程指南（Flows guide）](https://docs.crewai.com/en/concepts/flows)Evren: olay yönetiş biçimi`@start`- Evet.`@listen`- Evet.
+- [CrewAI 工具参考（Tools reference）](https://docs.crewai.com/en/concepts/tools)- ...`@tool`- Evet.`BaseTool`、内置工具包──
+- [CrewAI 记忆（Memory）](https://docs.crewai.com/en/concepts/memory)Kısa süreli, uzun süreli, fiziksel, üst-üstün, akılda kalmış bir anı.
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)Çok akıllı vücut ne zaman yardımcı olur ne zaman olmaz.
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview)Ştat机替代方案:

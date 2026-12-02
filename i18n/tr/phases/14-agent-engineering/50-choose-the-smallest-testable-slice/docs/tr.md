@@ -1,102 +1,103 @@
-# Kararı Dönükçe En Küçük Bölümünü Seç
+# 选择能够改变决定的最小切片 (Kararı değiştirebilecek en küçük parça seçin)
 
-> Küçük bir şey önemli bir şey olduğunu kanıtlarsa yararlıdır. Bir sonraki kararı değiştiremeyecek küçük bir yapı sadece eksiktir.
+> 缩小范围只有在能够证明重要事时才有价值―― bir çok küçük gerçekleşme, bir sonraki kararını değiştiremezse, sadece bir eksik gerçekleşme­tir.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 49
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 49 课
+**Time:** 约 65 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Bir parçayi kanıtladığı varsayımlara göre tanımla.
-- Sonuç değerini, belirsizlikleri azaltmayı, çaba ve sonuçları dengeleyin.
-- Erken üretim taahhütü yerine tersine kanıtlar tercih edilir.
-- İş akışının riskli kısmını atlayan parçaları reddet.
+- Çizgi kanıtı varsayımına göre tanımlıyor.
+- Eğitim değerini  belirsizlik düşüşünü  yatırım ve sonuçları 
+-  öncelikle karşı karşıya kanıt elde etmek, erken üretimden kaçınmak
+- 拒绝遗漏工作流风险部分的切片──
 
-## Dönüşlü Deliller
+## 垂直 anlamı端到端证据 (Dikayet sonu sonu)
 
-Bir sonuç gözlemlemek için gerekli olan en az gerçek çalışma akışını geçerken, yararlı bir parça kullanıcısı, verileri, süresi ve kapasite konusunda dar olabilir. Test etmek istediğiniz kesin olmayanlığı ortadan kaldırarak dar olmamalıdır.
+Kullanıcıların kullanım alanını, veri miktarını, süremi ve kapasitesini sınırlayabilir, ancak boyutunu azaltmak için, deneme gereksiniminin belirsizliğini ortadan kaldıramaz.
 
-Örnekler:
+Örneğin:
 
-- On gerçek olayın üzerinde sadece okuyucu bir tekrarlama, servis kimliğini ve operatör güvenini test eder.
-- Sentetik verilere dayalı bir polise edilmiş bir kontrol tablosu, anlayışını test edebilir, ancak verilerin uygulanabilirliğini test edemez.
-- Bir üretim otomatik yargıcısı kabul edilemez sonuçlarla her şeyi bir anda test eder.
+- 10 gerçek kaza için sadece test servis identification ve operator güvenliği
+- Yapılandırılmış veriler kullanılarak, inceleme cihazları, anlayışını test edebilir, ancak verilerin kullanılabilirliğini test edemezler.
+- Bir kere test tüm içeriği, son sonuç kabul edilemez.
 
-## Önce Gerekli Kanıtları Define Et
+## Önceden tanımlamak gereklidir.
 
-En yüksek riskli açık varsayımları alın ve onları gerekli bir kanıt kümesine dönüştürün.
+Bu kuruluşun kapsamına sadece adaylık kesimi yeterlidir.
 
-Daha sonra uygun kesikleri aşağıdaki konularda karşılaştırın:
+Sonra, yeterli olan parçaları karşılaştır:
 
-| Dimension | Direction |
+| 维度 | 方向 |
 |---|---|
-| Outcome value | More is better |
-| Uncertainty reduced | More is better |
-| Effort | Less is better |
-| Consequence | Less is better |
-| Reversibility | More is better |
+| 成效价值（Outcome Value） | 越多越好 |
+| 降低的不确定性（Uncertainty Reduced） | 越多越好 |
+| 投入（Effort） | 越少越好 |
+| 后果（Consequence） | 越小越好 |
+| 可逆性（Reversibility） | 越高越好 |
 
-Laboratuvar puanı kasten basit.
+实验评分刻意保持简单――资格关卡比算术更重要――
 
 ```mermaid
 flowchart TD
-  R[Required proof] --> C1[Candidate slice 1]
-  R --> C2[Candidate slice 2]
-  R --> C3[Candidate slice 3]
-  C1 --> G{Covers all proof?}
+  R[必需证明] --> C1[候选切片 1]
+  R --> C2[候选切片 2]
+  R --> C3[候选切片 3]
+  C1 --> G{覆盖全部证明?}
   C2 --> G
   C3 --> G
-  G -->|No| X[Reject]
-  G -->|Yes| S[Compare evidence per effort and risk]
-  S --> B[Build one slice]
+  G -->|否| X[拒绝]
+  G -->|是| S[比较每个候选切片：单位投入与风险获得的证据]
+  S --> B[构建一个切片]
 ```
 
-## Yaygın Sahte Minimumlar
+## 常见的伪最小方案(Uğlum Sahte Minimumlar)
 
-- **The UI-only minimum:**verileri ve operasyonsal belirsizlikleri ortadan kaldırır.
-- **The infrastructure-only minimum:**Kullanıcı değeri olmayan teknik bir olasılık kanıtlıyor.
-- **The happy-path minimum:**En fazla risk yaratan istisna atlatılır.
-- **The demo minimum:**İkna edici bir eser üretir ama tekrarlanabilir bir ölçüm yoktur.
-- **The platform minimum:**Bir iş akışı kazanmadan önce tekrar kullanılabilir makineler inşa eder.
+- **仅 UI 的最小方案：**DATA ve Operasyon belirsizliği kaldırıldı.
+- **仅基础设施的最小方案：**证明技术可能性, fakat kullanıcı değeri yok.
+- **仅正常路径的最小方案：**遗漏产生大部分风险的异常──
+- **演示型最小方案：**                                                                                                                                                                                                                                                              
+- **平台型最小方案：**İş akışı haklılığını kanıtlayan bir çalışma akışı yok, tekrarlanabilir bir mekanizma inşa edilmiştir.
 
-## Bir Durma Kuralı Ekle
+## 添加停止规则(Bir Durma Kuralı Ekle)
 
-Uygulama öncesi, kesim başarısız olursa ne olacağını yazın:
+实现前写明切片失败时怎么办:
 
-- sonuçtan vazgeçmek;
-- hedef kullanıcı veya durum değişimi;
-- farklı bir mekanizma test etmesi;
-- Daha iyi kanıtlar toplamak;
-- Daha da dar bir yetki.
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+-  hedef kullanıcı veya durum değişimi;
+- 测试不同机制;
+- 收集更好证据;
+-  Daha da küçültme hakkı 
 
-Eğer her sonuç keep building'a yol açarsa, slice bir deney değildir.
+Eğer her sonuç doğru yönde devam ederse, parçalar deney değil.
 
-## Yapın
+## 动手实现(Build It)
 
-Laboratuvar adayları gerekli kanıtlara göre filtreliyor, uygun parçaları puanlıyor ve yazıyor `outputs/slice-decision.json`- Evet .
+实验根据必需证明 选选选选,对合格切片评分,并写入 `outputs/slice-decision.json`- Evet.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Sadece bir varsayımı kanıtlayan daha ucuz bir aday ekleyin.
+Daha ucuz bir tane ekleyin, ancak sadece bir tane gereklilik varsayımlı aday gösterin.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Farklı sonuç seviyelerinde aynı sonucu elde etmek için üç dilim tasarlayın.
-2. Not almaktan önce gerekli kanıtları belirtin.
-3. Kesin kanıtları korurken bir yeteneği kaldırın.
-4. Başarısız bir pilot için bir durma kuralını ekleyin.
-5. Parçalanmadan sonra bekleyecek tekrar kullanılabilir bir platform bileşenini belirleyin.
+1. Aynı sonuç için üç farklı kesim biçiminde tasarlanmıştır.
+2. 评分前说明必需证明集合──
+3. 移除一项能力, aynı zamanda kararlı kanıtları korumakla birlikte.
+4. Başarısızlık için deneme kuralları eklenir.
+5.  bir parça tamamlandıktan sonra yeniden inşa edilebilir bir tekrarlanabilir platform bileşeni bulmak.
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), her gelişme döngüsünü çözmesi gereken risklere uyumlandırmak için.
-- [Lenarduzzi and Taibi, MVP Explained: A Systematic Mapping Study on the Definitions of Minimal Viable Product](https://arxiv.org/abs/1609.07592), minimum ve viable ile ilgili belirsizlikler için yazılım ürünleri uygulamalarında.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), her gelişme döngüsünün çözülmesi gereken riskleri tartışmak için uygun olması.
+- [Lenarduzzi 与 Taibi：MVP 释义，最小可行产品定义的系统映射研究（MVP Explained: A Systematic Mapping Study on the Definitions of Minimal Viable Product）](https://arxiv.org/abs/1609.07592), tartışmak için yazılım ürünleri uygulamasında en az                                                                                                                                                                                                                                                         
 
-## Neyi Saklarsın
+## 保留产物(Neyi saklarsınız)
 
-- Tutun .`outputs/slice-decision.json`Bu kısım neden kararı değiştirebilecek en küçük kısım olduğunu kaydeder.
+Kalmak`outputs/slice-decision.json`Bu kısım neden karar değiştiren en küçük bir çözüm olduğunu gösteriyor.

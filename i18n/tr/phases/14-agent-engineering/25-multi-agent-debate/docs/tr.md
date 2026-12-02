@@ -1,123 +1,124 @@
-# Çoklu Ajanlar Aradışı ve İşbirliği
+# 多智能体辩论与协作(Büyük Ajanlar Tartışma ve İşbirliği)
 
-> Du et al. (ICML 2024, "Zihnlerin Topluluğu") bağımsız olarak cevaplar öneren N model örnekleri yürütür, sonra R turları üzerinde birbirlerini iterici olarak eleştirir. Gerçekliği, kural izlemeyi, mantıklamayı geliştirir.
+> Du 等(ICML 2024,心智社会,Society of Minds) N 个模型实例运行,各自独立提出答案,再在R 轮中相互批评并收──这能改善事实性、规则遵循和推理──稀疏拓的词元成本优于全连接网状拓──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 12 (Workflow Patterns), Phase 14 · 05 (Self-Refine and CRITIC)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 12（工作流模式），第 14 阶段 · 05（自我改进（Self-Refine）与 CRITIC）
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Tartışma protokolünü açıklayın: N öneriler, R turlar, ortak bir cevap üzerinde birleşti.
-- Tartışmaların neden gerçekleri, kuralları ve mantık yürütmeyi iyileştirdiğini açıklayın.
-- Kısıtlı topolojiyi açıklayın: her tartışmanın birbirini görmesi gerekmez.
-- Skenarlı bir LLM üzerinde tam ve nadir çeşitlerle bir stdlib tartışma uygulayın; token maliyetini doğruluğuna karşı ölçün.
+- 解释辩论协议:N 个提议者、R 轮,收到共同答案──
+-  tartışmanın neden gerçekliği iyileştirdiğini, kuralları takip ettiğini ve düşüncelerini anlatmak.
+- 解释稀疏拓:并非每个辩论者都需要看到所有其他辩论者──
+- Özetleme ve değerlendirme için kullanılan standartlar, standartlar ve standartlar ile ilgili olarak,
 
-## Sorun
+## 问题(Problem)
 
-Kendini Temizle (Denevi 05) kendini eleştiren bir modeldir  risk grup düşüncesi. CRITIC (Denevi 05) dış araçlarda eleştirileri temel alıyor  her zaman mevcut değildir. Tartışma üçüncü bir moduyla başlar: birden fazla durum, çapraz eleştiriler, anlaşmazlık yoluyla birleşme.
+Kendini Düzeltmek (Self-Refine) (Birinci Sınıf) Bir model tarafından kendini eleştirir,有群体思维风险――CRITIC (Birinci Sınıf) dış araçlarla eleştirilere dayalı bir temel oluşturur, ancak araçlar her zaman kullanılabilir değildir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Zihnlerin Topluluğu (Du et al., ICML 2024)
+### 心智社会(Akıllar Topluluğu, Du 等, ICML 2024)
 
-- N model örnekler aynı soruya bağımsız olarak cevaplar önerir.
-- R turlarında, her model diğerlerinin önerilerini okuyor ve eleştirir.
-- Modeller eleştirilere dayanarak cevaplarını güncelleyecekler.
-- R turlarından sonra, dönüş yanıtını geri verin.
+- N 个模型实例独立回答同一个问题――
+- R 轮 içinde, her model diğer modellerin önerilerini okuyor ve eleştirir.
+- 模型根据批评更新答案──
+- R 轮后回收答案──
 
-Orijinal deneyler, maliyet nedeniyle N=3, R=2 kullanıldı. Daha fazla ajan ve daha fazla zor sorun üzerinde yuvarlaklık ile doğruluk arttır (MMLU, GSM8K, Satranç Hareket Geçerliliği, biyografi jenerasyonu).
+İlk deney, N=3、R=2 kullanımı maliyetini düşünerek ortaya çıktı. Zorluklar sorularında, daha fazla akıllı vücut ve daha fazla kez doğruluk oranını artırabilir, MMLU、GSM8K、 uluslararası şok oyunu meşrulığı ve öykü üretimi dahil olmak üzere.
 
-Çeşitli model kombinasyonları tek model tartışmasını yendi: ChatGPT + Bard birlikte > ya yalnız.
+跨模型组合优于单模型辩论:ChatGPT + Bard 共同使用 > 单独使用任一模型。
 
-### Sparse topolojisi
+### 稀疏拓(Sparse topolojisi)
 
-"Sparse İletişim Topolojisi ile Çoklu Ajan Tartışmasını Geliştirmek" (arXiv:2406.11776, 2024-2025) tam bir ağ tartışmalarının her zaman optimal olmadığını gösterdi.
+通过稀疏通信拓改进多智能体辩论(Sparse Communication Topology ile Çoklu Ajan Tartışmasını Geliştirmek,arXiv:2406.11776,20242025) tüm bağlantı tartışmalarının genellikle en iyi değil olduğunu göstermektedir.
 
-Etkileri:
+Bu demek oluyor:
 
-- Tam ağ N=5, R=3 = 5 × 3 = 15 önerme, her bir okuma 4 eşya = 60 eleştirel çalışma.
-- Yıldız N=5, R=3 (bir merkezi + 4 konuşma) = 15 önerme, konuşma sadece merkezi okuyor = 12 eleştirel operasyon.
+- N=5、R=3:5 × 3 = 15 defa öneriler, her kez okuyun 4 伴奏の提议,共 60 kez eleştirme işlemleri.
+- 星形 N=5、R=3(1 个中心 + 4 个辐射节点)
 
-### Tartışma yardımı sağladığında
+### 辩论何时有帮助 (Debate yardım ettiğinde)
 
-- **Factuality.**Bağımsız önerilerde, çapraz kontrol halüsinasyonları azaltır.
-- **Rule-following.**Satranç hareket geçerliliği  bir model bir kural kaçırır, diğerleri onu yakalar.
-- **Open-ended reasoning.**Çoklu çerçeveler doğru cevabı daraltır.
+- **事实性（Factuality）。**N 个独立提议通过交叉核查减少幻觉──
+- **规则遵循（Rule-following）。**Bu nedenle, bir model kuralları kaçırırken diğer modeller de bulunur.
+- **开放式推理（Open-ended reasoning）。**Birçok açıdan analiz edilen sorular, doğru cevaba adım adım yaklaşır.
 
-### Tartışma acı verdiğinde
+### 辩论何时有害 (Debate acı verdiğinde)
 
-- **Latency-sensitive UX.**N × R seri çekimleri, geçicilik için yeterli olmayabilir.
-- **Cost-sensitive scale.**Soru başına N × R simgesi.
-- **Simple factual lookups.**Bir arama beş tartışmadan daha ucuz.
+- **延迟敏感的用户体验（Latency-sensitive UX）。**N × R 串行轮次带来的延迟可能超出预算──
+- **成本敏感的规模化场景（Cost-sensitive scale）。**Her sorunun N × R'in kelime tüketimi olması gerekir.
+- **简单事实查询（Simple factual lookups）。**Bir soru beş tartışmadan daha kolay.
 
-### 2026 pratik örnekler
+### 2026 yıl pratik uygulama (2026 pratik örnekler)
 
-- **Anthropic orchestrator-workers**(Düşünme 12)  bir tartışma varianti sentesis aşamasıyla.
-- **LangGraph supervisor**(Deneyim 13)  Merkez yönlendiricisi + uzman ajanlar tartışmaları bir düğüm olarak uygulayabilir.
-- **OpenAI Agents SDK**(Daahi 16)  ajanlar tekrarlayıcı eleştiriler için ileri geri gönderilir.
-- **Multi-agent evals** çift tartışma + değerlendirme sinyali için değerlendirici-optimizeci.
+- **Anthropic 编排器与工作者（Orchestrator-workers）**(第 12 课):带综合步骤的辩论变体──
+- **LangGraph 监督者（Supervisor）**(第 13 课): Central route 器与专家智能体将辩论实现为一个节点──
+- **OpenAI Agents SDK**(第 16 课): Akıllı vücutlar, gelen ve gelen iletişim ve eleştiriler yapmaktadır.
+- **多智能体评估（Multi-agent evals）**Değerlendirme sinyalini elde etmek için tartışmayı değerlendirme makinesi ile birleştirmek.
 
-### Bu kalıp yanlış gittiğinde
+### 模式的失效点(Bu kalıp yanlış gittiğinde)
 
-- **Convergence collapse.**Tüm ajanlar ilk yanlış cevabı ile bir araya gelir.
-- **Hub failure.**Yıldız topolojisinde kötü bir merkezi herkesi yozlaştırır.
-- **Prompt homogenization.**Tüm ajanlar aynı çağrıdan, aynı cevaplardan, farklı çağrılardan ve/veya modellerden yararlanmaktadır.
+- **收敛塌缩（Convergence collapse）。**Tüm akıllı bedenler ilk hata cevabına ulaştı.
+- **中心故障（Hub failure）。**星形拓中, yanlışların merkezi tüm noktaları etkileyecektir.
+- **提示词同质化（Prompt homogenization）。**Bütün akıllı vücutlar aynı fikirle konuşur, aynı cevapla konuşur.
 
 ```figure
 debate-converge
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`STDlib tartışmasını uyguluyor:
+`code/main.py`Use standard库实现辩论:
 
-- `Debater`sınıf (debatör görüş süresi ile yazılı LLM).
-- `FullMeshDebate`ve `SparseDebate`Koşucular.
-- Üç soru: bir gerçek, bir kural tabanlı, bir mantık.
-- Metrikler: dönüşümlü cevap, dönüşümlü bir yuvarlak, toplam eleştirel operasyonlar.
+- `Debater`类:脚本化 LLM, her tartışmanın kendi görüşleri vardır漂移──
+- `FullMeshDebate`ile`SparseDebate`运行器。
+- Üç sorular: fakt, kural, öneriler
+- Gösterme: Önemli sıralamalar, eleştirel işlemler toplam sayısı
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Üretim: protokol başına doğru ve maliyet; daha düşük maliyetle 2/3 sorunun tam ağında nadir eşleşmeler.
+输出: her anlaşmanın doğruluk oranı ve maliyeti; nadir genişleme ve daha düşük maliyetle 2/3'lik sorunlarda tam bağlantı seviyesine ulaşmak.
 
-## Kullan
+## 实际应用(Use It)
 
-- **Anthropic orchestrator-workers**2-3 işçi tartışması için.
-- **LangGraph**kontrol noktasıyla devletin çok yönlü tartışması için.
-- **Custom**Araştırma veya uzman doğruluk garantileri için.
+- **Anthropic 编排器与工作者（Orchestrator-workers）**:适合 23 个工作者的简单辩论──
+- **LangGraph**: Adapt带检查点的有状态多轮辩辩──
+- **自定义实现（Custom）**: Araştırmaya uygun veya özel doğruluk güvencesi
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-debate.md`N, R ve bir yakınlık kuralı ile yapılandırılabilir topoloji ile çoklu ajanlı bir tartışma planı.
+`outputs/skill-debate.md`                                                                                                                                                                                                                                                              
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. "Güçlü anlaşmazlık" kuralı uygulanmalıdır: 1. turda her tartışmanın farklı bir önerisi bulunmalıdır.
-2. Güven ağırlıklı bir toplama ekleyin: tartışanlar geri döner ( yanıt, güven); toplamacı güvenle ağırlık verir.
-3. Bir "evliliği" farklı görüşlere sahip farklı bir yazılı LLM ile değiştirmek.
-4. 3 sorunuzda tam mesh vs. aralık için token maliyetini ölçün.
-5. Zihnlerin Topluluğu'nun makalesini okuyun. Oyuncaklarınızı N=5, R=3'e taşıyin. Neye kapalı?
+1. 强制分歧规则:第1轮各辩论者必须提出不同提议──收速度的影响的测量──
+2. 添加置信度加权汇总:辩论者返回(答案、置信度),汇总器按置信度加权──有帮助吗?
+3. Bir  akıllı  değişmek farklı görüşler farklı bir yazı yazılı LLM                                                                                                                                                                                                                                                      
+4. Üç sorunun üzerinde, nadir genişleme sözcük maliyetleriyle bağlantılı olan tüm bağlantıları, çizim maliyetlerini ve doğruluk oranı ilişkisini ölçmek için:
+5. 阅读 Society of Minds 论文──将实验程序扩展到N=5、R=3──什么会出问题?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Debate | "Multi-agent critique" | N proposers, R rounds of cross-critique, converge |
-| Full mesh | "Everyone reads everyone" | Every debater reads every peer each round |
-| Sparse topology | "Limited peer view" | Debaters read only a subset of peers |
-| Hub-and-spoke | "Star topology" | One central debater, N-1 spokes read only the hub |
-| Convergence | "Agreement" | Debaters converge on a shared answer |
-| Society of Minds | "Du et al. debate paper" | ICML 2024 multi-agent debate method |
+| 辩论（Debate） | “多智能体批评” | N 个提议者，R 轮交叉批评，最终收敛 |
+| 全连接网状拓扑（Full mesh） | “人人阅读所有人” | 每轮每个辩论者阅读所有同伴 |
+| 稀疏拓扑（Sparse topology） | “有限同伴视野” | 辩论者只阅读部分同伴 |
+| 中心辐射式（Hub-and-spoke） | “星形拓扑” | 一个中心辩论者，N-1 个辐射节点只阅读中心 |
+| 收敛（Convergence） | “达成一致” | 辩论者收敛到共同答案 |
+| 心智社会（Society of Minds） | “Du 等的辩论论文” | ICML 2024 多智能体辩论方法 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Du et al., Society of Minds (arXiv:2305.14325)](https://arxiv.org/abs/2305.14325) Kanonik çoklu ajan tartışması
-- [Sparse Communication Topology (arXiv:2406.11776)](https://arxiv.org/abs/2406.11776) Nadir topoloji sonuçları
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) Tartışma variansı olarak orkestrasyoncular
-- [Madaan et al., Self-Refine (arXiv:2303.17651)](https://arxiv.org/abs/2303.17651) Tek model kendi kendini eleştiren karşıt
+- [Du 等，通过多智能体辩论改善语言模型的事实性与推理（Improving Factuality and Reasoning in Language Models through Multiagent Debate，arXiv:2305.14325）](https://arxiv.org/abs/2305.14325)Klasik: çok zeki bir tartışma
+- [稀疏通信拓扑（Sparse Communication Topology，arXiv:2406.11776）](https://arxiv.org/abs/2406.11776)Rar疏拓 结果:
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)Debat değişikliği düzenleyicisi ve işçisi olarak
+- [Madaan 等，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651)Tek model kendi kendini eleştirme

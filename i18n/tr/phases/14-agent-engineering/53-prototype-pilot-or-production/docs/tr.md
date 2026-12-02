@@ -1,105 +1,106 @@
-# Bilerek Bir Prototip, Pilot veya Üretim Seçin
+# 有意选择原型、试点或生产(Bilerek Prototip, Pilot veya Üretim seçin)
 
-> Bu farklı öğrenme ortamları, polish seviyeleri değil.
+> Bu aşamalar farklı koşullarda bilgi edinmek için kullanılır, fark ürünlerin daha da incelemesine bağlı değildir.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 50 to 52
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 50 至 52 课
+**Time:** 约 70 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Bilinmeyen, izleyiciler, veriler, sonuçlar ve hazırlıklardan bir inşa aşamasını seçin.
-- Etap-sözlü kontroller ve çıkış kriterlerini tanımlayın.
-- Prototyplerin sessizce üretim sistemleri haline gelmesini engelleyin.
-- Gerçek yetkiyi kanıt ve operasyonlar haklı çıkarana kadar ertele.
+- Bilinmeyen projelere göre, kullanıcılar, veriler, sonuçlar ve hazırlık seçiminin yapı aşamasını seçmek için.
+-  define her aşama kontrol ve çıkış standartları
+- 防止原型变成生产系统──
+- Bu, bir süre sonra gerçek bir güç sağlanmasını sağlayacak bir karar vermiştir.
 
-## Üç Farklı Soru
+## Üç farklı soru)
 
-| Stage | Primary question |
+| 阶段 | 主要问题 |
 |---|---|
-| Prototype | Can this mechanism produce the evidence at all? |
-| Pilot | Does it work safely with a bounded real audience and real conditions? |
-| Production | Can we own it continuously at the promised reliability and risk level? |
+| 原型（Prototype） | 该机制是否有可能产生所需证据？ |
+| 试点（Pilot） | 在有边界的真实受众和真实条件下，能否安全工作？ |
+| 生产（Production） | 能否以承诺的可靠性与风险水平持续承担责任？ |
 
-Bir prototip teknik olarak tamamlanmış olabilir ve hala bir kullanım için kullanılabilir. Bir pilot, izleyiciler ve yetki sınırlı kalırken üretim verilerini kullanabilir.
+Teknik tamamlılıktan bile, her zaman atılabilmektedir. Çalışmalar, üretim verilerini kullanmakla birlikte, kitle ve hakları sınırlamakla birlikte, üretimi ancak devamlı sorumluluk kabul ederken başlatır.
 
-## Prototyp
+## 原型(Prototip)
 
-Bilinmeyen gerçek kullanıcıları veya gerçek verileri gerektirmediğinde bir prototip kullanın.
+Bilinmeyen konular gerçek kullanıcı veya gerçek veriler için kullanılabilir.
 
-- Çıkarılabilir;
-- izole edilmiş;
-- davranışta dar;
-- Öğrenme sorusu hakkında açıkça;
-- Sahte operasyonel garantilerden uzak.
+- Kaybolan;
+- 隔离;
+-  davranışlar;
+- Öğrenme problemi belirlenir;
+- Kalan bir trafik güvencesi yok.
 
-Mekanizm bir sonraki aşama kazanmadan önce mimarlığı optimize etmeyin.
+Bu süreçte, yeni bir sistem oluşturmak için daha fazla zaman ayırmak gerekmez.
 
-## Pilot
+## 试点(Pilot)
 
-Bilinmeyen gerçek bir davranış, gerçekçi veriler veya gerçek bir iş akışı gerektirdiğinde, ancak sonuç veya hazırlık hala geniş yayımla uyumlu olmadığı zaman pilot kullanın.
+Bilinmeyen programlar gerçek davranışlara ihtiyaç duyar, gerçek veri veya gerçek çalışma akışına yakın, ancak sonuçlar veya hazırlıklar yaygın olarak yayımlandığında, deney noktasını kullanmak için uygun değildir.
 
-Pilot:
+试点需要:
 
-- Adlı bir kitle;
-- bir insan sahibi;
-- sınırlı süre ve yetki;
-- denetim ve geri dönüş;
-- Çıkış ve koruma eşiği değerleri;
-- genişletmek, gözden geçirmek veya durdurmak için çıkış kriterleri.
+- 明确受众;
+- 人工负责人;
+- Süreklilik ve yetki sınırları vardır.
+- 审计与回滚;
+- 成效和护值;
+- 扩大、修订或停止的退出标准──
 
-## Üretim
+## 生产(Yöneticilik)
 
-Üretim, yerleştirmekten fazlasına ihtiyaç duyar:
+生产不止部署, ayrıca ihtiyaç:
 
-- hizmet düzeyi hedefi;
-- Çağrı ve olay sahibi olmak;
+- 服务等级目标(Hizmetteki Hedef;
+- 值班与事故责任 kapsamına;
 - Güvenlik ve gizlilik incelemesi;
-- maliyet ve kapasite kontrolü;
-- Geri dönüş ve geri kazanım;
-- Sürekli izleme;
-- Emeklilik yolu.
+- Konum ve kapasite kontrolü;
+- Geri dönüş ve geri dönüş;
+- 持续 monitoring;
+- 退役路径──
 
 ```mermaid
 flowchart LR
-  U[Unknown] --> R{Needs real users or data?}
-  R -->|No| P[Prototype]
-  R -->|Yes| C{Consequence bounded and operations ready?}
-  C -->|No| L[Pilot]
-  C -->|Yes| D[Production]
+  U[未知项] --> R{需要真实用户或数据?}
+  R -->|否| P[原型]
+  R -->|是| C{后果有界且运营就绪?}
+  C -->|否| L[试点]
+  C -->|是| D[生产]
 ```
 
-## Etap Drift
+## 阶段漂移 (Stage Drift)
 
-Prototyp kodu, sahipliği kazanmadan kullanıcıları, verileri veya yetkiyi elde ettiğinde tehlikeli hale gelir.
+Kodu kullanıcısı, verileri veya hakları elde ederken, aynı zamanda sorumluluk da dahil edilmemekle tehlikeli hale gelir.
 
-Bu aşama sistemin kendisinden gözlemlenebilir olmalıdır.
+阶段应从系统本身观察到──
 
-## Yapın
+## 动手实现(Build It)
 
-Laboratuvar karar bağlamından bir aşama seçer, gerekli kontrolleri geri verir ve yazar `outputs/stage-decisions.json`- Evet .
+实验根据决策上下文选择阶段,返回所需控制,并写入 `outputs/stage-decisions.json`- Evet.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Pilot örneği operasyon hazırlığı ile düşük sonuçlara değiştirin.
+Bu deney örneklerini daha düşük sonuçlara dönüştürmek ve üretime girmek için ne kanıtlara ihtiyaç olduğunu açıklamak.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Şu anki üç projeyi, görev durumuna değil, öğrenme aşamasına göre sınıflandırın.
-2. Durdurma kararı içeren pilot çıkış kriterlerini yazın.
-3. Bir prototipin üretim verilerine ulaşmasını engelleyen teknik bir kontrol ekleyin.
-4. İnşaat üretimini yapan ilk operasyonel sorumluluğu belirleyin.
-5. Sınırlı pilot için bir geri dönüş makbuzu tasarlayın.
+1. ⇒ Öğrenme aşamasına göre değil, dağıtım durumuna göre üç mevcut projenin sınıflandırılması.
+2. 写出包含停止决定的试点退出标准──
+3. 添加技术控制,原型接触生产数据を阻止する──
+4. 找出使构建成为生产的首项运营责任──
+5. Sınır denemesi için bir tasarım.
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), her iterasyonun çözülmüş riskle ilişkili olması için.
-- [Fagerholm et al., Building Blocks for Continuous Experimentation](https://doi.org/10.1145/2601248.2601276), deneylerin sürekli olarak yürütülmesi için gerekli örgütsel ve teknik koşullar için.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948)Bu konuda, her neslinin yatırım oranının uygun olması için tartışmalar yapıldı.
+- [Fagerholm 等：持续实验的构建模块（Building Blocks for Continuous Experimentation）](https://doi.org/10.1145/2601248.2601276), deneylerin devamlı yürütülmesi için gerekli örgütlenme ve teknik koşulları tartışmak.
 
-## Neyi Saklarsın
+## 保留产物(Neyi saklarsınız)
 
-- Tutun .`outputs/stage-decisions.json`Her aşamasın neden haklı olduğunu ve sonraki aşamada hangi kontrollerin olması gerektiğini kaydeder.
+Kalmak`outputs/stage-decisions.json` Bu, her aşamada neyin mantıklı olduğunu ve sonraki aşamada girmeden önce ne kontrol altında olmanız gerektiğini kaydeder.

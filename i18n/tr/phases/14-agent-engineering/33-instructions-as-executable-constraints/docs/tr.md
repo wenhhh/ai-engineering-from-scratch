@@ -1,157 +1,158 @@
-# Ajan talimatları uygulanabilir kısıtlamalar olarak
+# 将智能体指令变成可执行约束 (Agent talimatları uygulanabilir kısıtlamalar olarak)
 
-> Prosa olarak yazılan talimatlar dileklerdir. Zorluklar olarak yazılan talimatlar testlerdir. Çalışma masası her kuralı bir ajanın çalışma sırasında kontrol edebileceği ve bir değerlendirici gerçeğin ardından doğrulayabileceği bir şeye dönüştürür.
+> Sadece yazılı olarak ifade edilen beklenti, emir sadece istek; kontrol edilebilir bir kısıtlama olarak yazılmış, test edilmek için yapılan talimatlar.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 32（最小工作台）
+**Time:** 约 50 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- İşlem kurallarından ayrı bir yollama prozası.
-- Açıklama başlangıç kuralları, yasak eylemler, yapılmışların tanımlanması, belirsizlik yönetimi ve onay sınırları makine kontrol edilebilir kısıtlamalar olarak.
-- Kural setine karşı bir koşuyu vuran bir kural kontrolcüsü uygulayın.
-- Kuralları farklılıklara uygun hale getir, böylece inceleme değişikliği görebilir.
+- 区分路由文字与操作规则──
+- Başlatma kuralları, yasak hareketleri, tamamlama tanımlama, belirsizlik işleme ve onay sınırı, makine kontrol edilebilir bir grup olarak ifade edilmektedir.
+- 实现规则检查器, 规则集为运行评分──
+- Bu nedenle, düzenlemeler değişimleri görebilmesi için kolaylaştırılır.
 
-## Sorun
+## 问题(Problem)
 
-Tipik bir `AGENTS.md`Üç gün sonra, ajan test olmadan bir değişiklik gönderir, yasak bir dizinye yazar ve asla sormaz çünkü hatın nerede olduğunu asla bilmiyor.
+典型 `AGENTS.md`像入职文档,要求智能体小心充分测试不确定就问──三天后,智能体交付的修改没有测试,写入禁止目录,也从未提问,因为它不知道边界在哪里──
 
-Talimatlar, işlevsel olduğunda güçlüdür ve istekli olduğunda zayıfdır.
+İşlemler, işlem ve inceleme yapabilmesi için gerekli düzenlemeler oluşturur.
 
-## Anlaşım
+## 概念(Konsep)
 
-Kurallar da `docs/agent-rules.md`Her kuralın bir adı, bir kategorisi ve bir kontrolü vardır.
+Kurallar koyulmalıdır.`docs/agent-rules.md`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
 
 ```mermaid
 flowchart LR
   Router[AGENTS.md] --> Rules[docs/agent-rules.md]
   Rules --> Checker[rule_checker.py]
   Checker --> Report[rule_report.json]
-  Report --> Reviewer[Reviewer]
+  Report --> Reviewer[审查者]
 ```
 
-### Çoğu kuralı kapsayan beş kategori
+### 覆盖多数规则的五类 (Büyük çoğunluğu kapsayan beş kategori)
 
-| Category | Question the rule answers | Example |
+| 类别 | 规则回答的问题 | 示例 |
 |----------|---------------------------|---------|
-| Startup | What must be true before work begins? | "state file exists and is fresh" |
-| Forbidden | What must never happen? | "do not edit `scripts/release.sh`" |
-| Definition of done | What proves the task is complete? | "pytest exits 0 and acceptance line passes" |
-| Uncertainty | What does the agent do when unsure? | "open a question note instead of guessing" |
-| Approval | What requires human approval? | "any new dependency, any prod write" |
+| 启动（Startup） | 工作开始前必须满足什么？ | “状态文件存在且未过期” |
+| 禁止（Forbidden） | 什么绝不能发生？ | “不要修改 `scripts/release.sh`” |
+| 完成定义（Definition of done） | 什么证明任务完成？ | “pytest 以 0 退出且验收项通过” |
+| 不确定性（Uncertainty） | 智能体不确定时怎么办？ | “创建问题笔记，而非猜测” |
+| 审批（Approval） | 什么需要人工批准？ | “任何新依赖、任何生产写入” |
 
-Bu beş kuraldan birine uymayan bir kural genellikle iki kural olmak ister.
+Bu beş sınıfın birinde yer alamayacak, genellikle iki bölümden ayrılır.
 
-### Kurallar makine tarafından okunur.
+### 规则机器可读(Kötü kurallar makine tarafından okunur)
 
-Her kuralın bir kuralı, bir kategorisi, tek satırlı bir tanımı ve bir `check``rule_checker.py`Bir kural eklemek bir çek eklemek demektir.
+Her kural kısa bir işaretle oluşur.`check`字段,后者指向 `rule_checker.py`Orta fonksiyon: ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒  ⇒ ⇒ ⇒   ⇒ ⇒  ⇒ ⇒ ⇒    ⇒         ⇒      ⇒                                                                                                                                                                     
 
-### Kurallar farklılıklara karşı dostu.
+### 规则便于差异比较(Kötülükler farklılıklara yol açar)
 
-Kurallar tek bir işaretleme dosyasında bir başlık için canlıdır. Yeniden isimler farklılıklarda görünür. Yeni kurallar kategorilerinin başında yer alır. Eski kurallar silinir, yorumlanmaz, çünkü çalışma masaları, takımın geçen çeyrekte nasıl hissettiği hakkında sohbet günlüğü değil, gerçeğin kaynağıdır.
+規則を単一のマークダウンファイルに,各条のタイトルに, 規則を単一のマークダウンファイルに, 規則を単一のマークダウンファイルに, 条のタイトルに, 規則を単一のマークダウンファイルに, 条のタイトルに, 規則を単一のマークダウンファイルに, 条のタイトルに, 規則を単一のマークダウンファイルに, 規則を単一のマークダウンファイルに, 規則を単一のマークダウンファイルに, 規則を単一のマークダウンファイルに, 条のタイトルに, 規則を単一のマークダウンファイルに, 条のタイトルに, 規則を単一のマークダウンファイルに, 規則を単一のマークダウンファイルに, 条に, 規則を単一のマークダウンファイルに, 条に, 規則を単一のマークダウンファイルに, 規則を単一のマークダウンファイルに, 規則を単一の分類に, 規則を単一の分類に, 規則に, 規則を削除する, 規則を削除する, 削除する, 削除する, 削除する, 削除する, 削除する, 削除する, 削除する, 理由, 理由, 理由, 理由, 記録する, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録, 記録,
 
-### Kurallar vs. Çerçeve koruma
+### 规则与框架护(Kötü kurallar vs. çerçeve korumalar)
 
-Çerçeve koruma perileri (OpenAI Ajanlar SDK koruma perileri, LangGraph keser) çalıştırma süresi düzeyinde kurallar uyguluyor. Bu derste belirtilen kural, bu koruma perileri tarafından uygulanabilir, gözden geçirilebilir bir sözleşmedir. İkisine de ihtiyacınız var: çalıştırma süresi bir dönüş sırasında ihlalleri yakalar, kurallar belirlenmiş çalıştırma süresi doğru şeyi yapıyor.
+框架护,如OpenAI Agents SDK 护、LangGraph 中断,在运行时层面执行规则──本课规则集是这些护实现的人类可读、可审查契约──两者都需要:运行时在轮次中捕获违规,规则集证明运行时在做正确的事──
 
-### Gelişmiş açıklama: bir harita, ansiklopedi değil
+### 渐进披露:地图,不是百科全书(Adımlı açıklama: bir harita, ansiklopedi değil)
 
-Sebep .`AGENTS.md`Bu, her olayın bir kural eklemesi ve hiçbir olayın bir kural çıkarmasıdır. Bir yıl sonra dosya iki bin satırdır ve ajan ilk ekranı okuyor, dikkat bütçesinden yoksun kalıyor ve söylenenlerin bir kısmına göre hareket ediyor. Dev bir talimat dosyası aynı sebepten başarısız olur: okuyucu bir kez inceleme yapar ve asla önemli olan bölümüne dönmez.
+`AGENTS.md`Sürekli büyümüştür, çünkü her kaza artış kuralları, ama kaza kaldırma kuralları yok. Bir yıl sonra dosya iki bin satırınca ulaştı, akıllı vücut ilk ekranı okuduktan sonra tüm dikkatini bütçeye harcadı, sadece talimatların bir kısmını uyguladı.
 
-Bu düzeltme daha kısa bir dosyadır. Bu bir katmanlı dosyadır. Kök yönlendiricisi her seansı okuyacak kadar küçük kalır ve işaretçiden başka bir şey tutmaz. Ajanın görev onlara dokunduğu zaman görev dosyalarında yüklediği konu dosyalarında derinlik yaşar. Ajanın tüm ansiklopedisi değil bir haritayı verin ve ihtiyacına dair sayfaya gitmesine izin verin.
+Çözüm sadece dosyaları kısaltmak değil, her toplantıya kadar küçük bir yolcu aracı tarafından okunur, sadece işaretleri içerir.
 
 ```
-AGENTS.md                  # router, < 50 lines: what this repo is, where to look, the 5 hard rules
+AGENTS.md                  # 路由入口，少于 50 行：仓库是什么、去哪里看、五条硬规则
 docs/
-  agent-rules.md           # the full rule set (this lesson)
-  architecture.md          # loaded when the task touches module boundaries
-  testing.md               # loaded when the task writes or runs tests
-  deploy.md                # loaded only for release work, gated behind an approval rule
-feature_list.json          # the backlog (Phase 14 · 36)
+  agent-rules.md           # 完整规则集（本课）
+  architecture.md          # 任务涉及模块边界时加载
+  testing.md               # 任务编写或运行测试时加载
+  deploy.md                # 仅发布工作加载，受审批规则限制
+feature_list.json          # 待办清单（阶段 14 · 36）
 ```
 
-| Tier | Lives in | Read when | Size budget |
+| 层级 | 所在位置 | 何时读取 | 大小预算 |
 |------|----------|-----------|-------------|
-| Router | `AGENTS.md` | Every session, always | Under ~50 lines |
-| Rules | `docs/agent-rules.md` | Every session, on startup | One screen per category |
-| Topic docs | `docs/<topic>.md` | Only when the task touches that topic | As deep as needed |
+| 路由器（Router） | `AGENTS.md` | 每个会话，始终 | 约 50 行以内 |
+| 规则（Rules） | `docs/agent-rules.md` | 每个会话启动时 | 每类一屏 |
+| 主题文档（Topic docs） | `docs/<topic>.md` | 仅任务涉及该主题时 | 按需深入 |
 
-İki test, katmanın dürüstlüğünü korur. Erişilebilirlik testi: bir ajan, yönlendiriciden en fazla iki atışta herhangi bir kurallara ulaşmalıdır, bu nedenle yönlendiricinin her konu doküsünü proza olarak tanımlamadan yolla bağlaması gerekir. Tazelik testi: yönlendirici, her PR'de bir eleştirmen tarafından tekrar okunacak kadar kısa, bu da onu değiştirdiği ansiklopediye sessizce yeniden büyümesini engelleyen tek şey. Artık çözülmeyen bir işaretçi, eksik bir kuralı daha kötü bir başarısızlıktır, bu yüzden yönlendiricide kırık bir bağlantı kendi başına bir başlangıç kontrol ihlalidir.
+两种测试确保分层名副其实――可达性测试: Akıllı bedenin bir yönlendiriciden en fazla iki atlaması istenen kurallara ulaşabilmesi gerekir, bu nedenle yönlendiriciler her konu belgesine yazılı bir açıklama yerine bir yol bağlantısı yapmalıdır―― Yenilik testi:
 
 ```figure
 wb-rule-checkoff
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`Gemi:
+`code/main.py`提供:
 
-- `agent-rules.md`Kurallar bir veri sınıfına yüklenen bir analizci.
-- `rule_checker.py`Şekör fonksiyonları, bir kişilik`check`referans.
-- İki kural ihlal eden bir demo ajanı ve onları yakalayan bir çek geçit.
+- Bu kuralları bir veri sınıfı olarak yükleyelim.`agent-rules.md`Çözme makinesi.
+- `rule_checker.py`式检查函数,每个 `check`引用对应一个.
+- Bu iki kuralın ihlal edilmesi ve bir kez ele alınması nedeniyle.
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Çıktı: analiz kuralı, çalıştırma izleri, kural başına geçme/başarısızlık ve `rule_report.json`senaryoya yakın kaydedildi.
+输出:解析后的规则集、运行追踪、逐规则通过或失败,以及保存在脚本旁的 `rule_report.json`- Evet.
 
-## Doğada üretim biçimleri
+## Gerçek üretim modeli (Yabancı üretim biçimleri)
 
-Üç örneğe göre, bir haftada bozulan bir kuralın, dörtte bir süre devam eden bir kuralın ayrılığı vardır.
+Üç çeşit karar kuralları bir dönem, bir hafta devam edebilir.
 
-**Severity tagging at write time.**Her kuralın içinde bir şey vardır .`severity`- Evet .`block`- Evet .`warn`veya`info`Kontrolcü üçü de rapor ediyor . Sürüş zamanı sadece reddediyor .`block`. Çoğu ekip ciddiyetini erken aşarken sonuncu baskı altında sessizce zayıflatır; yazma zamanında etiketleme kalibrasyonu önüne zorlar.`block`bir kural olarak `overrides.jsonl`denetim kayıtları.
+**编写时标注严重性。**Her kural taşıyım`severity`- ...`block`- Evet.`warn`Ya da`info`❖ Kontrolcü raporcı,运行时仅在`block`时拒绝──多数团队早期夸大严重性,截止日期压力下又静默削弱;编写时标注迫使事先校准──配合验证门禁(第 14 阶段 · 38),对任何`block`规则的覆盖都签名写入                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   `overrides.jsonl`审计日志。
 
-**Rule expiry as a forcing function.**Her kural bir kural içerir .`expires_at`verici, geçersiz bir kuralın 60 gün boyunca sıfır bir ihlal olduğu durumlarda bir uyarı gönderir; sonraki çeyreklik inceleme, onu tutmayı haklı çıkarır veya zayıflatır.`info`Cloudflare'ın üretimi AI Code Review verileri (Epril 2026, 131.246 inceleme 30 günde 5.169 repo üzerinde çalışmaktadır) açık bir şekilde sona ermiş olan kural setlerinin repo başına 30 kural altında kaldığını gösterdi; kullanmayan setlerin çoğu asla ateşlenmediği 80+'e yükseldi.
+**以规则过期强制审查。**Her kural taşıyım`expires_at`Gün, yazılı olarak yazıldıktan sonra 90 天──未过期规则连续 60 天零违规时,检查器发出警告;下季度审查要么说明保留理由,要么降为`info`, veya kaldırmak. Cloudflare Üretim AI Kod Özetleme Danetleri ((2026 yıl 4 月,30 天内在 5,169 仓库执行 131,246次审查) gösterir ki, açıkça geçici kurallar topluluğu her depoda 30 条 içinde kalır; geçici süre mekanizması 80 多条'ye kadar büyüdü ve çoğunluğu hiç başlamadı.
 
-**Markdown-as-source, JSON-as-cache.** `agent-rules.md`yazar dosyasıdır; `agent-rules.lock.json`Bu, kontrol cihazının sıcak yolda okuduğu bir önbellektir. Kilit, önceden görevlendirilen bir kanca ile yenilenir. Markdown farklılıkları gözden geçirilebilir; JSON analizleri her dönüşten uzak kalır.`package.json`- Ne ?`package-lock.json`ve `Cargo.toml`- Ne ?`Cargo.lock`- Evet .
+**Markdown 为源，JSON 为缓存。** `agent-rules.md`Yapılan işlevler;`agent-rules.lock.json`Bu, kontrol cihazının önceden oluşturulan küçük JSON yapılarını yüklediği için her bir turda geçmez.`package.json`- Ne ?`package-lock.json`- Evet.`Cargo.toml`- Ne ?`Cargo.lock`Benzer.
 
-## Kullan
+## 实际应用(Use It)
 
-Üretim:
+Ürün:
 
-- Claude Code, Codex, Cursor, oturma başlarında kuralları okuyor ve hareketleri reddettiklerinde onları alıntılıyor.
-- OpenAI Ajanlar SDK koruyucu perdeler giriş ve çıkış koruyucu perdeler ile aynı kontrolleri kaydeder.
-- LangGraph, uçuşda bir düğüm kural ihlal ettiğinde ateşini keser.
+- Claude Code、Code、Cursor, toplantı başlatıldığında kuralları oku, hareket etmeyi reddetmek, kuralları alıntılamak için kontrol cihazını CI'de yeniden çalıştırmak, sessizliğe sürüklenmek için
+- OpenAI Ajanlar SDK 护将相同检查注册为输入和输出护──Markdown 提供文档层的支能力,SDK 提供运行时层的支能力(Workbench Surfaces)。
+- LangGraph 中断在执行中的节点违反规则时触发──中断处理器读取规则、询问人类,再恢复──
 
-Kural kümesi, üçü de taşınabilir çünkü sadece işaretleme ve fonksiyon isimleri.
+規則集は三者間移植される, çünkü sadece Markdown加関数名である。
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-rule-set-builder.md`proje sahibi ile röportaj yapar, mevcut proza talimatlarını beş kategoriye sınıflandırır ve bir versiyon yayınlar `agent-rules.md`Bir de bir kontrol kabusu.
+`outputs/skill-rule-set-builder.md`Mülakat projesi sorumlusu, mevcut yayınlama yönlendirmesini beş sınıflara, yayın yayınlama yönlendirmesine dahil edecektir.`agent-rules.md`和检查器──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Ürününüzün gerçekten ihtiyacı varsa altıncı bir kategori ekleyin.
-2. Kontrol cihazını uzatmak, bir kuralın sertliği taşıyabilmesi için (`block`- Evet .`warn`- Evet .`info`) ve raporunu buna göre topluyor.
-3. Kontrol cihazını CI'ye bağlayın: En son ajan çalışmasında blok ağırlığı kuralının başarısız olması durumunda yapılamayı başarısız edin.
-4. Her kural için bir "geçmiş" alanı ekleyin. 90 gün boyunca kontrol başarısızlığı olmadan, kural gözden geçirilecek.
-5. Gerçek bir tane bul .`AGENTS.md`Ve beş kategori kuralları olarak yeniden yazın.
+1. Ürünler gerçekten ihtiyaç duyarken altıncı sınıfı artırmak için neden beş sınıfın birinde yer almıyor?
+2. 扩展检查器,使规则可携带严重性`block`- Evet.`warn`- Evet.`info`Raporlar:
+3. Çekicileri CI'ye bağlamak: En son akıllı vücut çalışması, yapı başarısızlığına neden oldu.
+4. Her kural arttırılır 过期 字段──90 天 没有检查失败后,规则进入审查──
+5. 找一份真实 `AGENTS.md`Ne kadar çalışılabilir, ne kadar istek?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Operational rule | "A real instruction" | A rule the workbench can check at runtime |
-| Aspirational rule | "Be careful" | A rule with no check; either delete or upgrade |
-| Definition of done | "Acceptance" | An objective, file-backed proof the task is complete |
-| Block severity | "Hard rule" | Violation halts the run; cannot be silenced without an operator |
-| Rule expiry | "Stale rule sweep" | A rule with no fails in N days is up for retirement |
+| 操作规则（Operational rule） | “真实指令” | 工作台运行时可检查的规则 |
+| 愿望规则（Aspirational rule） | “小心” | 没有检查的规则，应删除或升级 |
+| 完成定义（Definition of done） | “验收” | 有文件依据、客观的任务完成证明 |
+| 阻断级别（Block severity） | “硬规则” | 违规时停止运行，只有运维人员才能批准例外放行 |
+| 规则过期（Rule expiry） | “清扫过时规则” | N 天无失败的规则进入退役评审 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [OpenAI Agents SDK guardrails](https://openai.github.io/openai-agents-python/guardrails/)
-- [LangGraph interrupts](https://langchain-ai.github.io/langgraph/how-tos/human_in_the_loop/breakpoints/)
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)
-- [Rick Hightower, Agent RuleZ: A Deterministic Policy Engine](https://medium.com/@richardhightower/agent-rulez-a-deterministic-policy-engine-for-ai-coding-agents-9489e0561edf) üretimdeki blok/ uyarı/ bilgi ağırlığı
-- [Cloudflare, Orchestrating AI Code Review at Scale](https://blog.cloudflare.com/ai-code-review/) 131k inceleme dersi, kural kompozisyonu dersleri
-- [microservices.io, GenAI development platform — part 1: guardrails](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html) Kurallar ve İL arasındaki derin savunma
-- [Type-Checked Compliance: Deterministic Guardrails (arXiv 2604.01483)](https://arxiv.org/pdf/2604.01483) Kural olarak kontrolün üst sınırı olarak 4'ü eğ
-- [logi-cmd/agent-guardrails](https://github.com/logi-cmd/agent-guardrails) birleşme kapısı uygulaması: kapsam, mutasyon testi, ihlal bütçeleri
-- Fase 14 · 32  bu kural setinin en az çalışma masası düşüyor
-- Fase 14 · 38  Kural raporu tüketen doğrulama kapısı
-- Fase 14 · 39  kuralların uygulanmasını değerlendiren değerlendirici ajan
+- [OpenAI Agents SDK 护栏（Guardrails）](https://openai.github.io/openai-agents-python/guardrails/)
+- [LangGraph 中断（Interrupts）](https://langchain-ai.github.io/langgraph/how-tos/human_in_the_loop/breakpoints/)
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)
+- [Rick Hightower，Agent RuleZ：确定性策略引擎（A Deterministic Policy Engine）](https://medium.com/@richardhightower/agent-rulez-a-deterministic-policy-engine-for-ai-coding-agents-9489e0561edf): üretim içinde blok/ uyarı/info 严重性
+- [Cloudflare《大规模编排 AI 代码审查》（Orchestrating AI Code Review at Scale）](https://blog.cloudflare.com/ai-code-review/)13.3 bin kez inceleme, kural ve uygulama deneyimi
+- [microservices.io《GenAI 开发平台，第 1 部分：护栏》（GenAI development platform — part 1: guardrails）](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)Kurallar ve İL arasındaki derin savunma
+- [类型检查的合规：确定性护栏（Type-Checked Compliance: Deterministic Guardrails，arXiv 2604.01483）](https://arxiv.org/pdf/2604.01483)Dönüş 4 作为规则即检查的上限
+- [logi-cmd/agent-guardrails](https://github.com/logi-cmd/agent-guardrails)Şirketin yönetimi, yönetim kurulu ve yönetim kurulu üyeleri tarafından yönetilen bir kurulu kurulu olarak görevlendirildi.
+- Bölüm 14 · 32: Bu kuralların en az çalışma aşamasında yerleştirilmesi
+- 第14 阶段 · 38: Kullanım kuralları raporı verification门禁
+- Bölüm 14 · 39: Kurallar izleyen değerlendirme inceleme akıllı

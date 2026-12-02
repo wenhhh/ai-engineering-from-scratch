@@ -1,105 +1,106 @@
-# Karte Düşünüyor ve En Riskli Düşünü Önce Çözüyor
+# 绘制假设地图,先解决风险最高的一项(Haritli tahminleri ve en riskli olanı önce çöz)
 
-> Bir yol haritası, belirtilerin içinde belirsizlikleri gizler. Bir varsayım haritası, bu belirtilerin var olmayı hak etmeden önce neyin doğru olması gerektiğini ortaya çıkarır.
+> 路线图把不确定性藏在功能里.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 48
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 48 课
+**Time:** 约 65 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Önerilen çalışmaları açık varsayımlara dönüştürün.
-- Skor etkisi, belirsizlik ve geri dönüşü olmayanlık ayrı ayrı.
-- Bir sonraki deneyi hevesle değil riskle seç.
-- Denetlenmiş varsayımları kanıt ve kararlarla değiştirin.
+- Önerilen çalışmaların belirgin bir varsayım olarak çevrilmesi.
+- Bölüm: Etkilerini değerlendirmek, belirsizlik ve geri dönüşü olmayanlık
+- 风险而非热情选择下一项实验──
+- Test sübeti ile karar yerine test sübeti kullanmak
 
-## Her Binanın Bahisleri Var
+## Her yapıda bahis var.
 
-Bir olay aracı bunların hepsinin doğru olması üzerine bağlı olabilir:
+事故工具可能依赖以下条件全部成立:
 
-- Uyarı bağlamı, bir hizmeti tanımlamak için yeterli bilgi içerir;
-- Mühendisler kendileri elde etmediği bir tavsiyeye güveniyorlar.
-- istenen cevap süresi operasyonel olarak önemlidir;
-- Gerekli verilere güvensiz yetki olmadan erişilebilir;
-- iş akışı, bakımı haklı çıkarmak için yeterince sıklıkla gerçekleşir.
+- 警警上下文 yeterli bilgi tanımlama hizmetleri vardır;
+- 工程师信任并非自推推的建议;
+- 期望响应时间在运维上有意意;
+- 无需不安全权限即可访问所需数据;
+- İş akışı sıklığı, sürdürülmüş bir şekilde sürdürülmüş olduğunu kanıtlamak için yeterli.
 
-Bu uygulama görevleri değil, inşaatın değerli, kullanılabilir, uygulanabilir ve güvenli olması için şartlar.
+Bu görevlerin yerine getirilmesi değil, değerli, kullanılabilir ve güvenli koşullar oluşturmak.
 
-## Varsayım sınıfları
+## 假设类别(Kesinlik sınıfları)
 
-| Class | Question |
+| 类别 | 问题 |
 |---|---|
-| Value | Will the outcome matter enough? |
-| Usability | Can the user understand and act on it? |
-| Feasibility | Can the system produce it with available data and constraints? |
-| Viability | Can the organization sustain cost, ownership, and operation? |
-| Safety | Can it fail without unacceptable consequence? |
+| 价值（Value） | 成效是否足够重要？ |
+| 可用性（Usability） | 用户能否理解并据此行动？ |
+| 技术可行性（Feasibility） | 系统能否在现有数据与约束下产出它？ |
+| 运营可持续性（Viability） | 组织能否承担成本、责任与运营？ |
+| 安全性（Safety） | 失败时能否避免不可接受的后果？ |
 
-Varsayımları sahte ifadeler olarak yazın. Faktör yararlıdır test edilemez. On call on ten sekiz mühendis doğru hizmeti sadece okuma sonucu ile daha hızlı belirler
+Bu nedenle, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda bir araştırma yaparak, bu konuda, bu konuda bir araştırma yaparak, bu konuda, bu konuda, bu konuda, bir araştırma yaparak, bir çalışma yaparak, bu konuda,
 
-## Risk Tek Bir Sayıdır
+## Risk tek bir sayı değil.
 
-Laboratuvar birden beşe kadar üç boyut kullanıyor:
+实验使用三个 1 至 5 分维度:
 
-- **Impact:**Eğer varsayım yanlışsa zarar.
-- **Uncertainty:**mevcut kanıtların zayıflığı.
-- **Irreversibility:**Bağlılık sonrası öğrenme maliyeti.
+- **影响（Impact）：**假设为假时的损害──
+- **不确定性（Uncertainty）：**Bu konuda kanıtların zayıflığı ise çok daha fazla.
+- **不可逆性（Irreversibility）：**Yeni durumların gerekli bedelini ancak uygulamaya başlatıldıktan sonra keşfetmek mümkün oldu.
 
-Örnek puanı etkisi ve belirsizlikleri katlayıp sonra geri dönüşü olmayan bir şekilde ekler.
+Örnek sayı belirsizlik oranını çarpıp, tekrar tekrar geri dönüşü olmayan bir formülle etkileyecektir.
 
 ```mermaid
 flowchart LR
-  A[Assumptions] --> S[Score risk]
-  S --> H[Highest open risk]
-  H --> X[Cheapest decisive experiment]
-  X --> E{Evidence}
-  E -->|Supports| B[Bounded build]
-  E -->|Rejects| R[Reframe or stop]
+  A[假设] --> S[风险评分]
+  S --> H[最高未解风险]
+  H --> X[最便宜的决定性实验]
+  X --> E{证据}
+  E -->|支持| B[有边界的构建]
+  E -->|否定| R[重新界定或停止]
 ```
 
-## Bir Tesdiq Ritualı Olmayan Bir Deneyim Yapın
+## 设计实验,而非确认仪式 (Bir Deneyim Tasarımlayın, Bir Bildirme Ritualı Olmayın)
 
-Bir yararlı test:
+Kullanılabilir test aletleri:
 
-- yanlış olabilecek bir iddia;
-- bir nüfus veya gerçekçi bir örnek;
-- gözlemlenebilir bir sonuç;
-- Sonuçtan önce belirlenen bir eşiği;
-- Bir sonraki karar, geçiş, başarısızlık ve belirsiz kanıtlar için.
+- Yalancı bir konu olabilir.
+- İnsan topluluğu veya gerçek örnek;
+- Gözlem sonucu;
+- 看到结果前决定的值;
+- Başarısızlık ve belirsiz kanıtları ayırt etmek için bir sonraki adım kararlaştırmak.
 
-Takımın fikri geliştirebileceğini gösteren testlerden kaçının.
+Sadece bir takımın fikirlerini ortaya koyuyor.
 
-## Geri Dönüştürülebilirlik Düzenini Değiştirir
+## 可逆性改变顺序(Dönüştürülebilirlik Değişiklikleri Düzen)
 
-Yüksek sonuçlı, geri dönüşü olmayan seçimler daha önceki kanıtlara ihtiyaç duyar. Sadece okunur bir tekrarlama üretim entegrasyonuna öncülük edebilir. Geçici bir adaptör veri göçüne öncülük edebilir. İnsan tarafından onaylanan bir önerme otomatik eylemden önce gelebilir.
+Sonuçlar önemli ve geri dönüşü olmayan seçimler daha erken kanıtlar elde etmek gerekir.
 
-Yapının şekli belirsizlik şeklini takip etmelidir.
+Yapım çalışmalarının nasıl düzenleneceği, çözülmesi beklenen belirsizliklere bağlıdır.
 
-## Yapın
+## 动手实现(Build It)
 
-Laboratuvar varsayımları sıralar, test edilenleri açık iddialardan ayırır, en yüksek açık riskleri seçer ve yazar `outputs/assumption-map.json`- Evet .
+实验对假设排序,区分已测试与未解决主张,选择最高未解风险,并写入 `outputs/assumption-map.json`- Evet.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-En yüksek riskli varsayımla ilgili kanıtları değiştirin ve bir sonraki deneyin nasıl değiştiğini gözlemleyin.
+改变最高风险假设的证据, observe the following experiment how to change──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Yapmak istediğiniz bir özellik için beş varsayım yazın.
-2. Özellik listenizde eklenmiş bir güvenlik varsayımı ekleyin.
-3. İnşaatın durdurulmasına neden olacak bir eşiği belirleyin.
-4. Büyük bir deneyi daha ucuz bir kararlı testle değiştirin.
-5. Risk sıralamasını yol haritası önceliği ile karşılaştırın ve eşleşme eksikliğini açıklayın.
+1. Yapım için beş varsayım yazmak istiyorum.
+2. 添加功能清单遗漏 Bir güvenlik varsayımı
+3.  define a will lead to stop building value──
+4. Daha ucuz kararlılık testiyle büyük bir deneyin yerine kullanmak.
+5. Risk seviyesini ve rota haritaları önceliklerini karşılaştırın, açıklamalar uyumsuz.
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), daha derin bir taahhütten önce belirsizlikleri çözen risk odaklı bir gelişme döngüsü için.
-- [Dardenne, van Lamsweerde, and Fickas, Goal-Directed Requirements Acquisition](https://doi.org/10.1016/0167-6423(93)90021-G), engeller ve kısıtlamaların ortaya çıkmasıyla birlikte hedefleri geliştirmek için.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), daha derinlemesine girişimden önce belirsizliklerin risk-drive geliştirme döngüsünü çözmek için tartışılmaktadır.
+- [Dardenne、van Lamsweerde 与 Fickas：目标导向需求获取（Goal-Directed Requirements Acquisition）](https://doi.org/10.1016/0167-6423(93)90021-G), ayrıntılı hedefleri tartışırken, aynı zamanda engelleri ve bağları ortaya çıkarır.
 
-## Neyi Saklarsın
+## 保留产物(Neyi saklarsınız)
 
-- Tutun .`outputs/assumption-map.json`Bir sonraki ders, onu, kesin kanıtlar sağlayabilecek en küçük parça seçmek için kullanır.
+Kalmak`outputs/assumption-map.json`❖ NextKursus Seçimleri ile kararlı kanıtların en küçük parçaları üretilebilir.

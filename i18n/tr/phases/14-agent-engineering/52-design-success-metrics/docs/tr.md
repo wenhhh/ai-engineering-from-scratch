@@ -1,108 +1,109 @@
-# Sonuçlar Olmadan Önce Başarılılık Metrikleri Tasarımla
+# Sonuç ortaya çıkmadan önce tasarım başarısı göstergesi (Designing Success Metrics Before the Result Exists)
 
-> Ölçüm bir kararın cevabını vermesi, bir takla dekorasyonunu değil. Hedefle başlayın, soruları çıkarın, sonra cevap veren en küçük ölçümleri seçin.
+> 量应回答决策问题,而非装饰仪表盘──从目标出发,推导问题,再选择能回答问题的最小指标集合──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 47 and 51
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 47、51 课
+**Time:** 约 70 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Sonuç hedefiyle soru ve ölçümleri çıkarın.
-- Sonuçları gözlemlemeden önce eşiğin, pencerenin, kaynakların ve yönlerin belirlenmesini sağlayın.
-- Sonuç ölçümlerini koruma ve karşı ölçümlerle eşleştir.
-- Değerlendirme kanıtları, inşaatın desteklemesi gereken kararla uyumludur.
+- Başarı hedeflerini belirleyen sorunlar ve göstergeleri:
+- 观察结果前定义值、窗口、来源与方向──
+- Sonuç göstergesi ile                                                                                                                                                                                                                                                             
+- 让评估证匹配构建必须支持的决定――
 
-## Hedef, Soru, Metrik
+## 目標、問題、度量(Müddet, Soru, Metrik)
 
-Bir hedefle başla:
+Bir hedefden başlayarak:
 
-> Etkili hizmetin belirlenmesi için zaman azaltın, güvenli olmayan eylemleri artırmadan.
+> 缩短识别受影响服务的时间,同时不增加不安全操作──
 
-Sorular:
+推导问题:
 
-- Doğru hizmet ne kadar hızlı belirlenir?
-- Tanıdığımız servis ne sıklıkta doğru?
-- Teşhis sadece okuma yoluyla mı yapılıyor?
-- İş akışı uyarı atılmasını veya operatörün iş yükünü arttırır mı?
+- Çok hızlı bir şekilde doğru bir hizmet mi?
+- 识别出服务的比例是多少正确的?
+- Sadece okuyacak mısın?
+- 工作流, polis ihmalini veya operatörlerin iş yükünü artırdı mı?
 
-Sonra bu soruları uygulayan ölçümleri seçin.
+Sonra bu sorunları işletilenebilir ölçüm göstergesine dönüştürmeyi seçti.
 
 ```mermaid
 flowchart LR
-  G[Goal] --> Q1[Question about outcome]
-  G --> Q2[Question about risk]
-  Q1 --> M1[Outcome metric]
-  Q2 --> M2[Guardrail metric]
-  M1 --> D[Decision rule]
+  G[目标] --> Q1[成效问题]
+  G --> Q2[风险问题]
+  Q1 --> M1[成效指标]
+  Q2 --> M2[护栏指标]
+  M1 --> D[决策规则]
   M2 --> D
 ```
 
-## Bir Metrik Sözleşme Gerektirir
+## Bir Metrik Bir Sözleşme Gerektirir)
 
-Her metrik ihtiyacın var:
+Her gösterge gerektirir:
 
-| Field | Example |
+| 字段 | 示例 |
 |---|---|
-| Name | `median_identification_seconds` |
-| Direction | at most |
-| Threshold | 120 |
-| Window | ten incident replays |
-| Source | replay event log |
-| Population | on-call engineers in the pilot |
-| Kind | outcome or guardrail |
+| 名称（Name） | `median_identification_seconds` |
+| 方向（Direction） | 至多 |
+| 阈值（Threshold） | 120 |
+| 窗口（Window） | 十次事故回放 |
+| 来源（Source） | 回放事件日志 |
+| 人群（Population） | 试点中的值班工程师 |
+| 类型（Kind） | 成效或护栏 |
 
-Kaynak ve pencere olmadan bir sayı yeniden üretilemez.
+没有来源与窗口,数字无法复现;没有值,数字无法驱动决定──
 
-## Sonuç, Gardail ve karşı-metrik
+## 成效、护与反向指标(Ketişim, Garderrail ve karşı-metrik)
 
-- **Outcome metric:**istenen durum iyileşti mi?
-- **Guardrail:**sabit bir kısıtlama gerçek miydi?
-- **Counter-metric:**Yerel iyileştirme değişikliği başka bir yere zarar mı verdi?
+- **成效指标（Outcome Metric）：**期望 durumu iyileşecek mi?
+- **护栏（Guardrail）：**Sıkı bir bağ hâlâ var mı?
+- **反向指标（Counter-metric）：**Yerel iyileşme maliyetleri veya zararları başka bir yere mi taşıyacak?
 
-Bir olay iş akışı için hız yeterli değildir. Doğrulık, üretim yazıları, operatör çalışma yükü ve kayıp uyarılar hızlı ama güvenli olmayan bir sonuçtan korur.
+事故 iş akışı için, sadece hız yetersiz¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
-## Çevrimiçi ve Çevrimiçi Kanıtlar
+## 离线与在线证据(Offline ve Online Deliller)
 
-Offline tekrarlama tekrarlanabilirlik ve kenar kapsamı için yararlıdır. Sınırlı bir pilot gerçek davranış, güven ve iş akışı etkileri için yararlıdır.
+离线回放, tekrarlanabilirliği ve sınır kapsamını destekler.  边界试点, gerçek davranışları, güven ve iş akımının etkilerini gözlemlemeye yardımcı olur.
 
-Geçerli kararı cevaplayabilecek en ucuz kanıtları kullanın.
+Bu, gerçek kullanıcıların deneme riskini üstlenmesine izin vermek için, sadece gerçekleştirilen şey için değil, en düşük maliyetli kanıtlar elde etmek için kullanılabilir.
 
-## Ölçmeden Önce Karar Ver
+## Önceden karar ver, yeniden ölçmek
 
-Sonuçları görmeden önce geçiş, başarısızlık ve belirsiz yolları yazın.
+Sonuçları görmeden önce, açık sonuçları yazmak başarısız veya belirsiz olduğunda nasıl ele alınırsa, ekip, gerçekleştirilmiş olanları korumak ve değerleri düzenlemek için çalışabilir.
 
-Örnek:
+Örneğin:
 
-- Geçit: en az 0,9 saniye doğru servis hızı ve en fazla 120 saniye ortalama süresi;
-- Başarısız: üretim yazısı veya düzeltme oranı 0,75'ten aşağı;
-- belirsiz: geniş bir çeşitlilikle küçük bir gelişme, daha büyük bir tekrarlama seti gerektirir.
+- 通過: servis识别正确率至少0.9,时间中位数至多120秒;
+- 失败: herhangi bir üretim kaydı veya doğru oranı 0.75'ten düşük;
+- 模糊: küçük ve büyük bir gelişme, daha büyük bir geri dönüşüm gerektirir.
 
-## Yapın
+## 动手实现(Build It)
 
-Laboratuvar bir ölçüm planını doğruluyor, kapsamlı eşiği değerlendiriyor, eksik değerleri kaydediyor ve yazıyor `outputs/measurement-report.json`- Evet .
+实验证测量计划,评估包含边界值的值,记录缺失值,并写入 `outputs/measurement-report.json`- Evet.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Koruma metriklerini kaldırın ve sonuç metrikleri kalırken bile planın neden geçersiz olduğunu gözlemleyin.
+                                                                                                                                                                                                                                                              
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir sonuç hedefiyle üç soru çıkar.
-2. Başka bir rolye taşındığı maliyeti yakalayan bir karşı-metrik ekleyin.
-3. Her metrik için kaynağı, nüfus ve pencereyi tanımlayın.
-4. Değerler oluşturmadan önce geçerli, başarısız ve belirsiz kararlar yazın.
-5. Toplamak kolay ama kararı değiştiremeyecek bir metrik belirleyin.
+1. Bir başarı hedefi ile üç sorunu yönlendirelim.
+2.                                                                                                                                                                                                                                                               
+3. Her bir gösterge için bir kaynak, bir insan topluluğu ve bir pencere tanımlanır.
+4. Önemli bir değer oluşturmak için, başarısızlık ve belirsiz kararlar alınmalıdır.
+5. Bir kolay bir şekilde toplanıp değiştiremeyeceğin bir belirteci bul, onu kaldır.
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Basili, Software Modeling and Measurement: The Goal/Question/Metric Paradigm](https://drum.lib.umd.edu/items/8119803a-362b-42ec-b6ce-2311713e7236), açık hedeflerden operasyonel ölçümleri çıkarmak için.
-- [Basili, Caldiera, and Rombach, The Goal Question Metric Approach](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf), yöntemi geri bildirim ve geliştirme sistemi olarak kullanmak için.
+- [Basili：软件建模与测量，目标／问题／度量范式（Software Modeling and Measurement: The Goal/Question/Metric Paradigm）](https://drum.lib.umd.edu/items/8119803a-362b-42ec-b6ce-2311713e7236), açık hedeflerden kullanılabilir ölçümler hakkında tartışmak.
+- [Basili、Caldiera 与 Rombach：目标—问题—度量方法（The Goal Question Metric Approach）](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf)Bu yöntemin, karşılaştırıldığında, geliştirme sistemleri olarak kullanılacağı tartışılmıştır.
 
-## Neyi Saklarsın
+## 保留产物(Neyi saklarsınız)
 
-- Tutun .`outputs/measurement-report.json`. Prototip, pilot veya üretim aşamasında kanıt kapısı tanımlanır.
+Kalmak`outputs/measurement-report.json`                                                                                                                                                                                                                                                              

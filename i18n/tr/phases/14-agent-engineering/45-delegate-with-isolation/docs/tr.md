@@ -1,109 +1,110 @@
-# Delege Agent İzolasyon ve Birleştirme Sözleşmeleri ile Çalışır
+# 通過隔離与合并契约委派智能体工作(Verili temsilci İş İşleşme ve birleşme sözleşmeleri ile)
 
-> Paralel ajanlar, iş bağımsız olduğunda duvar zamanını tasarruf eder. Aksi takdirde, net bir görevi daha hızlı bir başarısızlık oranı ile bir koordinasyon soruna dönüştürürler.
+> Sadece birbirinden bağımsız çalışırlar, aynı zamanda akıllı bedenler gerçek zaman tasarrufu için çalışır.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 39 and 44
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 39、44 课
+**Time:** 约 70 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Delegasyonun gerçek bağımsızlık ile haklı olup olmadığını karar verin.
-- Her işçiye özel bir dosya sahibilik ve açık bir kanıt ver.
-- Bilgisayarın işlevsel dalgaları bağımlılıklardan.
-- Birleştirme sözleşmesini tasarlayın.
+- Gerçek bağımsızlık kararları komisyonun mantıklı olup olmadığını gösterir.
+- Her çalışan için özel bir belgeye sahiplik hakkı ve açıklama belgesi dağıtılmaktadır.
+- 根据依赖计算执行波次――
+- 設計合并契约,安全组合智能体工作──
 
-## Paralellik Denemesi
+## 并行性检验 (Parallelizm Testi)
 
-Daha fazla ajan olduğu için delegasyon yapmayın.
+Bu yüzden kullanılabilir zekâlı daha fazla yetkiliyi bulunmaya çalışmayın.
 
-- İki soruşturma farklı bilinmeyen konulara bağımsız olarak cevap verebilir.
-- iki uygulama, birbirinden ayrı dosya ve sözleşme yapmaktadır;
-- bir incelemeci tamamlanmış bir eseryi değiştirmeden kontrol edebilir;
-- Yerel iş devam ederken yavaş bir dış kontrol yapılabilir.
+-  iki araştırma farklı bilinmeyen konulara bağımsız olarak cevap verebilir;
+-  iki farklı anlaşma ve belgelerin gerçekleşmesi;
+- 审查者可检查已完成产品而不修改它;
+- 缓慢的外部检查可与本地工作同时运行──
 
-Ajanların aynı dosyalara, aynı çözülmemiş kararlara ya da aynı değişen ortamlara ihtiyaç duyduğu zaman çalışmayı seri tutun.
+Eğer akıllı bir vücut aynı dosyalara ihtiyaç duyarsa, aynı kararlılık veya aynı değişen ortamda, devamlı bir şekilde hareket eder.
 
-## Bir İş Birliği Bir Sözleşme
+## 工作单元就是契约 (Bir İş Birimi Bir Sözleşmedir)
 
-Her birim için aşağıdaki ihtiyaçlar vardır:
+Her birim için gerekli olan:
 
-| Field | Meaning |
+| 字段 | 含义 |
 |---|---|
-| Goal | One observable result |
-| Owner | One accountable worker |
-| Paths | Exclusive write ownership |
-| Dependencies | Completed units required before starting |
-| Proof | Exact evidence returned to the integrator |
-| Handoff | Files changed, decisions made, remaining risk |
+| 目标（Goal） | 一个可观察结果 |
+| 负责人（Owner） | 一个承担责任的工作者 |
+| 路径（Paths） | 独占写入所有权 |
+| 依赖（Dependencies） | 开始前必须完成的单元 |
+| 证明（Proof） | 返回给集成者的确切证据 |
+| 交接（Handoff） | 变更文件、所作决定、剩余风险 |
 
-Backend'i kullanmak  iş birimi değildir. Duplikat kontrolü uygulayın `app/accounts.py`ve odaklı hesap testi ile kanıtlayın.
+İşleme sonrası birim değil.`app/accounts.py`Tekrar kontrol gerçekleştirmek için, fokus hesap testi kullanmak bunu kanıtlamak için yeterli değil.
 
-## Tekrarlık Üç Katmanlı
+## 隔離的三个层次 (Ayrınma Üç Katmanlı)
 
-1. **Filesystem isolation:**Ayrı çalışma ağaçları veya kum kutuları, kazara paylaşılmış düzenlemeleri önler.
-2. **Ownership isolation:**Sözleşmeler iki işçinin aynı yolun kasıtlı olarak düzenlenmesini engeller.
-3. **State isolation:**Ayrı kayıtlar ve çıkışlar bir çalışanın diğer çalışanın kanıtlarını üst yazmasını engeller.
+1. **文件系统隔离（Filesystem Isolation）：**独立工作树或沙箱防止意外共享编辑──
+2. **所有权隔离（Ownership Isolation）：**契约防止 iki işçi aynı yolla edit etmeyi istemez.
+3. **状态隔离（State Isolation）：**独立日志与输出 bir işçinin diğerinin kanıtı üzerine örtbas etmesini önlemek.
 
-Dosya sisteminin izole edilmesi mülkiyetin çözülmesini sağlamaz. İki temiz iş ağacı hala çelişkili tasarımlar üretebilir. Birleştirme sözleşmesi iş başlamadan önce paylaşılan arayüzleri çözmelidir.
+文件系统隔离不能解决所有权──两个干净工作树仍可能产出冲突设计──合并契约必须在工作开始前解决共享接口问题──
 
 ```mermaid
 flowchart TD
-  P[Approved plan] --> A[API work unit]
-  P --> D[Docs work unit]
-  A --> H1[Proof and handoff]
-  D --> H2[Proof and handoff]
-  H1 --> R[Read-only integration review]
+  P[已批准计划] --> A[API 工作单元]
+  P --> D[文档工作单元]
+  A --> H1[证明与交接]
+  D --> H2[证明与交接]
+  H1 --> R[只读集成审查]
   H2 --> R
-  R --> G[Full verification gate]
+  R --> G[完整验证关卡]
 ```
 
-## Birleştiren İşleri Yeniden Yapmaz
+## 集成者不重做工作 (Integrator İşleri Yeniden Yapmaz)
 
-Entegreci:
+集成者应:
 
-1. Her teslimatın belirlenmiş alanına uygun olduğunu onaylayın;
-2. Sadece işçinin özetini değil, kanıt çıkışını okuyun.
-3. bağımlılık sırasındaki değişiklikleri birleştirir;
-4. Tüm çapraz birim kapısını çalıştırmak;
-5. Gizli alan genişlemesini reddetmek;
-6. Çatışmaları yeni kararlar olarak kaydetmek, sessiz düzenlemeler değil.
+1. 确认每份交接符合分配范围;
+2. 阅读证明输出,而不只是工作者摘要;
+3. 按依序组合变更;
+4. 运行完整的跨单元关卡;
+5.  gizlenme alanının genişlemesini reddetmek;
+6. Çatışma kaydını yeni kararlar için, sessizce düzenlemek yerine.
 
-Eğer entegrasyon bir işçinin sonuçlarının çoğunu yeniden yazmak gerektiriyorsa, orijinal parçalanma yanlış olmuştur.
+Eğer bir bütünleşme işçinin büyük kısmını yeniden yazması gerekiyorsa, orijinal ayrılma yanlış bir sonuç olacaktır.
 
-## İnsan ve ajan rolü
+## 人工与智能体角色 (İnsan ve ajan rolleri)
 
-Delegasyon insan yargılarını ortadan kaldırmaz. İnsan hala kamu davranışını, riskini, yetkiyi veya geri dönüşü olmayan maliyetleri değiştiren seçimlere sahip. Ajanlar sınırlı araştırma, uygulama, doğrulama ve inceleme sahip olabilir.
+Komisyon, yapay yargıyı ortadan kaldırmayacaktır. Açık davranışları, riskleri, yetkileri veya geri dönüşü olmayan maliyetleri değiştirme seçeneği hala yapayındır. Akıllı bedenler sınırlı araştırmalar, gerçekleştirmeler, doğrulama ve incelemeler yapabilir.
 
-Bu kalibrli bir özerkliktir: kanıt ve geri dönüş güçlü olduğu yerlerde sistem özgürlük sağlar ve sonuçları yüksek olduğu yerlerde kontrol noktası gerektirir.
+Bu, kalibrli özerklik (Calibrated Autonomy): kanıt ve geri dönüşü, yeterli zaman özgürlüğü sağlamak, son büyük zaman ayarlama kontrol noktası
 
-## Yapın
+## 动手实现(Build It)
 
-Laboratuvar yol üst üstelik kontrol eder, bağımlılıkları doğruluyor, güvenli yürütme dalgalarını hesaplar ve yazıyor `outputs/delegation-plan.json`- Evet .
+实验检查路径重叠、验证依赖、计算安全执行波次,并写入 `outputs/delegation-plan.json`- Evet.
 
-Çık:
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Doktora ait birimi değiştir .`app/`Planın engellenmesi gerekir çünkü ana yol API birimiyle örtüşüyor.
+Arşivini birleştirmek için`app/`◊ planın durdurulması gerekir, çünkü bu yollar API'yle 单元重叠――
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Gerçek bir değişimi iki bağımsız çalışma birimine ve bir entegratöre ayırın.
-2. Tekrar bağımsız görünen bir paralel bölünme bul.
-3. Sadece bir gerçek tablosu olan okuma-yalnız araştırma çalışanını ekleyin.
-4. Son değiştirilmiş dosya seti ile tüm birim sözleşmelerini kontrol eden bir birleşme kapısı ekleyin.
-5. Bağımlılığı geçersiz olan bir işçi için iptal kuralı tanımlayın.
+1. Gerçekleşmek ve iki bağımsız çalışma birimi ve bir bütünleşmeci olarak bölünmek.
+2. şebekeme kararını açıklamak için bağımsız görünen bir ortaklık bul.
+3. 添加一个只读研究工作者,输出事实表──
+4. 添加合并关卡,将最终变更文件集合与全部单元契约比对对──
+5. İşçi başarısızlığı için kuralları tanımlamak
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Reid Smith, The Contract Net Protocol](https://doi.org/10.1109/TC.1980.1675516), dağıtılmış görev dağılımı ve sonuç raporlamalarının erken bir şekilde resmi olarak değerlendirilmesi için.
-- [Eric Horvitz, Principles of Mixed-Initiative User Interfaces](https://dl.acm.org/doi/10.1145/302979.303030), otomasyonun ne zaman harekete geçmesi ve kontrolü bir kişiye ne zaman geri vermesi gerektiğine karar vermek için.
+- [Reid Smith：契约网协议（The Contract Net Protocol）](https://doi.org/10.1109/TC.1980.1675516), dağıtılmış görev dağılımı ve sonuç raporlarının erken biçimlendirilmesi üzerine bir açıklama.
+- [Eric Horvitz：混合主动用户界面原则（Principles of Mixed-Initiative User Interfaces）](https://dl.acm.org/doi/10.1145/302979.303030), otomatisiyon hakkında konuşmalı, kontrolü ne zaman geri vermeli, ne zaman hareket etmeli, ne zaman yapmalı.
 
-## Neyi Saklarsın
+## 保留产物(Neyi saklarsınız)
 
-- Tutun .`outputs/delegation-plan.json`- Bölünmenin neden güvenli olduğunu, her yolun kimin sahip olduğunu ve birleştirmenin ne kanıt alması gerektiğini kaydeder.
+Kalmak`outputs/delegation-plan.json`                                                                                                                                                                                                                                                              

@@ -1,123 +1,124 @@
-# Ajanlar için Oyuncu Modülü  Async Mesajlar ve Tiplenen Çalışma Zamanları
+# 智能体的参与者模型:异步消息与带类型运行时(Agentler için Aktör Model  Async Mesajlar ve Tiplenmiş Çalışma Zamanları)
 
-> Ajanlar aktörler olarak: async mesaj değişimi, olay yönlendirici yöneticiler, hata izolesi, doğal eşzamanlılık. AutoGen v0.4 (Microsoft Araştırmaları, Ocak 2025) bu model etrafında ajan orkestrasyonu yeniden tasarladı; çerçeve şimdi bakım modunda, Microsoft Agent Framework (halk ön izleme Ekim 2025) ile üretim varisi olarak.
+> Bu model üzerinde yeni bir şekilde tasarlanmış olan akıllı vücut düzenlemesi; bu çerçeve şu anda sürdürülmekte olan Microsoft Agent Framework tarafından üretilen ve ardından yapılan bir proje.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 12（工作流模式，Workflow Patterns）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Aktör modelini açıkla: ajanlar aktör olarak, mesajlar tek IPC olarak, aktör başına başarısızlık izolyasyonu.
-- AutoGen v0.4'in üç API katmanının adını verin  Core, AgentChat, Ekstensiyonlar  ve her biri ne için.
-- Mesaj teslimatını manipülasyondan ayırmanın neden hata izolesi ve doğal eşzamanlılık sağladığını açıklayın.
-- Python'da bir stdlib aktör çalıştırma zamanını uygulayın ve iki ajan kod değerlendirmesi akışını ona aktarın.
+- 描述参与者模型(Actor model):智能体即参与者,消息是唯一进程间通信(IPC) modu, her katılımcı单独隔离故障──
+- AutoGen v0.4'in üç API katmanı:Core,AgentChat,Ekstensiyonlar ve kendi kullanımları
+- 解释为什么将消息传递与处理解,故障隔离和自然并发,故障隔离和自然并发,故障隔离和自然并发,故障隔离和自然并发,故障并发,故障并发,故障并发,故障并发,故障隔离和自然并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障并发,故障,故障并发,故障,故障并发,故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故故
+- Python standards kitlesini kullanan katılımcıların çalışmasını gerçekleştirdiğinde, iki akıllı kod değerlendirme süreci üzerine taşınır.
 
-## Sorun
+## 问题(Problem)
 
-Çoğu ajan çerçeve sinkron: bir ajan üretir, bir ajan tüketir, bir çağrı yığınında. Başarısızlıklar yığın çöküyor. Eşzamanlılık bağlanır. dağıtım yeniden yazılmayı gerektirir.
+Çoğu akıllı beden çerçevesinin aynıdır: bir akıllı beden üretir, diğerinin tüketimi, 调用中──失败会使调用崩,并发是后附的,分布式部署需要重写──
 
-AutoGen v0.4'in cevabı: oyuncu modeli. Her ajan özel bir posta kutusuna sahip bir oyuncu. Mesajlar tek etkileşimdir. Çalışma zamanı teslimatı manipülasyondan ayırır. Başarısızlıklar tek bir oyuncuya izole edilir. Eşleşme doğaldır. dağıtım sadece farklı bir nakledir.
+AutoGen v0.4'in cevabı katılımcı modelidir. Her akıllı vücut özel bir alıcı kutusuna sahip katılımcıdır. Bilgi, yalnızca bir iletişim biçimidir, çalıştırıldığında teslim edilecek ve anlaşılacak.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Oyuncular
+### 参与者(Aktörler)
 
-Bir aktörün:
+参与者拥有:
 
-- Özel bir devlet (birden hiç dokunmamıştır).
-- Bir posta kutusu (eğitim kuyrusu).
-- Bir yöneticisi:`receive(message) -> effects`Efektleri " yanıt " , " başka bir aktörüne gönder " , " yeni aktör yarat " , " güncelleme durumu " , " kendisini durdur " .
+- Özel durum, dışı kesinlikle doğrudan ziyaret edilmez.
+- Bu da bir haber.
+- 处理器:`receive(message) -> effects`, etkisi diğer katılımcılara gönderilebilir yeni katılımcılar oluşturmak, kendiliğinden yenilemesini durdurmak.
 
-İki oyuncu hafızayı paylaşamaz, sadece mesaj gönderebilirler.
+İki katılımcı kaydı paylaşamaz, sadece mesaj gönderebilir.
 
 ### Üç API katmanı
 
-AutoGen v0.4 yüzeyini üç bölüme ayırır:
+AutoGen v0.4 bağlantıyı üç katı olarak bölüyor:
 
-1. **Core.**Düşük düzeyde aktörler çerçevesini. `AgentRuntime`- Evet .`Agent`- Evet .`Message`- Evet .`Topic`- Asynk mesaj değişimi, olay yönlendirici.
-2. **AgentChat.**Görev yönlendirici yüksek düzeyde API (v0.2'nin ConversableAgent'inin yerine geçiyor). `AssistantAgent`- Evet .`UserProxyAgent`- Evet .`RoundRobinGroupChat`- Evet .`SelectorGroupChat`- Evet .
-3. **Extensions.**Entegre: OpenAI, Anthropic, Azure, araçlar, bellek.
+1. **Core。**Alt katılımcı çerçevesinde,`AgentRuntime`- Evet.`Agent`- Evet.`Message`- Evet.`Topic`异步消息交换,事件驱动──
+2. **AgentChat。**任务驱动的高层 API,替代 v0.2 的 ConversableAgent──包含 `AssistantAgent`- Evet.`UserProxyAgent`- Evet.`RoundRobinGroupChat`- Evet.`SelectorGroupChat`- Evet.
+3. **Extensions。**集成层, OpenAI, Antropic, Azure, Tool and Memory, dahil olmak üzere.
 
-### Neden kopartma önemli?
+### Neden çözülmesi önemli?
 
-V0.2 modelinde, arama yapılıyor.`agent_a.chat(agent_b)`Agent_b'nin geri dönmesine kadar ajan_a'yı sinkron olarak bloke eder.`send(agent_b, msg)`Agent_b'nin posta kutusuna mesajı koyar ve geri gönderir.
+V0.2 modelinde,调用`agent_a.chat(agent_b)`A.B.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.`send(agent_b, msg)`Bu, üç sonuç getirir:
 
-- **Fault isolation.**A. A.  çalıştırma zamanı B'nin yöneticisinde başarısızlığı yakalar ve ne yapılması gerektiğine karar verir (log, yeniden denemek, ölü harf).
-- **Natural concurrency.**Bir seferde birçok mesaj uçuyor; aktörler posta kutusunu aynı anda işliyor.
-- **Distribution-ready.**Posta Kutusu + nakliye, oyuncunun işlem içinde ya da başka bir ev sahibi üzerinde olmasına rağmen aynı soyutlama.
+- **故障隔离（Fault isolation）。**智能体 B 崩 崩 不会使智能体 A 崩;运行时捕获B 处理器的失败,再决定如何处理,如记录、重试、送入死信队列──
+- **自然并发（Natural concurrency）。**Aynı zamanda birçok haber var, farklı katılımcılar kendi alıcı kutularını işlemeyi başlatıyorlar.
+- **适合分布式（Distribution-ready）。**Katılımcı aynı süreçte ya da başka bir ev sahibi üzerinde olsun, alıcı kutusu +                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
 ### Topolojiler
 
-- **RoundRobinGroupChat.**Ajanlar bir sırada sırayla döner.
-- **SelectorGroupChat.**Seçim ajanı, konuşma bağlamına göre kimden sonra gideceğini seçer.
-- **Magentic-One.**Web tarama, kod işleme, dosya işleme için referans çoklu ajan ekibi AgentChat'te inşa edilmiş.
+- **RoundRobinGroupChat。**智能体按固定顺序轮流执行──
+- **SelectorGroupChat。**选择器智能体根据对话上下文决定下一位执行者──
+- **Magentic-One。**面向网页浏览、代码执行、文件处理的参考多智能体团队, AgentChat 之上建立的
 
-### Gözlemsellik
+### 可观测性 (Körülebilirlik)
 
-OpenTelemetry desteği yerleştirilmiştir. Her mesaj bir uzantı yayar; araç çağrıları taşıyor `gen_ai.*`2026 OTel GenAI semantik sözleşmelerine göre özellikler (Desin 23).
+内置 OpenTelemetry 支持──每条消息输出一个跨度(Spanish),工具调用按照 2026 年 OTel GenAI 语义约定(第 23 课)携带 `gen_ai.*`属性──
 
-### Durum: Bakım modusu
+### 状态:维护模式(Status: bakım modusu)
 
-2026'un başlarında: AutoGen v0.7.x araştırma ve prototip oluşturmak için istikrarlıdır. Microsoft, aktif gelişimini Microsoft Agent Framework'e, üretim halefi (halk ön izlemesi 1 Ekim 2025; 1.0 GA'nın 2026'ın ilk çeyreğinin sonuna yöneliktir) değiştirdi.
+2026 yılının başında, AutoGen v0.7.x  sabit, araştırma ve orijinal kullanılabilir. Microsoft, son ürünlerin üretime yönlendirildiği üzerinde yoğunlaşacak. Microsoft Agent Framework, 1.0 resmi olarak yayınlandı.
 
 ```figure
 actor-mailbox
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`STDlib aktör çalıştırma zamanını uyguluyor:
+`code/main.py`实现标准库参与者运行时:
 
-- `Message`  ile yazılmış yararlı yük`sender`- Evet .`recipient`- Evet .`topic`- Evet .`body`- Evet .
-- `Actor` soyut olarak `receive(message, runtime)`- Evet .
-- `Runtime` ortak bir kuyruk, teslimat, başarısızlık izolyasyonu ile olay döngüsü.
-- İki oyuncuyla bir demo:`ReviewerAgent`inceleme kodu, `ChecklistAgent`bir kontrol listesini yürütürler. Bir anlaşma olana kadar mesajları değiştirirler.
+- `Message`:带类型载荷,包含 `sender`- Evet.`recipient`- Evet.`topic`- Evet.`body`- Evet.
+- `Actor`:带 `receive(message, runtime)`Çıkarım sınıfı.
+- `Runtime`Bu, bir grup kişilik bir ilişki içermektedir.
+- 双参与者演示:`ReviewerAgent`评审代码,`ChecklistAgent`运行检查清单;两者交换消息直到达成共识──
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-İz mesaj teslimatını, diğerini çarpmayan bir aktörde simülasyon bir başarısızlığı ve ortak bir hüküm üzerine birleştiğini gösterir.
+轨迹展示消息投递、 bir katılımcı simulye bir hata meydana geldi ve diğerinde çökmedi, ayrıca iki taraf da ortak bir sonuca vardılar.
 
-## Kullan
+## 实际应用(Use It)
 
-- **AutoGen v0.4/v0.7**Araştırma, prototip oluşturma, çoklu ajanlı modeller için sabit.
-- **Microsoft Agent Framework** üretim varisi (toplu ön izleme Ekim 2025); aynı oyuncu model fikirleri yenilenmiş bir API'de.
-- **LangGraph swarm topology**(Daahi 13)  Ortak araçlar ile paylaşılmış el uzatma yoluyla benzer bir model.
-- **Custom actor runtime** belirli bir nakliye ihtiyacınız olduğunda (NATS, RabbitMQ, gRPC).
+- **AutoGen v0.4/v0.7**(维护中): araştırma, orijinal ve çok zeki vücut modelini destekleme.
+- **Microsoft Agent Framework**:生产继任者,2025 年 10 月公开预览; yenilenmiş API'de aynı katılımcı model düşüncelerini kullanmak
+- **LangGraph 群体拓扑（Swarm topology）**(第 13 课): ortak araçlar ile ortak bir şekilde benzer bir model gerçekleştirmek.
+- **自定义参与者运行时（Custom actor runtime）**: belirli bir transmissi zaman, örneğin NATS、RabbitMQ、gRPC。
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-actor-runtime.md`verilen bir çok ajanlı görev için minimum bir oyuncu çalıştırma süresi ve bir takım şablonu (RoundRobin veya Selector) oluşturur.
+`outputs/skill-actor-runtime.md`Çok sayıda akıllı vücut görevleri oluşturmak için en az katılımcı kullanılırken ve takım modülü, RoundRobin veya Selector seçilebilir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir ölü harf sırası ekleyin: bir işçi kaldırdığında, başarısız mesajı insan denetimi için park edin. DLQ oyuncakınıza ne sıklıkla vurulur?
-2. Uygulama`SelectorGroupChat`: bir seçiciler oyuncusu, konuşma durumuna göre bir sonraki mesajı işleyenleri seçer.
-3. dağıtılmış taşımacılığı ekle: işlem içindeki kuyrukları JSON-over-HTTP sunucusu için değiştirin, böylece aktörler ayrı süreçlerde çalışabilir.
-4. Mesaj başına bir OTel uzantısı (veya bir no-op stand-in) gönderin.`gen_ai.agent.name`- Evet .`gen_ai.operation.name`23. Ders için.
-5. AutoGen v0.4'in mimarlık yazısını okuyun. Oyuncaklarınızı gerçeklere taşıyin.`autogen_core`Üretim sırasında neyi atlattın ki?
+1. 添加死信队列(Dead-letter queue,DLQ): işlemci sıradan bir şekilde atılır, başarısız bir haber kalır, yapay bir kontrol için geçerlidir.
+2.  gerçekleştirmek `SelectorGroupChat`Seçimci: Seçimci katılımcı: Dialog Status
+3. 添加分布式传输: JSON-over-HTTP  sunucuları kullanarak süreç içi sıraları değiştirerek katılımcıların farklı süreçlerde çalışmasına olanak sağlar.
+4. Bu, bir diğer gelişme ve gelişme yoluyla gerçekleşecek.`gen_ai.agent.name`- Evet.`gen_ai.operation.name`- Evet.
+5. 阅读 AutoGen v0.4 架构文章──将玩具实现迁移到真实 `autogen_core`API... Üretim için önemli olan hangi konuları unuttuğunuzu?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Actor | "Agent" | Private state + inbox + handler; no shared memory |
-| Message | "Event" | Typed payload; the only way actors interact |
-| Inbox | "Mailbox" | Per-actor queue of pending messages |
-| Runtime | "Agent host" | Event loop that routes messages and isolates failures |
-| Topic | "Channel" | Named publish-subscribe route between actors |
-| Fault isolation | "Let it crash" | One actor failing does not crash others |
-| RoundRobinGroupChat | "Fixed-rotation team" | Agents take turns in order |
-| SelectorGroupChat | "Context-routed team" | Selector picks who goes next |
-| Magentic-One | "Reference team" | Multi-agent squad for web + code + files |
+| 参与者（Actor） | “智能体” | 私有状态 + 收件箱 + 处理器，没有共享内存 |
+| 消息（Message） | “事件” | 带类型载荷，是参与者唯一交互方式 |
+| 收件箱（Inbox） | “邮箱” | 每参与者的待处理消息队列 |
+| 运行时（Runtime） | “智能体宿主” | 路由消息并隔离故障的事件循环 |
+| 主题（Topic） | “通道” | 参与者间命名的发布订阅路由 |
+| 故障隔离（Fault isolation） | “让它崩溃” | 单个参与者失败不会使其他参与者崩溃 |
+| RoundRobinGroupChat | “固定轮转团队” | 智能体按顺序轮流执行 |
+| SelectorGroupChat | “上下文路由团队” | 选择器决定下一位执行者 |
+| Magentic-One | “参考团队” | 面向网页、代码、文件的多智能体团队 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [AutoGen v0.4, Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) Yeniden tasarlanmış bir görev
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) Grafik şeklinde alternatif
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) AutoGen'in varsayılan olarak yaydığı alanlar
+- [AutoGen v0.4，Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/): yeniden tasarlanmış yazı
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview)Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil: Şekil
+- [OpenTelemetry GenAI 语义约定（Semantic conventions）](https://opentelemetry.io/docs/specs/semconv/gen-ai/):AutoGen 默认输出跨度──

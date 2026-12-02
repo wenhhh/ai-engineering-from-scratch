@@ -1,134 +1,135 @@
-# Düşünceler ve Yöntemler Ağacı: Kasıtlı Arama
+# Fikirler ve düşünceler ağacı: Kasıtlı arama)
 
-> Tek bir düşünce zinciri yörüngesinde geriye dönmek için yer yoktur. ToT (Yao et al., 2023) mantıklaşmayı her düğümde kendi kendini değerlendirme ile bir ağaca dönüştürür. LATS (Zhou et al., 2024) Monte Carlo Ağacı Araması altında ToT ile ReAct ve Reflexion'ı birleştirir. 24'in oyunu% 4'ten (CoT) % 74'e (ToT) gidiyor; LATS HumanEval'de% 92.7'e ulaşır.
+> 单条思维链(Chain-of-thought,CoT)轨迹没有回溯空间──思维树(Tree of Thoughts,ToT,Yao 等人,2023) düşünceyi ağaca çevirir, ve her noktaya kendi kendini değerlendirir.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 03 (Reflexion)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 03（Reflexion）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Arama gibi çerçeve mantığı: düğümler "fikirler", kenarlar "genişlemeler", değer "ne kadar umut verici".
-- Kendini değerlendirmekle stdlib ToT tarzı BFS ağaç araması uygulayın.
-- Seçim / genişletme / simülasyon / geri yayılma ile oyuncak LATS MCTS döngüsüne uzan.
-- Arama ne zaman jeton katılayıcısına değer olduğunu (24'in oyunu, kod üretimi) ve tek bir yoldaki yeterli olduğunu (sadece S&A) karar verin.
+- Bu nedenle, değerli değerler, değerli değerler ve değerli değerler, değerli değerler ve değerler, değerli değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler ve değerler, değerler, değerler ve değerler, değerler, değerler, değerler, değerler, değerler, değerler, değerler, değerler, değerler, değerler, değerler, değerler, değerler, değerler, değerler, değerler.
+- Sınıfı kullanmak için kullanın.
+- 扩展为玩具 LATS MCTS 循环,包含选择、扩展、模拟和反向传播──
+- 判断何时值得承受搜索带来的词元倍增,如24点游戏、代码生成;何时单条轨迹就够用,如简单问答──
 
-## Sorun
+## 问题(Problem)
 
-Düşünce zinciri bir çizgici yürüyüştür. Eğer ilk adım yanlış ise, sonraki her adım kötü bir varsayım üzerinde çalışır. 24 Oyunda (+ − × ÷ ile dört rakam kullanın 24 yapmak için), GPT-4 CoT% 4 doğruluğa ulaşır.
+Düşünce zinciri, tek bir yol boyunca adım adım düşünülür. Eğer ilk adım hata yapılırsa, sonraki her adım yanlış bir öneme dayanır. 24 noktalık oyun boyunca, dört rakam ve + − × ÷ ile hesaplanan 24, GPT-4 CoT'nin doğruluk oranı sadece %4'dir.
 
-Düşünceye ihtiyaç duyulan şey, birden fazla aday önerme, değerlendirme, umut verici olanları seçme ve kapalı uçlar ortaya çıktığında geri adım atma yeteneğidir.
+推理, birçok aday sunmak, değerlendirmek, seçmek ve ölüm yoluna doğru geri dönme yeteneği gerekir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Düşünceler Ağacı (Yao et al., NeurIPS 2023)
+### Düşünceler Ağacı, Yao 等人, NeurIPS 2023)
 
-Her düğüm, tutarlı bir orta adım ("bir düşünce") dir. Her düğüm K çocuk düşüncelerine genişleyebilir. LLM, her düğümü bir puanlama sorgulaması ile kendiliğinden değerlendirir. Arama ağacı  BFS, DFS veya ışın keşfeder.
+Her nokta bir bağlantılı orta adımdır, yani 一段思考── her nokta K 个子思考──LLM kullanın.
 
 ```
-                     (root: "find 24 from 4 6 4 1")
+                     (根节点（root）: "find 24 from 4 6 4 1")
                     /               |            \
-           ("6 - 4 = 2")    ("4 + 1 = 5")    ("4 * 6 = 24")  <- Score: HIGH
+           ("6 - 4 = 2")    ("4 + 1 = 5")    ("4 * 6 = 24")  <- 评分（Score）: HIGH
               /   \              |                  |
           ...    ...          ...                finish
 ```
 
-Kendini değerlendirmek yük taşıyan bir parça.`sure / likely / impossible`sınıflandırma, `1..10`İddianlar arasında oylama ve sayısal puan.
+Özö değerlendirmesi önemli bir süreçtir.`sure / likely / impossible`- Evet.`1..10`24 puanlık oyunda, üç kişi de CoT, GPT-4'in doğruluk oranından %4'ten %74'e yükseldi.
 
-### LATS (Zhou et al., ICML 2024)
+### LATS(Zhou 等人,ICML 2024)
 
-LATS, MCTS'de ToT, ReAct ve Reflexion'ı birleştirir. LLM üç rol oynar:
+LATS  MCTS  framework 统一 ToT、ReAct 和 Reflection──LLM  role:
 
-- **Policy**: aday olarak bir sonraki eylemleri önerin (ReAct tarzı).
-- **Value function**: kısmi bir yoldur (ToT tarzı kendi kendine değerlendirme).
-- **Self-reflector**Bu nedenle, bu programın başarısız olması durumunda, doğal dilde bir yansıma (Yansıma tarzı) yazın ve onu gelecekteki yayımları yeniden düşünmek için kullanın.
+- **策略（Policy）**: öneri Next step candidat行动, ReAct 风格──
+- **价值函数（Value function）**:为部分轨迹评分, ToT 风格的自我评估──
+- **自我反思器（Self-reflector）**Başarısız olduğunda, Reflexion biçimini kullanarak, gelecekte bir biçim biçimi oluşturmak için yeniden bir başlangıç yaptırmak için yazın.
 
-Çevre geri bildirimleri ( gözlemler) değer fonksiyonuna karışır, böylece arama sadece model görüşleri değil, gerçek araç sonuçları ile bilgilendirilir. Kağıt zamanında sonuçlar: HumanEval pass@1 92.7% GPT-4 (SOTA), WebShop ortalaması 75.9 GPT-3.5 ile (gelişmiş gradient tabanlı ince ayarlama).
+环境反,即观察结果, will mix into value function, make search based on real tool results,而不只是模型意见──论文发表时的结果是: GPT-4 kullanımı HumanEval 上 92.7% 通过@1,为当时最佳; GPT-3.5 kullanımı WebShop 上平均得分 75.9, 基于梯度的微调──
 
-### MCTS, en az
+### MCTS 最简说明(MCTS, en az)
 
-Her iterasyon için dört aşama:
+Her zaman dört aşama vardır:
 
-1. **Select** UCT (Ağaçlara bağlı üst güven) kullanarak kökten yapraklara yürüyün.
-2. **Expand** politika yoluyla K çocukları doğurmak.
-3. **Simulate** politikayı kullanan bir çocuğun dağıtımı, değer işlevi (veya çevre ödülü) ile sayfayı puanlayın.
-4. **Backpropagate** ziyaret sayısını ve değer tahminlerini güncelleme yolu.
+1. **选择（Select）**Ağaçlara bağlı yüksek güven, UCT), kök noktasından yaprak noktasına kadar.
+2. **扩展（Expand）**K 个子节点的策略生成: K 个子节点的策略生成: K 个子节点的策略生成: K 个子节点的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略的策略
+3. **模拟（Simulate）**Bu nedenle, değer fonksiyonları veya çevresel ödüller için değer noktası değerlendirmeleri için, stratejileri kullanmak ve bu yöntemleri kullanmak için, değer fonksiyonları veya çevresel ödüller için değerlendirmeleri kullanmak için, değer değerlendirmeleri ve değerlendirmeleri kullanmak için, değerlendirmeleri ve değerlendirmeleri kullanmak için, değerlendirmeleri ve değerlendirmeleri kullanmak için, değerlendirmeleri ve değerlendirmeleri kullanmak için, değerlendirmeleri ve değerlendirmeleri kullanmak için, değerlendirmeleri ve değerlendirmeleri kullanmak için.
+4. **反向传播（Backpropagate）**Yol boyunca ziyaret sayısı ve değer değerlendirmeyi güncelleme
 
-UCT formülü: `Q(s, a) + c * sqrt(ln N(s) / N(s, a))`Birinci terim sömürüdür, ikincisi keşif.`c`Görev başına.
+UCT 公式:`Q(s, a) + c * sqrt(ln N(s) / N(s, a))`◊ 1. hedef kullanmak, 2. hedef keşfetmek, 2. hedef ayarlamak.`c`- Evet.
 
-### Maliyet gerçekliği
+### 成本现实(Kost gerçekliği)
 
-Arama jetonları patlatır. ToT on Game of 24 CoT jetonlarının 1001000x'ini kullanır. LATS benzer. Bu ücretsizdir; rezerve arama için:
+搜索使词元使用量激增──24点游戏上 ToT 使用 CoT 的 1001000 倍词元,LATS 也类似──
 
-- Tek bir yoldaki görevler kanıtlanmış olarak yetersiz (Game of 24, karmaşık kod).
-- Duvar saati doğru olmaktan daha az önemli olan görevler.
-- Ucuz ve güvenilir bir değer fonksiyonu olan görevler (kod için birim testleri, matematik için açık hedef).
+- 已证明单条轨迹不够的任务,如24点游戏、复杂代码──
+- Gerçeklik, gerçekte daha önemli bir görevdir.
+- ¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢
 
-Göreviniz tek doğru cevabı ve gürültülü bir değerlendirmeci varsa, arama genellikle işleri daha da kötüleştirir  "iyi puan" yanlış bir cevap bulur.
+Eğer görev sadece bir doğru cevap ise, değerlendirme cihazının gürültüsü çok büyükse, arama durumunu daha da kötüleştirir: Bu bir                                                                                                                                                                                                                                                
 
-### 2026 konumlandırma
+### 2026 yılının konumlandırılması
 
-Çoğu üretim ajanı LATS çalıştırmaz. Araç tabanlı doğrulama ile ReAct çalıştırırlar (CRITIC, Ders 05). Arama uzmanlık nişlerinde görünür:
+Büyük çoğunluk akıllı beden üretir LATS değil, ancak KRAKT'e göre birleştirilmiş araçlar üretir.
 
-- Değer fonksiyonu olarak testleri yapan kodlama ajanları (HumanEval tarzı).
-- Çoklu sorgu yollarını keşfeden derin araştırma ajanları.
-- LangGraph altgrafları içinde planlama ağır iş akışları.
+- Test, HumanEval gibi değer fonksiyonlarının kodlanmış akıllı bir vücut olarak kullanılır.
+- 探索多条查询路径的深度研究智能体──
+- LangGraph 子图中高度依赖规划工作流──
 
-AlphaEvolve (Disim 11) 2025'in aşırılığıdır: kod üzerinde evrimsel arama, makine kontrol edilebilir fitness, sınır kazançları (56 yıl içinde ilk 4x4 matmul gelişim).
+AlphaEvolve (第 11 课) 2025 yılının en önemli örneği: kod geliştirme arama (代码进行进化搜索) Evolutionary search),机器可检查的适应度 (机器可检查的适应度) Fitness) , 56 yıl içinde ilk kez 4x4 矩阵乘法 (矩阵乘法)  geliştirme (前沿的进步) 
 
 ```figure
 tree-of-thoughts
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`Uygulamaları:
+`code/main.py`实现:
 
-- "Seçim aritmetik operasyonları" görevinde küçük bir ToT BFS.
-- UCT seçimi ile aynı görev üzerinde bir oyuncak LATS MCTS döngüsü (Seçim / Genişlet / Simülasyon / Geri Yayınlama).
-- Simvolik puan artı kendi başına değer puanı oluşturan bir değer fonksiyonu.
+-                                                                                                                                                                                                                                                               
+- Aynı görev üzerinde çalıştırılan oyuncaklar LATS MCTS döngüsü, seçimi içerir, genişletilir, benzerlik gösterir, ters yönde yayılır ve UCT seçimini kullanır.
+- Görevi değer fonksiyonu, karakter değerlendirmesi ile kendi kendini değerlendirmek için bir grup oluşturulur.
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-İzleme, ToT'nin BFS ile bir düğüm başına üç aday genişletilmesini, LATS'in MCTS üzerinden en iyi dağıtımda birleştiğini göstermektedir.
+轨迹展示 ToT 如何使用BFS为每个节点扩展三个候选,并与LATS 通过MCTS 收到最佳模拟轨迹的过程对比──两者都会印字元数──
 
-## Kullan
+## 实际应用(Use It)
 
-LangGraph, ToT tarzı keşifini altgraf kalıpları olarak gönderir; LangChain ekibinin LATS'deki blogu (Mayıs 2024) referans öğretmenidir. LlamaIndex bir `TreeOfThoughts`2026 üretim ajanlarının çoğu için bu model bir`if task_complexity > threshold: use_search()`gate  ders 05'teki değerlendirici-optimizeci örneğini gör.
+LangGraph 以子图模式提供 ToT 式探索;LangChain 团队 2024 yıl Mayıs LATS hakkında bloglar is reference tuturs。LlamaIndex 提供 `TreeOfThoughts`智能体── 2026 yılının çoğu için, bu model`if task_complexity > threshold: use_search()`门禁后;参见第 05 课的评估器-优化器 (Buyuncusu-Optimizer) 模式──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-search-policy.md`Görev biçimi, bütçe ve değerlendirici sadakati verildiği için lineer ReAct, ToT, LATS ve evrimsel arama arasında seçimler yapar.
+`outputs/skill-search-policy.md`Görev biçimi, bütçe ve değerlendirme cihazı güvenliği üzerine, tek bir çizgiyle ReAct、ToT、LATS ve gelişmiş arama arasında seçim yapın.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Oyuncak LATS'i UCT c=0.1 vs c=2.0 ile çalıştır.
-2. MCTS hala en iyi yaprakı bulur mu? en az sinyal-gürültü toleransı nedir?
-3. Beam-search ToT uygulamak (her seviyede en üst düzeyde tutun) ve BFS ile karşılaştırın.
-4. LATS Bölümü 5.1'i okuyun. HumanEval yörüngesi sayısını yeniden üretin: bildirilen geçit@1'e ulaşmak için kaç çıkış gerekiyor?
-5. LATS makalesindeki "LATS daha az yardımcı olduğunda" konusundaki tartışmayı okuyun. Arama stratejisine göre bir paragraflı bir karar kuralını yazın.
+1. UCT c=0.1 ve c=2.0 ile ayrılığı 运行玩具 LATS──轨迹有什么变化?
+2. 换成噪音更大的价值评分器,即加入随机扰动――MCTS'in en iyi noktalarını bulabilecek mi?
+3. 实现束搜索 ToT,每层保留前 k 个节点,并与BFS比较──词元预算紧张时哪一种更好?
+4. 阅读 LATS 第 5.1 节──复现 HumanEval'ın yol sayısı: ulaşmak için hangi yöntemleri kullanmak gerekir?
+5. 阅读LATS 论文关于LATS 何时帮助较小的讨论──写一段决策规则,将任务形态映射到搜索策略──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Tree of Thoughts | "Branching CoT" | Yao et al. — tree of thought nodes with self-evaluation |
-| LATS | "MCTS for LLMs" | Zhou et al. — unifies ToT + ReAct + Reflexion under MCTS |
-| UCT | "Upper confidence bound" | Select formula balancing exploitation (Q) and exploration (ln N / n) |
-| Value function | "How good is this state" | Prompted LLM score or environment reward; feeds backprop |
-| Policy | "Action proposer" | ReAct-style generator; emits candidate next thoughts/actions |
-| Rollout | "Simulated trajectory" | Walk from a node to a leaf using policy, score with value |
-| Backpropagate | "Update ancestors" | Push the leaf's reward up the path, updating visit counts and Q |
-| Search cost | "Token explosion" | 100-1000x CoT on Game of 24; budget before you adopt |
+| 思维树（Tree of Thoughts） | “分支式 CoT” | Yao 等人提出，由带自我评估的思考节点构成的树 |
+| LATS | “面向 LLM 的 MCTS” | Zhou 等人提出，在 MCTS 下统一 ToT + ReAct + Reflexion |
+| 树置信上界（UCT） | “置信上界” | 平衡利用（Q）与探索（ln N / n）的选择公式 |
+| 价值函数（Value function） | “这个状态有多好” | 提示词诱导的 LLM 评分或环境奖励，用于反向传播 |
+| 策略（Policy） | “行动提议器” | ReAct 式生成器，输出下一步候选思考或行动 |
+| 模拟轨迹（Rollout） | “模拟的轨迹” | 使用策略从节点走到叶节点，再用价值函数评分 |
+| 反向传播（Backpropagate） | “更新祖先节点” | 将叶节点奖励沿路径向上传递，更新访问次数与 Q |
+| 搜索成本（Search cost） | “词元激增” | 24 点游戏中为 CoT 的 100-1000 倍，采用之前先做预算 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Yao et al., Tree of Thoughts (arXiv:2305.10601)](https://arxiv.org/abs/2305.10601) Kanonik kağıt
-- [Zhou et al., LATS (arXiv:2310.04406)](https://arxiv.org/abs/2310.04406) MCTS'ler Refleksiyon geri bildirimleri ile
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) Arama için altgraf modelleri
-- [AlphaEvolve (arXiv:2506.13131)](https://arxiv.org/abs/2506.13131) Programatik değerlendirmecilerle evrimsel araştırma
+- [Yao 等人，思维树（Tree of Thoughts，arXiv:2305.10601）](https://arxiv.org/abs/2305.10601)Klasik makale:
+- [Zhou 等人，LATS（arXiv:2310.04406）](https://arxiv.org/abs/2310.04406)Bu yüzden, bu konuda bir şey yapmamalıyız.
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview): arama için kullanılır
+- [AlphaEvolve（arXiv:2506.13131）](https://arxiv.org/abs/2506.13131): Uses of proceduralisation evaluator's evolution search

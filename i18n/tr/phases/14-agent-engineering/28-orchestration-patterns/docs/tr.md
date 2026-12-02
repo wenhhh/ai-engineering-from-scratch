@@ -1,141 +1,142 @@
-# Orkestralama Şekilleri: Gözetmen, Swarm, Hierarşik
+# 编排模式:监督者、群体与层式(Orkestrasyon Şablonları: Gözetmen, Swarm, Hierarşik)
 
-> 2026 çerçevelerinde dört orkestrasyon kalıbı tekrarlanır: denetçi-işçi, sürüm / eşeğen, hiyerarşik, tartışma. Anthropic'in rehberliği: "Bu ihtiyaçlarınız için doğru sistemi oluşturmakla ilgilidir". Basit bir şekilde başlayın; tek bir ajan artı beş iş akışı kalıbı yetersiz olduğunda topoloji ekleyin.
+> 2026 yılı çerçevesinde dört düzenleme modeli tekrar tekrar ortaya çıkıyor: denetçi ve çalışan, grup / nokta karşı nokta, seviye biçimi, tartışmalar.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 12 (Workflow Patterns), Phase 14 · 25 (Multi-Agent Debate)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 12（工作流模式），第 14 阶段 · 25（多智能体辩论）
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Dört tekrarlanan orkestrasyon modelini ve her birinin ne zaman uygun olduğunu söyleyin.
-- 2026 LangChain önerisini açıklayın: Araç-sağlama tabanlı denetim vs. denetim kütüphaneleri.
-- Anthropic'in "doğru sistemi oluştur" kuralını ve topoloji seçimini nasıl kapatacağını açıklayın.
-- Dörtünü de ortak bir yazılı LLM'ye karşı uygula.
+- Dört çeşit düzenleme modunu ve uygulanabilir koşullarını listedelim.
+- 描述 2026年 LangChain's recommendations: Based tool调用监督, with监督者库的比较──
+- Antropik'in  yapılandırılması  prensibi, ve nasıl bağlanır  seçim 
+-  aynı yazı üzerine kurulmuş LLM, standart kitaplarını kullanarak dört farklı model gerçekleştirmek.
 
-## Sorun
+## 问题(Problem)
 
-Ekipler, ihtiyaçları olmadan önce "çoklu ajan"a ulaşırlar. Dört örneği çerçevelerde tekrarlanır; bir kez isimlendirilebildikten sonra doğru olanı  seçebilir veya topolojiyi tamamen atlayabilirsiniz.
+チーム往往未明的需求, önce çok zeki vücutları kullanmak için kullanılır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Gözetmen işçi
+### 监督者与工作者 (Söyge ve işçi)
 
-- Merkez yönlendirme LLM uzman ajanlara gönderir.
-- Karar verir: kendine dön, uzmanına teslim, sonlandır.
-- Uzmanlar birbirleriyle konuşmazlar; tüm yönlendirmeler gözetmenden geçiyor.
+- Central route tarafından LLM görevleri uzman akıllı bedenlere dağıtacak.
+- Kendi döngüsüne dönmeyi veya uzmanlara ulaşmayı veya sonlandırmayı kararlılıkla kabul eder.
+- 专家之间不直接交流,所有路由都经过监督者──
 
-Çerçeve: LangGraph `create_supervisor`, Anthropic orkestrator-işçiler, CrewAI Hierarşik süreç.
+Çevre:Langgraph `create_supervisor`、Antropik 编排器与工作者、CrewAI 层级流程(Hiyerarşik süreç)
 
-**2026 LangChain recommendation:**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `create_supervisor`- Daha iyi bağlam mühendisliği kontrolü sağlar.
+**2026 年 LangChain 建议：**通过直接工具调用实现监督,而不是使用 `create_supervisor`Bu daha net bir üst aşağı yazılı kontrol sağlar, her uzmanın ne görmesini karar vermesi gerekir.
 
-### Swarm / peer-to-peer
+### 群体 / 点对点(Swarm / peer-to-peer)
 
-- Ajanlar doğrudan ortak bir alet yüzeyi üzerinden teslim.
-- Merkez yönlendirici yok.
-- Gözetmenden daha düşük gecikme (çıkışlar daha az).
-- (Tek kontrol noktası yok)
+- 智能体 共有工具 接口 直接交接──
+- - Hayır.
+- Gözcülerin sayısı daha az olduğu için geç kalıyor.
+- Daha zor analiz, çünkü tek bir kontrol noktası yok.
 
-Çerçeve: LangGraph sürüm topolojisi, OpenAI Ajanlar SDK teslimatları (bütün ajanlar diğerlerine teslim edebilecekleri zaman).
+Çevreye Çekilmek için:LangGraph 群体拓,OpenAI Ajanlar SDK 交接(当所有智能体都可交给其他所有智能体时)
 
-### Yerarşik
+### 层级式 (Hiyerarşik)
 
-- İşçilerin yönetimi yapan denetçiler, işçilerin yönetimi yapan alt denetçiler.
-- LangGraph'de yuva altgrafları olarak uygulanır; CrewAI'de yuva ekipleri olarak uygulanır.
-- İşlem karmaşıklığı karşılığında büyük ajan popülasyonlarına ölçekler.
+- 监督者管理子监督者,子监督者管理工作者。
+- LangGraph'de Nested Çizgilik için, CrewAI'de Nested Teams için gerçekleştirilmiştir.
+- Çok sayıda akıllı vücuda yayılabilir, maliyetleri ise karmaşıklık ve yükümlülüktür.
 
-İhtiyacınız olduğunda: tek bir denetim yöneticisinin bağlam bütçesinde tüm uzmanların tanımları bulunamadığında.
+需要它的条件:单个监督者的上下文预算不能容纳所有专家的描述──
 
-### Tartışma
+### 辩论(Debate)
 
-- Paralel öneriler + tekrarlı çapraz eleştiriler (Denevi 25).
-- Aslında orkestrasyon değil  daha fazla doğrulama  ama çerçevelerde topoloji seçimi olarak ortaya çıkar.
+- Ve bunu yaparak, bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir bir de bir de bir de bir de bir de bir de bir de bir bir de bir de bir de bir de bir de bir bir de bir de bir de bir bir de bir de bir de bir de bir bir de bir bir de bir de bir de bir de bir de bir de bir de bir bir bir de bir de bir de bir de bir de bir de bir bir de bir de bir de bir de bir de bir de bir de bir de bir de bir bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de bir de
+- 严格说更接近验证而不是编排,但框架中会将其列为拓选择.
 
-### Otonom ekipler vs. Deterministik akışlar
+### Özerk ekipler vs. belirleyici akışlar)
 
-CrewAI iki dağıtım modunu resmileştirdi:
+CrewAI iki farklı görevliyi resmi olarak ayırt edecek:
 
-- **Flow**Deterministik olaylara dayalı otomasyon için (önlendirilen üretim başlangıç noktası).
-- **Crew**özerk rol tabanlı işbirliği için.
+- **Flow**Bu, bir üretim başlangıcı olarak önerilen bir olayın otomatikleştirilmesine neden olur.
+- **Crew**: Role's kendiliğinden işbirliği üzerine
 
-Bu yukarıdaki dört örneğe ortogonal ancak topoloji haritasıdır: Flow tipik olarak bir yönetici veya hiyerarşiktir; Crew tipik olarak bir LLM yönlendiricisi ile bir yönetici.
+Bu, yukarıdaki dört modelden bağımsızdır, ancak genişliğe göre görüntülenebilir: Akış genellikle bir denetçi veya bir seviye biçimiyle kullanılır; Ekip genellikle LLM 路由器ı ile bir denetçi kullanır.
 
-### Antropik'in rehberliği
+### Antropik 的建议(Antropik'in rehberliği)
 
-"LLM alanında başarı en gelişmiş sistemi oluşturmakla değil, ihtiyaçlarınız için doğru sistemi oluşturmakla ilgilidir".
+LLM alanında başarı elde etmek, en karmaşık sistemleri oluşturmakla değil, kendi ihtiyaçlarına uygun bir sistem oluşturmakla ilgilidir.
 
-Kararlı karar:
+决策顺序:
 
-1. Tek ajan + iş akışı örneği (Desin 12)  buradan başlıyor.
-2. Gözetmen-işçi  2-4 uzmanınız varsa.
-3. Zatenlik, akıl açısından netlikten daha önemli olduğunda 
-4. Yerarşik  yalnızca denetim bağlamı bütçesi başarısız olduğunda.
-5. Tartışma , maliyetten daha önemli olan doğruluk olduğunda.
+1. 单个智能体 + 工作流模式 (BİZİNİNİZ)
+2. 监督者与工作者:  2 位专家时。
+3. 群体: 延迟比推理过程清晰度更重要时──
+4. 层级式: sadece gözlemci üzerinde aşağıdaki bütçe eksikliği sırasında
+5. Devam: Precision rate is more important than cost
 
-### Bu kalıp yanlış gittiğinde
+### 模式的失效点(Bu kalıp yanlış gittiğinde)
 
-- **Topology-first thinking.**"Bir çok ajanın ne sorunu çözdüğünü belirlemeden önce çok ajanın ihtiyacımız var".
-- **Bouncing handoffs in swarm.**A -> B -> A -> B. Hop sayıcıları kullanın.
-- **Fake hierarchy.**Üç katman "işletme" için, iki takım yıkılır.
+- **拓扑优先思维（Topology-first thinking）。**Daha önce neyi çözmek istediğini henüz belirlemediğimiz için, daha fazla akıllı kişiye ihtiyacımız olduğunu söylemeye başlayın.
+- **群体中的往返交接（Bouncing handoffs in swarm）。**A -> B -> A -> B。应使用跳数计计器。
+- **虚假层级（Fake hierarchy）。**Sadece iki gerçek takım var, ama bu üç katlı bir kurum.
 
 ```figure
 orchestration-pattern
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`stdlib'de, bir yazılı LLM'ye karşı dört örneği de uyguluyor:
+`code/main.py`Yazılara dayalı LLM, standart kitaplarını kullanarak dört farklı modülün gerçekleşmesini sağlar:
 
-- `Supervisor`- Merkez yönlendirici.
-- `Swarm` Doğrudan elverilerle eş-bir.
-- `Hierarchical` denetim kurumlarının denetçileri.
-- `Debate` paralel öneriler + eleştiriler.
+- `Supervisor`:中央路由器。
+- `Swarm`Dönüşüm: doğrudan iletişim yoluyla gerçekleşme nokta karşı nokta işbirliği.
+- `Hierarchical`:监督者监督者──
+- `Debate`Şirketin başkanı:并行提议者加批评──
 
-Her desen aynı üç niyetle görev (iç geri ödeme / hata / satış) ile çalışır.
+Her türlü işlem aynı üç amaçlı görev: geri ödeme, eksiklik, satış.
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Çıktı: örneğe göre iz + çalışma sayısı. Gözetmen en temiz; sürüm en kısa; hiyerarşik en derin; tartışma en pahalı.
+输出:逐模式追踪与操作数──监督者最清晰,群体最短,层级式最深,辩论最昂贵──
 
-## Kullan
+## 实际应用(Use It)
 
-- **LangGraph**Gözetmenlik ve hiyerarşik (bir yuva olarak yerleştirilmiş alt grafikler) için.
-- **OpenAI Agents SDK**Yönetim kurulu görevlileri için.
-- **CrewAI Flow**üretim belirleyici için.
-- **Custom**Tartışma için veya tam kontrol istediğinizde.
+- **LangGraph**: için;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+- **OpenAI Agents SDK**:                                                                                                                                                                                                                                                               
+- **CrewAI Flow**: üretimdeki belirlenme süreci için kullanılır
+- **自定义实现（Custom）**• tartışmaya veya kesin kontrol gerektirir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-orchestration-picker.md`Topolojiyi seçip uyguluyor.
+`outputs/skill-orchestration-picker.md`選択方法拓并实现它──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir yönlendiriciyi çıkararak bir işçiyi bir sürüye dönüştürün.
-2. 3 kez atladıktan sonra atlamak için bir hop counter ekleyin.
-3. 12 uzman alanı için iki seviye hiyerarşik bir sistem oluşturmak.
-4. Üretim şeklinde bir iş yükü üzerinde dört örneği profil edin. Hangisi hangi ölçüm üzerinde kazanır (keniklilik, maliyet, doğruluk, hata çözülebilirlik)?
-5. Anthropic'in "Efek Bir Ajan Oluşturma" yazısını okuyun.
+1. 移除路由器,将监督者与工作者转换为群体──何会出问题?
+2. Bir kaç kez reddettiğini anlayabilir mi?
+3. 12 uzman alanında iki katlı sistem inşa edilmesi için.
+4. Üretim çalışma yükü üzerinde dört modülün analiz edilmesi. Her biri gecikme, maliyet, doğruluk oranları, ayarlanabilirlik göstergesi üzerinde hangi yöntemi kazanır?
+5. 阅读Antropic构建有效智能体(Constructing Effective Agents)  Her üretim süreci dört modden biriye yerleştirilir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Supervisor-worker | "Router + specialists" | Central LLM dispatches to specialists; they don't talk to each other |
-| Swarm | "Peer-to-peer" | Direct handoffs via shared tools; no central router |
-| Hierarchical | "Supervisors of supervisors" | Nested subgraphs for large populations |
-| Debate | "Proposer + critique" | Parallel proposers, cross-critique (Lesson 25) |
-| Tool-call-based supervision | "Supervisor without a library" | Implement supervisor as direct tool calls for context control |
-| Crew | "Autonomous team" | CrewAI's role-based collaboration mode |
-| Flow | "Deterministic workflow" | CrewAI's event-driven production mode |
+| 监督者与工作者（Supervisor-worker） | “路由器 + 专家” | 中央 LLM 分派给专家；专家互不交流 |
+| 群体（Swarm） | “点对点” | 通过共享工具直接交接，没有中央路由器 |
+| 层级式（Hierarchical） | “监督者的监督者” | 为大量智能体构建嵌套子图 |
+| 辩论（Debate） | “提议者 + 批评” | 并行提议者、交叉批评（第 25 课） |
+| 基于工具调用的监督（Tool-call-based supervision） | “不用库的监督者” | 通过直接工具调用实现监督者，控制上下文 |
+| Crew | “自主团队” | CrewAI 基于角色的协作模式 |
+| Flow | “确定性工作流” | CrewAI 事件驱动的生产模式 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) beş model + ajan vs iş akışı
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) Gözetmen, sürüm, hiyerarşik
-- [CrewAI docs](https://docs.crewai.com/en/introduction) Ekip vs Akış
-- [Du et al., Society of Minds (arXiv:2305.14325)](https://arxiv.org/abs/2305.14325) Tartışma modeli
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)Beş mod: Akıllı vücut ve çalışma akımı
+- [LangGraph 概览](https://docs.langchain.com/oss/python/langgraph/overview):监督者、群体、层级式
+- [CrewAI 文档](https://docs.crewai.com/en/introduction)- Çekim ve akış
+- [Du 等，心智社会（Society of Minds，arXiv:2305.14325）](https://arxiv.org/abs/2305.14325):辩论模式

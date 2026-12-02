@@ -1,44 +1,44 @@
-# Yetenek kütüphaneleri ve ömür boyu öğrenme (Voyager)
+# 技能库与终身学习(İşsel Kitaplık ve Hayat boyu öğrenme,Gemiş)
 
-> Voyager (Wang et al., TMLR 2024) yürütülebilir kodu bir beceri olarak değerlendirir. beceriler çevre geri bildirimleri ile adlandırılır, geri alınır, yapılandırılır ve gelişir. Bu Claude Agent SDK beceri, beceri kit ve 2026 beceri kütüphane örneği için referans mimarisi.
+> Voyager(Wang 等人,TMLR 2024) olacak executable kodı gör görme becerisi(Skil) 』技能名稱、可检索、可组合,并由环境反推动改进──这是Claude Agent SDK 技能、技能kit 和 2026 yıl技能库模式的参考架构──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT), Phase 14 · 08 (Letta Blocks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）、阶段 14 · 08（Letta 记忆块，Letta Blocks）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Voyager'ın üç bileşeninin adını verin  otomatik ders programı, beceri kütüphanesi, tekrarlayıcı uyarı  ve her birinin rolü.
-- Voyager'ın neden primitif emirler yerine hareket alanı kodunu oluşturduğunu açıkla.
-- Kayıt, çekim, kompozisyon ve başarısızlık yönlendirilmiş geliştirme ile stdlib beceri kütüphanesi uygulayın.
-- Voyager'ın örneğini 2026 Claude Ajanı SDK becerileri ve beceriler ekosistemi üzerine haritasın.
+- Voyager'ın üç bileşeni anlatın: otomatik dersler, otomatik dersler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler, beceriler ve beceriler.
+- Voyager'ın neden başlangıç emri yerine kod olarak ayarlandığını açıklayın.
+- Standartlar Kütüphanesi ile kayıt, arama, birleştirme ve başarısızlık yönlendirme geliştirme becerileri desteklemeyi gerçekleştirmek.
+- "Voyager" modelini 2026 yılına kadar görüntülemek için Claude Agent SDK  beceri ve beceri kit 生态。
 
-## Sorun
+## 问题(Problem)
 
-Her seansta her yeteneği sıfırdan yeniden inşa eden ajanlar üç yanlış şeyi yapar:
+Her konuşma, tüm zekâlı bedenlerin yeniden inşa yeteneğini baştan başlatacak ve üç hata yapacaktır:
 
-1. **Waste tokens.**Her görev aynı mantıkları tekrar ortaya çıkarır.
-2. **Lose progress.**A seansında öğrenilen bir düzeltme, B seansına geçmez.
-3. **Fail on long-horizon composition.**Karmaşık görevler yetenek hiyerarşilerine ihtiyaç duyar; tek atışlı istekler bunları ifade edemez.
+1. **浪费词元（Waste tokens）。**Her görev aynı düşünceyi yeniden ortaya çıkarır.
+2. **丢失进展（Lose progress）。**A öğrendiğimiz düzeltme B konuşmaya geçemez.
+3. **无法完成长时程组合（Fail on long-horizon composition）。**karmaşık görevler yetenek seviyesine ihtiyaç duyar, tek bir öneride bulunamaz.
 
-Voyager'ın cevabı: Her tekrar kullanılabilir yeteneği bir kütüphaneye kaydedilen, benzerlik ile geri alabilen, diğer becerilerle uyumlu ve uygulamalar tarafından geri bildirimlerle geliştirilen bir kod parçası olarak değerlendirin.
+Voyager'ın cevabı: Her bir tekrarlanabilir kapasiteyi isimlendirme kod parçası olarak görerek, deposeye, benzerlik araştırmasına göre, diğer beceri kitlesine göre, ve uygulamaya göre karşı geliştirmeye göre,
 
-## Anlaşım
+## 概念(Konsep)
 
-### Üç bileşen
+### Üç parça)
 
-Voyager (arXiv:2305.16291) bir ajanı çevreleyen bir yapı:
+Voyager ((arXiv:2305.16291) etrafında aşağıdaki bileşenler organizasyon
 
-1. **Automatic curriculum.**Meraklılık yönlendirilen bir teklifçi, ajanın mevcut beceri setine ve çevre durumuna göre bir sonraki görevi seçer.
-2. **Skill library.**Her beceri uygulanabilir bir koddur. Bir görev başarılı olduğunda yeni beceri eklenir. beceri sorgu-tökümsel benzerlik ile alınır.
-3. **Iterative prompting mechanism.**Başarısız olduğunda, ajan, yürütme hataları, çevre geri bildirimleri ve kendi kendini doğrulama çıkışı alır, sonra becerileri geliştirir.
+1. **自动课程（Automatic curriculum）。**Bu nedenle, bu konuda bir araştırma yaparak, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev seçmek için, bir sonraki görev yapmak için, bir sonraki görev yapmak için, bir sonraki görev yapmak için, bir sonraki görev yapmak için, bir sonraki görev yapmak için, bir sonraki görev yapmak için, bir sonraki görev yapmak için, bir sonraki görev yapmak için, bir başlı bir görev yapmak için, bir başlı bir görev yapmak için, bir başlı bir görev yapmak için, bir başlı bir görev yapmak için,
+2. **技能库（Skill library）。**Her bir beceri, bir görev başarısı sırasında yeni beceri eklemek, sorgu ve açıklama arasındaki benzerlik arayışı beceri.
+3. **迭代提示机制（Iterative prompting mechanism）。**失败时,智能体接收执行错误、环境反和自我验证输出,再改进技能──
 
-Minecraft değerlendirmesi (Wang et al., 2024): 3.3 kat daha benzersiz öğeler, 8.5 kat daha hızlı taş aletler, 6.4 kat daha hızlı demir aletler, 2.3 kat daha uzun harita geçişleri ile temel çizgiler.
+Minecraft 评估(Wang 等人,2024) gösterir ki, 基线 ile karşılaştırıldığında, benzersiz eşya sayısı 3.3 kat, taş yapımcılık hızı 8.5 kat, demir yapımcılık hızı 6.4 kat, harita keşif mesafesinin 2.3 katı.
 
-### Eylem alanı = kod
+### 行动空间 = 代码(Etkinlik alanı = kod)
 
-Çoğu ajan ilkel komutlar gönderir. Voyager JavaScript fonksiyonlarını gönderir.
+Büyük çoğunluk akıllı vücut output original order,Voyager 输出 JavaScript 函数──
 
 ```
 async function craftIronPickaxe(bot) {
@@ -49,99 +49,100 @@ async function craftIronPickaxe(bot) {
 }
 ```
 
-Alt yeteneklerden oluşan, açıklama ve yerleştirme üzerine tuşlanmış, bir istek değil bir program olarak alınan.
+Bu bilgi, bir bilgi ve bilgi kaynağı olarak tanımlanır ve bir bilgi kaynağı olarak tanımlanır.
 
-Bu 2026 Claude Agent SDK yeteneği: Adlı, geri alabilir bir kod parçası ve ajanın talep üzerine yüklediği talimatlar.
+İşte 2026 yılında Claude Agent SDK'ın becerileri: Naming, can-can-can kod parçaları,
 
-### Yeteneklerin alınması
+### 技能检索(İş becerisi)
 
-Yeni görev "Elmas Çekimci Yap".
+Yeni bir görevle karşı karşıya kalmak için bir elmas üretmek için, akıllı beden:
 
-1. Görev tanımını yerleştirir.
-2. Top-k benzer beceriler için beceri kütüphanesine sor.
-3. Geri alınır `craftIronPickaxe`- Evet .`mineDiamond`- Evet .`placeCraftingTable`Veb.
-4. Yeni beceriyi geri alınan ilkelerden + yeni mantıktan oluşturur.
+1. Görev tanımlama için yerleştirme oluşturmak.
+2. 查询技能库中最相似的顶级技能──
+3. 检索   检索`craftIronPickaxe`- Evet.`mineDiamond`- Evet.`placeCraftingTable`- Evet.
+4. Araştırma yapılmış temel becerileri yeni bir mantık yapımıyla yeni beceriler geliştirmek için kullanın.
 
-Bu, MCP kaynakları (Fase 13) ve Agent SDK becerileri uygulamasının kalıbıdır: mevcut göreve yönelik bir bilgi/kod yüzeyi üzerinde geri alınma.
+İşte MCP  ресурс (Sınıf 13) ve Agent SDK  becerileri gerçekleştirme modeli: Bilgi ve kod aralığında arama, ve mevcut görevlere sınırlı değildir.
 
-### İteratif rafine
+### 代改进 (İteratif gelişme)
 
-Voyager'ın geri bildirim döngüsü:
+Voyager'ın karşı döngüsü:
 
-1. Ajan bir beceri yazıyor.
-2. Yetenek çevreyle karşı karşıya.
-3. Üç sinyalden biri geri geliyor:`success`- Evet .`error`(Tapalı izlerle),`self-verification failure`- Evet .
-4. Ajan, sinyali bağlam olarak kullanarak yeteneği yeniden yazıyor.
-5. Başarıya veya maksimum atışlara kadar.
+1. 智能体编写技能──
+2. 技能在环境中运行──
+3. 返回三种信号之一:`success`- Evet.`error`(带堆轨迹)`self-verification failure`- Evet.
+4. 智能体以信号为上下文重写技能──
+5. 循环 until success or reach the maximum number of rounds. Başarılılığa ulaşana kadar döngü.
 
-Bu, çevre temelli doğrulama ile kod üretimi için uygulanan Self-Refine (Dene 05) dir. CRITIC (Dene 05), doğrulayıcı ile aynı dış araçlarla örnektir.
+Bu, kendi kendini geliştirmek için kod üretmeye uygulanır ve çevreye dayalı olarak test edilir.
 
-### Eğitim programı ve araştırmalar
+### 课程与探索 (Kürükulum ve araştırma)
 
-Voyager'ın eğitim modülü, ajanın ne yaptığını ve henüz yapmadığını temel alarak "öldeki yakınlarda bir sığınak inşa et" gibi görevleri önerir.
+Voyager'ın program modülü, akıllı bedenin mevcut yeteneklerine ve henüz tamamlanmamış çalışmalarına göre,  göl kenarında inşaat sığınağı  gibi görevler önerilmektedir.
 
-Üretim ajanları için bu, "kayıp olan" operatör olarak çevrilmektedir: mevcut beceri kütüphanesi ve bir alan göz önüne alındığında, henüz hangi beceriyi kapsamıyoruz?
+Bu, akıllı üreticiler için neyi eksik bırakıyor: mevcut beceri kitlesini ve bir alanı belirleyerek, hangi beceri henüz kapsamalanmamıştır?
 
-### Bu kalıp yanlış gittiğinde
+### Bu model nerede çıkabilir?
 
-- **Skill library rot.**Aynı beceri, biraz farklı tanımlarla 10 kez eklenir. Yazdığında deduplasyon eklenir; geri alınan sadece bir tane verir.
-- **Composed-skill drift.**Ana baba yeteneği, çocukların geliştirdiği versiyon yeteneğine bağlıdır.
-- **Retrieval quality.**Bilgi tanımları üzerinde vektör geri alımı, kütüphanenin birkaç yüzü geçtikçe azalır.`category=tooling`").
+- **技能库腐化（Skill library rot）。**Aynı beceri biraz farklı bir açıklama ile ekleyin 10 kez.
+- **组合技能偏移（Composed-skill drift）。**Baba becerilerine bağlı olan çocuk becerileri geliştirilmiştir.
+- **检索质量（Retrieval quality）。**技能库 birkaç yüzden fazla nesnen sonra, tanımlanan vektör kontrolü üzerinde giderek azalır.`category=tooling`Bu bir beceridir.
 
 ```figure
 voyager-skills
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`STDlib beceri kütüphanesi uyguluyor:
+`code/main.py`实现标准库技能库:
 
-- `Skill` isim, açıklama, kod (sırç olarak), versiyon, etiket, bağımlılıklar.
-- `SkillLibrary` kayıt, arama (token üst üste geçişi), oluştur (topolojik tür deps), ve geliştir (versiyon güncelleme üzerine çarpma).
-- Üç ilkel becerisi kayıtlı bir senaryo ajanı, dördüncüyi oluşturur, bir başarısızlığa uğrar ve geliştirir.
+- `Skill`:name、description、code(字符串形式)、version、tags、dependencies。
+- `SkillLibrary`:注册、搜索(词元重叠)、组合(依赖拓排序) 和改进(更新时递增版本) ・・・
+- 脚本化智能体注册三个基础技能、组合出第四、遇到失败并改进──
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-İz kitaplık yazıları, çekim, kompozisyon, başarısız bir yürütme ve v2 gelişimi gösterir. Voyager'ın döngüsü sonuna kadar.
+轨迹展示技能库写入、检索、组合、一次执行失败,以及 v2 改进,端到端呈现波耶ジャー 循环──
 
-## Kullan
+## 实际应用(Use It)
 
-- **Claude Agent SDK skills**(Antropik)  2026 referansı: her beceri bir tanım, kod ve talimatlara sahiptir; bir ajan oturumunda talep üzerine yüklenir.
-- **skillkit**(npm: skillkit)  32+ AI kodlama ajanları için ajanlar arası beceri yönetimi.
-- **Custom skill libraries** Alan-özel (veriler ajanları için SQL becerileri, alt-üst ajanlar için Terraform becerileri).
-- **OpenAI Agents SDK `tools`** aşağıda; her alet hafif bir beceri.
+- **Claude Agent SDK 技能（Skills）**(Antropik):2026 Reference realization, each skill has a description, code and instruction, in smart body talk
+- **skillkit**(npm: skillkit): Face towards 32+ 个 AI 编码智能体的跨智能体技能管理──
+- **自定义技能库（Custom skill libraries）**Bu yöntemler, özel alanlarda kullanılır: Data Smart Body's SQL Skills, Infrastructure Smart Body's Terraform Skills, ve küçük ölçekli gerçekleştirmeler için de uygundur.
+- **OpenAI Agents SDK `tools`**En basit biçim: Her alet hafif bir beceri.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-skill-library.md`Voyager şeklinde bir beceri kütüphanesi oluşturur. Herhangi bir hedef çalıştırma süresi için kayıt, arama, sürüm düzenleme ve geliştirme ile bağlantılıdır.
+`outputs/skill-skill-library.md`Bu amaçla, Voyager'ın becerileri oluşturulur ve kayıt, kontrol, sürüm yönetimi ve geliştirme yapılır.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1.  Dependency Cycle Detektoru ekle`compose()`A'nın A'ya bağlı olduğu A'ya bağlı olan A'nın becerisi A'ya bağlı olduğunda ne olur?
-2. Ana baba yeteneği çocuğu oluşturduğunda`crafting@1`, bir inceleme `crafting@2`Ana babasını sessizce yükseltmemelidir.
-3. Token-overlap geri alımı cümle dönüştürücü yerleştirmelerle (veya BM25 stdlib implant) değiştirin. 50 yetenekli oyuncak kütüphanesinde geri alımı ölçün.
-4. "Eğitim" ajanı ekleyin: mevcut kütüphaneden ve alan tanımından dolayı, 5 eksik beceri önerin.
-5. Anthropic'in Claude Agent SDK yetenek belgeleri okuyun oyuncak kütüphanesini SDK'nin yetenek skemasına aktarın.
+1. Çı`compose()`Üstelik A'nın B'ye bağlılığı var. B'nin de A'ya bağlılığı var.
+2. 实现每技能版本固定──父技能组合子技能 `crafting@1`时,改进为 `crafting@2`- Yetişkinlik.
+3. Sohbet-transformers 嵌入或标准库 BM25 实现替换词元重叠检索──在含50技能的玩具库上测量 retrieval@5──
+4. 添加课程智能体:给定当前技能库和领域描述,提出 5 项缺失技能──每周调用一次──
+5. 阅读Anthropic's Claude Agent SDK 技能文档。调整示例技能库,使其符合SDK'nın becerik yapısı tanımlaması(Schema)。技能的可见性有何变化?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Skill | "Reusable capability" | Named chunk of code + description, retrievable by similarity |
-| Skill library | "Agent memory of how-to" | Persistent store of skills, searchable and composable |
-| Curriculum | "Task proposer" | Bottom-up goal generator driven by current capability gap |
-| Composition | "Skill DAG" | Skills invoking skills; topologically sorted on execution |
-| Iterative refinement | "Self-correcting loop" | Env feedback + errors + self-verification fold back into the next version |
-| Action-space-as-code | "Programmatic actions" | Emit functions, not primitive commands, for temporally extended behavior |
-| Dedup on write | "Skill collapse" | Near-duplicate descriptions collapse to one canonical skill |
+| 技能（Skill） | “可复用能力” | 命名代码片段 + 描述，可按相似度检索 |
+| 技能库（Skill library） | “智能体的操作经验记忆” | 技能的持久存储，可搜索、可组合 |
+| 课程（Curriculum） | “任务提议器” | 由当前能力差距驱动、自底向上的目标生成器 |
+| 组合（Composition） | “技能 DAG” | 技能调用技能，执行时按拓扑排序 |
+| 迭代改进（Iterative refinement） | “自我纠错循环” | 环境反馈、错误、自我验证被纳入下一版本 |
+| 代码即行动空间（Action-space-as-code） | “程序化行动” | 输出函数而不是原始命令，以支持跨时间延展的行为 |
+| 写入去重（Dedup on write） | “技能合并” | 将近似重复描述合并为一个规范技能 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Wang et al., Voyager (arXiv:2305.16291)](https://arxiv.org/abs/2305.16291) orijinal beceriler kitaplığı kağıdı
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) 2026 üretiminde beceriler
-- [Anthropic, Building agents with the Claude Agent SDK](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk) pratik beceriler ve alt yetenekler
-- [Madaan et al., Self-Refine (arXiv:2303.17651)](https://arxiv.org/abs/2303.17651)Voyager'ın altındaki rafinecilik döngüsü
+- [Wang 等人，Voyager（arXiv:2305.16291）](https://arxiv.org/abs/2305.16291):原始技能库论文──
+- [Claude Agent SDK 概览（Overview）](https://platform.claude.com/docs/en/agent-sdk/overview):技能在2026年产品化──
+- [Anthropic，用 Claude Agent SDK 构建智能体（Building agents with the Claude Agent SDK）](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk):技能和子智能体实践。
+- [Madaan 等人，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651)Yolcuların alt katındaki iyileşme döngüsü

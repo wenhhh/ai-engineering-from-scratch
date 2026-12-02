@@ -1,132 +1,133 @@
-# Başarısızlık Modları: Neden Ajanlar Ayrılır
+# 失效模式:智能体为什么出错(Başarısız Modes: Neden Ajanlar Bozulur)
 
-> MASFT (Berkeley, 2025) 3 kategoride 14 çoklu ajan başarısızlık modunu kataloglar. Microsoft Taksonomi, mevcut AI başarısızlıklarının ajan ayarlarında nasıl güçlendirdiğini belgelendirir. Endüstri alanı verileri beş tekrarlayan modda birleşti: halüsinasyonlu eylemler, kapsam sürüklenmesi, kaskad hatalar, bağlam kaybı, araç kötüye kullanımı.
+> MASFT(Berkeley,2025) 14 çeşit çok zeki vücut başarısızlığı modelini 3 sınıflara ayırır. Microsoft'un sınıflandırma sistemi mevcut AI'nin başarısızlığını nasıl akıllı vücut sahnesinde büyütdüğünü kaydeder.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 05 (Self-Refine and CRITIC), Phase 14 · 24 (Observability)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 05（自我改进（Self-Refine）与 CRITIC），第 14 阶段 · 24（可观测性）
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- MASFT'nin üç başarısızlık kategorisini ve her birinde en az dört özel modunu belirtin.
-- Ajantik başarısızlığın mevcut AI başarısızlık modlarını (bias, halüsinasyon) neden güçlendirdiğini açıklayın.
-- Endüstriye sık sık rastlanan beş mod ve onların hafiflemelerini açıklayın.
-- Ajanı etiketlenen bir stdlib dedektörü uygulamak başarısızlık modunun etiketleri ile izler.
+- MASFT'in üç başarısız sınıfını listede bulunur ve her sınıfın en az dört özel modelini listede bulunur.
+- 解释智能体失败为什么会放大现有AI失效模式,如偏见和幻觉──
+-                                                                                                                                                                                                                                                               
+- Standards library implement tester, for smart body tracking mark fail mode.
 
-## Sorun
+## 问题(Problem)
 
-Takımlar, izlerin %90'ında çalışan ajanları gönderir. %10'luk hatalar rastgele gürültü değildir  küçük sayıda tekrarlayan kategorilere düşer.
+Çalışma izleme bakımından, ekip teslimatında olan akıllı bedenlerin %90'ının normal çalışması olabilir. Geri kalan %10'unun başarısızlığı rastgele gürültü değil, birkaç tekrar ortaya çıkan kategoride yer alır. Bu kategorileri tanımlayabilerek, hedeflenmiş olarak izleme ve onarım yapabilir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### MASFT (Berkeley, arXiv:2503.13657)
+### - Evet. - Evet.
 
-Çoklu ajan sistem başarısızlık taksonomisi. 14 başarısızlık modunun 3 kategoride gruplandırılması.
+Çoğu akıllı vücut sistemi başarısız 分类体系 (多智能体系统失败分类体系)  14 种失效模式聚聚为 3 类.
 
-Merkez iddiası: Eksiklikler, çoklu ajan sistemlerinde temel tasarım hatalarıdır, daha iyi temel modellerle düzeltilmesi gereken LLM sınırlamaları değildir.
+Kütleci konu: Başarısızlık, çok zeki vücut sisteminin temel tasarım kusurlarından kaynaklanıyor, daha iyi bir temel modelle çözülebilir olan LLM sınırları değil.
 
-### Microsoft Taksonomiyi Ajantik AI Sistemlerinde Başarısızlık Modu
+### Microsoft 智能体 AI 系统失效模式分类(Microsoft Taksonomi of Fail Mode in Agentic AI Systems)
 
-- Mevcut AI başarısızlıkları (bias, halüsinasyon, veri sızması) ajantik ayarlarda güçlenir.
-- Otonomiden yeni başarısızlıklar ortaya çıkıyor: ölçekte niyetlenmeyen eylemler, araçların kötüye kullanımı, görev sürüşü.
-- Beyaz kağıt, ajan ürünleri için risk kayıtlarıdır.
+- 现有AI 失败,如偏见、幻觉和数据泄漏,智能体场景中被扩大──
+- Özgürlük yeni başarısızlıklar getirir: büyük çapta beklenmedik hareketler, araç yanlış kullanımı, görev sürülmesi.
+- Bu kitap akıllı ürünlerin risk kayıt defteridir.
 
-### Agentic AI'de Karakterizasyon Hataları (arXiv:2603.06847)
+### 智能体 AI 故障特征(Agentik AI'deki Hataları Karakterizasyon,arXiv:2603.06847)
 
-- Başarısızlıklar orkestrasyon, iç durum evrimleri ve çevre etkileşiminden kaynaklanır.
-- Sadece "kötü kod" veya "kötü model çıkışı" değil.
+- 失败来自编排,内部状态演化和环境交互――
+- Sadece kötü kodlar çıkmıyor.
 
-### LLM Ajan Halüsinasyonları Araştırması (arXiv:2509.18970)
+### LLM 智能体幻觉综述(LLM Ajan Halüsinasyonları Araştırması,arXiv:2509.18970)
 
-İki ana gösterim:
+两种主要表现:
 
-1. **Instruction-following Deviation**- Ajan sistem uyarısını takip etmiyor.
-2. **Long-range Contextual Misuse** ajan önceki dönüşlerden bağlamı unuttu veya yanlış uyguladı.
+1. **指令遵循偏离（Instruction-following Deviation）**Akıllı beden sistemli bir tavsiyede bulunmuyor.
+2. **长距离上下文误用（Long-range Contextual Misuse）**: Zekicilik unutma veya yanlış kullanma erken sıraların üst aşağısı
 
-Alt amaçlı hatalar: Uyum (uysamadığı adım), Kayıp (sıradan yapılan adım), Bozukluk (sıradan çıkmış adımlar).
+Sonraki yazı: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Sevgi: "Ssensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensensen
 
-### Endüstriye yönelik beş düzenleme modusu
+### Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yapım: Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap Yap
 
-Arize, Galileo, NimbleBrain 2024-2026 alan analizleri aşağıdaki konular üzerinde birleşti:
+Arize, Galileo, NimbleBrain, 2024-2026 yıllarındaki gerçeklik analizinde birlikte şunları belirtti:
 
-1. **Hallucinated actions.**Ajan var olmayan bir aracı çağırır ya da argüman uydururururur.
-2. **Scope creep.**Ajan, görevleri kullanıcının isteklerinin ötesine çıkarır (daha fazladan PR oluşturur, ek e-posta gönderir).
-3. **Cascading errors.**Bir yanlış çağrı aşağı akıntılı etkiler tetikler. Hayalet SKU halüsinasyonu dört API çağrısı  bir çok sistem olayı tetikler.
-4. **Context loss.**Uzun vadede yapılacak işler erken dönüş kısıtlamalarını unutur.
-5. **Tool misuse.**Yanlış argümanlar ile doğru aracı çağırır, ya da tamamen yanlış aracı.
+1. **幻觉动作（Hallucinated actions）。**智能体调用不存在的工具或捏造参数──
+2. **范围蔓延（Scope creep）。**智能体 görevleri kullanıcıların isteklerinin ötesine yayılacak, örneğin ekstra PR oluşturmak, ekstra posta göndermek,
+3. **级联错误（Cascading errors）。**Bir yanlış düzenleme nedense aşağıya doğru etkilemek.
+4. **上下文丢失（Context loss）。**长周期任务忘记早期轮次的约束──
+5. **工具误用（Tool misuse）。**Yanlış parametre ile doğru araç kullanmak veya tamamen yanlış araç kullanmak.
 
-Ajanlar "Başarısız oldum" ve "iş imkansız" arasındaki farkı göremiyorlar ve genellikle bu döngüyü kapatmak için 400 hata üzerine bir başarı mesajı halüsinasyonlarına getiriyorlar.
+                                                                                                                                                                                                                                                              
 
-### Yumuşak başlılık: her adımda kapılar
+### 缓解措施:每步设置门禁(Mitilasyon: her adımda kapılar)
 
-Bir akıl zincirinin her aşamasında otomatik doğrulama kapıları, gerçeklerin çevre durumuna karşı yerleştirilmesini kontrol eder.
+Bu nedenle, bu süreçte, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir sürececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
 
-- Adımlık güvenlik sınıflandırması (Denevi 21).
-- Araç çağrısı argümanlarının doğrulanması (Deneyim 06).
-- Alınan içeriği bilinen gerçeklerle karşılaştır (ÇOK 05, KRITİK).
-- Başarılı halüsinasyonları yeniden deneme durumundan tespit edin (dosya gerçekten oluşturuldu mu?).
+- 逐步步安全分类器 (BİZİNİZ)
+- 工具调用参数校验 (第 06 课)
+- Bu, bir diğer önemli konu olarak görülüyor.
+- 重新探测状态,检测成功幻觉, örneğin dosya gerçekten oluşturuldu mu?
 
-### Başarısızlıkların denetimi yanlış gittiği yerlerde
+### 失败监控的误区 (çalışmayanların denetlenmesi yanlış gittiği yer)
 
-- **Tagging only crashes.**Çoğu ajan başarısızlığı geçerli görünümlü bir çıkış üretir.
-- **No baseline.**Akıntı algılama son bilinen iyi bir şeye ihtiyaç duyar; olmadan "bu daha da kötüye gidiyor" demezsiniz.
-- **Over-alerting.**Her başarısızlık bir sayfa oluşturur.
+- **只标注崩溃（Tagging only crashes）。**Çoğu akıllı vücut başarısız olur ve etkin bir şekilde üretilir.
+- **没有基线（No baseline）。**漂移检测 için son bilinen normal sürüm gerekmektedir; yoksa durumun değişip gitmesi konusunda karar veremezsiniz.
+- **过度告警（Over-alerting）。**Her başarısızlıktan sonra da işçi çağırılır.
 
 ```figure
 failure-cascade
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`stdlib başarısızlık modunun etiketini uyguluyor:
+`code/main.py`Standard库实现失效模式标注器 kullanın:
 
-- Beş modı kapsayan sentetik bir iz verisi kümesi.
-- Detektor fonksiyonları mod başına (alıcı çağrılarında imzalı kalıplar, çıkışlar, tekrarlı eylemler).
-- Her izini etiketleyen ve mod dağıtımını bildiren bir etiket.
+- 覆盖五种模式的合成追踪数据集──
+- Her modelin test fonksiyonu, araç kullanımı, çıkışı ve tekrarlama işlemlerinde uyumlu özellikler vardır.
+- Bu, her bir takip işaretleme ve raporlama biçiminin dağıtımını belirleyici olarak gösterir.
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Üretim: iz başına etiketler + toplu dağılım, Phoenix'in iz kümesi yüzeylerinin ucuz bir çoğaltımı.
+输出: 追踪标签与汇总分布,以低成本复现追踪聚类揭示的内容──
 
-## Kullan
+## 实际应用(Use It)
 
-- **Phoenix**üretim sürükleme gruplamaları için (Desin 24).
-- **Langfuse**Oturum tekrarlaması + notlama için.
-- **Custom**Görülebilirlik platformu alanı özel imzalar için algılayamaz.
+- **Phoenix**: için kullanılır:
+- **Langfuse**: için kullanılır
+- **自定义实现（Custom）**:检测可观测性平台无法识别的领域特定特征──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-failure-detector.md`Alanınıza göre uyarlanmış, izleme mağazasına bağlanmış, başarısızlık modunun algılayıcılarını üretir.
+`outputs/skill-failure-detector.md`Kendi alanına yönelik başarısızlık model denetleyicisi, ve takip depoya bağlanmak
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. "Başarılı halüsinasyon" için bir detektör ekleyin: ajan başarıyı iade eder, ama hedef durum değişmez.
-2. Yaptığın bir ürünün 100 gerçek izini etiketle. Hangi mod hakim?
-3. "Kaskad radyüsü" ölçüsünü uygulayın: N adımdaki bir başarısızlığı göz önünde bulundurarak, aşağıdaki kaç adım etkiledi?
-4. MASFT'in 14 başarısızlık modunu okuyun, ürününüz için geçerli olan üç tane seçin.
-5. Bir detektörü bir CI görevine bağlayın: bir modun etiketi olarak izlerin %5'i üzerindeyse yapılamayı başarısız edin.
+1. 添加成功幻觉检测器:智能体成功返回,但目标状态没有变化──
+2. 标签自开发产品的100条真实追踪―― hangi model yönetiyor?
+3.                                                                                                                                                                                                                                                               
+4. MASFT'in 14 farklı başarısızlık modeli, ürününüzün modellerini seçin, test cihazını yazın.
+5. Bir denetçiyi bir CI ile bağlamak: Eğer >=5% takip bir model işaretlerse, yapı başarısız olur.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MASFT | "Multi-agent failure taxonomy" | Berkeley 14-mode categorization |
-| Cascading error | "Ripple failure" | One early mistake propagates through N steps |
-| Context loss | "Forgot the constraint" | Long-horizon turn drops early-turn facts |
-| Tool misuse | "Wrong tool / wrong args" | Valid call, wrong invocation |
-| Success hallucination | "Faked completion" | Agent claims success on a 400; state unchanged |
-| Scope creep | "Overreach" | Agent does more than asked |
-| Instruction-following deviation | "Disobedience" | Ignores system prompt or user constraint |
-| Sub-intention errors | "Plan bugs" | Omission, redundancy, disorder in plan execution |
+| MASFT | “多智能体失败分类体系” | Berkeley 的 14 模式分类 |
+| 级联错误（Cascading error） | “连锁失败” | 一个早期错误传播到 N 个步骤 |
+| 上下文丢失（Context loss） | “忘了约束” | 长周期轮次丢失早期事实 |
+| 工具误用（Tool misuse） | “工具错 / 参数错” | 调用形式有效，实际使用错误 |
+| 成功幻觉（Success hallucination） | “伪造完成” | 收到 400 时声称成功，但状态未变 |
+| 范围蔓延（Scope creep） | “越界” | 智能体做得比要求更多 |
+| 指令遵循偏离（Instruction-following deviation） | “不服从” | 忽略系统提示词或用户约束 |
+| 子意图错误（Sub-intention errors） | “计划缺陷” | 执行计划时遗漏、冗余或乱序 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Cemri et al., MASFT (arXiv:2503.13657)](https://arxiv.org/abs/2503.13657) 14 başarısızlık modusu, 3 kategori
-- [Microsoft, Taxonomy of Failure Mode in Agentic AI Systems](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/Taxonomy-of-Failure-Mode-in-Agentic-AI-Systems-Whitepaper.pdf) Risk kayıtları
-- [Arize Phoenix](https://docs.arize.com/phoenix) Drift gruplama uygulamasında
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) daha basit desenler modlardan tamamen kaçındığında
+- [Cemri 等，MASFT（arXiv:2503.13657）](https://arxiv.org/abs/2503.13657)14 种模式,3 个类别
+- [Microsoft《智能体 AI 系统失效模式分类》（Taxonomy of Failure Mode in Agentic AI Systems）](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/Taxonomy-of-Failure-Mode-in-Agentic-AI-Systems-Whitepaper.pdf)Şirketin başkanı:
+- [Arize Phoenix](https://docs.arize.com/phoenix):漂移聚类实践
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)Nasıl kullanılabilir daha basit bir modoldur tamamen başarısız bir modden kaçınmak

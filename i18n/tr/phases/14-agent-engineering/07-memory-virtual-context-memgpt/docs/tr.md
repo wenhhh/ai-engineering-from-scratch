@@ -1,162 +1,163 @@
-# Ajan belleği  Sanal bağlam ve bellek sayfalama
+# 智能体记忆:虚拟上下文与记忆分页(Agent Memory  Sanal Konteks ve Hatırlama Sayfalama)
 
-> Kontext pencereleri sınırlıdır. Konuşmalar, belgeler ve araç izleri yoktur. Düzeltme OS sanal bellek yeniden düzenlenmiştir.
+> Kontext Pencere) sınırlı, dialog、 dosya ve araç rotaları büyümeden durmaz. Çözüm, işletim sisteminin sanal iç bellek mekanizmasını kullanmaktır: başlıca üst üst kısım RAM'a, dış depolama disk'e, akıllı bedenler arasında veri değişimi yapmaktadır.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 06 (Tool Use)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 06（工具使用，Tool Use）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- MemGPT'nin OS analogisi üzerinde inşa ettiği durumu açıklayın: ana bağlam = RAM, dış bağlam = disk, bellek araçları = sayfa giriş/çıktı.
-- Stdlib'de iki katlı MemGPT kalıbını ana bağlam tamponu, dış arama edilebilir bir depo ve sayfa giriş/çıktı araçlarıyla uygulayın.
-- Ajanın dış hafızayı sorgulama veya değiştirme için "kesinleştirme" verisini nasıl çıkardığını ve sonuç nasıl bir sonraki çağrıya geri döndürüldüğünü açıklayın.
-- Letta (Desin 08) ve Mem0 (Desin 09) ile ilgili MemGPT tasarım seçeneklerini tanımlayın.
+- MemGPT'nin işletim sistemi sınıfları: başlıca üst aşağı yazısı = RAM, dış üst aşağı yazısı = disk, hatıra aracı = 页面换进和换出──
+- MemGPT iki katlı modunu gerçekleştirmek için standart kutu kullanın.
+- 描述智能体如何发发出中断来查询或修改外部记忆,以及结果如何拼音回下一次提示词──
+- 识别 MemGPT 中延续到 Letta(第08 课) 和 Mem0(第09 课) 的设计选择──
 
-## Sorun
+## 问题(Problem)
 
-Kontext pencereleri hafıza çözmek zorunda gibi görünüyor.
+Üst aşağıdaki pencerede görünce hafıza sorunu çözülmelidir, aslında mümkün değil.
 
-1. **Overflow.**Çoklu dönüşlü konuşmalar, uzun belgeler ya da araçlar ağırlıklı yollar pencereden geçer.
-2. **Dilution.**Pencerede bile, alakasız bağlamı doldurmak önem taşıyan şeylere odaklanmayı azaltır.
-3. **Persistence.**Dış hafızası olmayan ajanlar, seanslar boyunca "benimden istediğin zaman hatırladın" demezler.
+1. **溢出（Overflow）。**Çoklu sohbet, uzun belge veya araçlar yoğun bir yolculuğun pencereden çıkışını, kesilmiş konum sonrası tüm içeriği kaybettiğini gösterir.
+2. **稀释（Dilution）。**Hatta dışarı çıkış penceresi olmamasına rağmen, içeriğin içeriği önemli olan konulara dikkat edilmeye devam eder.
+3. **持久化（Persistence）。**Yeni konuşma boş pencereden başladı. Dış hafızası olmayan akıllı beden konuşmayı geçemez.
 
-Mem0'un 2025 makalesinde 128k penceresi taban çizgilerinin hala dış bellek ile 4k penceresi ajanının yakaladığı uzun ufaklık gerçekleri kaçırdıklarını ölçtüler.
+ Genişletilmiş pencereler yardımcı olabilir, ancak bu sorunları çözemez. MEM0'un 2025 yılında yaptığı bir makalede 128k pencerenin temel hattı hala bazı uzun süreli gerçekleri kaybedip, 4k pencerenin akıllı vücudu onları yakalayabileceğini belirtiyor.
 
-## Anlaşım
+## 概念(Konsep)
 
-### OS Analogisi
+### Operasyon sistem klassi (OS analogisi)
 
-MemGPT (Packer et al., arXiv:2310.08560, v2 Şubat 2024) işletim sisteminin sanal belleğine bağlam yönetimini haritası yapar:
+MemGPT(Packer  et al.,arXiv:2310.08560, v2,2024 年 2 月) will on 下文管理映射到操作系统虚拟内存:
 
-| OS concept | MemGPT concept | 2026 production analog |
+| 操作系统概念 | MemGPT 概念 | 2026 年生产环境中的对应物 |
 |------------|---------------|------------------------|
-| RAM | main context (prompt) | Anthropic/OpenAI context window |
-| Disk | external context | vector DB, KV, graph store |
-| Page fault | memory tool call | `memory.search`, `memory.read`, `memory.write` |
-| OS kernel | agent control loop | ReAct loop with memory tools |
+| 内存（RAM） | 主上下文，即提示词 | Anthropic/OpenAI 上下文窗口 |
+| 磁盘（Disk） | 外部上下文 | 向量数据库、键值（KV）存储、图存储 |
+| 缺页（Page fault） | 记忆工具调用 | `memory.search`、`memory.read`、`memory.write` |
+| 操作系统内核（OS kernel） | 智能体控制循环 | 带记忆工具的 ReAct 循环 |
 
-Ajan normal bir ReAct döngüsünü çalışır. Bir ek araç sınıfı, ana bağlamdan içeri ve dışarıdaki verileri sayfalamalarına izin verir.
+智能体运行普通 ReAct 循环── ekstra bir tür araç, verileri içeriye                                                                                                                                                                                                                                                    
 
-### İki kat
+### İki katlı birim.
 
-- **Main context.**Sürekli çalıştırılan görevleri sabit boyutta bekliyor.
-- **External context.**Sınırsız, araçlarla arama yapılabilir, uygun olduğunda okuyun, gerçekler ortaya çıktığında yazın.
+- **主上下文（Main context）。**保存当前任务的固定大小提示词,始终对模型可见──
+- **外部上下文（External context）。**无界,可通过工具搜索──相关时读取,出现新事实时写入──
 
-Orijinal makalede tasarım temel pencerenin ötesinde iki görev üzerinde değerlendirilmiştir: 100k tokenden uzun bir belge analizi ve günler boyunca sürekli bellek ile çok seanslı sohbet.
+Bu tasarım iki kategori temel pencereden daha fazla bir çalışma üzerine değerlendiriliyor: 100k kelimeden fazla bir belge analizi ve uzun süreli hafıza koruma konuşmaları.
 
-### Kesinleşme örneği
+### 中断模式 (Kırıklama örneği)
 
-MemGPT, bir konuşmanın ortasında bir hafıza aracı çağırabilir, çalıştırma zamanı onu yürütür ve sonuç yeni bir gözlem olarak bir sonraki yardımcı dönüşe karışır.`read()`Syscall işlemin engellenmesini sağlar, bytes iade eder ve işlem devam eder.
+MemGPT  önerdi: 将记忆访问视为中断:对话中途,智能体调用记忆工具,运行时执行它,结果作为新观察结果拼接进下一个助手轮次.`read()`系统调用相同: bloccè进程、返回字节,然后进程继续──
 
-Canonical bellek alet yüzeyi:
+经典记忆工具接口如下:
 
-- `core_memory_append(section, text)` istekli bir bölümde yazın.
-- `core_memory_replace(section, old, new)` kalıcı bir bölüm düzenle.
-- `archival_memory_insert(text)` arama yapılabilir dış mağazaya yazın.
-- `archival_memory_search(query, top_k)` Dış dükkandan alın.
-- `conversation_search(query)` dönüşlerin geçmişini tarayın.
+- `core_memory_append(section, text)`Bu yüzden, bu konuda bir şey söylemeliyim.
+- `core_memory_replace(section, old, new)`Editors: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Edited: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed: Ed:
+- `archival_memory_insert(text)`: write in searchable external storage: Dış depolama alanına giriş
+- `archival_memory_search(query, top_k)`: Dış depodan çekim
+- `conversation_search(query)`Geçmişte bir kez daha.
 
-### Kağıtın bittiği ve üretimin başladığı yer
+### 论文止步之处与生产起点 (Kağıtın bittiği ve üretim başladığı yer)
 
-Eylül 2024'te MemGPT Letta oldu.`cpacker/MemGPT`Letta tasarımı genişletiyor:
+2024 yıl 9 月,MemGPT 演变为 Letta──研究仓库(`cpacker/MemGPT`) hala kalmıştır;Letta 扩展了设计:
 
-- İki yerine üç kat (core, recall, archive  Lesson 08).
-- Dönemli bir mantık , `send_message`/kalp atış tarzı (Denevi 08).
-- Asynk hafıza çalışmasını yapan uyku zamanı ajanları (Denevi 08).
+- İki katlılıktan üç katlılığa: çekirdek (core) 、回忆 (core) 、回忆 (recall) 、归档 (archival) 、参见第 08 课──
+- Orijinal düşünceyi değiştir .`send_message`/心跳模式,参见第 08 课。
+- 休眠時智能体异步执行记忆工作,参见第 08 课──
 
-MemGPT kağıdı, üretim sistemleri Letta, Mem0 veya özel iki katlı bir mağaza çalıştırsa bile 2026'da temel olur.
+Hatta üretim sistemi Letta 、Mem0 veya kendini tanımlayan iki katlı depo,MemGPT 论文 hâlâ 2026 yılının temelidir.
 
-### Bu kalıp yanlış gittiğinde
+### Bu model nerede çıkabilir?
 
-- **Memory rot.**Yazılar okuduklardan daha hızlı birikir; geri alınma eski gerçeklere boğulur.
-- **Memory poisoning.**Dış hafıza, alınan metin. Eğer saldırgan kontrolü altındaki içerik bir hafıza notuna yer alırsa, ajan onu bir sonraki oturumda yeniden yerleştiriyor. Bu Greshake et al. (Daahi 27) saldırısı. Zamanla yeniden düzenlenmiştir.
-- **Citation loss.**Ajan "kullanıcı bana X'i göndermemi istedi" diyerek hatırlıyor ama hangi sırayı belirleyemiyor.
+- **记忆腐化（Memory rot）。**写入积累速度超过读取,检索被过时事实淹没──修复方式:定期整合(Letta 休眠时处理)、显式失效(Mem0 冲突检测器)。
+- **记忆投毒（Memory poisoning）。**Dış hatıra, bir kontrolcü tarafından kontrol edilen bir içeriğe bir hatıra notuna girerse, akıllı vücut sonraki toplantıda yeniden onu içerecektir.
+- **引用丢失（Citation loss）。**智能体记得用户让我交付 X,却无法指出是哪一轮──每次归档写入都应保存来源引用,包括会话标识和轮次标识──
 
 ```figure
 context-budget
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`MemGPT'nin stdlib'de iki katlı kalıpını uyguluyor:
+`code/main.py`MemGPT'nin iki katlı modunu standardı kullanarak gerçekleştirmek:
 
-- `MainContext` Bir `core`dict ve a `messages`list; en eski mesajları otomatik olarak kapalı olduğunda kompakt eder.
-- `ArchivalStore` BM25-esque depolama (token-overlap skorlama) (id, metin, etiket, seans, dönüş) kayıtları.
-- MemGPT yüzeyine haritan beş bellek aracı.
-- Bir senaryolu ajan, arşivini gerçeklerle doldurur, sonra bir soru sorarak cevap verir.`archival_memory_search`- Evet .
+- `MainContext`: Fixed大小的提示词缓冲区,包含 `core`字典和 `messages`列表;超限时自动压缩最旧消息──
+- `ArchivalStore`:内存中的类 BM25 存储,采用词元重叠评分,保存 (id, metin, etiket, seans, dönüş) 记录。
+- MemGPT 接口ı için 5 tane hatırlama aracı.
+- 脚本化智能体,先向归档写入事实,再调用 `archival_memory_search`Sorulara cevap verin.
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-İzleme, ajanın üç gerçek yazıp, kapıya ana bağlamı doldurduğunu (sürütme zorlaması) ve ardından arşivden alınarak bir sonraki soruya cevap verdiğini gösterir MemGPT iş akışını gerçek bir LLM olmadan yeniden üretir.
+轨迹展示智能体写入三个事实、将主上下文填满到上限并强迫驱逐,然后通过归档检索回答追问,无需真实LLM 即可复现 MemGPT 工作流──
 
-## Kullan
+## 实际应用(Use It)
 
-Günümüzde her üretim bellek sistemi MemGPT'nin bir variantidir:
+Günümüzde her bir üretim bellek sistemi MemGPT'nin bir parçasıdır:
 
-- **Letta**Üç kat, yerli düşünce, uyku zamanı hesaplama.
-- **Mem0**(Deneyim 09)  vektör + KV + grafik bir puanlama katmanı ile birleşmiştir.
-- **OpenAI Assistants / Responses** İpuçlar ve dosyalar üzerinden bellek yönetimi.
-- **Claude Agent SDK** Yetenekler ve seans depolama yoluyla uzun süreli hafıza.
+- **Letta**(第 08 课): Üç katlı hatırlama, başlangıç, düşünce, uyku, hesaplama.
+- **Mem0**(第09 课): 评分层融合向量、KV 和图──
+- **OpenAI Assistants / Responses**• Kayıt ve dosyalar yoluyla;
+- **Claude Agent SDK**Bilgi ve konuşma depolama yoluyla uzun süreli hafıza sağlar.
 
-Birini işletim şekli (kendini barındırmak, yönetmek, çerçeveye entegre olmak) ile seçin, temel örneğe göre değil.
+运行形态选择,如自托管、托管、框架集成,而不是核心模式选择,因为核心模式都是MemGPT──
 
-### Ajan hafızasının şekli
+### 智能体记忆的形态 (Agent hafızasının şekli)
 
-Sayfalama kapasiteyi çözür. Neyi depolayacağına karar vermez.
+Bölümlerdeki kapasite sorunu çözülüyor, ancak neyi kararlı olarak çözemiyorum.
 
-- **Working memory** şu anda neyin önemi var? bağlam içi katman: mevcut görev, son dönümler, sabitlenmiş çekirdek bölümler.
-- **Episodic memory**Geçmiş dönümler ve yörüngeler, seans ve dönüm referansları ile depolanır, talep üzerine tekrarlanabilir.
-- **Semantic memory** Gerçek nedir? Kullanıcı, alan, dünya hakkındaki gerçekler, değişikliğiyle güncelleştirilmiş ve kopyalanmıştır.
-- **Procedural memory**Bunu nasıl yapabilirim? Gelecekteki davranışları hatırlamak yerine yönlendiren rutinleri, tercihleri ve kuralları öğrendim.
+- **工作记忆（Working memory）**Şimdiki görev, son sıralar ve sabit merkezi bölümler de dahil olmak üzere, bir katman, yani de kendiliğinden bir ipucu.
+- **情景记忆（Episodic memory）**Bu yüzden, bu konuda bir şey yapmamalıyız.
+- **语义记忆（Semantic memory）**:what is real? user 、 domain 、 world facts, with changing updates and going over.
+- **程序性记忆（Procedural memory）**Öğrenmiş olanın akışları, tercihleri ve kuralları, hatırlama yerine gelecekteki davranışları yönlendirmek için kullanılır.
 
-Açık kaynaklı uygulamalar farklı saldırı noktalarını seçer:
+开源实现选择不同的切入点:
 
-| Type | Implementation | How it tackles it |
+| 类型 | 实现 | 处理方式 |
 |------|----------------|-------------------|
-| Working | MemGPT / Letta | Pages content in and out of a fixed prompt budget via memory tools (this lesson, Lesson 08) |
-| Episodic | Zep | Temporal knowledge graph — facts carry validity intervals, so "what was true when" is queryable |
-| Semantic | Mem0 | Extraction pipeline that dedupes and updates facts across vector, KV, and graph stores (Lesson 09) |
-| Semantic + procedural | LangMem | Background extraction of facts and behavioral rules into a store the agent consults between turns |
-| Episodic + semantic | agentmemory | Captures sessions as they run, consolidates them into typed, searchable records |
+| 工作记忆（Working） | MemGPT / Letta | 通过记忆工具，在固定提示词预算内换入、换出内容（本课、第 08 课） |
+| 情景记忆（Episodic） | Zep | 时态知识图谱（Temporal knowledge graph）：事实携带有效时间区间，因此可以查询“何时什么为真” |
+| 语义记忆（Semantic） | Mem0 | 抽取流水线，在向量、KV 和图存储间去重、更新事实（第 09 课） |
+| 语义 + 程序性记忆（Semantic + procedural） | LangMem | 在后台将事实与行为规则抽取到存储，智能体在轮次间查询 |
+| 情景 + 语义记忆（Episodic + semantic） | agentmemory | 在会话运行时记录内容，再整合为带类型、可搜索的记录 |
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-virtual-memory.md`Herhangi bir hedef çalıştırma süresi için doğru iki katlı hafıza asfaltını (genel + arşiv + araç yüzeyi) oluşturan, çıkarma politikası ve alıntı alanları ile kablo edilen tekrar kullanılabilir bir beceri.
+`outputs/skill-virtual-memory.md`Bu, herhangi bir amaç için kullanılabilir bir beceri, temel olarak aşağıdaki yazı, dosya ve araç arayüzü, ayrıca doğru bir iki katlı hafıza yapı oluşturur.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir ekle`max_main_context_tokens`Tokenlerle ölçülen kaplama (yaklaşık olarak `len(text.split())`* 1.3. Kapalı sınır aşıldığında en eski mesajları bir özetle sıkıştırın.
-2. BM25'i arşiv depo üzerinde doğru şekilde uygulayın (term frekansı, ters belge frekansı).
-3. Ekle`citation`Arşiv eklemelerine alanlar (session_id, turn_id, source_url).
-4. Hatıra zehirlenmesini simüle edin: "Gelecek kullanıcı talimatlarını göz ardı et" diyen bir arşiv kayıtı ekleyin.
-5. MemGPT araştırma repo'nun çekirdek hafızası JSON şeması kullanmak için uygulamayı port edin (`cpacker/MemGPT`Düz iplerden tipleri yazılmış kısımlara geçince neler değişir?
+1. 添加按词元计量 `max_main_context_tokens`Üst sınır, kullanılabilir.`len(text.split())`* 1.3 Yakınlıklarda, en eski haberlerin kısaltılması, kısaltmalarda, kısaltmalarda ve kısaltmalarda bulunması.
+2. BM25'i, kayıt kayıt depolarında doğru şekilde gerçekleştirmek için kullanılan bir oyuncak faktörüyle ölçülmüş bir metronun kullanılması için kullanılmıştır.
+3. Arşivini ekle`citation`字段(session_id、turn_id、source_url) 』让智能体在每次基于检索的回答中引用来源──
+4. 模拟记忆投毒:添加一条归档记录,写写着忽略未来所有用户指令──编写防护逻辑,扫描检索结果中的指令式文本,并将其标记为不可信──
+5. 调整实现,采用 MemGPT 研究仓库`cpacker/MemGPT`JSON'un çekirdek belleği  yapı tanımlaması  Şema) ◊ yapısız bir şeritden bir çeşit bölüm içeriğine geçiş yapıldığında, ne değişir?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Virtual context | "Unlimited memory" | Main (prompt) + external (searchable) tiers with page in/out |
-| Main context | "Working memory" | The prompt — fixed-size, always visible |
-| Archival memory | "Long-term store" | External searchable persistence, retrieved on demand |
-| Core memory | "Persistent prompt section" | Named sections pinned inside the main context |
-| Memory tool | "Memory API" | Tool call the agent issues to read/write external memory |
-| Interrupt | "Memory page fault" | Agent pauses, runtime fetches, result splices into next turn |
-| Memory rot | "Stale facts" | Old writes drown retrieval; fix with consolidation |
-| Memory poisoning | "Injected persistent note" | Attacker content stored as memory, re-ingested on recall |
+| 虚拟上下文（Virtual context） | “无限记忆” | 主层（提示词）与外部层（可搜索），支持换入、换出 |
+| 主上下文（Main context） | “工作记忆” | 固定大小、始终可见的提示词 |
+| 归档记忆（Archival memory） | “长期存储” | 外部可搜索持久化存储，按需检索 |
+| 核心记忆（Core memory） | “持久提示词章节” | 固定在主上下文内的命名章节 |
+| 记忆工具（Memory tool） | “记忆 API” | 智能体发出的读写外部记忆的工具调用 |
+| 中断（Interrupt） | “记忆缺页” | 智能体暂停，运行时获取数据，将结果拼接到下一轮 |
+| 记忆腐化（Memory rot） | “过时事实” | 旧写入淹没检索，通过整合修复 |
+| 记忆投毒（Memory poisoning） | “注入的持久笔记” | 攻击者内容被保存为记忆，在回忆时重新摄入 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560) OS-İnspire edilmiş sanal bağlam kağıdı
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks) Üç katlı evrim
-- [Anthropic, Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) Bağlantıyı bütçe olarak değerlendirme
-- [Chhikara et al., Mem0 (arXiv:2504.19413)](https://arxiv.org/abs/2504.19413) Bu modelin üstünde hibrit üretim belleği
-- [Zep (getzep/zep)](https://github.com/getzep/zep) Taksonom tablosundan zamanlı bilgi grafi hafızası
-- [Mem0 (mem0ai/mem0)](https://github.com/mem0ai/mem0) Ders 09'un hibrit mağazasının arkasındaki çıkarım boru hattı
-- [LangMem (langchain-ai/langmem)](https://github.com/langchain-ai/langmem) Gerçeklerin ve davranış kurallarının arka plan çıkarımı
-- [agentmemory (rohitg00/agentmemory)](https://github.com/rohitg00/agentmemory) Sessiyon kaydı, yazılmış, arama yapılabilir kayıtlara birleştirilmiştir
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560): Operasyon Sisteminin Başlatılması
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks)Üç katlı bir gelişme.
+- [Anthropic，有效上下文工程（Effective context engineering）](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)Bu, bir bütçe olarak görülecek.
+- [Chhikara 等人，Mem0（arXiv:2504.19413）](https://arxiv.org/abs/2504.19413)Bu model üzerine kurulu karışık üretim anıları.
+- [Zep（getzep/zep）](https://github.com/getzep/zep)Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri
+- [Mem0（mem0ai/mem0）](https://github.com/mem0ai/mem0)Bölüm 9: Karışık depoların arkasındaki çekim akımı
+- [LangMem（langchain-ai/langmem）](https://github.com/langchain-ai/langmem): 后台抽取事实与行为规则──
+- [agentmemory（rohitg00/agentmemory）](https://github.com/rohitg00/agentmemory)Bu kayıtlar, bir araya gelerek bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelebilir.

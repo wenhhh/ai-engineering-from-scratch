@@ -1,231 +1,231 @@
-# Ajan Çalışma Masa Mühendisliği: Neden Yetkili Modeller Hala Başarısız
+# 智能体工作台工程:有能力的模型为什么仍然失败(Agent Workbench Engineering: Why Capable Models Still Fail)
 
-> Güvenilir bir model yeterli değildir. Güvenilir ajanlar bir çalışma tabanına ihtiyaç duyarlar: talimatlar, durum, kapsam, geri bildirim, doğrulama, inceleme ve teslimat. Bunları uzaklaştırın ve hatta sınır modeli, gönderilmeye güvenli olmayan bir iş üretir.
+> Sadece güçlü bir yetenekli model var bile yeterli değil. Güvenilir akıllı bedenler iş istemez.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 26 (Failure Modes)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 26（失效模式）
+**Time:** 约 45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- İcracılık güvenilirliğinden ayrı bir model kapasitesi.
-- Bir ajanın gemiye gitmeyeceğini belirleyen yedi çalışma masası yüzeylerini söyle.
-- Sadece bir anlık çalışmayı küçük bir repo görevinde çalışma masasıyla yönlendirilmiş çalışmaya karşılaştırın.
-- Kaybolan her yüzeyi neden olduğu semptomla ilgili bir hata modu raporu oluşturun.
+- 区分模型能力与执行可靠性──
+- 列出决定智能体能否交付的七项工作台支能力 (Bölümler)
+- Küçük depo görevlerinde, sadece gösteriş kelime ile çalışma tabanı yönlendirmek için çalışmak gerekir.
+- 产出失效模式报告, her eksik ödemenin özelliğini ortaya koyan belirtilere göre harcama yapar.
 
-## Sorun
+## 问题(Problem)
 
-Bir sınır modeli gerçek bir repo'ya düşürür ve giriş onayını eklemesini ister. Dört dosya açar, makul kod yazar, başarıyı ilan eder ve durur. Testleri yürütürsünüz. İki başarısız olur. Validasyonla hiçbir ilgisi olmayan üçüncü bir dosya dokunur. Ajanın ne olduğunu, ilk denediğini veya ne yapması gerektiğini kaydetmez.
+Önceki model gerçek depoya yerleştirilir, giriş testi artırılması gerekmektedir. Bu dört dosya açar, mantıklı görünen kod yazır, başarılı olduğunu ilan eder ve durdurur.
 
-Python'da model yanlış değildi. İş konusunda yanlıştı. Neyin yapıldığını, nerede yazmasına izin verdiğini, hangi testlerin otoriter olduğunu veya bir sonraki seansın nasıl devam edeceğini bilmiyordu.
+模型 is not unintelligent Python, but does not understand this work― it does not know what to complete― allow in which to write― hangi testlerin otoriterliğine sahip olduğunu ve nasıl devam edeceğini bilmiyor.
 
-Bu bir model hatası değil, bir çalışma masası hatasıdır. Ajanın etrafındaki yüzeyde tek çekim bir jenerasyonu güvenilir, yeniden çalıştırılabilir mühendislik yapan parçalar eksik.
+Bu model eksikliği değil, işlev yapısı eksikliği. Akıllı vücutların çevresindeki çevre eksikliği, tek bir kez üretilen güvenilir, geri dönüşübilir bir inşaat çalışmalarının bir parçası haline gelecektir.
 
-## Anlaşım
+## 概念(Konsep)
 
-Bir çalışma deski, bir görev sırasında modelin sarıldığı çalışma ortamıdır.
+工作台是模型执行任务时处的操作环境,具有七支能力:
 
-| Surface | What it carries | Failure when missing |
+| 支撑能力 | 承载内容 | 缺失时的失败 |
 |---------|-----------------|----------------------|
-| Instructions | Startup rules, forbidden actions, definition of done | Agent guesses what shipping means |
-| State | Current task, touched files, blockers, next action | Each session restarts from zero |
-| Scope | Allowed files, forbidden files, acceptance criteria | Edits leak into unrelated code |
-| Feedback | Real command output captured into the loop | Agent declares success on a 400 |
-| Verification | Tests, lint, smoke run, scope check | "Looks good" reaches main |
-| Review | A second pass with a different role | Builder marks own homework |
-| Handoff | What changed, why, what is left | Next session re-discovers everything |
+| 指令（Instructions） | 启动规则、禁止动作、完成定义 | 智能体猜测交付意味着什么 |
+| 状态（State） | 当前任务、改动文件、阻塞、下一步动作 | 每个会话从零开始 |
+| 范围（Scope） | 允许文件、禁止文件、验收标准 | 修改蔓延到无关代码 |
+| 反馈（Feedback） | 将真实命令输出送回循环 | 智能体收到 400 仍宣告成功 |
+| 验证（Verification） | 测试、代码检查、冒烟运行、范围检查 | “看起来不错”就进入 main |
+| 审查（Review） | 不同角色的第二轮检查 | 构建者自己评判工作是否合格 |
+| 交接（Handoff） | 改了什么、为什么、还剩什么 | 下个会话重新发现一切 |
 
-Çalışma masası modelden bağımsızdır. Model değiştirip yüzeylerini tutabilirsin. Yüzeyleri değiştirip güvenilirliği koruyabilirsin.
+工作台独立于模型──你可以改变模型并保留这些支能力,但不能随意改变支能力也保持可靠性──
 
 ```mermaid
 flowchart LR
-  Task[Task] --> Scope[Scope Contract]
-  Scope --> State[Repo Memory]
-  State --> Agent[Agent Loop]
-  Agent --> Feedback[Runtime Feedback]
-  Feedback --> Verify[Verification Gate]
-  Verify --> Review[Reviewer]
-  Review --> Handoff[Handoff]
+  Task[任务] --> Scope[范围契约]
+  Scope --> State[仓库记忆]
+  State --> Agent[智能体循环]
+  Agent --> Feedback[运行时反馈]
+  Feedback --> Verify[验证关卡]
+  Verify --> Review[审查者]
+  Review --> Handoff[交接]
   Handoff --> State
 ```
 
-Çat tarihi değil, devlet dosyasında bu döngü kapanıyor.
+Bu süreç, tarihten bağımsız olarak geçerlidir.
 
-### İş masası vs. hızlı mühendislik
+### 工作台与提示词工程(İş stolu vs. hızlı mühendislik)
 
-Bu sırada ne istediğinizi modellere söyler. Bir çalışma desti modeline dönüşler boyunca ve seanslar boyunca nasıl çalışıldığını söyler. Çoğu ajan başarısızlık hikayesi, iş desti başarısızlığı kıyafetleri giyerek iş desti.
+提示词告诉模型本轮要什么,工作台告诉模型如何跨轮次、跨会话做工作── çoğu olarak提示词工程 sorunlarının akıllı bedenleri başarısız, aslında ise工作台失败──
 
-### İş masası vs. çerçeve
+### 工作台与框架(İş stolunun çerçeve karşılığı)
 
-Bir çerçeve size bir çalıştırma süresi verir (LangGraph, AutoGen, Agents SDK). Bir çalışma desti, ajanın çalıştırma süresi içinde çalışması için bir yer sağlar. İkisine de ihtiyacınız var. Bu mini-track ikinci birinden bahsediyor.
+框架提供运行时,如 LangGraph、AutoGen、Agents SDK──工作台在运行时给智能体提供工作场所──两者都需要──本小专题讨论后者──
 
-### Satıcı taksonomilerinden değil, ilkelerden mantık yürütme
+### Asıl yapıtan düşünce, fabrikacılardan değil.
 
-Şu anda "harness mühendisliği" hakkında çok şey yazılıyor. Addy Osmani, OpenAI, Anthropic, LangChain, Martin Fowler, MongoDB, HumanLayer, Augment Code, Thoughtworks, walkinglabs harika listesi ve Medium ve Hacker News parçalarının sürekli davul etmesi hepsini taşıyor. Bir harmanın ne olduğu, kapsamının ne olduğu ve hangi kelime birikimi kullanılması konusunda anlaşmazlık yaşıyorlar. Bir taraf seçmemiz gerekmiyor. Yedi yüzey bir UX katmanıdır; her çalışma masaya altında güvenilir bir arka planı tutan aynı dağıtılmış sistemler ilkeleri seti bulunmaktadır.
+当前关于执行框架工程 (Harmage engineering) 的文章很多──Addy Osmani、OpenAI、Anthropic、LangChain、MongoDB、HumanLayer、Augment Code、Thoughtworks、walkinglabs 精选列表,以及持续出现的Medium 和 Hacker News 文章,都在讨论它──它们对执行框架的边界、范围和词汇的各有看法──我们不必选择边──七支能力是用户体验层;每个工作台底下,都是支可靠后端的同一组分布式系统的基本构构────
 
-Bir ajan çalışması, zaman, süreç ve makineyi kesici hesaplamalardır. Bu güvenilirliği sağlamak için her üretim sisteminin ihtiyaç duyduğu aynı ilkelere ihtiyacınız var.
+暂时删除智能体标签──智能体运行是跨时间、进程和机器的计算──可靠化,任何生产系统都需要基本构件──
 
-| Primitive | What it is | What it carries for an agent |
+| 基本构件 | 它是什么 | 为智能体承载什么 |
 |-----------|------------|------------------------------|
-| Function | Typed handler. Pure where possible. Owns its inputs and outputs. | A tool call, a rule check, a verification step, a model invocation |
-| Worker | Long-lived process that owns one or more functions and a lifecycle | The builder, the reviewer, the verifier, an MCP server |
-| Trigger | Event source that invokes a function | Agent loop tick, HTTP request, queue message, cron, file change, hook |
-| Runtime | The boundary that decides what runs where, with what timeouts and resources | Claude Code's process, LangGraph's runtime, a worker container |
-| HTTP / RPC | The wire between caller and worker | Tool-call protocol, MCP request, model API |
-| Queue | Durable buffer between trigger and worker; back-pressure, retry, idempotency | The task board, the feedback log, the review inbox |
-| Session persistence | State that survives crashes, restarts, model swaps | `agent_state.json`, checkpoints, KV stores, the repo itself |
-| Authorization policy | Who can call what function with which scope | Allowed/forbidden files, approval boundaries, MCP capability lists |
+| 函数（Function） | 带类型的处理程序，尽可能保持纯函数，拥有自身输入与输出 | 工具调用、规则检查、验证步骤、模型调用 |
+| 工作者（Worker） | 拥有一个或多个函数及生命周期的长期进程 | 构建者、审查者、验证者、MCP 服务器 |
+| 触发器（Trigger） | 调用函数的事件源 | 智能体循环节拍、HTTP 请求、队列消息、定时任务、文件变化、钩子 |
+| 运行时（Runtime） | 决定什么在哪里运行，以及超时和资源限制的边界 | Claude Code 进程、LangGraph 运行时、工作者容器 |
+| HTTP / RPC | 调用方与工作者之间的通信线路 | 工具调用协议、MCP 请求、模型 API |
+| 队列（Queue） | 触发器与工作者之间的持久缓冲，提供背压、重试、幂等性 | 任务板、反馈日志、审查收件箱 |
+| 会话持久化（Session persistence） | 在崩溃、重启、模型切换后保留的状态 | `agent_state.json`、检查点、键值存储、仓库本身 |
+| 授权策略（Authorization policy） | 谁能在何种范围内调用什么函数 | 允许/禁止文件、审批边界、MCP 能力列表 |
 
-Şimdi yedi çalışma masası yüzeylerini bu ilkelere yerleştirin.
+Şimdi, bu temel yapılara yerleştirilmiştir.
 
-- **Instructions** politika + fonksiyon metadataları. Kurallar kontroller (fonksiyonlar).`AGENTS.md`) çalıştırma zamanının başlaması ile ilgili bir politika.
-- **State** oturum kalıcılığı. Bir anahtarlı depo her adımda çalıştırma süresini okuyor. Dosya, KV veya DB; kalıcılık semantikası önemlidir, depolama arka uçı değil.
-- **Scope** görev başına izin politikaları. İzin verilen/ yasaklanan küpleri bir ACL'dir. İzin verilmesi gerekenler bir izin ağıdır.
-- **Feedback** Bir sıra yazılmış çağrı kayıtları. Her çağrı kaydıdır, dayanıklıdır, tekrarlanabilir.
-- **Verification** bir fonksiyon. Girişler üzerinde belirleyici. Görev kapanırken tetiklenir. Başarısız kapanır.
-- **Review** inşaat eserleri üzerinde sadece okuma hakkı ve inceleme raporları üzerinde sadece yazma hakkı olan ayrı bir işçi.
-- **Handoff** bir seans sonu tetikleyicisi tarafından yayımlanan dayanıklı bir kayıt.
+- **指令**:策略与函数元数据──规则是检查函数──路由器(`AGENTS.md`) çalıştırma sırasında başlatılan strateji ile bağlıdır.
+- **状态**Bu nedenle, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir sürececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
+- **范围**:每任务授权策略──允许/禁止的通配模式是访问控制列表(ACL), gerekli onay oluşturma权限格(Permission lattice)
+- **反馈**Şel 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调
+- **验证**Bir işlevi vardır. Giriş karşısında kesinlik vardır.
+- **审查**Bu nedenle, bu çalışmaların bir parçası olarak, bir çalışma yapılması için gerekli olan bir düzenleme yapılması için gerekli düzenlemeler yapılması gerekmektedir.
+- **交接**Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konuşmanın sonu: Konu
 
-Ajan döngüsü kendisinde olayları tüketen (kullanıcı mesajı, araç sonucu, zamanlama işaretleri), fonksiyonları çağıran (modeldeki, sonra model seçtiği araçlar), kayıtlar yazar (halkı, geri bildirim) ve tetikleyicileri yayar (kanıtlama, inceleme, teslimat).
+智能体循环本身就是工作者:消费用户消息、工具结果、计时器节拍等事件,调用模型及模型中选中的工具等函数,写入状态和反记录,发出验证、审查、交接触发信号──它的结构与普通作业处理器相同──
 
-### Çevreye dönen kalıplar, ilkelere çevrilmiştir
+### 将流行模式译回基本构件 (Dörüşümdeki desenler, ilkelere çevrilmiştir)
 
-Her popüler harman örneği sekiz ilkeline düşürülür.
+Her türlü yaygın uygulama çerçevesini, tüm bu sekiz temel bileşenle sonuçlandırabilir.
 
-| Vendor or community pattern | What it actually is |
+| 厂商或社区模式 | 实际是什么 |
 |------------------------------|--------------------|
-| Ralph Loop (Claude Code, Codex, agentic_harness book) — re-inject original intent into a fresh context window when the agent tries to stop early | A trigger that re-enqueues a task with a clean context; session persistence carries the goal forward |
-| Plan / Execute / Verify (PEV) | Three workers, one per role, communicating via state and a queue between phases |
-| Harness-compute separation (OpenAI Agents SDK, April 2026) — split control plane from execution plane | Restating control-plane / data-plane. Predates the agent label by decades |
-| Open Agent Passport (OAP, March 2026) — sign and audit every tool call against a declarative policy before execution | An authorization policy enforced by a pre-action worker, with a signed audit queue |
-| Guides and Sensors (Birgitta Böckeler / Thoughtworks) — feedforward rules + feedback observability | Authorization policy + verification functions + observability traces |
-| Progressive compaction, 5-stage (Claude Code reverse engineering, April 2026) | A state-management worker that runs cron-like over session persistence to keep it within a budget |
-| Hooks / middleware (LangChain, Claude Code) — intercept model and tool calls | Triggers + functions wrapped around the runtime's invocation path |
-| Skills as Markdown with progressive disclosure (Anthropic, Flue) | A function registry where the function metadata is loaded into context just-in-time |
-| Sandbox agents (Codex, Sandcastle, Vercel Sandbox) | The compute plane: a runtime with isolated filesystem, network, and lifecycle |
-| MCP servers | Workers exposing functions over a stable RPC, with capability lists as authorization |
+| Ralph Loop（Claude Code、Codex、agentic_harness 书籍）：智能体尝试提前停止时，将原始意图重新注入新上下文窗口 | 将任务以干净上下文重新入队的触发器；会话持久化将目标向前传递 |
+| 计划 / 执行 / 验证（PEV） | 三个工作者各担任一个角色，通过状态与阶段间队列通信 |
+| 执行框架与计算分离（OpenAI Agents SDK，2026 年 4 月）：分离控制平面与执行平面 | 重述控制平面 / 数据平面；该概念比智能体标签早几十年 |
+| Open Agent Passport（OAP，2026 年 3 月）：执行前按声明式策略签名并审计每次工具调用 | 动作前工作者执行授权策略，并附带签名审计队列 |
+| 指引与传感器（Guides and Sensors，Birgitta Böckeler / Thoughtworks）：前馈规则与反馈可观测性 | 授权策略、验证函数、可观测性追踪 |
+| 五阶段渐进压缩（Claude Code 逆向工程，2026 年 4 月） | 像定时任务一样作用于会话持久化的状态管理工作者，使其保持在预算内 |
+| 钩子 / 中间件（LangChain、Claude Code）：拦截模型和工具调用 | 包裹运行时调用路径的触发器与函数 |
+| 渐进披露的 Markdown 技能（Anthropic、Flue） | 函数注册表，函数元数据按需及时加载到上下文 |
+| 沙箱智能体（Codex、Sandcastle、Vercel Sandbox） | 计算平面：文件系统、网络、生命周期隔离的运行时 |
+| MCP 服务器 | 通过稳定 RPC 暴露函数的工作者，以能力列表作为授权 |
 
-Bu tabloda her giriş, dağıtılmış sistemlerde zaten bir isim olan bir primitif'e ulaşan ve yeni bir isim veren ajan topluluğudur. Pazarlama için yararlı etiketler; mühendislik kelime birikimi olarak kullanışlı değil.
+Bu etiketlerin hepsi, bilge bir topluluk tarafından bilinen dağıtım sisteminin temel bileşenleri, yeniden yeni isim verilmiştir.
 
-### Kitsler aslında ne diyor
+### - Evet . - Evet . - Evet .
 
-Harness-over-model iddiasının arkasında şimdi sayı var. Bilmeye değer, çünkü onlar "sadece daha akıllı bir model bekleyin" karşı tek dürüst bir argüman.
+ yürütme çerçevesinin model üzerinde ağırlığı var  Önemli olan bugün dijital destek vardır  Anlamak gerekir, çünkü bu da  ve daha akıllı modellerin üzerinde yürütülmesinin tek dürüst argümanı 
 
-- Terminal Bench 2.0  aynı model, harness değişikliği, bir kodlama ajanını ilk 30'un dışında beşinci sıraya taşıdı (LangChain, *Anatomy of an Agent Harness*).
-- Vercel  ajanının araçlarının %80'ini sildi; başarının oranı %80'den %100'e yükseldi (MongoDB).
-- Harvey  hukuki ajanlar sadece harness optimizasyonu (MongoDB) ile doğruluğunu ikiye katladı.
-- İşletmeci AI ajan projelerinin %88'i üretime ulaşamıyor. Başarısızlıklar, gerekçeler değil çalıştırma süresi ile birleştirilir (preprints.org, *Harness Engineering for Language Agents*, Mart 2026).
-- Üç popüler açık kaynak çerçevesinde 2025'te yapılan bir referans çalışması, görev tamamlanmasının %50'sini bildirmiştir; uzun bağlamlı WebAgent, uzun bağlamlı koşullarda %40-50'den %10'a düştü, çoğunlukla sonsuz döngeler ve hedef kaybı (2026'ın başlarında yaygın olarak kapsamlı).
+- Terminal Bench 2.0: 同一个模型,仅改变执行框架,就使编码智能体从前30名之外升至第5名(LangChain,智能体执行框架剖析,Agent Harness'in Anatomy)
+- Vercel: kaldırmak akıllı vücut %80'i, başarının oranı %80'den %100'e yükseldi.
+- Harvey: Sadece uygulama çerçevesini, qanun智能体准确率就翻倍以上 (MongoDB)
+- İşletme alanlarının %88'i üretime giremedi.
+- 2025 yılında üç sıcak kaynaklı çerçeveye yönelik temel araştırma raporu yaklaşık %50  görev tamamlanma oranı; uzun süre aşağıdaki koşullarda WebAgent, sınırsız döngü ve hedef kaybından kaynaklanan %10 ından aşağıya düştü.
 
-Bu yüzden, modeller zamanla harness oyunlarını yansıtır. Bu gün yük taşıyan mühendislik modelin etrafında değil, içinde ve bu yükü taşıyan ilkeler her üretim sisteminin her zaman ihtiyaç duyduğu şeydir.
+Sonuçta, bugün, önemli rollerin bir parçası olan tasarımlar, modelin içinde değil, modelin etrafında gerçekleşir. Bu rollerin temel bileşenleri, tüm üretim sistemlerinin daima ihtiyaç duyduğu şeydir.
 
-### Satıcı yazıları kısa durduğunda
+### 厂商文章止步于何处(Satıcı yazıları kısa durduğu yer)
 
-Bu konuda kibar olmana gerek yok.
+Bu kısım da müşteriye gerek yok.
 
-- LangChain'in *Anatomy of an Agent Harness* on bir bileşen listeler  istekler, araçlar, kancalar, kum kutuları, orkestrasyon, hafıza, beceriler, alt kısımlar ve bir çalıştırma süresi "sahte döngüsü".
-- Addy Osmani'nin *Agent Harness Mühendisliği* çerçeveyi yerleştirir.`Agent = Model + Harness`Bu bir takımın nasıl yapıldığını söylemedi.
-- Antropic ve OpenAI yüzeylerde en derinlere giderler ancak kendi çalıştırma zamanlarında kalırlar. Nisan 2026 ajanlar SDK'sindeki "harness-compute ayrımı" duyuru, kontrol düzeni / veri düzeni bölünmesini açıkça onaylayan ilk satıcı parçasıdır. Bu bir ilkel fikir, yeni bir fikir değil.
-- Agentc_harness kitabı harness'i bir konfigörleme nesnesi olarak değerlendirir (Jaymin West'in *Agentic Engineering*, bölüm 6) ve en güçlü satır "agentc sistemindeki ilk güvenlik sınırı harness"dir.
-- Hacker News ipleri aynı yere ulaşmaya devam ediyor. Nisan 2026 ipliği *Agent harnes sandbox dışında yer alır* harnesin "her şeyin dışında oturan ve bağlam ve kullanıcıya göre erişimi izin veren bir hipervizör gibi" oturması gerektiğini savunuyor.
+- LangChain Akıllı beden yürütme çerçevesinin anatomiyası (Agent Harness) temel yürütme çerçevesini oluşturur:提示词、工具、子、沙箱、编排、记忆、技能、子智能体,以及运行时循环── ancak sıra sıralarını belirtmez, görevlendirme biriminin çalışanları olarak、触发语义、 bağımsız odak noktası olarak toplantıların kalıcılaştırılması veya yetkili stratejisi olarak──
+- Addy Osmani智能体执行框架工程(Agent Harness Engineering) 给出 `Agent = Model + Harness`Ve bu da bir düzen olarak yapılır.
+- Antropic 和 OpenAI bu güçlere yönelik en derin tartışmalar, ancak kendi çalışma zamanında kalmıştır.
+- agent_harness  书籍将执行框架视为配置对象(Jaymin West智能体工程,Agent Engineering,第 6 章), en güçlü cümlelerden biri ise 执行框架 is the main security border ──
+- Hacker News 討論不断回到同一点──2026年4月智能体执行框架应在沙箱外(Agent harness 沙箱外(Agent harness 沙箱外) 主张,执行框架应更像置于一切之外、根据上下文和用户授权访问的虚拟机监控器──
 
-Bu parçaların hiçbirine katılmak zorunda değilsiniz. Boşluğu fark etmek için. Onlar zaten var olan bir sistemin UX tanımlarını yazıyorlar. Biz sistemi yazıyoruz. Sistem doğru inşa edildiğinde, yedi yüzey ilkeden düşer. Yanlış inşa edildiğinde, hiçbir miktar `AGENTS.md`Polish kayıp sırayı düzeltir.
+无需反对任何文章,也能看到缺点:它们在写一个既有系统的用户体验描述中,我们则在构建系统――系统构建正确时,七项支能力自然而然从基本构件中形成;构建错误时,再精美时.`AGENTS.md`Ayrıca eksik takım da yok.
 
-Başka yerlerde "harness mühendisliği" duyarsanız, ilkeler için çevirin. İhtiyarlar ve kurallar politika ve fonksiyonlardır. Scaffolding koşuşturma zamanıdır. Koruma rayları yetki + doğrulama. Haklar tetikleyici. Hatıra, seansın devamlılığıdır. Ralph Loop'un beklenmesi. Yasaklar işçi. Kum kutuları bilgisayar uçakları. Sözcük de değişir, mühendislik de değişmez. İş masası, ajan yüzündeki UX'dir; Arnes, bir sonraki satıcı yeniden çerçevesinden sağ kalan anlamda, işlevler, işçiler, tetikleyiciler, çalışma zamanları, kuyruklar, ısrar ve politikalar doğru şekilde birbirine bağlanmıştır.
+Bu nedenle, başka yerlerde duymuştur  yürütme çerçeve tasarım zaman, onu temel bileşenlere çevirmek gerekir.  Öneriler ve kurallar strateji ve fonksiyon,脚手架 is running,护 is authorized and validation,子 is trigger, 子 is meeting talk persistent, Ralph Loop is re-engaged,子智能体 is worker,沙箱 is computation plane,词汇会变,工程不会工作.
 
 ```figure
 wb-seven-surfaces
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`Bu program, ilk olarak sadece prompt olarak, sonra yedi yüzey ile kablolu bir şekilde çalıştırılır. Aynı model, aynı görev.
+`code/main.py`Aynı mikro depo görevinde iki kez çalıştırılır: önce sadece bir ipucu sözcüğü kullanır, tekrar yedi destek kapasitesini ekler. Aynı model, aynı görev.
 
-Repo görevi amaçlı olarak küçüktür: bir dosya FastAPI tarzı işletimine giriş onayını ekle ve geçiş testi yaz.
+倉庫 görevleri 刻意保持小規模:为单文件 快API 式处理器添加输入校验,并写一个通过测试──
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Çıkış: iki koşunun yan yana bir kayıt, bir `failure_modes.json`Sadece hızlı bir şekilde çalışmayı ve iş masası için tek satırlık bir kararı özetliyor.
+输出:两次运行的并排日志、汇总仅提示词运行的 `failure_modes.json`, ve bir satır metin açıklaması ile çalışmaların çalışmalarının belirlenmesi sonucu.
 
-Bu küçük yolun geri kalan kısmında her yüzeyi gerçek, tekrar kullanılabilir bir eser olarak yeniden inşa edeceksiniz.
+智能体是微型规则,重点在支能力而不是模型中,你将每项支能力重建为真实可复用产品.
 
-## Kullan
+## 实际应用(Use It)
 
-Üç yerli masa yüzeyleri zaten vahşi bir yaşamda var, kimse onlara böyle demeyecek olsa bile:
+现实中已经有工作台支能力的三个地方,即使没有人这样称呼:
 
-- **Claude Code, Codex, Cursor.** `AGENTS.md`ve `CLAUDE.md`Slash komutları kapsam, haklar doğrulama.
-- **LangGraph, OpenAI Agents SDK.**Kontrol noktaları ve toplantı mağazası devletin yüzeyi.
-- **CI on a real repo.**Testler, tıraşlar ve tip kontrolü doğrulama. İlişki şablonu teslim edilir. Kode sahipleri inceleme yapılır.
+- **Claude Code、Codex、Cursor。** `AGENTS.md`和 `CLAUDE.md`子是验证; 命令是范围; 子是验证; 命令是范围; 子是验证; 命令是范围; 子是验证; 子是验证; 子是验证; 子是验证; 子是验证; 子是验证; 子是验证; 子是验证; 子是验证; 子是验证; 子是验证; 子是验证; 子是验证; 子是验证; 是能力是能力; 是能力; 是能力是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力; 是能力;
+- **LangGraph、OpenAI Agents SDK。**Kontrol noktası ve toplantı depolama kapasitesi, iletişim kapasitesi, iletişim kapasitesi.
+- **真实仓库的 CI。**Test, kod kontrol ve tip kontrol verifiyesidir; PR, modelleştirir; KODEYONER, incelemedir.
 
-İş masası mühendisliği, bu yüzeyleri açık ve tekrar kullanılabilir hale getirmek için disiplin, her ekibin onları yeniden keşfetmesine izin vermek yerine.
+工作台工程, bu güçlerin yeniden keşfedilmesini sağlamak yerine, onları tekrar kullanılabilir hale getirmek için güçlendirilmiştir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-workbench-audit.md`Bu, mevcut bir repo'yu yok olan, kısmi olan ve sağlıklı olan yedi çalışma masası yüzey ve rapor için denetleyen taşınabilir bir beceri.
+`outputs/skill-workbench-audit.md`Bu, bir işleme alanının gelişimi ve gelişimi hakkında bilgi vermenin en iyi yolu.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir ajanın zaten çalıştığı repo seçin. Yedi yüzeyyi 0 (kaybolan) 2 (sağlıklı) ile notlayın. En zayıf yüzeyiniz hangisi?
-2. Uzaklaştırma`main.py`Bu yüzden sadece hızlı bir şekilde çalışmak da sahte bir "başarılı" iddiası üretir.
-3. Kendi ürününüz için sekizinci bir yüzey ekleyin.
-4. Yazı metnini başka bir madde ile tekrar çalıştırın ki bu da ek bir dosya yazmasını halüsinasyonlara yol açsın.
-5. 14 · 26 aşamasından itibaren sektörde tekrarlanan beş arıza modunu yedi yüzey üzerinde harcama yapın.
+1. 选择已运行智能体的仓库,为七支能力从0(缺失) to 2(健康)评分──最弱的支能力是什么?
+2. 扩展 `main.py`Sadece bir ipucu, bir de bir yanlış bir başarının ortaya çıkmasını sağlayın.
+3. Kendi ürünlerinin sekizinci destek kapasitesini artırmak, neden mevcut yedi destek kapasitesine dahil olamadığını açıklamak.
+4. Bir başka bir kitapta yazılmış bir kitapta, hangi kitapta ilk olarak ele geçirilebilir?
+5. 14. aşama · 26'ın beş endüstri genel başarısızlık modeli yedi destek kapasitesi olarak harekete geçmektedir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Workbench | "The setup" | Engineered surfaces around the model that make work reliable |
-| Surface | "A doc" or "a script" | A named, machine-readable input the agent reads or writes every turn |
-| System of record | "The notes" | The file the agent treats as truth when chat history is gone |
-| Definition of done | "Acceptance" | An objective, file-backed checklist the agent cannot fake |
-| Workbench audit | "Repo readiness check" | A pass over the seven surfaces that flags missing pieces before work begins |
+| 工作台（Workbench） | “配置环境” | 模型周围经过工程设计、使工作可靠的支撑能力 |
+| 支撑能力（Surface） | “文档”或“脚本” | 智能体每轮读写的、具名且机器可读的输入 |
+| 权威记录系统（System of record） | “笔记” | 聊天历史消失后，智能体视为事实来源的文件 |
+| 完成定义（Definition of done） | “验收” | 有文件依据、客观且智能体无法伪造的清单 |
+| 工作台审计（Workbench audit） | “仓库就绪检查” | 工作开始前检查七项支撑能力，标记缺失部分 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-Bu bilgiyi yetkililer olarak değil, veri noktaları olarak okuyun. Her biri kısmi bir taksonomidir. Her kavramı kabul etmeyeceğinizi karar vermeden önce bir primitif (fonksiyon, işçi, tetikleyici, çalıştırma süresi, HTTP/RPC, kuyruk, ısrar, politika) olarak çevirin.
+Aşağıdaki bilgileri, yetki değil, veri noktası olarak görüyoruz. Her bölüm bir bölümdür.
 
-Satıcı çerçeveleri:
+厂商视角:
 
-- [Addy Osmani, Agent Harness Engineering](https://addyosmani.com/blog/agent-harness-engineering/) `Agent = Model + Harness`ve rütf kalıpı; altyapıda ince
-- [LangChain, The Anatomy of an Agent Harness](https://blog.langchain.com/the-anatomy-of-an-agent-harness/) On bir bileşen: istekler, araçlar, haklar, orkestrasyon, kum kutuları, hafıza, beceriler, alt kısımlar, çalıştırma zamanı; sırayı, dağıtım, otz atıyor
-- [OpenAI, Harness engineering: leveraging Codex in an agent-first world](https://openai.com/index/harness-engineering/) Codex ekibi, çalışma zamanları etrafındaki yüzeylerin bakış açısını
-- [OpenAI, Unrolling the Codex agent loop](https://openai.com/index/unrolling-the-codex-agent-loop/) ajan döngüsü bir `while`fonksiyon çağrıları
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) belirli bir çalıştırma süresi içinde uzun ufuk yüzeyleri
-- [Anthropic, Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps) uygulanan tasarım notları
-- [LangChain Deep Agents harness capabilities](https://docs.langchain.com/oss/python/deepagents/harness) Çalışma zamanı yapılandırma yüzeyi
+- [Addy Osmani《智能体执行框架工程》（Agent Harness Engineering）](https://addyosmani.com/blog/agent-harness-engineering/)- ...`Agent = Model + Harness`Bu konuda daha fazla bilgi almak için,
+- [LangChain《智能体执行框架剖析》（The Anatomy of an Agent Harness）](https://blog.langchain.com/the-anatomy-of-an-agent-harness/): core execution framework components提示词、工具、子、编排、沙箱、记忆、技能、子智能体、运行时;遗漏队列、部署和授权
+- [OpenAI《执行框架工程：在智能体优先世界中利用 Codex》（Harness engineering: leveraging Codex in an agent-first world）](https://openai.com/index/harness-engineering/):Kodex  takımın çalışma zamanının çevresindeki güçlere bakış açısı
+- [OpenAI《展开 Codex 智能体循环》（Unrolling the Codex agent loop）](https://openai.com/index/unrolling-the-codex-agent-loop/):将智能体循环归结为围绕函数调用 `while`
+- [Anthropic《长时间运行智能体的有效执行框架》（Effective harnesses for long-running agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents): belirli bir süre içinde uzun süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli süreli.
+- [Anthropic《长时间应用开发的执行框架设计》（Harness design for long-running application development）](https://www.anthropic.com/engineering/harness-design-long-running-apps)uygulaması:
+- [LangChain Deep Agents 执行框架能力](https://docs.langchain.com/oss/python/deepagents/harness):运行时配置接口
 
-Kullanılabilir detaylılıklı pratik parçaları:
+含可用细节的实践文章:
 
-- [Martin Fowler / Birgitta Böckeler, Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html) rehberler (feedforward) + sensörler (feedback); en temiz kontrol teorisi çerçevesini
-- [HumanLayer, Skill Issue: Harness Engineering for Coding Agents](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents) "Bu bir model sorunu değil, bir yapılandırma sorunu"
-- [MongoDB, The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system) Servisler: Vercel %80 ila %100, Harvey 2x doğruluk, Terminal Bench Top 30 Top 5
-- [Augment Code, Harness Engineering for AI Coding Agents](https://www.augmentcode.com/guides/harness-engineering-ai-coding-agents) Zorluk-İlk yürüyüş
-- [Sequoia podcast, Harrison Chase on Context Engineering Long-Horizon Agents](https://sequoiacap.com/podcast/context-engineering-our-way-to-long-horizon-agents-langchains-harrison-chase/) Modelle ilgili kaygılardan daha fazla çalışma süresi kaygıları
+- [Martin Fowler / Birgitta Böckeler《编码智能体用户的执行框架工程》（Harness engineering for coding agent users）](https://martinfowler.com/articles/harness-engineering.html): 指示(前)与传感器(反),最清晰的控制论表述
+- [HumanLayer《技能问题：编码智能体执行框架工程》（Skill Issue: Harness Engineering for Coding Agents）](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents)Model değil, yapılandırma sorunu.
+- [MongoDB《智能体执行框架：为什么 LLM 是智能体系统中最小的部分》（The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System）](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system)Vercel'in %80'den %100'e kadar olduğu kanıtlandı.
+- [Augment Code《AI 编码智能体的执行框架工程》（Harness Engineering for AI Coding Agents）](https://www.augmentcode.com/guides/harness-engineering-ai-coding-agents)Önemli bir açıklama
+- [Sequoia 播客，Harrison Chase 谈长周期智能体上下文工程（Context Engineering Long-Horizon Agents）](https://sequoiacap.com/podcast/context-engineering-our-way-to-long-horizon-agents-langchains-harrison-chase/)Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri
 
-Kitaplar, makaleler ve referans uygulamalar:
+Kitaplar, makaleler ve referanslar:
 
-- [Jaymin West, Agentic Engineering — Chapter 6: Harnesses](https://www.jayminwest.com/agentic-engineering-book/6-harnesses) kitap boyutunda tedavi, en önemli güvenlik sınırı olarak harness tedavi
-- [preprints.org, Harness Engineering for Language Agents (March 2026)](https://www.preprints.org/manuscript/202603.1756) Kontrol / ajans / çalışma zamanı olarak akademik çerçeve
-- [walkinglabs/awesome-harness-engineering](https://github.com/walkinglabs/awesome-harness-engineering) Konekst, değerlendirme, gözlemlenebilirlik, orkestrasyon boyunca kurate edilmiş okuma listesi
-- [ai-boost/awesome-harness-engineering](https://github.com/ai-boost/awesome-harness-engineering) alternatif kurate listesi (üçergeleri, değerlendirmeler, bellek, MCP, izinler)
-- [andrewgarst/agentic_harness](https://github.com/andrewgarst/agentic_harness) Redis desteklenen bellek ve eval paketleri ile üretim hazır referans uygulaması
-- [HKUDS/OpenHarness](https://github.com/HKUDS/OpenHarness) İçeriye özel ajanla açık ajan harnası
+- [Jaymin West《智能体工程》第 6 章：执行框架（Agentic Engineering — Chapter 6: Harnesses）](https://www.jayminwest.com/agentic-engineering-book/6-harnesses)Kitaplar: Kaderler: Çeviri: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kaderler: Kler: Klerler: Klerlerler: Klerler: Klerler: Klerler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler: Kler:
+- [preprints.org《语言智能体执行框架工程》（Harness Engineering for Language Agents，2026 年 3 月）](https://www.preprints.org/manuscript/202603.1756)Kontrol, bağımsızlık, çalışma zamanının akademik ifadesi
+- [walkinglabs/awesome-harness-engineering](https://github.com/walkinglabs/awesome-harness-engineering): kapsamlı aşağıdaki yazılar, değerlendirmeler, gözlemler, düzenleme seçkin okuma listesi
+- [ai-boost/awesome-harness-engineering](https://github.com/ai-boost/awesome-harness-engineering)Diğer seçili listeler, araçları, değerlendirmeleri, anıları, MCP'leri, hakları kapsar.
+- [HKUDS/OpenHarness](https://github.com/HKUDS/OpenHarness):内置个人智能体的开放执行框架
 
-Hacker News'in fikir ayrılığı için okumaya değer bir makalesi var, konsensüs için değil:
+值得阅读分歧而非共识的 Hacker News 讨论:
 
-- [HN: Effective harnesses for long-running agents](https://news.ycombinator.com/item?id=46081704)
-- [HN: Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed](https://news.ycombinator.com/item?id=46988596)
-- [HN: The agent harness belongs outside the sandbox](https://news.ycombinator.com/item?id=47990675) ayrı bir uçak olarak izin için savunuyor
+- [HN：长时间运行智能体的有效执行框架（Effective harnesses for long-running agents）](https://news.ycombinator.com/item?id=46081704)
+- [HN：一下午改善 15 个 LLM 的编码表现，只改变执行框架（Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed）](https://news.ycombinator.com/item?id=46988596)
+- [HN：智能体执行框架应在沙箱之外（The agent harness belongs outside the sandbox）](https://news.ycombinator.com/item?id=47990675)Özgür bir düzlem olarak ödenir.
 
-Bu eğitim programında çapraz referanslar:
+Bu ders içi 交叉引用:
 
-- Fase 14 · 23  OpenTelemetry GenAI'nin konvensiyonları: sensör literatürünün gözlemlebilirlik katmanı
-- Fase 14 · 26  Başarısız modlar kataloğu yedi yüzey absorber için tasarlanmıştır
-- Fase 14 · 27  İzin verme politikası ilkel olarak oturan hızlı enjeksiyon savunmaları
-- Eğitim süreleri (kuyruk, olay, cron): bu dersdeki ilklerin dağıtımda yaşadığı
+- 第 14 阶段 · 23:OpenTelemetry GenAI 约定,传感器文献指向的可观测性层
+- 第14 阶段 · 26: 7支能力 tasarım başarısızlık modelinin çözümü için
+- 第14 阶段 · 27: otoritasyon stratejisi temel yapıdaki ipuçları
+- Bölüm 14 · 29: üretim ve çalışmalar (→)

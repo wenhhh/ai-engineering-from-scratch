@@ -1,30 +1,30 @@
-# Kendini Temizle ve TANKIR: Sürekli Çıktıranın İyileştirilmesi
+# Kendini Temsil Etmek ve TANK:代改进输出(Iteratif Üretim İyileştirmesi)
 
-> Self-Refine (Madaan et al., 2023) bir LLM'yi üç rolde kullanır  oluşturun, geri bildirim verin, bir döngü içinde  düzeltin. Ortalama kazanç: 7 görevde +20 mutlak. CRITIC (Gou et al., 2023) dış araçlar aracılığıyla doğrulama yönlendiriyor ve geri bildirim adımını sertleştirir. 2026 yılında bu model her çerçeveye " değerlendirici-optimizeci " (Anthropic) veya bir gardail döngü (OpenAI Ajanlar SDK) olarak gönderir.
+> Kendini Düzeltmek, Madaan 等人,2023) bir LLM'nin döngü içinde üç rol oynamasına izin vermek: üretmek, karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 03 (Reflexion)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 03（Reflexion）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Devlet Kendini Temizleme'nin üç ipucu (üçlü oluştur, geri bildirim, tamir) ve tarih neden tamir süresi için önemli açıklayın.
-- CRITIC'in kritik anlayışını açıklayın: LLM'ler dış temelli olmadan kendi kendini doğrultmak için güvenilir değildir.
-- Tarih ve seçeneği olmayan bir dış doğrulama aracı ile stdlib Self-Refine döngüsünü uygulayın.
-- Bu kalıpı Anthropic'in "evalüyatör-optimizeci" iş akışına ve OpenAI Agents SDK'nin çıkış korumalarına haritasın.
+- Söylemek için, Self-Refine'ın üç ipucu sözcüğü:生成(Generation)、反(Feedback)、改进(Refine),并解释历史记录为什么对改进提示词重要──
+- 解释 CRITIC 的关键认识:没有外部依据时,LLM 的自我验证不可靠──
+- Standartlar Kütüphanesi ile Tarih Kayıtları ve Seçilebilir Dış Kanıtlayıcıların Kendini Temizleme Çemberini gerçekleştirmek için kullanılır.
+- Bu modelin Antropic'in  değerlendirme cihazları- optimize cihazları  çalışma akımı ve OpenAI Ajanları SDK'nın çıkış koruma mekanizması olarak yerleştirilmesi.
 
-## Sorun
+## 问题(Problem)
 
-Bir ajan neredeyse doğru bir cevap verir. Belki bir kod satırında bir sözcük hatası vardır. Belki bir özet çok uzun olabilir. Belki bir plan kenar bir durumu kaçırır. İstediğiniz şey: ajan kendi çıkışını eleştirir, sonra düzeltir.
+智能体生成一个接近正确的答案――可能某行代码存在语法错误,可能摘要太长,也可能计划错过边界情况――你希望智能体批评自己的输出,然后修改它――
 
-Self-Refine, bu çalışmayı tek bir modelle, eğitim verileri, RL ile gösterir. Ama bir yakalama vardır: LLM'ler sert gerçeklere dayanarak kendi kendini doğrulama konusunda kötüdürler. CRITIC, sabitleme  yönünü dış araçlar ( arama, kod yorumcu, hesap makinesi, test koşucusu) aracılığıyla doğrulama adımını yönlendirir.
+Kendini Temizlemek, tek bir modelin bunu yapabilmesi için eğitim verisi veya RL gerektirmediğini gösterir. Ancak bir sorun vardır: LLM gerçekleri kendi kendini denetleme konusunda iyi değildir.
 
-Bu iki makale birlikte, 2026'da tekrarlı gelişim için varsayılan standardı tanımlar: oluştur, doğrulay (mümkün olduğunda dıştan), geliştir, doğrulayıcı geçerken dur.
+Bu iki makale birlikte 2026'da gelişme için kullanılan standart uygulamayı tanımlıyor: üretim, test, dış test kullanmak mümkün olduğunca, geliştirmek, test cihazının geçmesi sırasında durdurmak.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Kendini Temizle (Madaan et al., NeurIPS 2023)
+### Kendini Temizle ((Madaan 等人,NeurIPS 2023)
 
 Bir LLM, üç rol:
 
@@ -35,110 +35,111 @@ refine(task, output_0, critique_0, history) -> output_1
 feedback(task, output_1)  -> critique_1
 refine(task, output_1, critique_1, history) -> output_2
 ...
-stop when feedback says "no issues" or budget exhausted.
+反馈为 "no issues"（没有问题）或预算耗尽时停止。
 ```
 
-Anahtar detay:`refine`Bu nedenle, tüm geçmişi  tüm önceki çıkışları ve eleştirileri  görür, böylece hataları tekrarlamaz.
+关键细节:`refine`能看到全部历史,即所有前前输出和评论意见,因此不会重复错误;;论文做消融实验;;Ablation:
 
-Başlık: GPT-4 dahil olmak üzere 7 görev (matematik, kod, kısaltma, iletişim) boyunca ortalama +20 mutlak iyileşme.
+Ana Sonuç: Matematik ̊kod ̊首字母缩略词 ̊对话 vb. 7 ̊ görevlerde, ortalama mutlak yükselme 20 ̊ yüzde puan, test modeli GPT-4 ̊ içerir.
 
-### CRITIC (Gou et al., arXiv:2305.11738, v4 Feb 2024)
+### KRITİK(Gou 等人,arXiv:2305.11738,v4,2024 年 2 月)
 
-Self-Refine'in zayıflığı: geri bildirim adımı, LLM puanlamasıdır. Gerçek iddialar için bu güvenilir değildir (halüsinasyon genellikle üreten model için ikna edici görünür). CRITIC yerine `feedback(task, output)`- Evet .`verify(task, output, tools)`nerede`tools`içerir:
+Kendini Temizlemenin zayıf noktası LLM'nin kendi değerlendirmesi tarafından yapılan bir adımdır. Gerçeklik teorisine karşı, bu güvenilir değildir, çünkü hayal onun üretmekte olan modelini görüyor ve genellikle çok ikna edici bir güçte olacaktır.`feedback(task, output)`替换为 `verify(task, output, tools)`, içinden `tools`İçeriyor:
 
-- Gerçek iddiaları için bir arama motoru.
-- Kodu doğrulamak için bir kod tercümanı.
-- Hesap makinesi.
-- Alan-specifik verifikatörler (birlik testleri, tip kontrolü, linterler).
+- Gerçekte bir arama motoru kullanıyor.
+- Doğru kod açıklayıcı kullanıyor.
+- - Bilgisayarı kullanıyor.
+- 领域专用验证器,如单元测试、类检查器和代码检查器(Linter)。
 
-Verifikatör, araç sonuçlarına dayalı bir yapılandırılmış eleştirim üretir.
+Testörler, araçların sonuçlarına dayanarak yapısal eleştirilere, geliştiricilere ve bu görüşlere dayanarak yeniden yazılmaya yönelik bir testör oluşturur.
 
-Başlık: CRITIC, gerçek görevlerde Self-Refine'i üstün kılar çünkü eleştiriler yerleşiktir. Dış doğrulayıcılar (yaratıcı yazma, biçimlendirme) olmayan görevlerde CRITIC, Self-Refine'e düşürür.
+Önemli sonuç:Critic, gerçeklik görevlerinde Self-Refine'den üstündür, çünkü eleştirilerin dış bir temeli vardır.
 
-### Durma durumu
+### 停止条件 (Stop koşulı)
 
-İki ortak şekil:
+两种常见形式:
 
-1. **Verifier passes.**Dış test başarıyı gösterir. Kullanılabilir olduğunda tercih edilir (birlik testleri, tip kontrolcü, koruma rayı tesisi).
-2. **No feedback issued.**Model "çıkış iyi" diyor. Daha ucuz ama güvenilir değil.
+1. **验证器通过（Verifier passes）。**Dış Test Returns Success. ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️   ️ ️ ️ ️  ️ 
+2. **没有反馈（No feedback issued）。**模型说输出没问题──成本较低,但不可靠;应搭配最大代次上限──
 
-2026 Varsayılan: onları birleştirin. "Tahqiqatçı geçerse durdur OR modeli iyi diyor ve iteralar >= 2 OR iteralar >= max_iterations. "
+2026 yılının belirlenmiş uygulaması ise iki 验证器通过 OR 模型认为没问题 AND iterations >= 2 OR iterations >= max_iterations 时停止──
 
-### Evaluator-Optimizer (Anthropic, 2024)
+### 评估器-优化器(Evaluator-Optimizer,Anthropic,2024)
 
-Anthropic'in Aralık 2024'te yayınladığı bir yazı bunu beş iş akışı örneğinden biri olarak adlandırıyor.
+Anthropic, 2024 yılının 12 ayında bir makalede, beş çalışma akım modüsünden biri olarak sınıflandırılacak.
 
-- Değerlendirici: çıkışı notlar ve eleştirileri üretir.
-- Optimizer: eleştirileri göz önüne alarak çıkışı gözden geçirir.
+- 评估器(Evaluator):为输出评分并生成批评意见。
+- 优化器(Optimizer):
 
-Bu, Anthropic'in çerçevesinde Self-Refine / CRITIC. Anthropic'in kritik mühendislik ayrıntıları: değerlendirici ve optimizör istekleri önemli ölçüde farklı olmalıdır, böylece model sadece kauçuk damgasını oluşturmaz.
+循环直到评估器判定通过──这就是人类表述下自精/CRITIC──人类补充的关键工程细节是:评估器与优化器的提示词应明显不同,避免模型只是不加审查地认可自己──
 
-### OpenAI Ajanlar SDK çıkış koruyucuları
+### OpenAI Ajanlar SDK 输出防护机制(çıkış koruyucu perdeler)
 
-OpenAI Agents SDK bu örneği "çıktı koruma rayları" olarak gönderir.`OutputGuardrailTripwireTriggered`), çıkış reddedilir ve ajan yeniden deneyebilir. Guardrails araçları (CRITIC tarzı) veya saf fonksiyonlar (Self-Refine tarzı) çağırabilir.
+OpenAI Ajanlar SDK'nin  çıkış koruma mekanizması bu modelini sunması.`OutputGuardrailTripwireTriggered`, output is rejected,智能体可以重试;;防护机制可以调用工具,采用Critic风格;也可以是纯函数,采用自精风格;;
 
-### 2026 Tuzaklar
+### 2026 yılının tuzakları
 
-- **Rubber-stamp loops.**Aynı generasyon ve eleştirisi yapan aynı hızlı stille aynı model "Bana iyi görünüyor".
-- **Over-refinement.**Her iyileştirme geçişinde gecikme ve belirtiler eklenir.
-- **CRITIC on trivial tasks.**Dış doğrulayıcı yoksa, CRITIC kendini temizleme olarak azalır; bir stub doğrulayıcı için gecikme ödemeyin.
+- **盲目认可循环（Rubber-stamp loop）。**Aynı modelle aynı tip kelimesi biçiminde üretilme ve eleştirilme, 我觉得不错── 使用不同的结构的提示词,或使用更小的模型负责评论──
+- **过度改进（Over-refinement）。**Her gelişme için geç ve sözcük kullanımı arttırılır.
+- **在简单任务上使用 CRITIC。**⇒ Dış test cihazı yokken, CRITIC 会退化为自精;
 
 ```figure
 self-refine
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`Bir oyuncak görevinde Self-Refine ve CRITIC uygulamaktadır: bir konu verilmesiyle kısa bir kurşun listesi oluşturur. Verifiyatör formatı kontrol eder (3 kurşun, her biri 60 kardan aşağıdır). CRITIC bilinen halüsinasyonları cezalandıran bir dış "gerçek doğrulayıcı" ekler.
+`code/main.py`Oyuncak görevinde kendini temizleme ve eleştirel: Temel üzerine kısa bir proje simgesi listesi oluşturmak.
 
-Bileşenler:
+组件如下:
 
-- `generate`-Skript yapımcısı.
-- `feedback` LLM tarzında kendi kendini eleştirmek.
-- `verify_external` CRITIC tarzı yerleşik doğrulayıcı.
-- `refine` verilen geçmişin çıktısını yeniden yazır.
-- Durma koşulları  doğrulayıcı geçiyor veya maksimum 4 tekrar.
+- `generate`:脚本化生成器。
+- `feedback`:LLM 式自我批评──
+- `verify_external`:Critic 式有依据的验证器──
+- `refine`Tarih kayıtlarına göre yeniden yazıldı:
+- 停止条件: testörden geçmek veya en fazla 4 kez 代に ulaşmak
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kendini Temizle ve CRITIC ile karşılaştırın. CRITIC gerçek bir hata yakalar.
+ÖZÜ-TÜZELEME ve TÜZELEME ile karşılaştırın. ÖZÜ-TÜZELEME ve TÜZELEME için yapılan çalışmaları.
 
-## Kullan
+## 实际应用(Use It)
 
-Anthropic'in değerlendirici-optimizecisi bu kalıpdır. OpenAI Ajanlar SDK'nin çıkış koruyucuları CRITIC şeklinde (koruyucular araçları çağırabilir). LangGraph, Self-Refine gibi okuyan bir yansıma düğümünü gönderir. Google'ın Gemini 2.5 Bilgisayar Kullanımı, CRITIC bir variansı olan bir adımlık güvenlik değerlendirici ekler: her eylem commit olmadan önce doğrulanır.
+Antropic'in değerlendirme makinesi-optimizeci, Claude'un dil açıklamasına uygun olan bu modelle kullanılmıştır. OpenAI Ajanları SDK'nin çıkış koruma mekanizması CRITIC biçimindedir, çünkü koruma mekanizması araçları kullanabilir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-refine-loop.md`Görev şekli, doğrulayıcı kullanılabilirliği ve tekrarlama bütçesi verildiği için değerlendirici-optimizeci döngüsünü yapılandırır.
+`outputs/skill-refine-loop.md`Görev biçimlerine göre, test cihazının kullanılabilirliği ve bütçe konutlandırma değerlendirme cihazı-optimizeci döngüsü, doğum yapım cihazı, değerlendirme cihazı veya test cihazı  optimizer önerileri ve durdurma stratejisi
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Oyuncakları en fazla 1 ile çalıştır.
-2. Dış doğrulayıcıyı gürültülü bir verifiye ile değiştirin (hassasi %30 yanlış pozitif).
-3. "Benizdeki modeller üzerinde jeneratör eleştirisi" varianti uygulanır: büyük modeller oluşturur, küçük model eleştirileri. Aynı modelden daha mı üstün?
-4. CRITIC Bölümü 3'ü okuyun (arXiv:2305.11738 v4). Üç doğrulama aracı kategorisini isimlendirin ve her biri için bir örnek verin.
-5. Harita OpenAI Ajanları SDK'lar `output_guardrails`SDK'nin neyi yanlış bulduğunu ve neyi doğru bulduğunu?
+1. Estimasyonlar = 1 运行玩具示例──CRITIC Daha yardımcı oldu mu?
+2. Dış tescilciyi gürültüye bürüklü bir versiyona dönüştürmek, %30'luk sahte pozitiflik üretir.
+3. 实现生成器和批评器使用不同模型的变体:大模型生成,小模型批评── aynı modeli kullanmaktan daha iyi midir?
+4. 阅读Critic 第 3 节(arXiv:2305.11738 v4) ❖说出三类验证工具,并分别举例──
+5. OpenAI Ajanları SDK'sını`output_guardrails`映射到Critic's verifier role──SDK 哪些地方做错了,哪些地方做对了?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Self-Refine | "LLM that fixes itself" | Generate -> feedback -> refine loop in one model, with history |
-| CRITIC | "Tool-grounded verification" | Replace feedback with an external verifier (search, code, calc, tests) |
-| Evaluator-Optimizer | "Anthropic workflow pattern" | Two roles — evaluator scores, optimizer revises — looped to convergence |
-| Output guardrail | "Post-hoc check" | OpenAI Agents SDK validator that runs after an agent produces output |
-| Verify step | "Critique phase" | The load-bearing decision: grounded or self-rated |
-| Refine history | "What the model already tried" | Prior outputs + critiques prepended to refine prompt; drop and quality collapses |
-| Rubber-stamp loop | "Self-agreement failure" | Same-prompt critique returns "looks good"; fix with structurally different prompts |
-| Stop condition | "Convergence test" | Verifier passes OR no feedback AND iteration cap; never single-condition |
+| Self-Refine | “会修正自己的 LLM” | 单模型中的生成 -> 反馈 -> 改进循环，带历史记录 |
+| CRITIC | “以工具为依据的验证” | 用外部验证器替代反馈，如搜索、代码、计算器、测试 |
+| 评估器-优化器（Evaluator-Optimizer） | “Anthropic 工作流模式” | 两个角色：评估器评分、优化器修改，循环到收敛 |
+| 输出防护机制（Output guardrail） | “事后检查” | 智能体产生输出后运行的 OpenAI Agents SDK 验证器 |
+| 验证步骤（Verify step） | “批评阶段” | 关键决策在于使用外部依据还是自我评分 |
+| 改进历史（Refine history） | “模型已经尝试过什么” | 将先前输出和批评意见前置到改进提示词；去掉后质量会崩塌 |
+| 盲目认可循环（Rubber-stamp loop） | “自我赞同故障” | 同提示词批评只返回“看起来不错”，用结构不同的提示词修复 |
+| 停止条件（Stop condition） | “收敛测试” | 验证器通过 OR 没有反馈 AND 迭代上限，绝不只用单一条件 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Madaan et al., Self-Refine (arXiv:2303.17651)](https://arxiv.org/abs/2303.17651) Kanonik kağıt
-- [Gou et al., CRITIC (arXiv:2305.11738)](https://arxiv.org/abs/2305.11738) Araçlı doğrulama
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) değerlendirici-optimizeci iş akışı modeli
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) CRITIC şeklinde doğrulayıcılar olarak çıkış koruyucu rayları
+- [Madaan 等人，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651)Klasik makale:
+- [Gou 等人，CRITIC（arXiv:2305.11738）](https://arxiv.org/abs/2305.11738): ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)Bu nedenle, bu işlerin bir parçası olarak,
+- [OpenAI Agents SDK 文档（Docs）](https://openai.github.io/openai-agents-python/):将输出防护机制用作 CRITIC 式验证器──

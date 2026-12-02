@@ -1,123 +1,124 @@
-# Ajan Gözlem: Langfuse, Phoenix, Opik
+# 智能体可观测性:Langfuse、Phoenix、Opik(Agent Gözlem: Langfuse, Phoenix, Opik)
 
-> Üç açık kaynaklı ajan gözlemleme platformu 2026'da baskın olmuştur. Langfuse (MIT)  6M+ yükler/ay, izleme + istintap yönetimi + değerlendirmeler + oturum tekrarlama. Arize Phoenix (Elastic 2.0)  derin ajan özelliği değerlendirmeleri, RAG bağlamlılığı, OpenInference otomatik aletleştirme. Comet Opik (Apache 2.0)  otomatik istintap optimizasyonu, guardrails, LLM yargıç halüsinasyon tespit.
+> Üç tane kendi kendine kontrol edilebilir akıllı beden gözlemlenebilir platform 主导 2026年──Langfuse(MIT): aylık yükleme hacmi 600.000'den fazla, takip etmeyi sağlar、提示词管理、评估与会话回放──Arize Phoenix(Elastic 2.0): derinlemesine akıllı beden özel değerlendirmesi、RAG 相关性和 OpenInference 自动插──Comet Opik(Apache 2.0):自动提示词优化护和LLM 裁判幻觉检测──
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 23 (OTel GenAI)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 23（OTel GenAI）
+**Time:** 约 45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Açık kaynaklı üç en iyi ajan gözlemleme platformu ve lisanslarını isimlendirin.
-- Her birinin en güçlü özelliklerini ayırt edin: Langfuse (sürekli mgmt + seanslar), Phoenix (RAG + otomatik aletleştirme), Opik (optimize + koruma).
-- Neden% 89'u 2026 yılına kadar ajan gözlemlenebilirliği olduğunu bildirir?
-- LLM yargıç değerlendirme ile bir stdlib izleme-dashboard borusu uygulamak.
+- 列表三主要可自管理智能体可观测性平台及其许可证,并说明哪种许可证不属于OSI 开源许可
+- 区分各自最强的领域:Langfuse (Langfuse) 提示词管理与会话) Phoenix (RAG) RAG与自动插 (自动插) Opik (优化与护) 
+- 解释为什么到2026年,89% 组织报告已部署智能体可观测性──
+- Kullanılan standartlar, takipten cihazlık çubuğuna kadar, LLM  Hakim değerlendirmesini içerir.
 
-## Sorun
+## 问题(Problem)
 
-OTel GenAI (Denev 23) size şema veriyor. Hala genişlikleri yedikleri, değerlendirmeleri çalıştıran, sürpriz sürümleri saklayan ve geri dönüşleri yüzeyleyen bir platform gerekiyor.
+OTel GenAI (İş 23 Sınıf) DATA MODE (Skeması) ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-## Anlaşım
+## 概念(Konsep)
 
 ### Langfuse (MIT)
 
-- 6M+ SDK yüklemeleri / ay, 19k+ GitHub yıldızları.
-- Özellikler: izleme, sürümleme + oyun alanı ile hızlı yönetim, değerlendirmeler (LLM-as-judge, kullanıcı geri bildirimi, özel), oturum yeniden düzenlemeleri.
-- Haziran 2025: Eskiden ticari modüller (LLM-as-a-judge, notasyon kuyrukları, hızlı deneyler, Oyun Alanı) MIT altında açık kaynaklı.
-- En güçlü: Sonundan sonuna kadar gözlemlenebilirlik ve sıkı bir çabuk yönetim döngüsü.
+- SDK aylık yükleme sayısı 600.000'den fazla, GitHub 星标 19.000'den fazla.
+- 功能:追踪、带版本控制与试验场(Playground) の提示词管理、评估(LLM 作为裁判、用户反、自定义评估)、会话回放──
+- 2025 yıl 6 月:此前商业化模块(LLM 作为裁判、标注队列、提示词实验、Playground) MIT 许可开源──
+- En güçlü durum: Öneriler ile söz yönetimi döngüsü yakın bir şekilde bağlanmış bir sonla sonla gözlemlenme.
 
-### Arize Phoenix (Elastik Lisans 2.0)
+### Arize Phoenix (Elastic License 2.0)
 
-- Daha derinlemesine ajan özel değerlendirme: iz kümeleri, anomali tespit, RAG için geri alınma derecesi.
-- Doğal OpenInference otomatik aletleşmesi.
-- Üretim için yönetilen Arize AX ile çiftler.
-- Daha geniş platformlarla birlikte hareket/hırs-hırs-i geri dönüş aracı olarak konumlandırılan  hızlı bir sürümleme yok.
-- RAG'ye göre en güçlü olan: RAG'ye göre, davranışsal sürükleme, anormallik tespiti.
+- Daha derinlemesine akıllı vücut özel değerlendirme: takipleme 聚类、异常检测、RAG 检索相关性──
+- Özgür Özgürlük
+- Arıze AX 配合
+- Bu, daha geniş bir platform kullanımı için bir sürüm ve davranış geri dönüş aracı olarak kullanılır.
+- En güçlü olay:RAG 相关性、行为漂移、异常检测──
 
-### Komet Opik (Apache 2.0)
+### Komet Opik, Apache 2.0. Komet Opik.
 
-- A/B deneyleri ile otomatik hızlı optimizasyon.
-- Koruma çemberleri (PII redaksiyonu, topikal kısıtlamalar).
-- LLM yargıç halüsinasyon tespit.
-- Comet'in kendi ölçümlerinden alınan referans: Opik logları + 23.44s vs Langfuse 327.15s'deki değerlendirmeler (~ 14x fark)  tedarikçi referanslarını yönlendirici olarak kabul ederler.
-- En güçlü: optimizasyon döngüsü, otomatik deney, koruma koruma.
+- 通過 A/B 实验自动优化提示词──
+- 护:PII 脱敏、主题约束──
+- LLM 裁判幻觉检测──
+- Komet kendi kendini test etmektedir: Opik 日志 ile değerlendirme süresi 23.44 saniye, uzunluğu 327.15 saniye, farkı yaklaşık 14 katı.
+- En güçlü sahne: Optimization Cycle, Automatic Experiment, Care, Execution.
 
-### Endüstri verileri
+### 行业数据(Industry verileri)
 
-Maxim'e göre (2026 alan analizi): Organizasyonların %89'unun ajan gözlemliliği vardır; kalite sorunları en büyük üretim engelli (32%'si bunları belirtir).
+Maxim'in 2026 yılındaki tarayıcı analizine göre, organizasyonların %89'u akıllı bedenlerin gözlemlenebilirliğini dağıttı; kalite sorunu ilk üretim engelli, sorguya alınanların %32'si bunu belirtti.
 
-### Bir tane seçmek
+### 如何选择(Birini seçmek)
 
-| Need | Pick |
+| 需求 | 选择 |
 |------|------|
-| All-in-one with prompt management | Langfuse |
-| Deep RAG evaluation + drift | Phoenix |
-| Automated optimization + guardrails | Opik |
-| Open licensing, no ELv2 | Langfuse (MIT) or Opik (Apache 2.0) |
-| Datadog / New Relic integration | Any — they all export OTel |
+| 包含提示词管理的一体化平台 | Langfuse |
+| 深入 RAG 评估与漂移检测 | Phoenix |
+| 自动优化与护栏 | Opik |
+| 开放许可，不使用 ELv2 | Langfuse（MIT）或 Opik（Apache 2.0） |
+| Datadog / New Relic 集成 | 任意一个，三者都导出 OTel |
 
-### Bu kalıp yanlış gittiğinde
+### 模式的失效点(Bu kalıp yanlış gittiğinde)
 
-- **No eval strategy.**Değerlendirme olmadan izleme sadece pahalı bir tahtalama.
-- **Self-rolled LLM-judge without grounding.**CRITIC model (Deneyim 05) uygulanır  hâkimler gerçekleri doğrultmak için dış araçlara ihtiyaç duyar.
-- **Prompt versions not tied to traces.**Prud geri döndüğünde, onu yaratan uyarıya göre bölünemezsin.
+- **没有评估策略（No eval strategy）。**Hiç değerlendirme yapmadık. Sadece pahalı bir kitap.
+- **自制 LLM 裁判缺乏事实依据（Self-rolled LLM-judge without grounding）。**CRITIC 模式 (第 05 课) 同适用:裁判需要外部工具核验事──
+- **提示词版本未关联追踪（Prompt versions not tied to traces）。**Doğum dönerken, dönmeye neden olan noktaları ayırmak mümkün değildir.
 
 ```figure
 wb-trace-ingest
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`STDlib iz toplayıcı + LLM yargıç değerlendirici uyguluyor:
+`code/main.py`Kullanım Standards库实现追踪收集器 ve LLM 裁判评估器:
 
-- GenAI şeklinde spanslar iç.
-- Sessiyonlara göre gruplama, etiketlenmiş çalışmalar (güvenlik yolculukları, düşük güven değerlendirmeleri).
-- Bir bölümde temsilci yanıtlarını notlayan bir yazılı LLM yargıç.
-- Bir tabloya benzer bir özet: başarısızlık oranı, en büyük başarısızlık nedenleri, değer puanları dağılımı.
+- 接收 GenAI 形式的跨度──
+- 按会话分组,标记失败运行, örneğin 护拦截和低信度评估──
+- 脚本化 LLM 裁判, 评分量规规 (BİL)
+- 仪表盘式摘要: başarısızlık oranı, başlıca başarısızlık nedenleri, değerlendirme 分数分布,
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Çıktı: Sessiyon başına değerlendirme puanları ve Langfuse/Phoenix/Opik'in gösterdiği eşleşen başarısızlık kategorisasyonu.
+输出:逐会话评估分数和失败分类,对应 Langfuse/Phoenix/Opik 会展示的内容──
 
-## Kullan
+## 实际应用(Use It)
 
-- **Langfuse**Kendi kendine barındırılmış veya bulut; tel üzerinden OTel veya SDK'leri.
-- **Arize Phoenix**Kendi kendine barındırılmış; otomatik alet OpenInference.
-- **Comet Opik**Kendi kendine barındırılmış veya bulut; otomatik optimizasyon döngüsü.
-- **Datadog LLM Observability**- Evet. - Evet. - Evet.
+- **Langfuse**• Özgürlük veya güvenlik sistemi (SDK)
+- **Arize Phoenix**:自托管, OpenInference kullanmak 自动插──
+- **Comet Opik**: Otomatik optimizasyon döngüsü sağlayan otomatik optimizasyon döngüsü
+- **Datadog LLM Observability**: Adapt to the already run Datadog's运维与机器学习混合团队──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-obs-platform-wiring.md`bir platform seçer ve izler + değerlendirmeler + istekli sürümleri mevcut bir ajanı içine bağlar.
+`outputs/skill-obs-platform-wiring.md`选择平台,将追踪、评估和提示词版本 选择平台,将追踪、评估和提示词版本 选择平台,将追踪、评估和提示词版本 选择平台,将追踪、评估和提示词版本 选择平台,将追踪、评估和提示词版本 选择平台,将追踪、评估和提示词版本 选择平台,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将追随,将将将将追随,将将追随,将将将将追随,将将将将将将将将将将将追随,将将将将将将将将将将将将追随,将将将将将将将将将将将将将将将将将将将将将将将将将将将将将将将将将将将将追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追随, 追及, 追及, 
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir hafta süren OTel izlerini Langfuse bulutuna aktarın.
-2. Bölümünüz için bir LLM yargıç rubrik yazın (gerçek doğruluk, ton, kapsamın uygulanması). 50 iz üzerinde test.
-3. Langfuse'nin sürüm sürümlerini Phoenix'in iz kümelerine karşılaştırın.
-4. Opik'in güvenlik belgeleri oku, ajanlarından birine birinin güvenlik belgesini bağla.
-5. Üçünü de işaretleyin, satıcı tarafından yayınlanan rakamları görmezden gelin, kendi rakamlarınızı ölçün.
+1. Bir hafta sonra Langfuse'e gönderilirken hangi toplantılar başarısız oldu?
+2. Bu konuda, 50 条 takip üzerinde test, 语气, 范围遵循, 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容 内容  内容     内容  内容 内容 内容      内容  内容         内容                                                                                                                            
+3. Langfuse 提示词版控制与尼克斯 追踪聚类... Hangi daha hızlı size sorunun nerede olduğunu söyler?
+4. 阅读 Opik 护文档。为一次智能体运行接入 PII 脱敏护。
+5. Kendi dilinde üç platform üzerinde temel test yapın.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Tracing | "Spans collector" | Ingest OTel / SDK spans; index by session |
-| Prompt management | "Prompt CMS" | Versioned prompts tied to traces |
-| LLM-as-judge | "Automated eval" | Separate LLM scores agent output against a rubric |
-| Session replay | "Trace playback" | Step through past runs for debugging |
-| RAG relevancy | "Retrieval quality" | Does the retrieved context match the query |
-| Trace clustering | "Behavioral grouping" | Cluster similar runs for drift detection |
-| Guardrail enforcement | "Policy at log time" | PII/toxicity/scope checks on logged content |
+| 追踪（Tracing） | “跨度收集器” | 接收 OTel / SDK 跨度，按会话索引 |
+| 提示词管理（Prompt management） | “提示词 CMS” | 与追踪关联的版本化提示词 |
+| LLM 作为裁判（LLM-as-judge） | “自动评估” | 独立 LLM 按评分量规对智能体输出评分 |
+| 会话回放（Session replay） | “追踪播放” | 逐步查看过去运行以调试 |
+| RAG 相关性（RAG relevancy） | “检索质量” | 检索到的上下文是否匹配查询 |
+| 追踪聚类（Trace clustering） | “行为分组” | 聚类相似运行，以检测漂移 |
+| 护栏执行（Guardrail enforcement） | “记录日志时应用策略” | 对记录内容检查 PII、有害性和范围 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Langfuse docs](https://langfuse.com/) izleme, değerlendirme, acil mgmt
-- [Arize Phoenix docs](https://docs.arize.com/phoenix) Otomatik aletleşme, sürükleme
-- [Comet Opik](https://www.comet.com/site/products/opik/) Optimize + koruma
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) üçü de tüketen şema
+- [Langfuse 文档](https://langfuse.com/): takip, değerlendirmek, göstermek
+- [Arize Phoenix 文档](https://docs.arize.com/phoenix):自动插、漂移
+- [Comet Opik](https://www.comet.com/site/products/opik/): Optimization & Care
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/): 三者共同使用的数据模式(Skeması)

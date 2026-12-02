@@ -1,143 +1,144 @@
-# Üretim Çalışma Zamanları: Sır, Olay, Cron
+# 生产运行时:队列、事件与定时任务(Production Runtimes: Queue, Event, Cron)
 
-> Üretim ajanları altı çalıştırma zaman şekli üzerinde çalışır: istek- yanıt, akış, dayanıklı yürütme, sıraya dayalı arka plan, etkinlik odaklı ve programlanmış. Çerçeveyi seçmeden önce şekli seçin. Gözlemsellik her şekilde yük taşıyıcıdır.
+> 生产智能体运行在六种形式:请求响应、流式、持久执行、队列式后台、事件驱动、定时运行──先选形,再选框架──各形都离不开可观测性──
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 13 (LangGraph), Phase 14 · 22 (Voice)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 13（LangGraph），第 14 阶段 · 22（语音）
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Altı üretim çalışma şeklini belirleyin ve her biri bir çerçeve / ürün kalıbına eşleşsin.
-- Uzun vadede yapılacak görevlerde neden dayanıklı bir şekilde çalıştırılması (LangGraph) önemli olduğunu açıklayın.
-- Olaylara dayalı çalışma zamanını ve Claude Managed Agents'in ne zaman uygulanacağını açıklayın.
-- Çok aşamalı ajanlar için yük olarak gözlemlenebilirlik iddiasını açıklayın.
+- 列出六种生产运行时形态,并为每种匹配框架或产品模式──
+- Longgraph) neden uzun döngü görevleri için önemlidir.
+- 描述事件驱动运行时及 Claude Managed Agents 的适用场景──
+-  açıklayın neden gözlemsellik çok adımlı akıllı bedenin eksiksiz bir temelidir.
 
-## Sorun
+## 问题(Problem)
 
-Yapılama ajanları, Jupyter notbukunun yüzeyde görünmemesi gibi başarısız olur: 37'nci adımdaki ağ zamanlamaları, kullanıcı ses çağrısını ortalama asır, makine yeniden başlatılmasında cron işi ölür, arka plan işçisi hafızadan tükeniyor. Çalışma zaman şekli hangi başarısızlıkların hayatta kalabileceğini belirler.
+生产智能体会遇到木星 笔记本难暴露故障:第37 步网络超时"",user in语音通话中途挂断"",定时任务因机器重启而终止"",后台工作者内存耗尽"",运行时形态决定哪些失败可以恢复"",
 
-## Anlaşım
+## 概念(Konsep)
 
-### İstek- yanıt
+### Lütfen cevap ver.
 
-- Kullanıcı tamamlanmayı bekliyor.
-- Sadece kısa görevler için uygulanabilir (< 30s).
-- Satırlar: Agno (Python + FastAPI), Mastra (TypeScript + Express/Hono/Fastify/Koa).
-- Gözlem: standart HTTP erişim günlüğü + OTel uzantıları.
+- HTTP'ye devam edin, kullanıcı tamamlanmayı bekliyor.
+- Sadece kısa görev için uygundur, <30 saniye.
+- 技术:Agno(Python + FastAPI)、Mastra(TypeScript + Express/Hono/Fastify/Koa)。
+- 可观测性: стандарт HTTP 访问日志与 OTel 跨度。
 
-### Akış
+### 流式(Streaming)
 
-- SSE veya WebSocket'a göre ilerici çıkış.
-- LiveKit bunu ses/video için WebRTC'ye uzattı (Denevi 22).
-- Stacks: Akış desteği olan herhangi bir çerçeve + SSE/WS ile başa çıkılan bir ön uç.
-- Gözlem: parça başına zamanlama, ilk işaret gecikmesi, kuyruğu gecikmesi.
+- SSE veya WebSocket üzerinden 逐步输出──
+- LiveKit, WebRTC'nin ses ve video yönünde genişletilmesini sağlayacak.
+- 技术:任意支持流式输出框架,加上能处理 SSE/WS 的前端──
+- 可观测性:逐块计时、首词元延迟、尾延迟。
 
-### Sürekli çalıştırma
+### 持久执行(Gemgin bir şekilde yürütülür)
 
-- Her adımdan sonra kontrol noktası, başarısızlık durumunda otomatik olarak devam et.
-- AutoGen v0.4 aktör modeli, hataları bir ajanla (Deneyim 14) izole eder.
-- LangGraph'in çekirdek farklılatıcısı (Desin 13).
-- Adım sayısı bilinmeyen ve kurtarma maliyeti yüksek olduğunda önemlidir.
+- Her adımdan sonra kontrol noktası oluşturulur, başarısızlıktan sonra otomatik olarak geri kazanılır.
+- AutoGen v0.4  katılımcı model başarısız olacak ayrı ayrı tek akıllı vücutlara (第 14 课)
+- LangGraph'in çekirdek farklılıklama yeteneği (第 13 课)
+- 步骤数未知且恢复成本高时不可缺少──
 
-### Sırada / arka planda
+### 队列式 / 后台(Sıraya dayalı / arka plan)
 
-- İş sıraya girdi, işçiler alıyor, sonuçlar web bağlantıları veya pub/sub üzerinden geri akıyor.
-- Uzun ufuk ajanları için gereklidir (Anthropic'in bilgisayar kullanımı ilanı başına görev başına onlardan yüzlerce adım).
-- Satırlar: Seleri (Python), BullMQ (Node), SQS + Lambda (AWS), özel.
-- Gözlem: Sır derinliği, iş başına gecikme dağılımı, DLQ boyutu.
+- 作业进入队列,工作者领取,通过Webhook或发布订阅返回结果──
+- Uzun döngü akıllı bedenler için eksik değildir; Anthropic  bilgisayar kullanım ilanına göre, her görev onlardan yüzlerce adım arasında olabilir.
+- 技术:Celery(Python)、BullMQ(Node)、SQS + Lambda(AWS)、自定义实现──
+- Gözetim: Koordinasyon derinliği, çalışmaların geçliği, dağılım, ölüm, dizi sayısı, büyüklükteki sayı,
 
-### Olaylara dayalı
+### 事件驱动(Haliden kaynaklı)
 
-- Ajanlar tetikleyiciye abone olurlar: yeni e-posta, PR açıldı, cron ateş.
-- Claude Managed Agents bunu kutudan dışarıda kapsar (Deneyim 17).
-- CrewAI Akışları (Denevi 15) olaylara dayalı belirleyici çalışma akışlarını yapılandırır.
-- Gözlem: tetikleme kaynağı, olayın başlangıcındaki gecikme, ajan gecikme.
+- 智能体订阅触发条件: 新邮件、PR 创建、定时任务触发。
+- Claude Yönetim Agents 开箱即用地覆盖此场景 (İş 17 课)
+- CrewAI Akışları (第 15 课) Organizasyon olayları yönlendirici kesinleşme çalışma akışı
+- 可观测性:触发来源、事件到启动的延迟、智能体延迟──
 
-### Programlı
+### 定时运行(Sözleşme)
 
-- Cron şeklinde ajanlar, zaman zaman çalışırlar.
-- Sürekli bir şekilde çalıştırmakla birlikte, bir sonraki gece çalışması başarısız bir şekilde devam eder.
-- Stacks: Kubernetes CronJob + dayanıklı bir çerçeve; barındırılmış (Render cron, Vercel cron).
+- 周期运行的 Cron 式智能体──
+- Sürekli bir şekilde, başarısızlığın gece çalışmasını sürdürmek için devam et.
+- 技术:Kubernetes CronJob + 持久框架;托管服务如Render cron、Vercel cron。
 
-### 2026 dağıtım kalıpları
+### 2026 yıl部署模式(2026 dağıtım kalıpları)
 
-- **CrewAI Flows**etkinlik odaklı üretim için.
-- **Agno**Python mikroservisleri için devletsiz FastAPI.
-- **Mastra**Ekleme için sunucu adaptörleri (Express, Hono, Fastify, Koa).
-- **Pipecat Cloud / LiveKit Cloud**Yönetilen ses için (Deneyim 22).
-- **Claude Managed Agents**Ev sahipliği yapılmış uzun süreli asynk için.
+- **CrewAI Flows**Bu olayların üretimi için kullanılır.
+- **Agno**: 无状态 FastAPI 服务 Python 微服务。
+- **Mastra**: Express 、Hono 、Fastify 、Koa  servisörnekli cihaz 嵌入──
+- **Pipecat Cloud / LiveKit Cloud**:托管语音(第 22 课) 』
+- **Claude Managed Agents**:托管长时间异步工作。
 
-### Gözlemsellik yük taşıyıcıdır.
+### 可观测性是必要基础 (Körülebilirlik yük taşıyıcıdır)
 
-OpenTelemetry GenAI (Denevi 23) ve Langfuse/Phoenix/Opik arka planı (Denevi 24) olmadan, adım 40'da başarısız olan bir çok adımlı ajanı debug edemezsiniz. Bu üretim için seçmeli değil. "Hızlı debug yapıyoruz" ve "daha fazla kaydı ile sıfırdan tekrar oynayıyoruz" arasındaki fark.
+无OpenTelemetry GenAI 跨度(第 23 课) ve Langfuse/Phoenix/Opik 后端(第 24 课),就无法调试在第 40 步骤失败的多步骤智能体──生产中这不是可选项──它决定你是快速调试,还是增加日志后从头重放──
 
-### Üretim süresi eksik olduğu durumlarda
+### 生产运行时的失效点 (Üretim süresi başarısız olduğu yerlerde)
 
-- **Wrong shape choice.**5 dakikalık bir görev için talep- yanıt seçimi. Kullanıcılar kapatır, işçiler toplanır, tekrar denemeler yapılır.
-- **No DLQ.**İşçiler ölü harf olmadan sıraya girer.
-- **Opaque background work.**Arka plan ajanı, ihracatın izleri olmadan çalışır.
-- **Skipping durable state.**Yeniden başlatamayacağınız her koşunun süren süresi 30 saniye.
+- **形态选择错误（Wrong shape choice）。**5 dakika görev seçme isteği cevap. Kullanıcı bağlantıyı keser, işçi sürekli toplanır, yükünü tekrar yüklemeye çalışır.
+- **没有死信队列（No DLQ）。**队列工作者没有死信机,失败作业就消失──
+- **不透明的后台工作（Opaque background work）。**后台智能体运行 ancak kullanıcı raporları başarısız olduğunu öğrenene kadar takip edilmez.
+- **跳过持久状态（Skipping durable state）。**30 saniyelik ve daha fazla süren ve yeniden başlatma masrafını karşılayamayacak olan herhangi bir işlem, uzun süreli bir şekilde gerçekleştirilmelidir.
 
 ```figure
 wb-runtime-shapes
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`stdlib çok şekilli bir demo:
+`code/main.py`Y standard库多形态演示:
 
-- Arama- yanıt son noktası (sırf fonksiyon).
-- Akış yöneticisi (generator).
-- DLQ'la sırada çalışan bir işçi.
-- Olay tetikleme kayıtları.
-- Cron şeklinde programlayıcı.
+- Lütfen cevaplama noktasını kullanın.
+- 流式处理器,使用生成器──
+- 带死信队列的队列式工作者──
+- 事件触发器注册表──
+- Cron 式调度器──
 
-Çek şunu:
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Çıktı: her şeklin aynı görevdeki davranışını gösteren beş iz. Aynı ajan mantığı, farklı dış kabuğu. Sürdürülebilir yürütme (altıncı şekil) LangGraph kontrol noktası ile 13. derste kasıtlı olarak kaplıdır.
+输出:五条 追踪展示不同形态处理相同任务的行为──同样智能体逻辑,不同外──第六种形态持久执行,特意放在第13 课用 LangGraph 检查点讲解──
 
-## Kullan
+## 实际应用(Use It)
 
-- **Request-response**Çat tarzında UX için.
-- **Streaming**Gelişmiş tepkiler için.
-- **Durable**Uzun vadede yapılacak görevler için.
-- **Queue**seri / async / uzun süreli kullanım için.
-- **Event**ajan reaktifliği için.
-- **Cron**Ev bakımı için (hüzdede birleştirme, değerlendirmeler, maliyet raporları).
+- **请求响应（Request-response）**: Chatting式 User Experience。
+- **流式（Streaming）**: adım adım cevap
+- **持久执行（Durable）**Çeng周期 görevleri
+- **队列（Queue）**: Satı                                                                                                                                                                                                                                                              
+- **事件（Event）**Akıllı beden: 智能体响应外部事件──
+- **定时任务（Cron）**Bu nedenle, bu çalışmaların bir parçası olarak, bir diğerinden daha fazla bilgi almak için, bir diğerinden daha fazla bilgi edinmek için,
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-runtime-shape.md`bir görev için bir çalıştırma süresi şeklini seçer ve gözlemlebilirlik gereksinimlerini bağlar.
+`outputs/skill-runtime-shape.md`Görev seçimi, çalışma biçimi, ve gerekli gözlemsellik için bağlantı.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Ders 01'i tekrar çalıştırmak için her altı şekline aktar. Hangi şekil hangi ürün yüzeyine uymaktadır?
-2. Sırada yapılan demo'ya bir DLQ ekleyin. %10 iş başarısızlığı simülasyonu; yüzey DLQ boyutu.
-3. Günlük en iyi 20 izini karşılayan cron tetiklenen bir değerlendirme ajanı yaz.
-4. Geri baskı ile akış uygulaması: eğer müşteri yavaşsa, ajanı durdurun. Bu bir tur bütçesi ile nasıl etkileşim kurar?
-5. Kendini yöneten bir uzun uzayda çalışan ajanı ne zaman yönetmeye geçireceksin?
+1. Kendi teknolojilerinde, ReAct döngüsü tüm altı biçime aktarılır.
+2. %10'luk bir iş başarısızlığı gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim gösterim göster
+3. 编写定时触发的评估智能体,每晚评估当天最重要20条追踪──
+4. 实现带背压(Backpressure) 流式输出:客户端缓慢时暂停智能体―― bu nasıl bir sırada bütçeyi etkileyecek?
+5. 阅读Claude Managed Agents 文档──何時会自托管长周期智能体转移到托管服务?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Request-response | "Synchronous" | User waits; short tasks only |
-| Streaming | "SSE / WS" | Progressive output; better UX; latency observable per chunk |
-| Durable execution | "Resume from failure" | Checkpointed state; restart at last step |
-| Queue-based | "Background jobs" | Producer / worker pool / DLQ |
-| Event-driven | "Trigger-based" | Agent reacts to external events |
-| DLQ | "Dead-letter queue" | Parking lot for failed jobs |
-| Claude Managed Agents | "Hosted harness" | Anthropic-hosted long-running async with caching + compaction |
+| 请求响应（Request-response） | “同步” | 用户等待，仅用于短任务 |
+| 流式（Streaming） | “SSE / WS” | 逐步输出，改善体验，可按块观测延迟 |
+| 持久执行（Durable execution） | “失败后恢复” | 对状态建立检查点，从最后一步重启 |
+| 队列式（Queue-based） | “后台作业” | 生产者 / 工作者池 / 死信队列 |
+| 事件驱动（Event-driven） | “基于触发器” | 智能体响应外部事件 |
+| DLQ | “死信队列（Dead-letter queue）” | 暂存失败作业的位置 |
+| Claude Managed Agents | “托管执行框架（Harness）” | Anthropic 托管的长时间异步工作，带缓存与压缩 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) Sürekli uygulanma detayları
-- [Claude Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview) Ev sahipliği yapılmış uzun süreli async
-- [Anthropic, Introducing computer use](https://www.anthropic.com/news/3-5-models-and-computer-use) "Her görev için onlardan yüzlerce adımı"
-- [AutoGen v0.4 (Microsoft Research)](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) Aktör model hata izolyasyonu
+- [LangGraph 概览](https://docs.langchain.com/oss/python/langgraph/overview):持久执行细节
+- [Claude Managed Agents 概览](https://platform.claude.com/docs/en/managed-agents/overview):托管长时间异步
+- [Anthropic《引入计算机使用能力》（Introducing computer use）](https://www.anthropic.com/news/3-5-models-and-computer-use)Her görev on- yüz adımdan.
+- [AutoGen v0.4（Microsoft Research）](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/): katılımcı model故障隔离

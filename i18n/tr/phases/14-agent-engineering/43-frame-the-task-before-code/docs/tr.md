@@ -1,129 +1,130 @@
-# Ajan kod yazmadan önce görevi çerçeve et
+# Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çözüm: Çüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüzüz
 
-> Bir kodlama ajanı net bir görevi hızlı bir şekilde uygulayabilir. Aynı zamanda net olmayan bir görevi de hızlı bir şekilde uygulayabilir. Hız aynı. Maliyet aynı değil.
+> 编程智能体能快速实现清晰任务,也能快速实现含糊任务──速度相同,成本不同──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 31 and 36
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 31、36 课
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Düzenleme yapmadan önce bir istekyi sınırlı bir görev çerçevesine çevirin.
-- Depolama gerçeklerini varsayımlardan ve açık sorulardan ayır.
-- İzin verilen yolları, yasak yolları ve kabul kanıtı tanımlayın.
-- İş başlamak için keşif ne zaman yeterli karar verin.
+- Editörün önüne gelen istek, sınırlı görev çerçevesine dönüştürülmüştür.
+- 区分仓库事实、假设与待遇问题──
+- 定義允许路径、禁止路径与验证──
+- Ne zaman yeterli bilgi varsa, çalışmaya başlayabiliriz.
 
-## Pahalı Başarısızlık
+## 代价高昂的失败 (Çok pahalı bir başarısızlık)
 
-Duplikat e-posta koruma eklemek özel görünüyor. Bu değil. Eşsizlik API, alan hizmetine veya veritabanına ait mi? karşılaştırma durumlara duyarlı mı? Hangi hata şekli zaten kamuoyuna açık mı? Göçmenlik izin veriliyor mu? Hangi test davranışı kanıtlıyor?
+添加重复邮箱保护 听起来具体,实际上否──唯一性属于API、领域服务还是数据库?
 
-Bu tehlikeli bir durumdur çünkü uygulama temiz, test edilebilir ve hala sistemle uyumsuz olabilir.
+Bu tehlikeli durum sadece: tümüyle temizlenebilir, test yapılır, ancak sistemle uyumsuzluğa sahip olmayabilir.
 
-Bu nedenle kodlama ajanı çalışmasının ilk birimi bir düzenleme değil, deposu kanıtları tarafından desteklenen bir görev çerçevesi.
+Bu nedenle, programlama akıllı vücut çalışmalarının ilk birimi editör değil, depo kanıtlarının desteklenmesiyle görev çerçevesidir.
 
-## Görev Çerçeve
+## 任务框架 (Task Frame)
 
-Bir kullanışlı çerçeve altı alanı vardır:
+Kullanılabilir çerçeve altı bölüm içerir:
 
-| Field | Question |
+| 字段 | 问题 |
 |---|---|
-| Goal | What observable behavior must change? |
-| Repository facts | What did you verify in code, tests, config, or history? |
-| Allowed paths | Where may the change land? |
-| Forbidden paths | What must remain untouched? |
-| Acceptance evidence | Which commands or observations prove the goal? |
-| Unknowns | Which decisions still need evidence or human judgment? |
+| 目标（Goal） | 哪种可观察行为必须改变？ |
+| 仓库事实（Repository Facts） | 你在代码、测试、配置或历史中验证了什么？ |
+| 允许路径（Allowed Paths） | 变更可以落在哪里？ |
+| 禁止路径（Forbidden Paths） | 哪些内容必须保持不动？ |
+| 验收证据（Acceptance Evidence） | 哪些命令或观察能够证明目标？ |
+| 未知项（Unknowns） | 哪些决定仍需证据或人工判断？ |
 
-Gerçekler onaylara ihtiyaç duyar. API, 409'u kopyalar için kullanır.  mevcut test veya işlemeciyi gösterebilene kadar gerçek değildir. Dosya yolu ve satırı yeterlidir. Davranış önemli olduğunda komut sonucu daha iyidir.
+Gerçekler kanıt gerektirir. API'nin tekrarlama durumlarına yönelik kullanımı sadece mevcut test veya işleme cihazına yönlendirebilir.
 
 ```mermaid
 flowchart LR
-  R[Request] --> I[Inspect repository]
-  I --> F[Facts with evidence]
-  F --> B[Bounded task frame]
-  B --> D{Unknown blocks design?}
-  D -->|Yes| Q[Ask or investigate]
-  D -->|No| P[Plan the change]
+  R[请求] --> I[检查仓库]
+  I --> F[有证据的事实]
+  F --> B[有边界的任务框架]
+  B --> D{未知项阻碍设计?}
+  D -->|是| Q[询问或调查]
+  D -->|否| P[规划变更]
 ```
 
-## Tanışmak Zorlukları Aramak
+## 侦察就是寻找约束 (Recognition is a Search for Constraints)
 
-Tüm deposu okumayın. Değişimi kısıtlayan yüzeyleri arayın:
+Tüm depoyu okumak zorunda değilsiniz, ancak bu değişimin ilgili bölümlerini bulmalısınız:
 
-1. Şu anki davranış ve çağrıcısı.
-2. - En yakın test.
-3. Kamu sözleşmesi veya serileşmiş şekli.
-4. Yolu yönlendiren proje talimatları.
-5. Yapım ve doğrulama komutları.
-6. Yerel düzenleri ortaya çıkaran benzer tamamlanmış değişiklikler.
+1. Bu, bir diğer yöntemdir.
+2. En yakın test var.
+3. Açık anlaşma veya sıralama biçimi
+4. 管理该路径的项目目标命令──
+5. 构建与验证命令──
+6. 揭示本地模式的相似已完成变更──
 
-Planlanan her kararın ya kanıtlarla desteklendiği, açıkça delegasyon edildiği ya da bilinmeyen olarak listelendiği zaman durun.
+Her bir kararın belirgin bir şekilde onaylanmış veya çözülmesi için belirlenmiş bir bilinmeyen projenin olduğu kanıtları varsa, araştırmayı durdurulabilir.
 
-## Bilinmeyenler Başarısızlık Değildir
+## 未知项不是失败 (Bilmeyenler Başarısızlık değildir)
 
-Bilinmeyen bir boşluk kontrol edilir. Bir varsayım bu boşluğa kontrolsüz bir cevap.
+Bilinmeyen konular, zaten tanımlanmış ve yönetimde yer alan bilgi eksiklikleridir; varsayılanlar, doğrulanmamış durumlarda, bu eksikliği doğrudan yerine cevaplar ile doldurulur.
 
-Bilinmeyen her birini sınıflandır:
+Her bilinmeyen bölüm için:
 
-- **Discoverable:**deposu veya çalıştırma sistemi cevap verebilir.
-- **Decidable:**Görev sözleşmesi, ajanın seçme yetkisini verir.
-- **Human:**seçim ürün davranışını, maliyetini, riskini veya kamu uyumluluğunu değiştirir.
-- **Deferred:**Seçim bu parçadan dışarıda ve hedefsizler arasında yer alıyor.
+- **可发现（Discoverable）：**Depo veya işletim sistemleri cevaplayabilir.
+- **可决定（Decidable）：**任务契约授权智能体选择──
+- **需人工（Human）：**选择会改变产品行为、成本、风险或公开兼容性──
+- **延期（Deferred）：**选择在当前切片外,应纳入非目标──
 
-Ajan keşfedilebilir ve delegasyonlanmış bilinmeyenler üzerinden devam etmeli.
+智能体应继续解决可发现和授权的未知项目── 智能体应继续解决可发现和授权的未知项目── 智能体应继续解决已发现和授权的未知项目── 智能体应继续解决可发现和授权的未知项目── 智能体应继续解决可发现和授权的未知项目── 智能体应继续解决可发现和授权的未知项目── 智能体应继续解决可发现和授权的未知项目── 智能体应继续解决可发现的未知项目── 智能体应继续解决可发现的未知项目── 智能体应继续解决可发现的未知项目── 智能体应暂停的未知项目──
 
-## Uygulama Öncesinde Kabul
+## 实现前定义验收 (İşlenmeden önce kabul)
 
-Parçadan önce kanıt yaz.
+Önceden yazılmış kanıt programı, yeniden yazılmış değişiklikler.
 
-- odaklanmış birim veya entegrasyon test komutası;
-- Adlı bir görüntüleme limanı ve beklenen durumlu bir tarayıcı yolculuğu;
-- bir tel istek ve tam cevap sözleşmesi;
-- Bir eşiğin değerini belirleyen bir performans ölçümü;
-- ilgili olmayan dosyaların değiştirilmediğini doğrulayan bir kapsam kontrolü.
+- 聚焦的单元或集成测试命令;
+- 指定视口与预期状态的浏览器操作流程;
+- 网络请求与确切响应契约;
+- 带值'nın performans ölçümü;
+- 确认未改动无关文件的范围检查──
 
-Tests pass bir kanıt planı değildir.
+测试通过不是证据计划──应指明权威测试及其支持的主张──
 
-## Yapın
+## 动手实现(Build It)
 
-Laboratuvar bir `TaskFrame`, sınırlarını ve kanıtlarını doğruluyor ve yazıyor `outputs/task-frame.md`- Evet .
+实验创建 `TaskFrame`, verification its boundaries with evidence,并写入 `outputs/task-frame.md`- Evet.
 
-Bu ders dizininden çalıştır:
+Bu ders başlıklı:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Örnekyi dört şekilde kırın: hedefi kaldırın, bir gerçek kaydını çıkarın, izin verilen ve yasaklanan bir yolu örtüşün ve kabul komutunu kaldırın.
+Örnekleri dört şekilde bozabilirsiniz: hedefleri kaldırmak, bir gerçekliğin kanıtlarını kaldırmak, yolların üstesinden gelmesini yasaklamak, onaylama emirlerini kaldırmak, onaylayıcıların her çerçeveyi farklı nedenlerle reddetmeleri gerekir.
 
-## Gerçek Bir Depoda Kullanın
+## "Bu gerçek deposturada kullanın "
 
-Bir ajanı düzenlemesini istemekten önce:
+要求智能体编辑前:
 
-1. Hedefi bir davranış olarak yaz, dosya değişikliği değil.
-2. İki ya da üç gerçek, tam kanıtla yaz.
-3. En küçük izin verilen yol setiyi isimlendirin.
-4. Negatif alanı açıkça isimlendirin.
-5. Görevin sonunu belirten komut ya da gözlem yaz.
-6. Henüz kazanmadığın kararları listele.
+1. Amacını yazma, değil, bir davranış haline getirmek.
+2. 记录两三项带确实证据的事实――
+3. 指定最小允许路径集合──
+4. Yasak yazılar mı yazıyor?
+5. 写出能关闭任务的命令或观察──
+6. Yapılan kararlara göre henüz yeterli bir karar verilmedi.
 
-Çerçeve bir ekrana sığmalıdır. Eğer yapılmazsa, görev bağımsız olarak doğrulanabilir birden fazla değişiklik içerebilir.
+Çerçeve bir ekran içine yerleştirilmelidir. Eğer yerleştirilmezse, görevler birçok bağımsız olarak doğrulanabilir değişim içerebilir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çözümü önermeden deposu birinden gerçek bir hata çerçeve.
-2. Çerçeve içinde bir iddia bul ki aslında bir varsayımdır ve onu kanıtlarla değiştir.
-3. Cevabı açık sözleşmeyi değiştirecek bir bilinmeyen insan ekleyin.
-4. En küçük güvenli setiye geniş yol açın.
-5. Kabul kanıtına bir kapsam risit ekleyin.
+1. Kendi depolarında gerçek bir hata tanımlama görevi için, ama çözüm önermiyor.
+2. 找出框架中实际上是假设的一个主张,证据的替代之而用.
+3. Bir yapay cevap ekle ve cevap açık anlaşmanın bilinmeyen yönlerini değiştirecektir.
+4. Bir geniş yolun en küçük güvenlik topluluğuna ayrılması için izin verilmesini sağlar.
+5. On accept proof in­cluding the scope of credentials:
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), uygulamayı gerçek dünya hedeflerine ve gelişmekte olan kısıtlamalara bağlamak için.
-- [Yang et al., SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793), bir kodlama ajanının çevresindeki arayüzün etkinliğini değiştirdiğini kanıtlamak için.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), belirlenmiş gerçeklik hedeflerinin ve sürekli değişen bağların nasıl gerçekleştirileceğini tartışmak.
+- [Yang 等：SWE-agent，智能体与计算机接口实现自动化软件工程（SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering）](https://arxiv.org/abs/2405.15793)Programlama akıllı vücut çevresindeki arayüzün etkinliğini değiştirdiğine dair kanıtlar sunar.
 
-## Neyi Saklarsın
+## 保留产物(Neyi saklarsınız)
 
-- Tutun .`outputs/task-frame.md`. Bir sonraki dersin girişidir, çerçeve kanıtlara dayalı bir yürütme planı haline gelir.
+Kalmak`outputs/task-frame.md`Bu, bir sonraki sınıfın girişidir, ve zaman çerçevesinin bir kanıtlı destekleme planı haline gelecektir.

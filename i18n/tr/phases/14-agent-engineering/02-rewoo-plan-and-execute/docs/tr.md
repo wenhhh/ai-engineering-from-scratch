@@ -1,125 +1,126 @@
-# ReWOO ve Planlama ve İcra: Çekilme Planlaması
+# ReWOO 与先规划后执行:解规划(ReWOO ve Plan-and-Execute: Çıkarılmış Planlama)
 
-> ReAct, düşünce ve eylemleri bir akışta birbirine çeviriyor. ReWOO onları ayırır: bir büyük plan önceden, sonra uygulayın. 5 kat daha az token, HotpotQA'da +4% doğruluk, ve planlayıcıyı 7B modeline distill edebilirsiniz. Plan-and-Execute onu genelleştirdi; Plan-and-Act web navigasyonuna kadar ölçeklendirdi.
+> ReAct aynı akışta değişen düşünce ve eylemlere yöneliktir. ReWOO iki bölümünü ayırır: önce tam plan oluşturur, tekrar gerçekleştirir. Sözcük kullanımının orijinalden 1/5'e düşmesi, HotpotQA'nın doğrulama oranının 4 个百分点 artması, ayrıca planlayıcıyı 7B modelinde boğazlayabilir.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- ReWOO'nun Planlayıcı / İşçi / Çözücü bölünmesinin neden jetonları koruduğunu ve ReAct'in birbirine karışmış döngüsüne göre dayanıklılığını arttırdığını açıklayın.
-- Bir plan DAG, bir bağımlılık siparişinde uygulayıcı ve işçi çıkışlarını oluşturan bir çözücü uygulayın  tüm stdlib.
-- Bir görevin ne zaman plan-sonra-ürüten vs. birbirine karışmış ReAct olarak çalıştırılmasını 2026 "beş iş akışı örneği" çerçevesini kullanarak karar verin (Anthropic).
-- Plan-and-Act'in sentetik plan verilerine uzun vadede web veya mobil görevler için ne zaman ihtiyaç duyduğunu anlayın.
+- 解释为什么 ReWOO'nun düzenleyici (规划器) 规划器 (规划器) 执行器 (执行器) 工作者 (工作者) 求解器 (求解器) 解决者) 划分比 ReAct'ın değişik döngüsü更省词元、更稳健──
+-  Sadece standart kitlesinin gerçekleşmesi için planlar vardır                                                                                                                                                                                                                                                         
+- 借助 2026 yıl 五种工作流模式(Antropik) çerçeve, karar görevleri önce planlama ve sonra gerçekleştirilmeli veya değişim biçiminde ReAct¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
+- 识别长时程网页或移动任务何时需要 Plan-and-Act 的合成计划数据(Sintez plan verileri)。
 
-## Sorun
+## 问题(Problem)
 
-ReAct'in birbirine karışmış düşünce- eylem- gözlem döngüsü basit ve esnektir, ancak her araç çağrısı önceki düşünceler de dahil olmak üzere tüm önceki bağlamı taşımalıdır. Token kullanımı derinlik ile kat kat büyüyor. Daha da kötüsü: bir araç döngünün ortasında başarısız olduğunda, model tüm planı hata gözleminden yeniden çıkarmalıdır.
+ReAct 交换进行思考、行动、观察的循环简单而灵活,但每次工具调用都必须携带完整的前前上下文,包括前后的每次思考――词量量随着深度呈二次增长――更糟的是, araçlar döngünün ortasında başarısız olduğunda, model yanlış gözlem sonuçlarına göre tüm planı yeniden yönlendirmelidir――
 
-ReWOO (Xu et al., arXiv:2305.18323, Mayıs 2023) bunu fark etti ve bir bahis yaptı: tüm şeyi önceden planlayın, paralel olarak kanıt alın, sonunda cevap yazın. Bir LLM planlama çağrısı, N aracı kanıt için çağrısı (parale olabilir), bir LLM çözme çağrısı. Ticaret daha az esnekliktir (plan statiktir) çok daha iyi token verimliliği ve daha net bir başarısızlık modları için.
+ReWOO(Xu 等人,arXiv:2305.18323,2023 yıl 5 月) bunu fark etti ve başka bir yol denedi: bir kez planlama, bir kez de kanıt elde etme, bir kez de LLM'yi planlama, bir kez de N 次工具取得证 (N 次工具取得证) kullanma, bir kez de LLM'yi tekrar kullanma, bir kez de çözüm elde etme.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Üç rolü
+### Üç rolü)
 
 ```
-Planner:  user_question -> [plan_dag]
-Workers:  [plan_dag]     -> [evidence]        (tool calls, possibly parallel)
-Solver:   user_question, plan_dag, evidence -> final_answer
+规划者（Planner）：user_question -> [plan_dag]
+工作者（Workers）：[plan_dag] -> [evidence]（工具调用，可并行）
+求解者（Solver）：user_question, plan_dag, evidence -> final_answer
 ```
 
-Planlayıcı bir DAG üretir. Her düğüm bir aracı, argümanlarını ve hangi önceki düğümlerden bağlıdır (tıpkı `#E1`- Evet .`#E2`İşçiler düğümleri topolojik sırada yürütürler.
+规划器生成 DAG──每个节点指定工具名称、参数,以及它依赖于哪些早期节点,使用 `#E1`- Evet.`#E2`之类的引用──执行器按拓顺序(Topolojik sırada)执行节点,求解器将所有结果拼合起来──
 
-### Neden 5 kat daha az token ?
+### Neden 5 kat daha az token?
 
-ReAct, adım sayısıyla birlikte hızlı uzunluk çizgisel olarak büyür. 10 adımda, uyarı 1 artı eylem 1 artı gözlem 1 artı düşünce 2 artı eylem 2 artı gözlem 2 ve benzeri şeyleri içerir. Her ara adım da orijinal uyarıyı redundant olarak içerir.
+ReAct'in önerilerinin uzunluğu, sayısal olarak büyümektedir. 10. adımlara kadar, öneriler 1 düşünmeyi içerir, 1 hareket, 1 gözlem, 2 düşünmeyi tekrar ekler, 2 hareket, 2 gözlem, 2 önerileri içerir.
 
-ReWOO bir planlayıcı uyarısı (büyük), N küçük işçi uyarısı (her biri sadece araç çağrısı, zincir yok) ve bir çözücü uyarısı ödüyor. HotpotQA'da kağıt, +4 mutlak doğruluk elde ederken ~ 5 kat daha az token ölçer.
+ReWOO sadece daha büyük bir planlamacı ipucu sözcüğü gerektirir, N 个较小的执行器提示词((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
 
-### Neden daha sağlam
+### Neden daha sağlamdır?
 
-ReAct'te işçi 3 başarısız olursa, döngü hatanın ortasında mantık yürütmelidir. ReWOO'da işçi 3 bir hata dizisini gönderir; çözücü onu orijinal planla bağlamda görür ve zarifçe düşürebilir. Başarısızlık yerleşimi adım adım değil, düğüm başına gerçekleşir.
+ReAct'te, eğer icracı 3 başarısız olursa, döngü bir hata çözmenin yolunu bulmalıdır. ReWOO'da, icracı 3 hata satırını geri döndürürür.
 
-### Planer destilasyonu
+### 规划器蒸(Planner destillasyon)
 
-Kağıtın ikinci sonucu: planlayıcı gözlem görmediği için, bir planlayıcı çıkışlarına 175.B öğretmeninden 7B modelini ince ayarlayabilirsiniz. Küçük model planlama yapar; büyük model çıkarma için gerek yoktur. Bu artık standart  2026 birçok üretim ajanı küçük bir planlayıcı ve büyük bir uygulayıcı kullanır veya tersine.
+论文in ikinci sonucu: çünkü planlayıcı gözlemlenmeyen sonuçlar görüyor, 175B öğretmen modeli planlayıcılarıyla bir 7B modeli oluşturur. Küçük model planlama sorumlusu, önerme sırasında büyük model gerektirmez.
 
-### Planlama ve uygulama (2023)
+### Ön planlama sonrası yürütme (planning and execute, 2023)
 
-LangChain ekibi'nin Ağustos 2023'te yayınladığı yayın ReWOO'yu bir örnekteki isimle genelleştirdi: Plan-and-Execute. Ön planlayıcı bir adım listesi yayınlar, uygulayıcı her adımı yürütür, bir seçmeli yeniden planlayıcı sonuçları gözlemledikten sonra gözden geçirebilir. Bu ReAct'e ReWOO'ya daha yakındır (ön planlayıcı gözlemleri tekrar planlamaya getiriyor), ancak token tasarruflarını korur.
+LangChain  takım 2023 yılının Ağustos ayında bir makalede, ReWOO'nun Plan ve Yürütme olarak adlandırılan bir modunu tanıtacak: Ön planlayıcı, adım listesi, yürütücü, seçilebilir ağır planlayıcı.
 
-### Plan ve Yasa (Erdogan et al., arXiv:2503.09572, ICML 2025)
+### Önceden plan yapıldıktan sonra eylem yapıldı.
 
-Plan-and-Act, uzun uzayda web ve mobil ajanlara kalıpları ölçeklendirir. Ana katkıda sentetik plan verileri bulunur: etiketlenen bir yoldaki jeneratör, planın açık olduğu yerlerde eğitim verilerini üretir. Tek bir ReAct yoldaki tutarlılık kaybedilirken WebArena benzeri görevlerde 3050 adımdan sonra çalışmaya devam eden planlayıcı modellerini ince ayarlamak için kullanılır.
+Plan-and-Act, bu modeli uzun süredir web sayfaları ve mobil akıllı cihazlara yaymıştır. Onun önemli katkısı, yapay plan veridir: Etiketlerin rota üreticisi planlanmış eğitim verilerini açıkça içerir. Bu veriler, WebArena gibi görevlerin 30 50 ′inden fazla adımdan sonra da devam edebilmesi için mikro düzenleyici modeline kullanılır.
 
-### Hangisini seçmek için ne zaman
+### 何時选择哪一种 (Ne zaman hangi seçimi yapayım)
 
-| Pattern | When |
+| 模式（Pattern） | 适用情况 |
 |---------|------|
-| ReAct | Short tasks, unknown environment, need reactive exception handling |
-| ReWOO | Structured tasks with known tools, token-sensitive, parallelizable evidence |
-| Plan-and-Execute | Like ReWOO but with replanning after partial execution |
-| Plan-and-Act | Long-horizon (>30 steps), web/mobile/computer-use |
-| Tree of Thoughts | Search is worth paying for (Lesson 04) |
+| ReAct | 短任务、未知环境、需要即时响应的异常处理 |
+| ReWOO | 工具已知的结构化任务、对词元用量敏感、证据获取可并行 |
+| 先规划后执行（Plan-and-Execute） | 类似 ReWOO，但在部分执行后重新规划 |
+| 先规划后行动（Plan-and-Act） | 长时程（>30 步）的网页、移动或计算机使用任务 |
+| 思维树（Tree of Thoughts） | 值得为搜索付出成本时（第 04 课） |
 
-Anthropic'in Aralık 2024 yönergesi: En basitle başlayın. Görev bir araç çağrısı ve bir özet ise, ReWOO'yu oluşturmayın. Görev 40 adımlı bir araştırma görevi ise, ReAct'i tek başına yapmayın.
+Anthropic, 2024'te 12 aylık bir öneride bulundu: En basit programdan başlayın. Eğer görev sadece bir araçtırsa, ReWOO'yu inşa etmeyin.
 
 ```figure
 rewoo-plan
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`ReWOO oyuncak uyguluyor:
+`code/main.py`实现一个玩具 ReWOO:
 
-- `Planner` planı bir istekle bir plan gününü yayınlayan bir senaryo politikası.
-- `Worker` her düğümün araç çağrısını kayıt kayıtları üzerinden gönderir.
-- `Solver` Kanıtları okuyan ve son cevabı veren yazılı bir kompozisyon.
-- Bağımlılık çözümü  gibi referanslar `#E1`Daha önceki işçi üretimi ile değiştirilmiştir.
+- `Planner`:脚本化策略,根据提示词输出计划 DAG。
+- `Worker`: Kayıtlama Çubuğu:
+- `Solver`:Skriptation组合读取证据并生成最终答案──
+- Dependence resolution:将 `#E1`之类的引用替换为较早执行器的输出──
 
-Demo, "Fransa başkenti nüfusunun milyonlara yuvarlanarak ne kadar olduğunu" iki adımlı bir plan kullanarak cevaplar: (1) başkenti araştırın, (2) nüfus araştırın, sonra çözün.
+演示回答 Fransız başkentinin nüfusu kaç, milyonlarca kişiye göre? Bu soruyu iki adımla ele alın: 1) başkent aramak, 2) nüfusu aramak, sonra çözüm bulmak.
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Trace önce tüm planı, sonra işçi sonuçlarını, sonra çözücü bileşimi gösterir. Token sayısını (kaykaynak sayısını bastırırırız) ReAct tarzı bir karıştırılmış koşuya karşılaştırın  ReWOO bu tür yapılandırılmış görevlerde kazanır.
+轨迹 önce tam planı gösterir, tekrar executor sonuçlarını gösterir, sonunda ise çözücüye yapılan birleştirme sürecini gösterir.
 
-## Kullan
+## 实际应用(Use It)
 
-LangGraph, bir tarif olarak Plan-and-Execute (`create_react_agent`CrewAI'nin Akışları, kalıpı doğrudan kodlar: görevleri önceden tanımlar ve Flow DAG onları gerçekleştirir. Plan- ve-Act'in sentetik veri yaklaşımı hala çoğunlukla araştırma; çalıştırma zaman kalıpı (aşık plan DAG) LangGraph ve CrewAI Akışları aracılığıyla üretimde gemi.
+LangGraph 提供 Plan-and-Execute 实现范例:ReAct 使用 `create_react_agent`,Predere-planlama sonrası gerçekleştirme, kendi kendini tanımlama biçimleri kullanmak.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-rewoo-planner.md`Bir araç kataloğu verilen bir kullanıcı istekinden bir ReWOO plan DAG oluşturur. Bir uygulayıcıya teslim edilmeden önce planı (siklik, her referans çözüldü, her araç var) doğruluyor.
+`outputs/skill-rewoo-planner.md`Verilen araç defteri ve kullanıcı isteklerine göre oluşturulur ReWOO  planı DAG。 teslim edilmeden önce, bu programı onaylamak için bir bağ yoktur、 her referans çözülebilir、 her araç var。
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. İki paralel grupla 6 düğümlü DAG'de ne kazanır?
-2. Bir işçi bir hata gönderirse ateşleyen bir yeniden planlama düğümünü ekleyin.
-3. Değiştir `Planner`Küçük bir modelle (7B sınıfı) ve tutmak `Solver`Sonundan sonuna kaliteyi karşılaştırın  bölünme nerede başarısız olur?
-4. Planlayıcı destilasyonu üzerine ReWOO makalesinin 4. bölümünü okuyun. 175B -> 7B sonucu konseptel olarak yeniden üretin: hangi eğitim verilerine ihtiyacınız var ve plan kalitesini nasıl puanlıyorsunuz?
-5. Oyuncakları Plan ve Eylem'in yörüngesi şekline aktarın: plan bir dizi, bir DAG değil. Hangi ödeme değişir?
+1. Ve bağımsız plan noktasının çalışmasını yürütmek. 6 noktası olan bir günde iki paralel noktası olan bir grupta, bu ne yararlar getirebilir?
+2. 添加重规划器节点,任意执行器返回错误就触发它. ReWOO'yu Plan-and-Execute'a dönüştürmek için, en az değişiklik nedir?
+3. Uzal小模型(7B 级别) değiştirici `Planner`,并让 `Solver`继续使用前沿模型──比较端到端质量: bu bölünme hangi yerlerde başarısız olur?
+4. ReWOO 论文 第4 节的规划器蒸内容──从概念上复现 175B -> 7B 结果:需要什么训练数据?如何给计划质量评分?
+5. Oyuncakların gerçekleşmesi Plan ve Eylem'in bir parçası olarak değişir: plan bir dizi değil bir gün.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| ReWOO | "Reasoning without observations" | Plan, then fetch evidence in parallel, then solve — no observations in the planning prompt |
-| Plan-and-Execute | "LangChain's plan-execute pattern" | ReWOO with an optional replanner node after execution |
-| Plan-and-Act | "Scaled plan-execute" | Explicit planner/executor split with synthetic plan training data for long-horizon tasks |
-| Evidence reference | "#E1, #E2, ..." | Plan-node placeholder substituted with prior worker output at dispatch time |
-| Planner distillation | "Small planner, big executor" | Fine-tune a small model on planner traces from a large teacher |
-| Token efficiency | "Fewer round trips" | 5x fewer tokens on HotpotQA vs ReAct in the paper |
-| DAG executor | "Topological dispatcher" | Runs plan nodes in dependency order; parallel at each level |
+| ReWOO | “无观察推理（Reasoning without observations）” | 先规划、再并行获取证据、最后求解；规划提示词中没有观察结果 |
+| 先规划后执行（Plan-and-Execute） | “LangChain 的规划执行模式” | 在执行后增加可选重规划器节点的 ReWOO |
+| 先规划后行动（Plan-and-Act） | “扩展版规划执行” | 显式划分规划器与执行器，并用合成计划训练数据支持长时程任务 |
+| 证据引用（Evidence reference） | “#E1、#E2、……” | 计划节点的占位符，分派时替换为先前执行器输出 |
+| 规划器蒸馏（Planner distillation） | “小规划器、大执行器” | 用大型教师模型的规划轨迹微调小模型 |
+| 词元效率（Token efficiency） | “更少往返” | 论文中，在 HotpotQA 上的词元用量为 ReAct 的 1/5 |
+| DAG 执行器（DAG executor） | “拓扑分派器” | 按依赖顺序运行计划节点，每一层可并行执行 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Xu et al., ReWOO: Decoupling Reasoning from Observations (arXiv:2305.18323)](https://arxiv.org/abs/2305.18323) Kanonik kağıt
-- [Erdogan et al., Plan-and-Act (arXiv:2503.09572)](https://arxiv.org/abs/2503.09572) Sintitik planlarla ölçekli planlamacı-öğreticisi
-- [LangGraph Plan-and-Execute tutorial](https://docs.langchain.com/oss/python/langgraph/overview) Çerçeve tarifi
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) işe yarayan en basit örneği seçin
+- [Xu 等人，ReWOO：将推理与观察解耦（Decoupling Reasoning from Observations，arXiv:2305.18323）](https://arxiv.org/abs/2305.18323)Klasik makale:
+- [Erdogan 等人，先规划后行动（Plan-and-Act，arXiv:2503.09572）](https://arxiv.org/abs/2503.09572)Bu nedenle, bu programın geliştirilmesi için gerekli düzenlemeler yapılması gerekir.
+- [LangGraph 先规划后执行教程（Plan-and-Execute tutorial）](https://docs.langchain.com/oss/python/langgraph/overview): framework implement范例。
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)Seçim: seçmek için en basit yöntem

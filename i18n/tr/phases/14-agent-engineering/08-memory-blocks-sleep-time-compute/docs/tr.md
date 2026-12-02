@@ -1,134 +1,135 @@
-# Hatıra Blokları ve Uyku Zamanı Bilgisayarı
+# 記憶块与休眠时计算(Hotusu Bloks ve Uyku Zamanı Hesaplaması)
 
-> Modelin doğrudan düzenleyebileceği ayrıntılı fonksiyonel hafıza blokları ve ana ajan boşken hafıza asinkron bir şekilde konsolidasyon yapan uyku-zaman ajanı.
+> Hatıraları her türlü kullanışlı yollara ayırmak, bir model tarafından doğrudan düzenlenebilen bir hatıra parçası olarak yapılandırmak; ana akıllı vücut boşluğunda, uyku sırasında akıllı vücut farklı bir şekilde bütünleşen bir hatıra olarak; bu iki tasarım, hatıraların tek bir sohbetle sınırlı kalmasına izin verir.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Letta'nın kullandığı üç hafıza katmanının (core, recall, archival) ve her birinin rolünün adını verin.
-- Hatırlama blok örneğini açıklayın: İnsan blok, Persona blok ve kullanıcı tanımlı bloklar birinci sınıf tiplenen nesneler olarak.
-- Uyku zamanı hesaplaması nedir, neden kritik yoldan uzakta kalıyor ve neden ana ajanından daha güçlü bir model kullanabilir.
-- Birincil ajanın cevapları hizmet verdiği ve uyku zamanı ajanının dönüşler arasında blokları birleştirdiği bir iki ajanlı bir skriptlü döngü uygulayın.
+- Letta'nın üç anı seviyesini anlatın: çekirdek (core) 、 hatırlama (recall) 、 arşiv (archival) 、 ve onların rolü
+- 解释记忆块模式:用户块(Human block) 角色设定块(Persona block) ve user self definition block = eşdeğer bir 带类型对象──
+- 描述什么是休眠时计算 (休眠时计算)                                                                                                                                                                                                                                                        
+- 实现脚本化双智能体循环,主智能体响应应用户,休眠时智能体在轮次之间整合记忆块──
 
-## Sorun
+## 问题(Problem)
 
-MemGPT (Desin 07) sanal hafıza kontrol akışını çözdü.
+MemGPT (第 07 课) gerçek içi kontrol akışını çözdü, ancak üretim sırasında üç sorun ortaya çıktı:
 
-1. **Latency.**Her bellek işleminin kritik yol üzerinde olması durumunda, eğer ajan kullanıcı beklerken kesmek, özetlemek veya uzlaştırmak zorunda kalırsa, kuyruğu gecikme patlar.
-2. **Memory rot.**Yazılar birikip, çelişkili gerçekler kalır, bulma, eski içeriğe batır.
-3. **Structure loss.**Düz bir arşiv mağazası "İnsan bloku her zaman isteklendirme içinde; Persona bloku her zaman isteklendirme içinde; Görev blokları seans başına değişir" ifadesini ifade edemez.
+1. **延迟（Latency）。**Her bir bellek işleminin önemli bir yolu vardır. Eğer kullanıcı beklerken akıllı vücut da kesmek zorunda kalırsa, sonuçta, son gecikme (Tail latency) artacaktır.
+2. **记忆腐化（Memory rot）。**写入不断积累,被反驳的事实仍然保留,检索被过时内容淹没──
+3. **结构丢失（Structure loss）。**平面归档存储不能表达用户块始终在提示词中;角色设定块始终在提示词中;任务块按会话变换──
 
-Letta (letta.com) platform adı orijinal MemGPT projesi 2024 yılında kabul edildi. Kağıtın örneği MemGPT adını tutar. 2026 Letta V1 yeniden yazılması daha sonraki, ayrı bir adımdır. Hatırlama blokları yapıyı açık yapar; uyku zamanı hesaplama konsolidasyonu kritik yoldan çıkarır.
+Letta(letta.com) orijinal MemGPT projesinin 2024 yılında kullanıldığı platform adı, makalede mode hala MemGPT olarak adlandırılır; 2026 yılında Letta V1 yeniden yazılması ise daha sonra bağımsız bir adımdır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Üç kat
+### Üç katlı seviyeler
 
-| Tier | Scope | Where it lives | Written by |
+| 层级 | 范围 | 存放位置 | 写入者 |
 |------|-------|----------------|------------|
-| Core | Always visible | Inside the main prompt | Agent tool call + sleep-time rewrites |
-| Recall | Conversation history | Retrievable | Automatic turn logging |
-| Archival | Arbitrary facts | Vector + KV + graph | Agent tool call + sleep-time ingest |
+| 核心（Core） | 始终可见 | 主提示词内部 | 智能体工具调用 + 休眠时重写 |
+| 回忆（Recall） | 对话历史 | 可检索 | 自动记录轮次 |
+| 归档（Archival） | 任意事实 | 向量 + KV + 图 | 智能体工具调用 + 休眠时摄入 |
 
-MemGPT çekirdeği, arşiv dışı depo, MemGPT'nin iki katlı yüklenmesini temizler.
+MemGPT'nin çekirdek anısı, hatırı aşaması, dialog缓冲区及被驱逐的尾部,归档层是外部储存―― bu bölünme MemGPT'nin iki aşaması olan çoklu sorumluluk taşıma sorunu ortadan kaldırmıştır.
 
-### Hatırlama blokları
+### 记忆块(Hatırlama blokları)
 
-Bir blok, temel katmanın bir türden, sürekli, düzenlenebilir bölümdür.
+块是核心层中带类型、持久、可编辑的章节──原 MemGPT 论文两个定义:
 
-- **Human block** Kullanıcı hakkındaki gerçekler (ad, rol, tercihler, hedefler).
-- **Persona block** ajanın kendi kavramı (kimlik, ton, kısıtlamalar).
+- **用户块（Human block）**Kullanıcı Hakkında Gerçekler:
+- **角色设定块（Persona block）**Bilge bedenin kendi kendine kavramı, örneğin:
 
-Letta , keyfi kullanıcı tanımlı bloklara genelleştirir: a `Task`Şu anki hedefi bloke etmek için,`Project`Kod tabanlı gerçekler için blok,`Safety`Her blokta zor kısıtlamalar için bir blok vardır.`id`- Evet .`label`- Evet .`value`- Evet .`limit`(karakter kapalı), `description`(Bu yüzden model ne zaman düzenleneceğini biliyor).
+Letta tarafından kullanıcının kendi kendini tanımlaması için yayımlandı.`Task`块、保存代码库事实 `Project`块、保存硬约束的 `Safety`块── her blok var `id`- Evet.`label`- Evet.`value`- Evet.`limit`(字符上限)`description`(Let the model know how to edit it)
 
-Blotlar araç yüzeyi üzerinden düzenlenebilir:
+块可通过工具接口编辑:
 
 - `block_append(label, text)`
 - `block_replace(label, old, new)`
 - `block_read(label)`
-- `block_summarize(label)` sınırına yakın bir blok toplayın.
+- `block_summarize(label)`: basınç, yukarı sınırına yakın bir blok
 
-### Uyku zamanı hesaplama
+### 休眠时计算 (Uyku zamanı hesaplama)
 
-2025 Letta eklemesi: kritik yoldan uzak bir ikinci ajanı çalıştırın.`learned_context`Ortak bloklara dönüştürülür ve arşiv kayıtlarını birleştirir veya geçersiz kılar.
+Letta 2025 yılında bu kapasiteyi arttırdı: Key Path dışında ikinci akıllı vücut çalıştırmak.`learned_context`写入共享块,并整合归档记录或使其失效──
 
-Kaybolan özellikler:
+Bu durumdan kaynaklanan özellikler şunlardır:
 
-- **No latency cost.**Ana cevaplar hafıza operasyonlarını beklemez.
-- **Stronger model allowed.**Uyku zamanı ajanı daha pahalı, daha yavaş bir model olabilir çünkü gecikme kısıtlaması yoktur.
-- **Natural consolidation window.**Kullanıcı beklemiyorsa, çelişkili gerçekleri dedup, özetleyip geçersiz kıl.
+- **没有延迟代价（No latency cost）。**主响应无需等待记忆操作──
+- **允许使用更强模型（Stronger model allowed）。**休眠時智能体 daha pahalı, daha yavaş bir model kullanabilir çünkü gecikme kısıtlaması yoktur.
+- **自然的整合时机（Natural consolidation window）。**Kullanıcı beklemiyorsa, devam et ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇
 
-Şekil, insanların çalışma şekline uymaktadır: Görevyi yaparsınız, üzerinde uyursunuz, uzun süreli hafızamız bir gecede yer alır.
+Bu biçim insana benzer: önce görev yapın, uykuya dalın, uzun süreli hafızanız geceleri yavaş yavaş güçlenir.
 
-### Doğal düşünce
+### Doğal düşünce)
 
-Letta V1 (`letta_v1_agent`, 2026) iptal ediliyor `send_message`Kalp atışı ve iç çizgi`Thought:`Bu yöntemler, kendiliğinden bir şekilde kullanılır ve kendiliğinden bir şekilde kullanılır. Bu yöntemler, kendiliğinden bir şekilde kullanılır. Bu yöntemler, kendiliğinden bir şekilde kullanılır.
+Letta V1`letta_v1_agent`2026'da kullanılmadı.`send_message`/ kalp atıp içe bağlan `Thought:`词元,转向原生推理――Responses API(OpenAI) 和带扩展思考的 Messages API(Antropic) in独立通道输出推理,并跨轮次透传;生产环境中跨供应商传递时采用加密――控制循环仍然是 ReAct――思考轨迹成为结构的一部分,而不是提示词形式的文本――
 
-### Bu kalıp yanlış gittiğinde
+### Bu model nerede çıkabilir?
 
-- **Block bloat.**Sonsuzluk .`block_append`Son sınırı hızlıca vur.
-- **Silent drift.**Uyku zamanı ajanı bir blok yazıyor ve ana ajan hiç fark etmiyor.
-- **Poisoned consolidation.**Uyku zamanı ajanı saldırganın erişilebilir içeriğini çekirdeğe dönüştürür.
+- **块膨胀（Block bloat）。**无限调用 `block_append` çok yakında üst sınırlara ulaşır.                                                                                                                                                                                                                                                          
+- **静默偏移（Silent drift）。**Hucukluk sırasında akıllı ağırlık yazıyor, ana akıllı vücut hiç fark etmiyor.
+- **整合投毒（Poisoned consolidation）。**休眠時智能体 saldırganın erişilebilir içeriği işleme sonrasında çekirdek aşama yazır.
 
 ```figure
 memory-blocks
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`Uygulamaları:
+`code/main.py`实现:
 
-- `Block` id, etiket, değer, sınır, açıklama.
-- `BlockStore` CRUD + `near_limit(label)`Yardımcı.
-- İki senaryolu ajan`PrimaryAgent`Bir dönüş yapar.`SleepTimeAgent`Dönüşler arasında birleştirilmektedir.
-- Block ile üç kez konuşulan bir iz yazıyor. Ayrıca bir blokun özetini ve eski bir gerçeği geçersiz kılan bir uyku zamanı geçiş.
+- `Block`:id、etiket、değer、 sınır、töküm¬leme¬
+- `BlockStore`:增删改查(CRUD) `near_limit(label)`Yardımcı yöntem.
+- İki tane akıllı beden:`PrimaryAgent`İşleme sırası,`SleepTimeAgent`Bu arada bir araya geliyoruz.
+- 轨迹展示三轮对话及块写入,再展示一次休眠时处理,对块进行总结并使一个过时事实失效──
 
-Çek şunu:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Transkript bölünmeyi gösteriyor: Ana dönüşler hızlı ve çiğ yazılar üretir; uyku geçişi kompakt ve temizler.
+Kayıtlar sorumluluk bölümü gösterir: Başlıca sıralarda hızlı yanıtlama ve orijinal yazım, uyku sırasında işleme ve temizleme sorumluluğu oluşturur.
 
-## Kullan
+## 实际应用(Use It)
 
-- **Letta**(letta.com) referans uygulaması için.
-- **Claude Agent SDK skills**blok şeklinde bilgi olarak  bir beceri, ajanın talep üzerine yüklediği isimli, versiyonlu, geri alabilir talimat blokudur.
-- **Custom builds**Letta API sözleşmesini kullanın böylece daha sonra göç edebilirsiniz.
+- **Letta**(letta.com) referans gerçekleştirmek, kullanmak veya kullanmak için kullanılabilir.
+- **Claude Agent SDK 技能（Skills）**Görebilme: Bilgi: Bilgi: İsimlendirme, Versiyon, Çekilme, Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi: Bilgi:
+- **自定义构建（Custom builds）**适合希望掌握后端存储的团队──采用Letta API 契约,方便后迁──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-memory-blocks.md`Güvenlik kuralları ve istek kablosu dahil olmak üzere herhangi bir çalıştırma zamanı için uyku zamanı hakları ile Letta şeklinde bir blok sistemi üretir.
+`outputs/skill-memory-blocks.md`Letta'nın blok sistemleri, güvenlik kuralları ve bağlantı bağlantıları dahil olmak üzere, istisnasız çalışmalar sırasında üretilen.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir ekle`block_summarize`blok değerini model oluşturulan bir özetle değiştiren bir araç .`near_limit`Hangi tetikleme eşiği hem toplama çağrılarını hem de blok aşırı akışını en aza indirir?
-2. Arşiv üzerinde uyku zamanının düşüşünü uygulayın: metninin %90'dan fazla bir üst üste olduğu iki kayıt tek birine düşer.
-3. Her yazış kaydındaki eski değer ve bir farkı göster.`block_history(label)`Operatörler "Agent neden X'i unuttu" sorusunu çözebilir.
-4. Uyku zamanı ajanlarına güvenilmeyen yazarlar gibi davranın.
-5. Letta API'si kullanmak için örnekleri aktar (`letta_v1_agent`Blok şemasındaki değişiklikler nelerdir ve yerli düşünce nasıl iz şeklini değiştirir?
+1. 添加 `block_summarize`工具,在 `near_limit`返回 true 时, model üretilen özetin yerine blok değeri kullanın. Hangi 触发值 aynı zamanda özetin kullanımı ve blok özetini en iyi şekilde azaltır?
+2. Dosyaların Huyunlama Zamanında Yapılması için:文本词元重叠 >90% の两条记录合并为一条.
+3. Çekilme ve farklılıkların kaydedilmesi için`block_history(label)`, Let the people know why forget X🏼
+4. Bu nedenle, bu yazılar, bir diğer yazıcıya da ait olabilir.
+5. Letta API kullanmak için örneği göç edeceğim`letta_v1_agent`(■) Blokların yapısı tanımı (■) Şema) Ne değişmiştir?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Memory block | "Editable prompt section" | Typed, persistent, LLM-editable segment of core memory |
-| Human block | "User memory" | Facts about the user, pinned in core |
-| Persona block | "Agent identity" | Self-concept, tone, constraints, pinned in core |
-| Sleep-time compute | "Async memory work" | Second agent doing consolidation off the critical path |
-| Core / Recall / Archival | "Tiers" | Three-layer memory split: always-visible / conversation / external |
-| Block limit | "Cap" | Character limit per block; forces summarization |
-| Native reasoning | "Thinking channel" | Provider-level reasoning output, not prompt-level `Thought:` |
-| Learned context | "Sleep output" | Facts the sleep-time agent writes into shared blocks |
+| 记忆块（Memory block） | “可编辑提示词章节” | 核心记忆中带类型、持久、可由 LLM 编辑的片段 |
+| 用户块（Human block） | “用户记忆” | 关于用户的事实，固定在核心层 |
+| 角色设定块（Persona block） | “智能体身份” | 自我概念、语气、约束，固定在核心层 |
+| 休眠时计算（Sleep-time compute） | “异步记忆工作” | 第二个智能体在关键路径之外进行整合 |
+| 核心 / 回忆 / 归档（Core / Recall / Archival） | “层级” | 三层记忆划分：始终可见 / 对话 / 外部 |
+| 块上限（Block limit） | “容量上限” | 每块的字符限制，会强制触发总结 |
+| 原生推理（Native reasoning） | “思考通道” | 提供商级推理输出，不是提示词级 `Thought:` |
+| 已学习上下文（Learned context） | “休眠输出” | 休眠时智能体写入共享块的事实 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks) blok örneği
-- [Letta, Sleep-time Compute blog](https://www.letta.com/blog/sleep-time-compute) Asynchronize konsolidasyonu
-- [Letta, Rearchitecting the Agent Loop](https://www.letta.com/blog/letta-v1-agent) Doğal mantık yeniden yazma
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560) Kaynak
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks)Bu da bir şey.
+- [Letta，休眠时计算博客（Sleep-time Compute）](https://www.letta.com/blog/sleep-time-compute)Bu da bir şey.
+- [Letta，重新设计智能体循环（Rearchitecting the Agent Loop）](https://www.letta.com/blog/letta-v1-agent)Bir de tekrar yazmak için.
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560)Çıkış:

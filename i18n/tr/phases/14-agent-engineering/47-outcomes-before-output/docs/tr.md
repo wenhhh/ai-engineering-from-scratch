@@ -1,105 +1,106 @@
-# Çıktıranı Seçmeden Önce Sonuçları Tanımayın
+# Önceden tanımlanmış sonuç, yeniden seçilmiş ürün çıkışı)
 
-> Hızlı uygulamalar yanlış bir sorun seçtiğiniz için cezanı arttırır.
+> 快速实现将大选错问题的代价――先界定成效,让速度指向正确方向――
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** None
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 无
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Çözümün adını vermeden bir sonuç çerçevesini yaz.
-- Kullanıcıyı, durumu, mevcut davranışını ve istenen değişimi tanımlayın.
-- Sınırları ve hedefleri açıkça belirtin.
-- Çözümün kapsamına sertleşmeden önce sızıntısını tespit edin.
+- 编写不指定解决方案的成效框架 (Nihayet Çerçeve)
+- 识别用户、情形、当前行为与期望变化──
+- 明确约束与非目标──
+- Çözüm  içinde  ve                                                                                                                                                                                                                                                           
 
-## Sonuç Sonuç değildir
+## 产出不是成效 (İş çıkışı sonuç değil)
 
-Bir olay asistanı oluşturun bir çıkışın adını verir.
+ İnşaat Kaza Yardımcısı  ürünü belirledi, fakat kimlerin buna ihtiyacı olduğunu, neyin iyileşeceğini ve neyin güvenliğini koruması gerektiğini belirtmedi.
 
-Sonuç çerçevesinde şöyle yazıyor:
+成效框架 diyor ki:
 
-> Üretim uyarısı geldiğinde, çağrıda bulunan mühendis, başarısız hizmetin ve güvenli bir sonraki eylemin iki dakika içinde tespit edilmesini sağlarken, teşhis sadece okunur ve denetlenir.
+> Üretim bildirisi geldiğinde, görevli mühendis iki dakika içinde hata ve güvenlik hizmetinin sonraki adımını tanımlarken, aynı zamanda teşhisini sadece okuyabilir ve denenebilir tutarlar.
 
-Bu cümle, bir yazılım, bir çalışma kitabı, bir veri onarımı veya daha küçük bir arayüz değişikliği ile tatmin edilebilir.
+软件、操作手册、数据修复或更小界面变更,都可能满足这个句子――; 软件、操作手册、数据修复或更小界面变更,都可能满足这个句子――; 软件、操作手册、数据修复或更小界面变更,都可能满足这个句子――; 软件、操作手册、数据修复或更小界面变更,都可能满足这个句子――; 软件、操作手册、数据修复或更小界面变更,都可能满足这个句子――; 软件、操作手册、数据修复或更小界面变更,都可能满足这个句子――; 任何一个人关注团队关注结果,而不是一个人最先想到的产品――;
 
-## Altı Bölümlü Çerçeve
+## 六部分框架 (Altı Bölümlü Çerçeve)
 
-| Part | Question |
+| 部分 | 问题 |
 |---|---|
-| User | Who experiences the problem directly? |
-| Situation | When and where does it occur? |
-| Current behavior | What happens today, including workarounds? |
-| Desired outcome | What observable state should improve? |
-| Constraints | Which safety, policy, cost, or compatibility limits are fixed? |
-| Non-goals | What tempting adjacent work is excluded? |
+| 用户（User） | 谁直接经历问题？ |
+| 情境（Situation） | 问题何时、何地发生？ |
+| 当前行为（Current Behavior） | 今天实际发生什么，包括变通办法？ |
+| 期望成效（Desired Outcome） | 哪种可观察状态应改善？ |
+| 约束（Constraints） | 哪些安全、政策、成本或兼容性限制是固定的？ |
+| 非目标（Non-goals） | 排除哪些有诱惑力的相邻工作？ |
 
 ```mermaid
 flowchart LR
-  U[User and situation] --> C[Current behavior]
-  C --> O[Desired outcome]
-  O --> K[Constraints]
-  K --> N[Non-goals]
-  N --> E[Evidence question]
+  U[用户与情境] --> C[当前行为]
+  C --> O[期望成效]
+  O --> K[约束]
+  K --> N[非目标]
+  N --> E[证据问题]
 ```
 
-## Çözüm Çıkanışı Bul
+## 发现解决方案入(Hatırlanma Çözümünü Bul)
 
-Sonuç açıklamaları, kanıtlarla kazanılmamış bir ürün formu, arayüz, model seçimi, çerçeve veya mimari içerdiği zaman çözümler sızdırır.
+Eğer sonuç açıklaması henüz desteklenmeyen ürün biçimi, arayüz, model seçimi, çerçeve veya yapı içerirse, çözüm sızması ortaya çıkar.
 
-- Kullanıcılar haftalık bir AI özetini alır özet ve kadenci sızdırır.
-- Kullanıcılar hesap değişikliklerini onaylamadan önce anlarlar sonuç belirtilir.
-- Vector veritabanı uygula  altyapı sızıntıları.
-- Düşünme sırasında ilgili politika kanıtları mevcuttur bir yetenek belirtir.
+-  kullanıcı haftada AI'yi alır 摘要 提前固定摘要形式和频率──
+-  user in approval pre understanding account changes 陈述的结果──
+- 部署量データベース提前 固定基础设施──
+-  inceleme sırasında elde edilebilir ilgili politika kanıtları ifade kapasitesi
 
-Uyumluğun gerçekten onu düzelttiği zaman kısıtlamalar teknolojiyi adlandırabilir.
+Eğer uyumluluk gereksinimleri gerçekten teknik seçeneği sınırlı tutarsa, bu teknolojiyi bir kısım olarak yazabilir ve neden kullanılması gerektiğini kaydedebilir.
 
-## Sınırlar Sonuçları Korur
+## 约束保护成效 (Kısıtlamalar Sonuçları Korur)
 
-Sınırlar uygulamanın ayrıntıları değil, gerçek dünya hedefinin bir parçasıdır:
+约束不是实现细节,而是现实目标的一部分:
 
-- teşhis sırasında hiçbir üretim yazmaz;
-- olay zamanı bütçesi içinde cevap;
-- mevcut denetim etkinlikleri yetkili olarak kalır;
-- yeni bir çalışma süresi bağımlılığı yoktur;
-- Erişilebilirlik davranışları sağlam kalır.
+- 诊断期间不写入生产;
+- Kaza zamanı bütçesinde yanıt;
+- 现有审计事件仍有权威记录;
+- Yeni bir trafik bağımlılığı;
+- 保持无障碍行为完整──
 
-Bir kısıtlama ihlal ederek sonuca ulaşan bir inşaat sonuca ulaşmamıştır.
+Bu anlaşmanın ihlal edilmesi sonucu ancak gerçekleşmedi.
 
-## Hedefsiz Bir Sınır Oluşturur
+## 非目標建立边界 (Görünmeyen hedefler)
 
-Amaçlar olmayanlar, yararlı bir parçaların bir platform haline gelmesini engeller. İyi hedefler, işten uzak durmak için yeterince somuttur:
+Amaçsız, yararlı küçük parçaların platform haline gelmesini önlemek için yeterli olmayan, belirli bir amaçla reddedilen iş:
 
-- otomatik bir iyileştirme yapılmamıştır;
-- Yeni bir uyarı yönlendirme sistemi yoktur;
-- olay komutanının yerini alma;
-- Bu parçada hiçbir tarihsel analiz yok.
+- Otomatik olarak değiştirilmez.
+- Yeni bir haber habercilik sistemini oluşturmak;
+-  不取代事故指挥官;
+- Bu arada, bir de bir şey yapmadım.
 
-## Yapın
+## 动手实现(Build It)
 
-Laboratuvar bir `OutcomeFrame`Ve yazıyor.`outputs/outcome-frame.json`- Evet .
+实验验证 `OutcomeFrame`,并写入 `outputs/outcome-frame.json`- Evet.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-İsteyen sonucu incident asistanı kullanın ile değiştirin. Validör önerilen çıkışın sonuca sızdığını işaretlemesi gerekir.
+Bu nedenle, bu durumun gerçekleşmesi için bir süre önce bir kaza yardımcısı olarak görevlendirildi.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Arka kaydınızdaki bir özellik istekini sonuç çerçevesine yeniden yazın.
-2. Hangi çözümlerin mümkün olduğunu değiştiren bir kısıtlama ekleyin.
-3. İlk parça küçükken iki hedef olmayan ekleyin.
-4. İstediğiniz sonucu inkâr edecek en erken gözlem belirleyin.
-5. Aynı sonucu tatmin edebilecek üç farklı çıkış yazın.
+1. Bekleyen listede işlev talebi, gerçekleşen çerçeve olarak yeniden yazılacak.
+2. ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒  ⇒ ⇒ ⇒   ⇒ ⇒  ⇒  ⇒   ⇒     ⇒  ⇒    ⇒       ⇒    ⇒       ⇒                                                                                                                                                                                                                                    
+3. İki hedefsiz ekle, ilk parçaları küçük bir şeyle tut.
+4. 找出最早能否定期望成效的观察──
+5.  üç farklı ürün yazın, böylece hepsi aynı sonuca ulaşabilsin.
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), gerçek dünya hedeflerini yazılım işinin demircisi olarak ele almak için.
-- [Dardenne, van Lamsweerde, and Fickas, Goal-Directed Requirements Acquisition](https://doi.org/10.1016/0167-6423(93)90021-G), yüksek düzeyde hedeflerin kısıtlamalara ve operasyonel gereksinimlere dönüştürülmesi için.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), tartışmak için gerçek hedefleri yazılım çalışmalarının  noktaları olarak
+- [Dardenne、van Lamsweerde 与 Fickas：目标导向需求获取（Goal-Directed Requirements Acquisition）](https://doi.org/10.1016/0167-6423(93)90021-G), yüksek düzeyde hedeflerin sınırlandırılması ve işletilenebilir ihtiyaçlara yönelik olarak tartışılmasını sağladı.
 
-## Neyi Saklarsın
+## 保留产物(Neyi saklarsınız)
 
-- Tutun .`outputs/outcome-frame.json`Bir sonraki ders bunu insanların iş akışına karşı test eder.
+Kalmak`outputs/outcome-frame.json`❖ NextKurs insanların gerçekte gerçekleştirdiği iş akışını kontrol eder.
