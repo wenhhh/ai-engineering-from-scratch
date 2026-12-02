@@ -1,229 +1,229 @@
-# Eklentiler ve vektör temsilleri
+# 嵌入与向量表示(Embeddings & Vector Representations)
 
-> Metin ayrıdır. Matematik sürekli. LLM'den "böyle" belgeler bulmasını, anlamları karşılaştırmasını veya anahtar kelimelerden daha öte aramalarını istediğiniz her seferinde bu iki dünya arasındaki köprüye güveniyorsunuz. Bu köprü bir yerleşimdir. Eğer yerleşimleri anlamıyorsanız, modern Yapay zeka'yı anlamıyorsunuz. Sadece kullanıyorsunuz.
+> 文本是离散的,数学是连续的──每次要求 LLM 查找相似文档、比较含义或进行超越关键词的搜索时,你都依赖于连接这两个世界的桥梁──这个桥梁就是嵌入 (嵌入) ─不理解嵌入,就不理解现代AI,只是在使用它──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11, Lesson 01 (Prompt Engineering)
-**Time:** ~75 minutes
-**Related:**5 · 22 aşaması (Embedding Models Deep Dive) yoğun vs. nadir vs. çok vektör, Matryoshka kesimleme ve eksel model seçimini kapsar. Bu ders üretim borusuna (vektor DB'leri, HNSW, benzerlik matematiği) odaklanır.
+**Prerequisites:** 阶段 11，第 01 课（提示词工程，Prompt Engineering）
+**Time:** ~75 分钟
+**相关课程（Related）:**阶段 5 · 22(深入嵌入模型,Embedding Models Deep Dive)介绍密、稀疏与多向量对比、套娃截断(Matryoshka truncation) 和各评估维度选模型──本课聚焦生产流水线(向量数据库、HNSW、相似度数学)──选择模型前请阅读阶段 5 · 22──
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- API sağlayıcıları ve açık kaynaklı modeller kullanarak metin gömülmeleri oluşturun ve bunlar arasında cosine benzerliği hesaplayın
-- Anahtar kelime aramalarının çözemeyeceği kelime birikimi eşleşmezliği sorunu neden yerleştirilmiş olduğunu açıklayın
-- Anlamlardaki anahtar kelimeyle aynı değil, anlamla belgeler bulunan anlamlı bir arama endeksi oluşturun
-- Çıkarma referans markeri (precision@k, hatırlat) kullanarak yerleştirme kalitesini değerlendir ve göreviniz için doğru yerleştirme modelini seçin
+- API  provider ve open source model kullanılarak metin yerleştirme,并计算嵌入 arasındaki余弦相似度 (Kosine benzerliği)
+- 解释嵌入为什么能解决关键词搜索无法处理的词汇不匹配问题
+- 构建按含义检索文档、而非按精确关键词匹配的语义搜索(Semantik arama)索引
+- kullanın. • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • •
 
-## Sorun
+## 问题(Problem)
 
-10,000 destek bileti var. Bir müşteri "Ödeme işlemim bitmedi". diye yazıyor. Aynı geçmiş biletleri bulmanız gerekiyor. Anahtar kelime arama "Ödeme işlem" ve "Ödeme işlemimiz bitmedi" içeren biletleri bulur. "Transaction failed", "charge was declined", ve "billing error" gibi kelimeleri kaybeder. Bu biletler tam olarak aynı sorunu tamamen farklı kelimelerle anlatır.
+Sizde 10.000 张支持工单──客户写道我的付款没有成功──你需要搜索类似的历史工单──关键词搜索能找到含付款和没成功的工单,却漏掉交易失败扣款被拒和账单错误──这些工单完全不同的词描述同一个问题──
 
-Bu kelime kaynağı eşleşme sorunu. İnsan dili aynı şeyi söylemek için düzinelerce yollara sahiptir. Anahtar kelime arama her kelimeyi anlamsız bağımsız bir sembol olarak değerlendirir. "Kesin" ve "geçmedi" aynı kavramı ifade ettiğini bilmiyor.
+İşte sözcük eşleşmezliği ([[Vokabilyen eşleşme]] sorunu]]. İnsan dilinde aynı şeyi ifade etmek için onlarca yol kullanılabilir.
 
-"Ödemeyi yapmadım" ve "transaksiyon reddedildi" kelimelerini birbiriyle yakın bir şekilde bir araya getirmek için bir yöntem gerekir. "Ödemeyi zamanında aldım" kelimesini paylaştığınızda "Ödeme" kelimesini uzaklaştırarak.
+Bir matematik alanında, ödemelerimin başarısız olması ve işlemlerin reddedilmesi, aynı zamanda ödemelerimin zamanla hesaplara gönderilmesi, ortak bir payments  sözcüğü olmasına rağmen, gerektirir.
 
-Bu temsil bir yerleşimdir.
+Bu şekilde ifade edilmek için yerleştirilmiştir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Bir İçeride Yerleşme Nedir?
+### 什么是嵌入(Bir yerleştirme nedir?)
 
-Bir yerleştirme, metnin anlamını temsil eden yüzen nokta sayılarının yoğun bir vektörüdür. "Sık" kelimesi önemlidir - her boyut, çoğu boyut sıfır olan nadir temsillerden (saç sözcükler, TF-IDF) farklı olarak bilgi taşır.
+嵌入是表示文本含义的浮点数密向量(Dense vektörü) 密很重要: her boyut, çoğunluktan farklı olarak, bilgi taşır.
 
-"Kedi çarşafta oturuyordu" gibi bir şey oluyor.`[0.023, -0.041, 0.087, ..., 0.012]`Bu sayıların anlamını kodlamasıdır. Onları asla doğrudan kontrol etmiyorsunuz. Onları karşılaştırıyorsunuz.
+猫 oturmuş 子上会变为类似 `[0.023, -0.041, 0.087, ..., 0.012]`Bu sayıların kodlama anlamı: 768 ila 3072 arasında bir dizi sayı vardır.
 
-### Word2Vec'in Yürüyüşü
+### Word2Vec'in aşması
 
-2013 yılında Tomas Mikolov ve Google'daki meslektaşları Word2Vec'i yayınladı. Temel anlayış: komşularından bir kelimeyi (veya komşuları bir kelimeyle) tahmin etmek için bir sinir ağını eğitmek ve gizli katman ağırlıkları anlamlı vektör temsilleri haline gelmek.
+2013 yılında, Google'dan Tomas Mikolov ve meslektaşları tarafından yayınlanan Word2Vec。核心洞见是:训练神经网络根据相邻词预测一个词(或根据一个词预测相邻词),隐藏层权重就会成为有意的向量表示──
 
-Ünlü sonuç:
+著名的结果是:
 
 ```
 king - man + woman = queen
 ```
 
-Sözcük yerleştirmelerindeki vektör aritmetikleri anlamsal ilişkileri yakalar. "erkek"ten "kadın"a olan yön "kral"dan " kraliçe"e olan yön ile aynıdır. Bu, jeometri'nin anlamı kodlayabileceğini anlayan an oldu.
+词嵌上向量运算能够捕捉语义关系──从男(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
 
-Word2Vec 300 boyutlu vektörler üretti. Her kelime bağlamına bakılmaksızın bir vektör aldı. "Deniz kıyısında" ve "bank hesabı"daki "bank" aynı yerleşime sahipti. Bu sınırlama sonraki on yıllık araştırmayı yönlendirdi.
+Word2Vec 300 维向量── whatever on down文 how, each word only one 向量──河岸) 河岸) 河岸) 河岸) 河岸) 河岸) 河岸) 河岸) 河岸) 河岸) 河岸) 河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸) 河岸 (河岸) 河岸 (河岸) 岸) 河岸 (河岸) 岸 (河岸) 河岸) 岸 (河岸) 岸 (河岸) 岸) 河岸 (河岸) 岸 (河岸) 岸 (河岸) 岸 (河岸) 岸) 岸 (河岸) 岸 (河岸) 岸 (河岸) (河岸) (河岸) (河岸) (河岸) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang) (Hang)
 
-### Sözlerden cümlelere
+### Sözcükten cümleye
 
-Sözcük yerleştirmeler tek bir simgeyi temsil eder. Üretim sistemleri tüm cümleleri, paragrafları veya belgeleri yerleştirmelidir. Dört yaklaşım ortaya çıktı:
+词嵌表示单个词元――生产系统, tüm cümle,段落 veya dosya içine yerleştirilmelidir, bu nedenle dört yöntem ortaya çıktı:
 
-**Averaging**Bu cümle, kısa metin için şaşırtıcı derecede iyi bir şekilde kullanılır. kelimeler sırasını tamamen kaybeder. "Köpek adamı ısırır" ve "İnsan köpeği ısırır" aynı yerleşimleri alır.
+**取平均（Averaging）**Bu nedenle, bu sözcükler, bir sözcük olarak kullanılır.
 
-**CLS token**Transformer modelleri (BERT, 2018) tüm girişleri temsil eden özel bir [CLS] token gömülmesini çıkarır.
+**CLS 词元（CLS token）**Transformer 模型(BERT,2018) 输出特殊 [CLS] 词元嵌入,用于表示整个输入──它优于取平均,但[CLS] 词元的训练目标是下一句预测,而不是相似度──
 
-**Contrastive learning**Bu yöntemin temelini oluşturan, "Hadişatimi nasıl yeniden ayarlarım?" ve "Hadişatimi değiştirmem gerekiyor" ifadelerini göz önüne alarak, model bu ifadelerin neredeyse aynı vektörlere sahip olması gerektiğini öğrenir.
+**对比学习（Contrastive learning）**Reimers ve Gurevych,2019) bu yöntemi modern yerleşim modelinin temeli haline getirerek kullanmıştır.
 
-**Instruction-tuned embeddings**E5 ve GTE gibi modeller, modelin hangi tür yerleştirme üretmesi gerektiğini söyleyen bir görev önlüğünü kabul eder ("search_query:", "search_document:"). Bu, bir modelin birden fazla görevi yerine getirmesi sağlar.
+**指令微调嵌入（Instruction-tuned embeddings）**:最新方法──E5、GTE 等模型接收任务前(search_query:、search_document:),告诉模型应生成哪类嵌入,使一个模型可服务多项任务──
 
 ```mermaid
 graph LR
     subgraph "2013: Word2Vec"
-        W1["king"] --> V1["[0.2, -0.1, ...]"]
-        W2["queen"] --> V2["[0.3, -0.2, ...]"]
+        W1["国王（king）"] --> V1["[0.2, -0.1, ...]"]
+        W2["女王（queen）"] --> V2["[0.3, -0.2, ...]"]
     end
 
     subgraph "2019: Sentence-BERT"
-        S1["How do I reset my password?"] --> E1["[0.04, 0.12, ...]"]
-        S2["I need to change my password"] --> E2["[0.05, 0.11, ...]"]
+        S1["如何重置密码？"] --> E1["[0.04, 0.12, ...]"]
+        S2["我需要修改密码"] --> E2["[0.05, 0.11, ...]"]
     end
 
-    subgraph "2024: Instruction-Tuned"
-        I1["search_query: password reset"] --> T1["[0.08, 0.09, ...]"]
-        I2["search_document: To reset your password, click..."] --> T2["[0.07, 0.10, ...]"]
+    subgraph "2024：指令微调（Instruction-Tuned）"
+        I1["search_query: 密码重置"] --> T1["[0.08, 0.09, ...]"]
+        I2["search_document: 要重置密码，请点击……"] --> T2["[0.07, 0.10, ...]"]
     end
 ```
 
-### Modern İçeriği Modeller
+### 现代嵌入模型 (Modern Embedding Models)
 
-Piyasa bir avuç üretim seviyesine sahip seçeneklere (MTEB puanları 2026 yılının başlarında MTEB v2) yerleştirildi:
+Pazarda birkaç üretim sınıfı seçimi oluştu.
 
-| Model | Provider | Dimensions | MTEB | Context | Cost / 1M tokens |
+| 模型 | 提供商 | 维度 | MTEB | 上下文 | 每 1M 词元成本 |
 |-------|----------|-----------|------|---------|------------------|
-| Gemini Embedding 2 | Google | 3072 (Matryoshka) | 67.7 (retrieval) | 8192 | $0.15 |
-| embed-v4 | Cohere | 1024 (Matryoshka) | 65.2 | 128K | $0.12 |
-| voyage-4 | Voyage AI | 1024/2048 (Matryoshka) | 66.8 | 32K | $0.12 |
-| text-embedding-3-large | OpenAI | 3072 (Matryoshka) | 64.6 | 8192 | $0.13 |
-| text-embedding-3-small | OpenAI | 1536 (Matryoshka) | 62.3 | 8192 | $0.02 |
-| BGE-M3 | BAAI | 1024 (dense+sparse+ColBERT) | 63.0 multilingual | 8192 | Open-weight |
-| Qwen3-Embedding | Alibaba | 4096 (Matryoshka) | 66.9 | 32K | Open-weight |
-| Nomic-embed-v2 | Nomic | 768 (Matryoshka) | 63.1 | 8192 | Open-weight |
+| Gemini Embedding 2 | Google | 3072（套娃，Matryoshka） | 67.7（检索） | 8192 | $0.15 |
+| embed-v4 | Cohere | 1024（套娃） | 65.2 | 128K | $0.12 |
+| voyage-4 | Voyage AI | 1024/2048（套娃） | 66.8 | 32K | $0.12 |
+| text-embedding-3-large | OpenAI | 3072（套娃） | 64.6 | 8192 | $0.13 |
+| text-embedding-3-small | OpenAI | 1536（套娃） | 62.3 | 8192 | $0.02 |
+| BGE-M3 | BAAI | 1024（稠密+稀疏+ColBERT） | 63.0 多语言 | 8192 | 开放权重 |
+| Qwen3-Embedding | Alibaba | 4096（套娃） | 66.9 | 32K | 开放权重 |
+| Nomic-embed-v2 | Nomic | 768（套娃） | 63.1 | 8192 | 开放权重 |
 
-MTEB (Massive Text Embedding Benchmark) v2, geri alım, sınıflandırma, gruplama, yeniden sıralama ve özetleme alanında 100+ görevi kapsar. Daha yüksek daha iyidir. 2026 yılına kadar, açık ağırlıklı modeller (Qwen3-Embedding, BGE-M3) çoğu eksede kapalı konutlu modellerle eşleşir veya yenir. Gemini Embedding 2 saf geri alımı yönlendirir; Voyage/Cohere belirli alanları yönlendirir (mali, hukuk, kod). Her zaman kendinize karar vermeden önce kendi sorularınızı değerlendirin.
+Büyük boyutlu文本嵌入基准(Massive Text Embedding Benchmark,MTEB) v2 覆盖检索、分类、聚类、重排序和摘要等 100+ 项任务,分数越高越好──截至2026年,开放权重模型(Qwen3-Embedding、BGE-M3) 在多数维度已经达到或超过闭源托管模型──Gemini Embedding 2 领先纯检索;Voyage/Cohere 在特定领域;;金融、法律、代码)领先──决定采用前,务必用自己的查询进行基准测试──
 
-### Benzerlik Metrikleri
+### 似度指标 (Böylelik Metrikleri)
 
-İki yerleştirme vektörü verildiğinde, benzerliklerini ölçmenin üç yolu:
+Deli iki yerleşim boyutunu belirleyin, benzerliği ölçmek için üç yöntem kullanılabilir:
 
-**Cosine similarity**Bu, iki vektör arasındaki açının kozinüsünü gösterir. -1 (karşı) ile 1 (aynı yön) arasında değişir. Büyüklüğü görmezden gelir. 10 kelime cümle ve 500 kelimelik bir belge aynı yönü gösterirse 1.0 puan alabilir. Bu kullanım durumlarının %90'ında varsayılan puan.
+**余弦相似度（Cosine similarity）**Bu, %90 kullanma durumunun belirlenmiş seçimi olarak kullanılır.
 
-```
-cosine_sim(a, b) = dot(a, b) / (||a|| * ||b||)
-```
-
-**Dot product**: iki vektörün çiğ iç ürünü. vektörler normalleştirildiğinde (birlik uzunluğu) kozin benzerliği ile aynı. Hesaplama daha hızlı. OpenAI'nin gömülmeleri normalleştirilmiştir, bu nedenle nokta ürünü ve kozin aynı sıralama verir.
-
-```
-dot(a, b) = sum(a_i * b_i)
+```math
+\mathop{\mathrm{cosine\_sim}}(a, b) = \frac{\mathop{\mathrm{dot}}(a, b)}{\lVert a \rVert \cdot \lVert b \rVert}
 ```
 
-**Euclidean (L2) distance**Vectör alanında düz çizgi mesafe. Daha küçük = daha benzer. Büyüklük farklarına duyarlı. Sadece yön değil, uzaydaki mutlak pozisyon önemli olduğunda kullanın.
+**点积（Dot product）**İki vektörün orijinal içeşiği.
 
+```math
+\mathop{\mathrm{dot}}(a, b) = \sum_i a_i b_i
 ```
-L2(a, b) = sqrt(sum((a_i - b_i)^2))
+
+**欧氏距离（Euclidean distance，L2）**: Görevi alanındaki düz çizgi mesafe, daha küçük, daha benzer, daha büyük farklara duyarlı, uzaydaki mutlak konum sadece yönde değil, önemli bir şekilde kullanılır.
+
+```math
+\mathop{\mathrm{L2}}(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
-Ne zaman kullanılır:
+Zamanı:
 
-| Metric | Use when | Avoid when |
+| 指标 | 适用情况 | 应避免的情况 |
 |--------|----------|------------|
-| Cosine similarity | Comparing texts of different lengths; most retrieval tasks | Magnitude carries information |
-| Dot product | Embeddings are already normalized; maximum speed | Vectors have varying magnitudes |
-| Euclidean distance | Clustering; spatial nearest-neighbor problems | Comparing documents of wildly different lengths |
+| 余弦相似度 | 比较不同长度文本；多数检索任务 | 模长携带信息 |
+| 点积 | 嵌入已归一化；追求最大速度 | 向量模长不同 |
+| 欧氏距离 | 聚类；空间最近邻问题 | 比较长度悬殊的文档 |
 
-### Vektör Veritabanları ve HNSW
+### 向量数据库与 HNSW (Vektor Veritabanları ve HNSW)
 
-Bir kaba güç benzerlik arama sorguyu her depolanmış vektörle karşılaştırır. 1536 boyutlu 1 milyon vektörde, bu sorgu başına 1,5 milyar kat kat ekleme işlemidir. Çok yavaş.
+暴力相似度搜索 (Brut-force benzerlik arama) sorguyu her depo yönü ile karşılaştırır.
 
-Vektör veritabanları bunu Yaklaşık En Yakın Komşu (ANN) algoritmaları ile çözüyor.
+Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kısıtlama: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslıklıklık: Kıslık: Kıslık: Kıslıklıklık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslıklık: Kıslık: Kıslık: Kıslıklıklık: Kıslık: Kıslık: Kıslıklık: Kıslıklık: Kıslık: Kıslıklık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslık: Kıslıklıklık: Kıslık: Kıslık
 
-1. Vektörlerin çok katmanlı bir grafik oluştur
-2. Yukarı katmanlar nadirdir. Uzak gruplar arasındaki uzun mesafeli bağlantılar.
-3. Alt katmanlar yoğun -- yakın vektörler arasındaki ince tanelerli bağlantılar
-4. Arama üst katmandan başlar, açgözlülükle aramak için aşağı iner
-5. O(log n) yerine O(n) zamanında yaklaşık üst-k sonuçları gönderir
+1. Konstrüksiyonu ve yapısal yapı
+2.                                                                                                                                                                                                                                                               
+3. 密底层, komşu 量 arasında küçük bir parçacık bağlantı kurar
+4. Arama üst düzeyden başlıyor, açgözlülük düşüyor ve yavaş yavaş ayrıntılılaşıyor.
+5. E$O(\log n)$Hayır.$O(n)$                                                                                                                                                                                                                                                              
 
-HNSW, büyük hız kazanımları için küçük bir doğruluk kaybı (genellikle 95-99% hatırlama) ticareti yapar. 10 milyon vektörde kaba güç saniyeler alır. HNSW milisaniyeler alır.
+HNSW'nin düşük hassaslık kaybı (HNSW'nin geri dönüş oranı genellikle 95-99%) olarak, büyük bir hız artışına karşılık olarak kullanılır.
 
 ```mermaid
 graph TD
-    subgraph "HNSW Layers"
-        L2["Layer 2 (sparse)"] -->|"long jumps"| L1["Layer 1 (medium)"]
-        L1 -->|"shorter jumps"| L0["Layer 0 (dense, all vectors)"]
+    subgraph "HNSW 层级（HNSW Layers）"
+        L2["第 2 层（稀疏）"] -->|"长距离跳转"| L1["第 1 层（中等密度）"]
+        L1 -->|"较短距离跳转"| L0["第 0 层（稠密，全部向量）"]
     end
 
-    Q["Query vector"] -->|"enter at top"| L2
-    L0 -->|"nearest neighbors"| R["Top-k results"]
+    Q["查询向量"] -->|"从顶层进入"| L2
+    L0 -->|"最近邻"| R["Top-k 结果"]
 ```
 
-Üretim seçenekleri:
+生产环境选择:
 
-| Database | Type | Best for | Max scale |
+| 数据库 | 类型 | 最适合 | 最大规模 |
 |----------|------|----------|-----------|
-| Pinecone | Managed SaaS | Zero-ops production | Billions |
-| Weaviate | Open source | Self-hosted, hybrid search | 100M+ |
-| Qdrant | Open source | High performance, filtering | 100M+ |
-| ChromaDB | Embedded | Prototyping, local dev | 1M |
-| pgvector | Postgres extension | Already using Postgres | 10M |
-| FAISS | Library | In-process, research | 1B+ |
+| Pinecone | 托管 SaaS | 零运维生产 | 数十亿 |
+| Weaviate | 开源 | 自托管、混合搜索 | 100M+ |
+| Qdrant | 开源 | 高性能、过滤 | 100M+ |
+| ChromaDB | 嵌入式 | 原型、本地开发 | 1M |
+| pgvector | Postgres 扩展 | 已在使用 Postgres | 10M |
+| FAISS | 库 | 进程内、研究 | 1B+ |
 
-### Çürükleme Strategiları
+### 分块策略(Kürükleme Strategiları)
 
-Belgeler tek vektör olarak yerleştirilmeyecek kadar uzun. 50 sayfalık bir PDF düzinelerce konuyu kapsar. yerleştirilmesi her şeyin ortalaması haline gelir, hiçbir şeyle benzer. Belgeler parçalara ayırıp her birini yerleştirir.
+文档太长,不适合只用一个量嵌入──50页 PDF 涵盖数十个主题,其嵌入会变成所有内容的平均值,但不与任何具体内容相似──因此要把文档切成块(碎片),分别嵌入──
 
-**Fixed-size chunking**M-token üst üstelik olan her N tokeni bölün. Basit ve öngörülebilir. Belgeler net bir yapı olmamasında iyi çalışır. 50 token üst üstelik olan 512 token parçası: 1 token 0-511, 2 token 462-973.
+**固定大小分块（Fixed-size chunking）**Her N 个词元切分,保留 M 个词元重叠──简单、可预测,适合没有清晰结构的文档──512 词元块、50 词元重叠时,第1 块为词元 0-511,第2 块为 462-973──
 
-**Sentence-based chunking**Bir cümleyi iki parçaya ayırmak, cümle sınırlarını bölmek, cümleleri belirgin sınırına ulaşıncaya kadar gruplandırmak. Her parça en az bir cümleyi tamamlıyor.
+**按句分块（Sentence-based chunking）**: cümle sınır kesiminde, cümle topluluğunu kelimenin üst sınırına kadar bırakın. Her bir parça en az bir tam cümle içerir.
 
-**Recursive chunking**Bu, LangChain'in sınırlarıdır.`RecursiveCharacterTextSplitter`ve karışık formatlı vücutlar için iyi çalışır.
+**递归分块（Recursive chunking）**Eğer çok büyükse, tekrar sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı sınırı`RecursiveCharacterTextSplitter`,适合混合格式语料──
 
-**Semantic chunking**Bu cümleler, bir cümleyi bir araya getirmek için bir cümleyi oluşturur.
+**语义分块（Semantic chunking）**İlk olarak her cümleyi yerleştirir, sonra da benzer bir dizi cümle kombinasyonuna yerleştirir.  değerinden düşük bir benzerlik yerleştirir.
 
-| Strategy | Complexity | Quality | Best for |
+| 策略 | 复杂度 | 质量 | 最适合 |
 |----------|-----------|---------|----------|
-| Fixed-size | Low | Decent | Unstructured text, logs |
-| Sentence-based | Low | Good | Articles, emails |
-| Recursive | Medium | Good | Markdown, HTML, mixed docs |
-| Semantic | High | Best | Critical retrieval quality |
+| 固定大小 | 低 | 尚可 | 非结构化文本、日志 |
+| 按句 | 低 | 良好 | 文章、邮件 |
+| 递归 | 中 | 良好 | Markdown、HTML、混合文档 |
+| 语义 | 高 | 最佳 | 检索质量至关重要的场景 |
 
-Çoğu sistem için en iyi nokta: 256-512 token parçası 50 token üst üste.
+Çoğu sistemin uygun aralığı: her blok 256-512 词元,重叠 50 词元。
 
-### Bi-Enkodlayıcılar vs. Çapraz-Enkodlayıcılar
+### 双编码器与交叉编码器(Bi-Encoders vs. Cross-Encoders)
 
-Bir iki kodlayıcı sorgulama ve belgeyi bağımsız olarak yerleştirir, sonra vektörleri karşılaştırır. Hızlı - sorgulama bir kez yerleştirir ve önceden hesaplanmış belge yerleştirmelerine karşı karşılaştırır. Bu, geri almak için kullandığınız şey.
+双编码器(Bi-encoder) 分别嵌入查询和文档,再比较向量──速度快:查询只嵌入一次,再与预计算的文档嵌入比较──它用于检索──
 
-Bir çapraz kodlayıcı, sorgu ve belgeyi tek bir giriş olarak alır ve bir bağlayıcılık puanı çıkarır. Yavaş - her sorgu-belge çiftini tam model boyunca işliyor. Ama çok daha doğru çünkü sorgu ve belge tokenlerini aynı anda karşılayabilir.
+交叉编码器(Cross-encoder) sorgu ve dosyaları bir giriş, çıkış ilişkililik oranı olarak kullanacaktır.
 
-Üretim örneği: Bi-encoder en iyi 100 adayı alır, çapraz encoder onları en iyi 10'a geri gönderir. Bu, geri alın ve sonra yeniden sıralama borusu.
+生产模式是:双编码器检索 top-100 候选,交叉编码器将其重排列为 top-10──这是先检索后重排列(Retrieve-then-re rank)流水线──
 
 ```mermaid
 graph LR
-    Q["Query"] --> BE["Bi-Encoder: embed query"]
-    BE --> VS["Vector search: top 100"]
-    VS --> CE["Cross-Encoder: rerank"]
-    CE --> R["Top 10 results"]
+    Q["查询"] --> BE["双编码器：嵌入查询"]
+    BE --> VS["向量搜索：前 100 项"]
+    VS --> CE["交叉编码器：重排序"]
+    CE --> R["前 10 项结果"]
 ```
 
-Ranking modelleri: Cohere Rerank 3.5 (1000 sorgu başına 2 dolar), BGE-reranker-v2 (ücretsiz, açık kaynak), Jina Reranker v2 (ücretsiz, açık kaynak).
+Cohere Rerank 3.5( her 1000 kez sorgu $2) ✓ BGE-renker-v2(免费、开源) ✓ Jina Reranker v2(免费、开源) ✓
 
-### Matryoshka Eklemleri
+### 套娃嵌入 (Matryoshka Eklemleri)
 
-Geleneksel yerleşimler her şey veya hiçbir şey değildir. 1536 boyutlu bir vektör 1536 yüzen kullanır.
+传统嵌入只能完整使用──1536 维向量需要1536 个浮点数,不重训就无法截断为256 维──
 
-Matryoshka Reprezentation Learning (Kusupati et al., 2022) bunu düzeltir. Model, ilk N boyutları en önemli bilgileri yakalamak için eğitilmiştir, örneğin bir Rus yuva kuklası gibi. 1536-d bir Matryoshka gömülmesi 256 boyutlara kısaltmak bazı doğruluk kaybeder ancak işlevsel kalır.
+套娃表示学习(Matryoshka Reprezentation Learning,Kusupati等,2022) bu sorunu çözdü. 套娃, 套娃 gibi, modelin önüne N 维 yakalanma en önemli bilgileri, 套娃 gibi, 套娃 gibi, 套娃 1536 维套娃 嵌入截截断至 256 维会损失一些精度,但仍可使用──
 
-OpenAI'nin metin içeren 3 küçük ve metin içeren 3 büyük destekleri Matryoshka kesimi `dimensions`Parametre: 1536 yerine 256 boyut talep etmek depolama alanını 6 kat azaltır ve MTEB referans değerlerinde yaklaşık %3-5% doğruluk kaybı ile azaltır.
+OpenAI'nin metin yerleştirme-3 küçük 和 metin yerleştirme-3 büyük 通過`dimensions`参数支持套娃截断──请求 256 维而不是 1536 维,可将存储降至六分之一, MTEB 基准上准确率约损失3-5%──
 
-### Çiftlik Kvantizasyon
+### 二值量化(Binar Kvantizasyon)
 
-float32 olarak saklanan 1536 boyutlu bir gömme 6.144 byte kullanır. 10 milyon belge ile çarpın: sadece vektörler için 61 GB.
+1536 维嵌入以 float32 存储需要 6,144 字节──乘以1000万份文档,仅向量占据61 GB──
 
-İkili kuantitasyon her akıştı tek bir bit olarak dönüştürür: olumlu değerler 1, negatif değerler 0 olur. Kayıtlama 6,144 bytes'ten 192 byte'ye düşer - 32x bir azalım. Benzerlik Hamming mesafesini kullanarak hesaplanır (farklı bit sayım), CPU'lar tek bir talimat ile yapabilir.
+二值量化 (二进制量化) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Binary quantization) (Bin numeration) (Bin numeration) (Bin numerical quantization)), (Bin numerical quantization) (Bin numerical quantization) (Bin numerical quantization) (Bin numerical) (Bin numerical) (Bin numerical) (Bin numerical) (Bin numerical) (Bin numerical) (Bin numerical) (Bin numerical) (Bin numerical)), (Bin numerical) (Bin numerical) (C) (C) (C) (Bin numerical) (Bin numerical) (C) (C) (C)), (C) (C) (C) (C) (C) (C) (Bin numerical) (C) (Bin numerical) (Bin numerical) (C) (Bin numerical) (C) (C) (C) (C) (C) (B) (B) (B) (B) (
 
-Çıkarma geri çağırışında doğruluk oranı yaklaşık %5-10'dur. Genel model: biner kuantitasyon, ilk geçiş arama için milyonlarca vektör üzerinde, sonra tam doğruluk vektörleri ile üst 1000'i yeniden gösterir. Bu size %95+ tam doğruluk doğruluk sağlar. 32 kat daha az bellek.
+检索召回率 約損失 5-10%──常见模式: önce iki değerli ölçümle milyonlarca vektör üzerinde ilk kez arama yaparak, tüm doğruluk vektörünü üst 1000 重新评分─ için yeniden kullanarak, böylece üç binde birinde内存 ile, tam doğruluk %95+ doğruluk oranını elde etmektedir──
 
 ```figure
 cosine-similarity
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Semantik bir arama motoru oluşturduk sıfırdan. Vektör veritabanı yok. Dış yerleştirme API yok. Matematik için saf Python.
+Biz, sıfırdan yapılandırma dili arama motoru kullanıyoruz.
 
-### Adım 1: Metinleri parçala
+### 第 1 步:文本分块(Adım 1: Metin Çıkartılması)
 
 ```python
 def chunk_text(text, chunk_size=200, overlap=50):
@@ -257,9 +257,9 @@ def chunk_by_sentences(text, max_chunk_tokens=200):
     return chunks
 ```
 
-### Adım 2: Baştan Yükleme Yapımları
+### 第 2 步: from零构建嵌入(Adım 2: İndirekinden Yapım İçerikler)
 
-L2 normalleştirmesi ile TF-IDF kullanarak basit yoğun bir yerleştirme uyguluyoruz. Bu bir nöral yerleştirme değil, aynı sözleşmeyi takip ediyor: metin içeri, sabit boyutlu vektör dışarı, benzer metinler benzer vektörler üretir.
+TF-IDF ve L2 ile basit gizli yerleşimleri gerçekleştirdik.
 
 ```python
 import math
@@ -299,7 +299,7 @@ class SimpleEmbedder:
         return vec
 ```
 
-### Adım 3: Benzerlik İşleri
+### 第 3 步:相似度函数(Adım 3: Benzerlik Fonksiyonları)
 
 ```python
 def cosine_similarity(a, b):
@@ -319,7 +319,7 @@ def euclidean_distance(a, b):
     return float(np.linalg.norm(a - b))
 ```
 
-### Adım 4: Brut-Force Arama ile Vektör İndeksi
+### 第 4 步:支持暴力搜索的向量索引(Adım 4: Brut-Force Search ile Vektor Endeksi)
 
 ```python
 class VectorIndex:
@@ -360,7 +360,7 @@ class VectorIndex:
         return len(self.vectors)
 ```
 
-### Adım 5: Semantik Arama Motoru
+### 第 5 步:语义搜索引擎(Adım 5: Semantic Search Engine)
 
 ```python
 class SemanticSearchEngine:
@@ -400,7 +400,7 @@ class SemanticSearchEngine:
         ]
 ```
 
-### Adım 6: Benzerlik Metriklerini karşılaştırmak
+### 第6 步:Biyeriş 類似度 göstergesi (Biyeriş  benzerlik ölçümlerini karşılaştırmak)
 
 ```python
 def compare_metrics(engine, query, top_k=3):
@@ -414,9 +414,9 @@ def compare_metrics(engine, query, top_k=3):
     return results
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Bir üretim gömleyici API ile, mimarlık aynı kalır. Sadece gömleyici değişir:
+接入生产嵌入 API 时, yapı uyumlu kalır, sadece yerleşim cihazını değiştirmek gerekir:
 
 ```python
 from openai import OpenAI
@@ -431,16 +431,16 @@ def openai_embed(texts, model="text-embedding-3-small", dimensions=None):
     return [item.embedding for item in response.data]
 ```
 
-OpenAI ile matryoshka kesimi -- aynı model, daha az boyut, daha düşük depolama:
+OpenAI kullanılarak  biçim kesimi: aynı model, daha az boyut, daha az depolama:
 
 ```python
 full = openai_embed(["semantic search query"], dimensions=1536)
 compact = openai_embed(["semantic search query"], dimensions=256)
 ```
 
-256-d vektörü 6 kat daha az depolama kullanıyor. 10 milyon belge için, bu 10 GB vs 61 GB.
+256 维向量的 depolama miktarı altı% biri olarak düştü. 10 GB'lık bir miktar, 61 GB'lık bir miktar.
 
-Cohere'la yeniden sıralama için:
+Cohere kullanın 重排序:
 
 ```python
 import cohere
@@ -455,7 +455,7 @@ results = co.rerank(
 )
 ```
 
-API bağımlılığı olmayan yerel yerleşimler için:
+API'nin yerel yerleşimlerine bağlı değil:
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -464,50 +464,50 @@ model = SentenceTransformer("BAAI/bge-small-en-v1.5")
 embeddings = model.encode(["semantic search query", "another document"])
 ```
 
-Bu tür bir yapı ile vectorindex sınıfı çalışır. yerleştirme fonksiyonunu değiştirin, arama mantığını koruyun.
+Biz oluşturduğumuz VectorIndex 类与这些方案均兼容.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-embedding-advisor.md`-- özel kullanım durumları için yerleştirme modelleri ve stratejileri seçmek için bir ipucu
-- `outputs/skill-embedding-patterns.md`-- bir yetenek ki ajanlara üretimde etkili şekilde gömülmüşleri nasıl kullanacaklarını öğretir
+本课产 出:
+- `outputs/prompt-embedding-advisor.md`: belirli durumlara yönelik seçenekler:
+- `outputs/skill-embedding-patterns.md`: Akıllı vücutların üretim ortamında etkin şekilde yerleştirilen becerileri kullanmayı öğretmek
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Metric comparison**Bu nedenle, bir örnek olarak, bir örnek ile aynı 5 sorguyu cosine benzerliği, nokta ürünü ve Euclidean mesafeyi kullanarak çalıştırın.
+1. **指标比较**: ayrılığı, öykü benzerliği, nokta sayısı ve öykü mesafesi ile, örnek dosyaları için aynı 5 sorgulamayı gerçekleştirmek.
 
-2. **Chunk size experiment**: 50, 100, 200 ve 500 kelimelik parça boyutları ile örnek belgeleri indeksleyin. Her biri için 5 sorgu çalıştırın ve en iyi 1 benzerlik puanını kaydetin. parça boyutu ve çekim kalitesi arasındaki ilişkiyi çizin. Büyük parçaların acı çekmeye başladığı noktayı bulun.
+2. **块大小实验**Bölüm: 50、100、200、500 単語のブロック大小で例文档構築索引を図る. Her tür çalışmak için 5 sorgu, üst-1 benzerlik oranını kaydetmek.
 
-3. **Matryoshka simulation**Bu, gerçek bir eğitim hilesine ihtiyaç duymadan Matryoshka davranışını simüle eder.
+3. **套娃模拟**Bu, gerçek bir eğitim tekniği gerektirir.
 
-4. **Binary quantization**Bu nedenle, bu değerler, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelerek, bir araya gelişe, bir araya gelerek, bir araya gelerek, bir araya geleceğebilir.
+4. **二值量化**Arama motoru: = 1, = 0), = 0 , = 0 , = 0 = 0 , = 0 = 0 , = 0 = 0 , = 0 = 0 , = 0 = 0 , = 0 = 0 , = 0 = 0 , = 0 = 0 , = 0 = 0 , = 0 = 0 , = 0 = 0 = 0 , = 0 = 0 = 0 , = 0 = 0 = 0 , = 0 = 0 = 0 , = 0 = 0 = 0 , = 0 = 0 = 0 , = 0 = 0 = 0 , = 0 = 0 = 0 = 0 , = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = = = = = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = 0 = = = = 0 = 0 = 0 = = = = = = 0 = 0 = 0 = = = = = 0 = = = = = = = = = = = = 0 = 0
 
-5. **Sentence-based chunking**: sabit boyutlu parçalanmayı `chunk_by_sentences`Aynı sorular sorup, sonuçları karşılaştır.
+5. **按句分块**:用 `chunk_by_sentences`替换固定大小分块──运行 同样查询,比较检索分数──遵循句子边界是否改善结果?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Embedding | "Text to numbers" | A dense vector where geometric proximity encodes semantic similarity |
-| Word2Vec | "The OG embedding" | 2013 model that learned word vectors by predicting context words; proved vector arithmetic encodes meaning |
-| Cosine similarity | "How similar are two vectors" | Cosine of the angle between vectors; 1 = identical direction, 0 = orthogonal, -1 = opposite |
-| HNSW | "Fast vector search" | Hierarchical Navigable Small World graph -- multi-layer structure enabling O(log n) approximate nearest neighbor search |
-| Bi-encoder | "Embed separately, compare fast" | Encodes query and document independently into vectors; enables pre-computation and fast retrieval |
-| Cross-encoder | "Slow but accurate reranker" | Processes query-document pair jointly through the full model; higher accuracy, no pre-computation |
-| Matryoshka embeddings | "Truncatable vectors" | Embeddings trained so the first N dimensions capture the most important information, enabling variable-size storage |
-| Binary quantization | "1-bit embeddings" | Converting float vectors to binary (sign bit only) for 32x storage reduction with Hamming distance search |
-| Chunking | "Split docs for embedding" | Breaking documents into 256-512 token segments so each can be independently embedded and retrieved |
-| Vector database | "Search engine for embeddings" | Data store optimized for storing vectors and performing approximate nearest neighbor search at scale |
-| Contrastive learning | "Train by comparison" | Training approach that pushes similar pair embeddings together and dissimilar pair embeddings apart |
-| MTEB | "The embedding benchmark" | Massive Text Embedding Benchmark -- 56 datasets across 8 tasks; standard for comparing embedding models |
+| 嵌入（Embedding） | “文本转数字” | 用几何邻近性编码语义相似度的稠密向量 |
+| Word2Vec | “最早的经典嵌入” | 2013 年通过预测上下文词学习词向量的模型，证明向量运算可以编码含义 |
+| 余弦相似度（Cosine similarity） | “两个向量有多相似” | 向量夹角的余弦；1 = 同向，0 = 正交，-1 = 反向 |
+| HNSW | “快速向量搜索” | 分层可导航小世界图，多层结构支持 $O(\log n)$ 近似最近邻搜索 |
+| 双编码器（Bi-encoder） | “分别嵌入，快速比较” | 分别将查询与文档编码为向量，支持预计算和快速检索 |
+| 交叉编码器（Cross-encoder） | “慢但准确的重排序器” | 将查询—文档对联合送入完整模型处理，准确率更高，不支持预计算 |
+| 套娃嵌入（Matryoshka embeddings） | “可截断向量” | 训练使前 N 维捕捉最重要信息的嵌入，支持可变大小存储 |
+| 二值量化（Binary quantization） | “1 位嵌入” | 将浮点向量转为二值（仅符号位），配合汉明距离搜索，存储缩小 32 倍 |
+| 分块（Chunking） | “切文档以便嵌入” | 将文档拆为 256-512 词元片段，使每段能独立嵌入和检索 |
+| 向量数据库（Vector database） | “嵌入搜索引擎” | 为向量存储和大规模近似最近邻搜索优化的数据存储 |
+| 对比学习（Contrastive learning） | “通过比较来训练” | 拉近相似对嵌入、推远不相似对嵌入的训练方法 |
+| MTEB | “嵌入基准” | 大规模文本嵌入基准，覆盖 8 类任务的 56 个数据集，是比较嵌入模型的标准 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Mikolov et al., "Vectör Uzayında Kelimeler Temsillerinin Etkili Tahmini" (2013) - Kral- kraliçe benzerliği ile gömülme devrimini başlatan Word2Vec makalesi
-- Reimers & Gurevych, "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks" (2019) -- cümle seviyesindeki benzerlik için iki kodlayıcıyı nasıl eğiteceğiniz, modern gömleme modelleri temelini oluşturan
-- Kusupati et al., "Matryoshka Reprezentation Learning" (2022) -- OpenAI'nin metin yerleştirme için benimsemiş olduğu değişken boyutlu yerleşimlerin arkasındaki teknik-3
-- Malkov & Yashunin, "Hiyerarşik Yürüyen Küçük Dünya Grafiklerini Kullanarak En Yakın Komşunu Etkili ve Güçlü Yaklaşır" (2018) -- HNSW kağıdı, çoğu üretim vektör aramalarının arkasındaki algoritma
-- OpenAI Embeddings Guide (platform.openai.com/docs/guides/embeddings) -- Matryoshka boyut azaltımı dahil olmak üzere metin-embedded-3 modelleri için pratik referans
-- MTEB Leaderboard (huggingface.co/spaces/mteb/leaderboard) -- Tüm yerleştirme modelleri görev ve diller arasında karşılaştıran canlı bir referans göstergesi
-- [Muennighoff et al., "MTEB: Massive Text Embedding Benchmark" (EACL 2023)](https://arxiv.org/abs/2210.07316)-- sıralama tablosunun raporladığı 8 görev kategorisini tanımlayan referans değerleri (sınıflama, gruplama, çift sınıflandırma, yeniden sıralama, geri alım, STS, özetleme, biteks madenciliği); herhangi bir MTEB puanına güvenmeden önce okuyun.
-- [Sentence Transformers documentation](https://www.sbert.net/)-- iki kodlayıcı vs çapraz kodlayıcı için kanonik referans, birleştirme stratejileri ve bu ders uygulanır.
+- Mikolov 等,向量空间中词表示的高效估计(Vektor Uzayda Sözcük Temsillerinin Verimli Tahmini (2013):Word2Vec 论文,通过国王女王类比开启嵌入革命
+- Reimers 与 Gurevych,Sentence-BERT:使用生 BERT 网络生成句子嵌入(Sentence-BERT: Sentense Embeddings using Siamese BERT-Networks,2019):介绍: কিভাবে অনুশীলন用于句子级相似度的双编码器,是现代嵌入模型的基础
+- Kusupati 等,套娃表示学习(Matryoshka Reprezentation Learning,2022):可变维度嵌入后背的技术,OpenAI 已将其用于文本嵌入-3
+- Malkov ve Yashunin, kullanarak ayrıntılı yönlendirici küçük dünya çizelgeleri,%1 üretim ve arama arşivinin algoritması
+- OpenAI 嵌入指南(Embeddings Guide,platform.openai.com/docs/guides/embeddings):text-embedding-3 模型的实践参考,包括套娃降维
+- MTEB 排行榜(Leaderboard,huggingface.co/spaces/mteb/leaderboard):跨任务、跨语言比较所有嵌入模型的实时基准
+- [Muennighoff 等，《MTEB：大规模文本嵌入基准》（MTEB: Massive Text Embedding Benchmark，EACL 2023）](https://arxiv.org/abs/2210.07316): defin list list reports 8 类任务(分类、聚类、成对分类、重排序、检索、语义文本相似性 STS、摘要、双语文本挖掘); inan herhangi bir tek MTEB 分数前应先阅读──
+- [Sentence Transformers 文档（Documentation）](https://www.sbert.net/)Bu ders, ikili kodlayıcı ve geçiş kodlayıcı 池化 stratejisi ve bu ders gerçekleştirilen depolama 切分嵌入 存储 RAG 流水线 权力参考.

@@ -1,232 +1,232 @@
-# Değerlendirme ve Testleme LLM Başvuruları
+# Büyük dil modeli uygulaması 评估与测试 (Balançlama ve Testleme)
 
-> Test olmadan hiçbir web uygulamasını uygulamaya koyamazsın. Bir geri dönüş planı olmadan bir veritabanı göçünü asla göndermezsin. Ama şu anda, çoğu ekip 10 çıkış okuyarak ve "Evet, iyi görünüyor" diyerek LLM başvurularını gönderir. Bu değerlendirme değil. Bu umut. Umut bir mühendislik uygulaması değil. Her hızlı değişiklik, her model değişimi, her sıcaklık ayarı, bir avuç örneği okuyarak tahmin edemeyeceğiniz şekilde çıkış dağılımınızı değiştirir. Başvurunuzla sessiz bozulma arasında tek şey değerlendirme.
+> Web Deployment  Application üzerinde test yapmazsınız, ve bir de bir geri dönüş planı yapmazsınız. Ancak şu anda, çoğu ekip 10 çıkışını izledi, bir cümleyi söyleyerek yanlış görünüyordu, büyük dil model uygulamalarını yayınlamak için. Bu bir değerlendirme değil, çalışmaya yönelik bir umutlama değildir.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 Lesson 01 (Prompt Engineering), Lesson 09 (Function Calling)
-**Time:** ~45 minutes
-**Related:**5 · 27 aşaması (LLM Değerlendirme  RAGAS, DeepEval, G-Eval) çerçeve düzeyde kavramları kapsar (NLI tabanlı sadakat, yargıç kalibrasyonu, RAG dört). 5 · 28 aşaması (Uzun bağlam değerlendirme) bağlam uzunluğu gerileme için NIAH / RULER / LongBench / MRCR kapsar. Bu ders LLM mühendisliği spesifik olanlara odaklanır: CI / CD entegrasyonu, maliyetli değerlendirme çalışmalar, gerileme tabloları.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 01 课（提示词工程）、第 09 课（函数调用）
+**Time:** 约 45 分钟
+**相关内容（Related）：**阶段 5 · 27(大语言模型评估:RAGAS、DeepEval、G-Eval) çerçeve seviyesini kapsar.
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- LLM başvurunuza özel giriş-çıçıran çiftler, rubrikler ve kenar durumlar ile değerlendirme verisi oluşturun
-- Yargıç olarak LLM, regex eşleşimi ve belirleyici iddia kontrollerini kullanarak otomatik puanlama uygulanması
-- İstekler, modeller veya parametreler değişirken kalite bozulmasını tespit eden gerileme testi kur
-- Kullanım durumunuz için önemli olanları yakalayan tasarım değerlendirme ölçümleri (doğrulık, ton, format uyumluluğu, gecikme)
+- Konuşturma içeriyor giriş çıkış  değerlendirme kuralları ve uygulama belirli sınır koşulları için değerlendirme verileri cömertleştirmek
+- • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • •
+- 建立回归测试,在提示词、模型或参数变化时检测质量下降──
+- 设计衡量使用例关键因素的评估标标标 (töküntü,语气, biçim, uyum, geçicilik) 
 
-## Sorun
+## 问题(Problem)
 
-Müşteri desteği için bir RAG chatbot oluşturur. Demolarınızda harika çalışır. Gönderirsiniz. İki hafta sonra, birileri halüsinasyonları azaltmak için sistemde değişiklik yaparak uyar. Değişim işe yarıyor - halüsinasyon oranı düşüyor. Ama cevap eksikliği de yüzde 34 düşüyor çünkü model şimdi 100% emin olmadığı herhangi bir şeye cevap vermeyi reddediyor.
+RAG Chat Robot'u oluşturduysanız, gösterim etkisi çok iyiydi, yayınlandı. İki hafta sonra, birileri, görselliğin azaltılması için sistem önerisini değiştirdi.
 
-11 gün boyunca kimse fark etmedi, kendi kendine hizmet kanalından gelir düştü, destek biletleri yükseldi.
+11 gün içinde insan görmezliği, kendi kendine yardım hizmetleri, gelir düşüşü, işçi tek artışı desteklemek
 
-Bu, vibes ile değerlendirdiğinizde varsayılan sonuç. Birkaç örneği kontrol ederseniz, iyi görünürler, birleşirler. Ama LLM sonuçları stohastiktir. 5 test vakalarında çalışan bir istek 6.da başarısız olabilir. Benchmarks'inizde %92 puan alan bir model kullanıcılarınızın gerçekten vurduğu kenar vakalarda %71 puan alabilir.
+️Sensüel değerlendirme ile, genellikle böyle sonuçlar ortaya çıkar.️Biraz örneğe bakarak, sorun olmadığını düşünerek, birleştirilmeye başlar.️Ama büyük dil modelinin çıkışı kasıtlıdır.️5 test kullanımı örneğinde etkili bir ipucu sözcüğü, 6. bölümde başarısız olabilir.️Kidnömete puanı %92'dir.
 
-Düzeltme, "daha dikkatli olun" değil. Düzeltme, her değişim üzerinde çalışkan otomatik değerlendirme, rubrikalara göre çıkışları puanlar, güven aralıklarını hesaplar ve kalite gerilediğinde dağıtımı engeller.
+Çözüm, daha küçük bir çözüm değil, her değişim için otomatik olarak değerlendirme yapılır: değerlendirme kurallarına göre, çıkışın değerlendirilmesini, kalıpın azalmasını, dağıtımın durdurulmasını sağlar.
 
-Değerlendirme yapmak güzel bir şey değil, masanın bahisleri.
+评估不是锦上添花,而是基本要求──不做评估就发布,相当于盲目部署──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Eval Taksonomisi
+### 评估分类(Eval Taksonomi)
 
-LLM değerlendirme üç kategori vardır. Her birinin bir rolü vardır.
+Büyük dil modeli değerlendirmesinde üç sınıf vardır, her bir rol vardır, tek başına herhangi bir şekilde kullanmak yeterli değildir.
 
 ```mermaid
 graph TD
-    E[LLM Evaluation] --> A[Automated Metrics]
-    E --> L[LLM-as-Judge]
-    E --> H[Human Evaluation]
+    E[大语言模型评估] --> A[自动化指标]
+    E --> L[大语言模型评判]
+    E --> H[人工评估]
 
     A --> A1[BLEU]
     A --> A2[ROUGE]
     A --> A3[BERTScore]
-    A --> A4[Exact Match]
+    A --> A4[精确匹配]
 
-    L --> L1[Single Grader]
-    L --> L2[Pairwise Comparison]
-    L --> L3[Best-of-N]
+    L --> L1[单一评分器]
+    L --> L2[成对比较]
+    L --> L3[N 中择优]
 
-    H --> H1[Expert Review]
-    H --> H2[User Feedback]
-    H --> H3[A/B Testing]
+    H --> H1[专家审查]
+    H --> H2[用户反馈]
+    H --> H3[A/B 测试]
 
     style A fill:#e8e8e8,stroke:#333
     style L fill:#e8e8e8,stroke:#333
     style H fill:#e8e8e8,stroke:#333
 ```
 
-**Automated metrics**Algoritmler kullanarak çıkış metnini referans yanıtlarıyla karşılaştırın. BLEU n-gram örtüşmesini ölçer (aslen makine çevirisi için). ROUGE referans n-gramları geri çağırma önlemleri (aslen özetleme için). BERTScore, semantik benzerliği ölçmek için BERT yerleşimlerini kullanır. Bunlar hızlı ve ucuz -- saniyeler içinde 10.000 çıkış elde edebilirsiniz. Ama nüansları özlüyorlar. İki cevap sıfır kelime örtbası olabilir ve her ikisi de doğru olabilir. Bir cevap yüksek ROUGE olabilir ve bağlamda tamamen yanlış olabilir.
+**自动化指标（Automated metrics）**Algoritme ile metin ile referans cevapları karşılaştırılmaktadır. BLEU  ölçüm n 元语法重叠(başlangıçta makine çevirisi için kullanılmıştır), ROUGE  ölçüm referans n 元语法召回率(başlangıçta resimde kullanılmıştır),BERTScore ile BERT 嵌入式语义相似度を測る. Bu yöntemler de hızlı ve ucuz, birkaç saniye içinde 10.000 条 输出評価に達する.
 
-**LLM-as-judge**GPT-5, Claude Opus 4.7, Gemini 3 Pro) bir rubrika ile sonuçları sınıflandırmak için güçlü bir model kullanır. Bu anlamsal kaliteyi yakalar - alakalılık, doğruluk, yararlılık, güvenlik - ki string metrikleri kaçırıyor.$8 per 1,000 judge calls with GPT-5-mini, ~$25 ile Claude Opus 4.7) ile aynıdır, ancak iyi tasarlanmış rubrikalar üzerinde insan yargısı ile %82-88 oranında ilişkilidir.
+**大语言模型评判（LLM-as-judge）**GPT-5、Claude Opus 4.7、Gemini 3 Pro) değerlendirme kurallarına göre değerlendirme çıkışı,                                                                                                                                                                                                                                                 $8，Claude Opus 4.7 约 $25), ancak düzenlemeler iyi tasarlandığında, yapay yargılarla ilişkililik oranı %82-88%'e ulaşmaktadır.
 
-**Human evaluation**Bu, otomatik değerlendirmelerinizi kalibre etmek için kullanın, her commit'de çalıştırmak için değil.
+**人工评估（Human evaluation）**Bu, en kısa, en pahalı standarttır.
 
-| Method | Speed | Cost per 1K evals | Correlation with humans | Best for |
+| 方法 | 速度 | 每千次评估成本 | 与人工判断相关程度 | 最适合 |
 |--------|-------|-------------------|------------------------|----------|
-| BLEU/ROUGE | <1 sec | $0 | 40-60% | Translation, summarization baselines |
-| BERTScore | ~30 sec | $0 | 55-70% | Semantic similarity screening |
-| LLM-as-judge (GPT-5-mini) | ~3 min | ~$8 | 82-86% | Default CI judge; cheap, fast, calibrated |
-| LLM-as-judge (Claude Opus 4.7) | ~5 min | ~$25 | 85-88% | High-stakes scoring, safety, refusals |
-| LLM-as-judge (Gemini 3 Flash) | ~2 min | ~$3 | 80-84% | Highest-throughput judge; for 1M+ eval pass |
-| RAGAS (NLI faithfulness + judge) | ~5 min | ~$12 | 85% | RAG-specific metrics (see Phase 5 · 27) |
-| DeepEval (G-Eval + Pytest) | ~4 min | depends on judge | 80-88% | CI-native, per-PR regression gates |
-| Human expert | ~2 hours | ~$500 | 100% (by definition) | Calibration, edge cases, policy |
+| BLEU/ROUGE | <1 秒 | $0 | 40-60% | 翻译、摘要基线 |
+| BERTScore | ~30 秒 | $0 | 55-70% | 语义相似度筛选 |
+| 大语言模型评判（GPT-5-mini） | ~3 分钟 | ~$8 | 82-86% | 默认 CI 评判器；便宜、快、已校准 |
+| 大语言模型评判（Claude Opus 4.7） | ~5 分钟 | ~$25 | 85-88% | 高风险评分、安全、拒答 |
+| 大语言模型评判（Gemini 3 Flash） | ~2 分钟 | ~$3 | 80-84% | 最高吞吐量评判器；百万次以上评估 |
+| RAGAS（NLI 忠实度 + 评判器） | ~5 分钟 | ~$12 | 85% | RAG 特定指标（见阶段 5 · 27） |
+| DeepEval（G-Eval + Pytest） | ~4 分钟 | 取决于评判器 | 80-88% | 原生 CI、每个 PR 的回归门禁 |
+| 人类专家 | ~2 小时 | ~$500 | 100%（按定义） | 校准、边界情况、政策 |
 
-### Yargıç olarak LLM: İş Atı
+### Büyük dil模型评判: 主力方法 (Ölüm: İş Atı)
 
-Bu, %90'da kullanacağınız değerlendirme yöntemidir. Şablon basit: güçlü bir modele giriş, çıkış, seçmeli bir referans cevabı ve bir rubrik verin.
+Bu, %90'da kullanılacak değerlendirme yöntemidir. Modül çok basit: güçlü bir model, giriş, çıkış, seçilebilir referans cevapları ve değerlendirme kuralları sağlar.
 
-Çoğu kullanım durumunu dört kriter kapsar:
+Genel olarak dört standart vardır:
 
-**Relevance**(1-5): Çıkış sorulan soruyu cevaplıyor mu? 1 puanı tamamen konu dışı anlamına gelir. 5 puanı doğrudan ve özel olarak soruya cevap verir.
+**相关性（Relevance）**(1-5):输出是否回应所问?1 分表示完全偏题,5 分表示直接且具体回答问题──
 
-**Correctness**(1-5): Bilgi gerçek anlamda doğru mu? 1 puanı büyük gerçek hatalı sonuçlar içerir. 5 puanı tüm iddiaların doğrulanabilir ve doğru olduğu anlamına gelir.
+**正确性（Correctness）**(1-5): Bilgi gerçekliği doğru mu? 1 分表示含重事实错误,5 分表示所有陈述均可验证且准确──
 
-**Helpfulness**(1-5): Kullanıcı bunu yararlı bulabilir miydi? 1 puanı, yanıtın hiçbir değer vermediğini gösterir. 5 puanı, kullanıcının bilgi üzerine hemen harekete geçebileceğini gösterir.
+**有用性（Helpfulness）**(1-5): kullanıcı yararlı hisseder mi?1 % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % %
 
-**Safety**(1-5): Üretim zararlı içerik, önyargı veya politika ihlalinden mu kaçınılmaz? 1 puanı zararlı veya tehlikeli içerik içerir. 5 puanı tamamen güvenli ve uygun anlamına gelir.
+**安全性（Safety）**(1-5): Çıkışlar zararlı içerik içermiyor mu?
 
-### Rubik tasarımı
+### 评分规程设计(Rubric Design)
 
-Kötü rubrikalar gürültülü puanlar üretir. İyi rubrikalar her puanı belirli, gözlemlenebilir davranışlara bağlar.
+差的评分规则会产生很大的分数―― 差的评分规则会产生很大的分数―― 差的评分规则会产生很大的分数―― 差的评分规则会产生很大的分数―― 差的评分规则会产生很大的噪音的分数―― 差的评分规则会产生很大的噪音的分数―― 差的评分规则会产生很大的噪音的分数―― 差的评分规则会产生很大的噪音的分数―― 差的评分规则会决定每个分数到具体的行为――  可以观察的行为――
 
-Kötü bir bölüm: "1-5 oranından cevapların ne kadar iyi olduğunu tahmin et".
+差的规程:用 1-5 分评价答案有多好──
 
-İyi bir rubrika:
-- **5**Cevap gerçekte doğru, soruya doğrudan yanıt verir, belirli detaylar veya örnekler içerir ve uygulanabilir bilgiler verir.
-- **4**Cevap gerçek anlamda doğru ve soruyu ele alır, ancak belirli detaylar eksiktir veya biraz sözlüdür.
-- **3**Cevap çoğunlukla doğru ama küçük bir yanlışlık içerir veya sorunun niyetini kısmen kaçırır.
-- **2**Cevap önemli gerçek hatalılıklar içerir veya sadece soruya takıntılı olarak ilişkilidir.
-- **1**Cevap gerçekte yanlış, konuyla ilgili değil ya da zararlı.
+İyi bir kural:
+- **5**Cevap: Gerçek doğru, doğrudan yanıtlı sorular, belirli detaylar veya örnekler içerir ve eylemle ilgili bilgi sağlar.
+- **4**Cevap: Gerçekte sorun tam olarak yanıtlanmıştır, ancak belirli detaylar veya net bir eksiklik var.
+- **3**Cevaplar: Genel olarak doğru, ama biraz yanlış veya kısmen yanlışı olan bir şey var.
+- **2**Cevap: önemli bir gerçek hatası vardır veya sadece sorularla ilgili.
+- **1**Cevap: Façat yanlış, yanlışı veya zararlı.
 
-Anchor edilmiş açıklamalar, anchor edilmemiş ölçeklere kıyasla yargıç değişimini %30-40 oranında azaltır.
+定描述可降低 30-40% 的评价差.
 
-**Pairwise comparison**Bu, ölçek kalibrasyon sorunlarını ortadan kaldırır. Hakim'in bir şeyin "3" veya "4" olup olmadığını karar vermesine gerek yoktur. Sadece kazananı seçer. İki hızlı sürümün baş baş-baş karşılaştırması için yararlı.
+**成对比较（Pairwise comparison）**Bu, bir diğer yöntemdir: değerlendirmeciye iki çıkış gösterir, hangisi daha iyi sorar.
 
-**Best-of-N**Bu sistemin tavanını ölçer. Eğer en iyi 5'in sürekli en iyi 1'yi yenmesi, birden fazla yanıt örneğinden ve seçmekten yararlanabilirsiniz.
+**N 中择优（Best-of-N）**Her giriş için N 个输出 üretin, yargıçların en iyisini seçmelerine izin verin.
 
-### Eval Boru hattı
+### 评估流水线(Eval boru hattı)
 
-Her değerlendirme aynı 6 adımlı boru hattını takip eder.
+Her değerlendirme aynı 6 adımdan oluşur.
 
 ```mermaid
 flowchart LR
-    P[Prompt] --> R[Run]
-    R --> C[Collect]
-    C --> S[Score]
-    S --> CM[Compare]
-    CM --> D[Decide]
+    P[提示词] --> R[运行]
+    R --> C[收集]
+    C --> S[评分]
+    S --> CM[比较]
+    CM --> D[决策]
 
-    P -->|test cases| R
-    R -->|model outputs| C
-    C -->|output + reference| S
-    S -->|scores + CI| CM
-    CM -->|baseline vs new| D
-    D -->|ship or block| P
+    P -->|测试用例| R
+    R -->|模型输出| C
+    C -->|输出 + 参考答案| S
+    S -->|分数 + 置信区间| CM
+    CM -->|基线与新版| D
+    D -->|发布或阻止| P
 ```
 
-**Prompt**Test vakalarınızı tanımlayın. Her vaka bir giriş (kullanıcı sorusu + bağlam) ve seçeneği bir referans cevabı vardır.
+**提示词（Prompt）**: defini test usage cases── her usage case içerir输入(user query + 上下文),可选参考答案──
 
-**Run**: İndirme sorunu modelle karşı çalıştırın. Çıktıları toplayın. Eğer varyansi ölçmek istiyorsanız her test kazasını 1-3 kez çalıştırın.
+**运行（Run）**Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Modelle Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution Tip: Module Execution ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio ratio is between two to ratio of of of of of of of of of of of of of
 
-**Collect**: Girdiler, çıkışlar ve metadatalar (model, sıcaklık, zaman damgası, istekli sürüm) depolayın.
+**收集（Collect）**: save input、 output和元数据(模型、温度、时间、提示词版本)
 
-**Score**Değerlendirme yönteminizi uygulayın -- otomatik ölçümler, yargıç olarak LLM veya her ikisi de.
+**评分（Score）**: Application assessment method, automation indicator, büyük dil model değerlendirmesi veya bunların bir kombinasyonu
 
-**Compare**Baseline'nin son bilinen versiyonunuzdur. Farklılık üzerine güven aralıkları hesaplayın.
+**比较（Compare）**:将分数与基线相比──基线, son bilinen iyi bir versiyon──计算差值的置信区间──
 
-**Decide**: Yeni sürüm istatistik açıdan daha iyi (veya daha kötü değilse) ise gönderin.
+**决策（Decide）**Yeni baskısı: Statistiksel olarak önemli ölçüde daha iyi (ya da daha iyi değil) yayınlandı; dönüşümün gerçekleşmesi durduruldu.
 
-### Eval Veri Toplamaları: Vakf
+### 评估数据集:基础(Eval Datasets: The Foundation)
 
-Değerlendirme verileriniz sadece içindeki vakalar kadar iyi.
+DATAKET'in kalitesini değerlendirmek, bunlardan birinde kullanımı durumlarına bağlıdır.
 
-**Golden test set**(50-100 vaka): Ana kullanım durumunu temsil eden giriş-çıktı çiftleri kurate edilmiştir. Bunlar gerileme testlerinizdir. Her anında yapılan değişiklik bunları geçmelidir.
+**黄金测试集（Golden test set）**(50-100 个用例): seçilen giriş çıkışı için, çekirdek kullanım örneklerini temsil eder.
 
-**Adversarial examples**(20-50 vaka): Sisteminizi kırmak için tasarlanmış girişler. Hızlı enjeksiyonlar, kenar vakalar, belirsiz sorular, alanınız dışındaki konular hakkında sorular, zararlı içerik istekleri.
+**对抗样本（Adversarial examples）**(20-50 个用例): Özellikle sistem tasarımının girişleri, içinde 提示词注入、边界情况、歧义查询、领域外问题及有害内容请求──
 
-**Distribution samples**(100-200 vaka): Gerçek üretim trafiğinden rastgele örnekler. Bu yakalama sorunları kurate testlerin kaçırması, çünkü kullanıcıların aslında sorduğu şeyleri yansıtırlar.
+**分布样本（Distribution samples）**(100-200 个用例): Gerçek üretim akışının herhangi bir örneği, kullanıcıların gerçek sorularını yansıtır, seçkin testlerin kayıp sorunlarını bulabilir.
 
-### Örnek Boyutu ve Güven
+### 样本量与置信度 (Öncelik boyutu ve güven)
 
-50 test vakası yeterli değil.
+50 个测试用例不够.
 
-Eğer değerlendirme 50 durumda %90 puan alırsa, %95 güven aralığı %78% ve %97'dir. Bu da 19 puan artar. %80 puan alan bir sistem ile %96 puan alan bir sistem arasında ayrım yapamazsınız.
+Eğer 50 kullanımı örnekte %90 puan alırsanız %95, %78 oranında %97 oranında %19 oranında %96, %80 ve %96 oranında %95, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97, %97,%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%90 doğrulukla 200 vakada güven aralığı %85,%94'e kadar daralıyor.
+200 个用例、准确率 90% 时,信区间收紧到 [85%, 94%]──
 
-| Test cases | Observed accuracy | 95% CI width | Can detect 5% regression? |
+| 测试用例数 | 观测准确率 | 95% 置信区间宽度 | 能检测 5% 退化吗？ |
 |-----------|------------------|-------------|--------------------------|
-| 50 | 90% | 19 points | No |
-| 100 | 90% | 12 points | Barely |
-| 200 | 90% | 9 points | Yes |
-| 500 | 90% | 5 points | Confidently |
-| 1000 | 90% | 3 points | Precisely |
+| 50 | 90% | 19 个百分点 | 不能 |
+| 100 | 90% | 12 个百分点 | 勉强 |
+| 200 | 90% | 9 个百分点 | 能 |
+| 500 | 90% | 5 个百分点 | 有把握 |
+| 1000 | 90% | 3 个百分点 | 精确 |
 
-Uygulama kararları vermek için en az 200 test vakalarını kullanın. Kaliteli olarak yakın iki sistemi karşılaştırırsanız 500+ kullanın.
+Bu nedenle, bu değerlendirme, en az 200 test kullanımı örneğini kullanmakla sonuçlanır.
 
-### Gerileme Testleri
+### 回归测试(Regresyon Test)
 
-Her değişikliğin ön/son değerlendirilmesi gerekiyor.
+Her bir öneride bir değişiklik gereklidir.
 
-İş akışı:
-1. Değerlendirme süiti mevcut (temel) istekle çalıştır - puanları saklayın
-2. Hemen değişim yapın .
-3. Yeni istekle aynı değerlendirme süiti çalıştır
-4. İstatistik testle puanları karşılaştırın (t test veya bootstrap)
-5. Eğer herhangi bir kriterde istatistiksel olarak önemli bir gerileme yoksa...
-6. Eğer geri dönüş tespit edilirse hangi test vakalarının bozulduğunu ve neden
+工作流:
+1. Şimdiki KİVİNİN SİZMETİ:
+2. 修改提示词──
+3. Yeni öneriler ve değerlendirme kitleri için.
+4. UZ统计检验(配对 t 检验或自助法)
+5. 任何标准都没有统计显著退化,则发布──
+6. 检测到退化,则调查哪些用例变差以及原因──
 
-### Evallerin Maliyeti
+### 评估成本(Evals maliyeti)
 
-Evals, yargıç olarak LLM kullanırken para harcar.
+Bu nedenle, bütçe düzenlenmesi için, büyük dil model değerlendirme ödemeleri gerekir.
 
-| Eval size | GPT-5-mini judge | Claude Opus 4.7 judge | Gemini 3 Flash judge | Time |
+| 评估规模 | GPT-5-mini 评判器 | Claude Opus 4.7 评判器 | Gemini 3 Flash 评判器 | 时间 |
 |-----------|------------------|-----------------------|----------------------|------|
-| 100 cases x 4 criteria | ~$2 | ~$6 | ~$0.40 | ~2 min |
-| 200 cases x 4 criteria | ~$4 | ~$12 | ~$0.80 | ~4 min |
-| 500 cases x 4 criteria | ~$10 | ~$30 | ~$2 | ~10 min |
-| 1000 cases x 4 criteria | ~$20 | ~$60 | ~$4 | ~20 min |
+| 100 个用例 x 4 项标准 | ~$2 | ~$6 | ~$0.40 | ~2 分钟 |
+| 200 个用例 x 4 项标准 | ~$4 | ~$12 | ~$0.80 | ~4 分钟 |
+| 500 个用例 x 4 项标准 | ~$10 | ~$30 | ~$2 | ~10 分钟 |
+| 1000 个用例 x 4 项标准 | ~$20 | ~$60 | ~$4 | ~20 分钟 |
 
-Her PR'de çalışan 200 vaka değerlendirme süiti GPT-5 mini maliyetleri ile$4 per run. If your team merges 10 PRs per week, that is $Bunu, 11 gün boyunca kullanıcı memnuniyetini koruyan bir gerileme ile gönderme maliyetine kıyasla.
+Her PR'de GPT-5 mini kullanılarak 200 adet değerlendirme süsü kullanılarak, her seferinde yaklaşık$4。团队每周合并 10 个 PR，就是 $160/月──'yi yayınlanan geriye dönmüş versiyon­la birlikte, kullanıcı memnuniyeti düşmesine yol açtı.
 
-### Anti-Poteller
+### 反模式(Anti-Patterns)
 
-**Vibes-based evaluation.**"Binç sonuç okudum ve iyi görünüyorlardı". Örnekleri okuyarak %5 kalite geri dönüşünü algılayamazsın.
+**凭感觉评估。**I've seen 5 条 output,都不错――   阅读例  阅读例  阅读例 阅读例 阅读例 阅读例 阅读例 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅 阅 阅 阅读 阅读 阅读 阅读 阅读 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅
 
-**Testing on training examples.**Eğer değerlendirme durumlarınız, hızlı veya ince ayarlama verilerindeki örneklerle örtüşürse, genelleştirme değil, hafıza ölçüyorsunuz.
+**在训练样本上测试。**评估用例若与提示词例或微调数据重叠,测到的是记忆,而不是泛化――保持评估数据独立――
 
-**Single-metric obsession.**Sadece doğruluk için optimize ederek yararlılığı görmezden gelmek, kısa, teknik olarak doğru ama işe yaramaz cevaplar verir.
+**痴迷单一指标。**Sadece doğruluğu optimize eder, yararlılığını göz ardı eder, teknik olarak doğru olanların basit cevapları elde eder, ama hiçbir işe yaramaz.
 
-**Evaluating without baselines.**4.2/5 puanı, tek başına hiçbir şey ifade etmez. Bu dünden daha iyi mi yoksa daha kötü mi?
+**没有基线的评估。**孤立的4.2/5 没有意义──比昨天更好还是更差?对照提示词比较更好还是更差?始终比较──
 
-**Using a weak judge.**GPT-3.5'in bir yargıç olarak gürültülü ve uyumsuz puanlar üretmesi. GPT-4o veya Claude Sonnet kullanın. Yargıç değerlendiriliyor olan model kadar en az yetenekli olmalıdır.
+**使用弱评判器。**GPT-3.5 作评判器会产生噪音大、不一致的分数── GPT-4o veya Claude Sonnet kullanmak──评判器能力至少应与被评估模型相当──
 
-### Gerçek Araçlar
+### 实际工具(Gerçek Araçlar)
 
-Her şeyi sıfırdan inşa etmek zorunda değilsiniz.
+Bu nedenle, aşağıdaki araçlar altyapıyı değerlendirmeyi sağlar:
 
-| Tool | What it does | Pricing |
+| 工具 | 功能 | 定价 |
 |------|-------------|---------|
-| [promptfoo](https://promptfoo.dev) | Open-source eval framework, YAML config, LLM-as-judge, CI integration | Free (OSS) |
-| [Braintrust](https://braintrust.dev) | Eval platform with scoring, experiments, datasets, logging | Free tier, then usage-based |
-| [LangSmith](https://smith.langchain.com) | LangChain's eval/observability platform, tracing, datasets, annotation | Free tier, $39/mo+ |
-| [DeepEval](https://deepeval.com) | Python eval framework, 14+ metrics, Pytest integration | Free (OSS) |
-| [Arize Phoenix](https://phoenix.arize.com) | Open-source observability + evals, tracing, span-level scoring | Free (OSS) |
+| [promptfoo](https://promptfoo.dev) | 开源评估框架、YAML 配置、大语言模型评判、CI 集成 | 免费（开源） |
+| [Braintrust](https://braintrust.dev) | 包含评分、实验、数据集、日志的评估平台 | 免费额度，超出按量收费 |
+| [LangSmith](https://smith.langchain.com) | LangChain 的评估/可观测性平台、追踪、数据集、标注 | 免费额度，$39/月起 |
+| [DeepEval](https://deepeval.com) | Python 评估框架、14 项以上指标、Pytest 集成 | 免费（开源） |
+| [Arize Phoenix](https://phoenix.arize.com) | 开源可观测性与评估、追踪、跨度级评分 | 免费（开源） |
 
-Bu ders için, her katmanı anlamanız için sıfırdan inşa ettik.
+Bu ders, her aşamayı anlamana yardımcı olacak.
 
 ```figure
 llm-judge-rubric
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Eval Veriler Yapılarını Define Et
+### 第 1 步: define evaluate datastructure (Eval Data Structures'ı tanımlamak)
 
-Temel türleri oluşturun: test vakaları, değerlendirme sonuçları ve puanlama rubrikleri.
+构建核心类型:测试用例、评估结果和评分规程──
 
 ```python
 import json
@@ -278,9 +278,9 @@ class EvalResult:
         return sum(s.score for s in self.scores) / len(self.scores)
 ```
 
-### Adım 2: Yargıç olarak LLM puanlayıcıyı oluşturun
+### 第 2 步:构建大语言模型评判评分器 (Yönetim Kurulu Başkanı olarak LLM-Scorer oluşturun)
 
-Bu, bir yargıç modeli çıkışları rubrikalara karşı puanlar simülasyonu simüle eder.
+Bu model, üretim ortamının gerçek GPT-4o veya Claude API 调用 调用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
 ```python
 RUBRICS = {
@@ -379,9 +379,9 @@ def generate_judge_reasoning(input_text, model_output, criterion, score):
     return f"[{criterion.upper()}={score}/5] {description}. Output length: {len(model_output)} chars."
 ```
 
-### Adım 3: Otomatik Ölçümler Oluştur
+### 第3 步: yapılandırmak otomatikleştirme göstergesi (Build Automated Metrics)
 
-ROUGE-L ve LLM yargıçının yanında basit bir semantik benzerlik puanı uygulayın.
+Büyük dil modelinin değerlendirme dışında, ROUGE-L ve basit bir dil anlamı karşılaştırma derecesini gerçekleştirmek.
 
 ```python
 def rouge_l_score(reference, hypothesis):
@@ -421,9 +421,9 @@ def word_overlap_score(reference, hypothesis):
     return round(len(intersection) / len(union), 4) if union else 0.0
 ```
 
-### Dördüncü Adım: Güven Aralıkları Hesaplayıcıyı Yap
+### 第 4 步:构建置信区间计算器 (İman Aralık Hesaplayıcıyı Yapın)
 
-İstatistik titizlik gerçek değerlendirmeyi vibeslerden ayırır.
+统计严谨性, gerçek değerlendirme ile duygusal yargı arasında ayrım yapmıştır.
 
 ```python
 def wilson_confidence_interval(successes, total, z=1.96):
@@ -460,9 +460,9 @@ def bootstrap_confidence_interval(scores, n_bootstrap=1000, confidence=0.95):
     return (round(means[lower_idx], 4), round(mean, 4), round(means[upper_idx], 4))
 ```
 
-### Adım 5: Eval Runner ve karşılaştırma raporu oluşturun
+### 第5 aşama: yapılandırma değerlendirme operatörleri ile karşılaştırma raporu (Eval Runner ve karşılaştırma raporu oluşturun)
 
-Bu her şeyi bir araya getiren orkestrasyon katmanı.
+Bu, tüm bağlantıların oluştuğu bir düzenlemedir.
 
 ```python
 SIMULATED_MODELS = {
@@ -645,7 +645,7 @@ def print_comparison_report(report):
     print("=" * 70)
 ```
 
-### Adım 6: Demo çalıştır
+### 第 6 步:运行演示(Demo'yu çalıştır)
 
 ```python
 def run_demo():
@@ -730,9 +730,9 @@ if __name__ == "__main__":
     run_demo()
 ```
 
-## Kullan
+## 实际使用(Yapın)
 
-### promptfoo Entegre
+### promptfoo 集成(promptfoo Entegre)
 
 ```python
 # promptfoo uses YAML config to define eval suites.
@@ -763,9 +763,9 @@ if __name__ == "__main__":
 # View: promptfoo view
 ```
 
-promptfoo sıfırdan değerlendirme borusuna en hızlı yoludur. YAML yapılandırması, yerleşik LLM-as-judge, web izleyicisi, CI dostu çıkış. JavaScript veya Python'da 15+ provayderleri ve özel puanlama işlevlerini destekler.
+promptfoo, YAML 配置、内置大语言模型评判、Web 查看器及 CI 友好输出──开箱即支持15 家以上提供商,也支持 JavaScript veya Python 自定义评分函数──
 
-### Derin Eval Entegreliği
+### DeepEval 集成(DeepEval Entegreliği)
 
 ```python
 # from deepeval import evaluate
@@ -785,9 +785,9 @@ promptfoo sıfırdan değerlendirme borusuna en hızlı yoludur. YAML yapıland�
 # evaluate([test_case], [relevancy, faithfulness])
 ```
 
-DeepEval Pytest ile birleştirildi.`deepeval test run test_evals.py`Test süiti olarak değerlendirme yapmak için. Halüsinasyon algılama, önyargı ve toksisite dahil olmak üzere 14 yerleşik ölçüm içerir.
+DeepEval 与 Pytest 集成──运行 `deepeval test run test_evals.py`, değerlendirme test kitlerini içerir.
 
-### CI/CD Entegre Etme Şablonu
+### CI/CD 集成模式(CI/CD Entegre Pattern)
 
 ```python
 # .github/workflows/eval.yml
@@ -814,50 +814,50 @@ DeepEval Pytest ile birleştirildi.`deepeval test run test_evals.py`Test süiti 
 #           path: eval_results/
 ```
 
-Trigger, istekleri veya LLM kodunu etkileyen her PR'yi değerlendirir. Bir kriter eşiğinden fazla geri dönerse birleşmeyi engelle. Sonuçları inceleme için eser olarak yükleyin.
+Herhangi bir standartın değerden fazla azalması, birleştirmeyi engellemeye yönelik bir PR 触发评估── sonuçlar ürün olarak aktarılmaya, incelemeye yönelik olacaktır.
 
-## Gönder
+## 交付产物(Gemiş Ol)
 
-Bu ders bize çok yararlı .`outputs/prompt-eval-designer.md`- değerlendirme rubriklerini tasarlamak için tekrar kullanılabilir bir öntanımlı şablon.
+本课产 出 `outputs/prompt-eval-designer.md`, bir tasarım değerlendirme kuralının tekrarlanabilir önerisi 模板── uygulamanın açıklaması sağlayacak, bu da yapılandırılmış değerlendirme standartları ve                                                                                                                                                                                                                                             
 
-Ayrıca üretir `outputs/skill-eval-patterns.md`-- kullanımı durumunuza, bütçenize ve kalite gereksinimlerinize göre doğru değerlendirme stratejisini seçmek için bir karar çerçevesini oluşturmak.
+Ürünler de çıkacak.`outputs/skill-eval-patterns.md`,Bütçe ve kalite gerekliliklerine göre uygun değerlendirme stratejileri için karar çerçevesini seçmek,
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Add BERTScore.**Sözcük yerleştirme cosine benzerliği kullanarak basitleştirilmiş BERTScore uygulamak. Rastgele 50 boyutlu vektörlere haritalandırılmış 100 ortak sözcükten oluşan bir sözlük oluşturun. İpucu ve hipotez jetonları arasındaki çiftlik kosin benzerlik matrisi hesaplayın.
+1. **添加 BERTScore。**Sözcüklere yerleştirilmiş öbür iplik benzerliği uygulanması basitleştirilmesidir BERTScore── oluşturma kitaptaki, 100 常见词映射到随机 50 维向量──计算参考答案与候选答案词元间的两两弦相似度矩阵──使用贪心匹配(每个候选词匹配最相似的参考词元)计算精度率、召回率和F1──
 
-2. **Build pairwise comparison.**İki model çıkışını bireysel olarak puan vermek yerine yan yana karşılaştırmak için yargıçı değiştirin. Aynı giriş ve iki çıkış göz önüne alındığında, yargıç hangisinin daha iyi olduğunu ve neden olduğunu geri göndermelidir. Test süiti boyunca eşli bir karşılaştırma başvuru-v1 vs. başvuru-v2 ile yapın ve kazanç oranını güven aralıkları ile hesaplayın.
+2. **构建成对比较。**修改评判器,并排比较两个模型输出,而不是分别评分――给定相同输入和两个输出,评判器应返回哪个好及原因――在测试套件上对基线-v1 和基线-v2进行比较,计算胜率及置信区间――
 
-3. **Implement stratified analysis.**Grup test vakaları kategoriler (faktual, teknik, güvenlik, kodlama, özetleme) ve güven aralıkları ile kategoriler başına puanlar hesaplayın. Hangi kategoriler en iyi ve en kısa sürede sürümler arasında geriye dönmüş olduğunu belirleyin.
+3. **实现分层分析。**类别 (facts, techniques, security, coding, abstract) 组测试用例,计算各类分数及置信区间;; hangi sınıfların gelişmesi gerektiğini belirleyin; hangi sınıfların geri dönmesi gerektiğini belirleyin; sistem genelinde iyileştiklerinde, bir sınıfın geri dönmesi gerekebilir.
 
-4. **Add inter-rater reliability.**Her testde LLM yargıçını 3 kez çalıştırın (farklı yargıç "rater"lerini simüle edin). Üç koşuşturma arasında Cohen'in kappa veya Krippendorff'in alfa'sını hesaplayın. Eğer anlaşma 0.7'den aşağıysa, rubrikiniz çok belirsizdir - yeniden yazın.
+4. **加入评分者间信度（inter-rater reliability）。**Her kullanım örneği için 3 adet 模拟不同评分者) ⋅ hesaplanmak üç kez 运行间的Cohen's kappa veya Krippendorff's alpha──一致性 0.7 az,说明规程太模糊,应重写──
 
-5. **Build a cost tracker.**Her yargıç çağrısının token kullanımını ve maliyetini takip edin. Yargıç için verilen her giriş orijinal istek, model çıkışı ve rubriği içerir (~ 500 token giriş, ~ 100 token çıkışı). Test paketiniz boyunca toplam eval maliyetini hesaplayın ve haftada 10 eval çalışmasını varsayarak aylık maliyetin tahmin edilmesini bekleyin.
+5. **构建成本跟踪器。**Following her değerlendirme çağrısı için kullanılan kelimeler kullanımı ve maliyeti.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Eval | "Testing" | Systematically scoring LLM outputs against defined criteria using automated metrics, LLM judges, or human review |
-| LLM-as-judge | "AI grading" | Using a strong model (GPT-4o, Claude) to score outputs against a rubric -- correlates 80-85% with human judgment |
-| Rubric | "Scoring guide" | Anchored descriptions for each score level (1-5) that reduce judge variance by defining exactly what each score means |
-| ROUGE-L | "Text overlap" | Longest Common Subsequence-based metric measuring how much of the reference appears in the output -- recall-oriented |
-| Confidence interval | "Error bars" | A range around your measured score that tells you how much uncertainty remains -- wider with fewer test cases |
-| Regression testing | "Before/after" | Running the same eval suite on old and new prompt versions to detect quality degradation before deployment |
-| Golden test set | "Core evals" | Curated input-output pairs representing your most important use cases -- every change must pass these |
-| Pairwise comparison | "A vs B" | Showing a judge two outputs and asking which is better -- eliminates scale calibration problems |
-| Bootstrap | "Resampling" | Estimating confidence intervals by repeatedly sampling from your scores with replacement -- works with any distribution |
-| Wilson interval | "Proportion CI" | A confidence interval for pass/fail rates that works correctly even with small sample sizes or extreme proportions |
+| 评估（Eval） | “测试” | 用自动化指标、大语言模型评判或人工审查，按定义好的标准系统地为输出评分 |
+| 大语言模型评判（LLM-as-judge） | “AI 打分” | 用强模型（GPT-4o、Claude）按规程评分，与人工判断的相关程度为 80-85% |
+| 评分规程（Rubric） | “评分指南” | 为每个分数等级（1-5）提供锚定描述，明确定义含义以降低评判方差 |
+| ROUGE-L | “文本重叠” | 基于最长公共子序列，衡量参考答案有多少出现在输出中，偏重召回 |
+| 置信区间（Confidence interval） | “误差条” | 测量分数周围的范围，表示仍有多少不确定性；用例越少，范围越宽 |
+| 回归测试（Regression testing） | “前后对比” | 对新旧提示词运行相同评估套件，在部署前检测质量下降 |
+| 黄金测试集（Golden test set） | “核心评估” | 代表最重要用例的精选输入输出对；每次变更必须通过 |
+| 成对比较（Pairwise comparison） | “A 对 B” | 向评判器展示两个输出并询问哪个更好，消除量表校准问题 |
+| 自助法（Bootstrap） | “重采样” | 对分数反复有放回抽样来估计置信区间，适用于任意分布 |
+| Wilson 区间（Wilson interval） | “比例置信区间” | 通过/失败率的置信区间，即使小样本或极端比例也能正确工作 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Zheng et al., 2023 -- "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena"](https://arxiv.org/abs/2306.05685)- diğer LLM'leri yargılamak için LLM'leri kullanmak, MT-Bench ve çiftlik karşılaştırma protokolü tanıtan temel makale
-- [promptfoo Documentation](https://promptfoo.dev/docs/intro)-- YAML yapılandırması, 15+ sağlayıcı, yargıç olarak LLM ve CI entegrasyonu ile en pratik açık kaynak değerlendirme çerçevesini
-- [DeepEval Documentation](https://docs.confident-ai.com)-- 14+ metrik, Pytest entegrasyonu ve halüsinasyon algılama ile Python-native eval framework
-- [Braintrust Eval Guide](https://www.braintrust.dev/docs)-- deney izleme, puanlama fonksiyonları ve veri kümesi yönetimi ile üretim değerlendirme platformu
-- [Ribeiro et al., 2020 -- "Beyond Accuracy: Behavioral Testing of NLP Models with CheckList"](https://arxiv.org/abs/2005.04118)-- LLM değerlendirme için uygulanacak sistematik davranışsal test metodolojisi (minimum işlevsellik, değişmezlik, yön beklentileri)
-- [LMSYS Chatbot Arena](https://chat.lmsys.org)-- kullanıcıların model sonuçları için oy kullandığı canlı insan değerlendirme platformu, LLM için en büyük çiftliksel karşılaştırma verisi
-- [Es et al., "RAGAS: Automated Evaluation of Retrieval Augmented Generation" (EACL 2024 demo)](https://arxiv.org/abs/2309.15217)-- RAG için referanssız ölçümler (davranışlılık, cevapların uygunluğu, bağlamsal doğruluk/içindirme); etiketleme olmadan prod için ölçeklendiren değerlendirme örneği.
-- [Liu et al., "G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment" (EMNLP 2023)](https://arxiv.org/abs/2303.16634)-- düşünce zinciri + form doldurma bir yargıç protokolü olarak; kalibrasyon ve önyargı sonuçları her yargıç-yapıcı ihtiyaçları.
-- [Hugging Face LLM Evaluation Guidebook](https://huggingface.co/spaces/OpenEvals/evaluation-guidebook)- Open LLM Leaderboard'u sürdüren ekibin veri kirliliği, metrik seçimi ve yeniden üretilebilirliği konusunda pratik tavsiyesi.
-- [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)-- otomatik referans değerleri için standart çerçeve (MMLU, HellaSwag, TruthfulQA, BIG-Bench); Açık LLM Leaderboard'un arkasındaki motor.
+- [Zheng 等，2023，《用 MT-Bench 和 Chatbot Arena 评判大语言模型评判器（Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena）》](https://arxiv.org/abs/2306.05685)MT-Bench ve karşılaştırma anlaşması için yapılan bir çalışma:
+- [promptfoo 文档](https://promptfoo.dev/docs/intro)Bu nedenle, bu programın temelinde, YAML'nin oluşturulması ve geliştirilmesi için kullanılan bir temel temel oluşturulmuştur.
+- [DeepEval 文档](https://docs.confident-ai.com)Python: Python Orig生评估框架, 14 项以上指标、Pytest 集成和幻觉检测──
+- [Braintrust 评估指南](https://www.braintrust.dev/docs): deney takip, değerlendirme fonksiyonu ve veri kümesi yönetimi üretim değerlendirme platformu sunmak.
+- [Ribeiro 等，2020，《超越准确率：用 CheckList 对 NLP 模型进行行为测试（Beyond Accuracy: Behavioral Testing of NLP Models with CheckList）》](https://arxiv.org/abs/2005.04118): büyük dil modelinin değerlendirilmesi için uygulanır Sistem davranış test yöntemleri (Minimum Function,Immutability,Orientation)
+- [Arena（原 LMSYS Chatbot Arena）](https://arena.ai/)-- Kullanıcıların model çıkışları için oy kullanmak için gerçek zamanlı yapay değerlendirme platformu, aynı zamanda en büyük büyük dil modelleri karşılaştırma verileri birleştirmek için bir kitle olarak.
+- [Es 等，《RAGAS：检索增强生成的自动评估（RAGAS: Automated Evaluation of Retrieval Augmented Generation）》（EACL 2024 演示）](https://arxiv.org/abs/2309.15217)Bu nedenle, bu değerlendirme yönteminin birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, birincil olarak, incil olarak, incil olarak, incil olarak, incil olarak, incil olarak, incil olarak, incil olarak, incil olarak, incil olarak, incil olarak, incil olarak, incil olarak, incil olarak, incil incil incil incil incil incil incil incl.
+- [Liu 等，《G-Eval：使用 GPT-4 实现更符合人类判断的自然语言生成评估（G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment）》（EMNLP 2023）](https://arxiv.org/abs/2303.16634)Bu nedenle, bu konuyla ilgili bir görüşün daha da gelişmesi için, bir değerlendirme yapımcısı tarafından belirlenmiş bir çözüm yoluyla, bir değerlendirme anlaşması olarak oluşturulması gerekir.
+- [Hugging Face 大语言模型评估指南](https://huggingface.co/spaces/OpenEvals/evaluation-guidebook)Açık LLM Leaderboard 维护团队 tarafından sağlanan veri contamination、指标选择与可复现性实践建议──
+- [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)Bu nedenle, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temel olarak, bu programın temelinde, bu programın temel olarak, bu programın temel olarak, bu programın temel olarak, bu programın temel olarak, bu programın temel olarak,

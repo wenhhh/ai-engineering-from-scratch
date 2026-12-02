@@ -1,172 +1,172 @@
-# Gelişmiş RAG (Kürtülme, Yeniden Ranking, İbrid Arama)
+# Yüksek sınıf RAG:分块、重排序与混合搜索(Yaretişkin RAG: Çunking, Reranking, Hybrid Search)
 
-> Basik RAG, en benzer parçaları top-k'yi alır. Bu basit sorular için çalışır. Çoklu hop mantıklama, belirsiz sorular ve büyük korpuslar için parçalanır. Gelişmiş RAG, 10 belge üzerinde çalışan bir demo ile 10 milyon üzerinde çalışan bir sistem arasındaki fark.
+> Basis RAG 检索最相似的顶-k块──简单问题适用,但遇到多跳推理、模糊查询和大型语料就难以胜任──高级 RAG(Advanced RAG) Sadece 10 arşiv gösterisini işleyebilen, 1000 milyon arşivini işleyebilen bir sisteme dönüştürülmüştür──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11, Lesson 06 (RAG)
-**Time:** ~90 minutes
-**Related:**5 · 23 aşaması (RAG için parçalanma stratejileri) altı parçalanma algoritmasını  rekürsiv, semantik, cümle, ana belge, geç parçalanma, bağlamsal geri alım  vectara/antropik referans değerleriyle kapsar. Bu ders üstü üzerinde inşa edilir: hibrid arama, yeniden sıralama, sorgu dönüşümü.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11，第 06 课（RAG）
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 5 · 23(RAG 分块策略,Chunking Strategies for RAG)结结结 Vectara/Anthropic 基准,涵盖全部六种分块算法:递归、语义、按句、父文档、晚分块、上下文检索。本课在此基础上介绍混合搜索、重排序、查询变换。
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Doküman yapısını ve bağlamını koruyan gelişmiş parçalanma stratejilerini (semantik, rekürziv, ebeveyn-öğrenç) uygula
-- BM25 anahtar kelime eşleşimi ile semantik vektör arama ve çapraz kodlayıcı yeniden sıralamacı birleştiren bir hibrit arama boru oluşturun
-- Açıkça bilinmeyen veya karmaşık sorularda geri çekilmeyi geliştirmek için sorgu dönüşüm tekniklerini (HyDE, çok sorgu, geri adım) uygula
-- Genel RAG hatalarını teşhis ve düzeltmek: Yanlış parça alınmış, bağlamda cevap verilmemiş, çoklu hop akıl yürütme ayrıntıları
+- 实现保留文档结构与上下文的高级分块策略 (→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→
+- BM25 关键词匹配、语义向量搜索和交叉编码器 重排器的混合搜索流水线 构建结合 BM25 关键词匹配、语义向量搜索和交叉编码器 重排器 混合搜索流水线
+- 应用查询变换(Query transformation)技术(HyDE、多查询、退一步),改善模糊或复杂问题的检索
+- 诊断并修复常见 RAG 失败:检索块错误、上下文没有答案、多跳推理中断
 
-## Sorun
+## 问题(Problem)
 
-Ders 06'da temel bir RAG boru hattı oluşturdun.
+6. Sınıfda temel RAG 流水线 oluşturmuşsun, küçük dilde doğrudan sorunları çözebilsin.
 
-**Ambiguous query**"Geçen çeyrek gelir neydi?" anlamlı arama gelir stratejisi, gelir tahminleri ve CFO'nun gelir büyüme düşüncelerinin parçalarını gönderir. Bunların hepsi anlamlı olarak " gelir " kelimesine benzer.$47.2M in Q3 2025" but uses the word "earnings" instead of "revenue." The embedding model thinks "revenue strategy" is closer to the query than "Q3 earnings were $47.2M.
+**模糊查询（Ambiguous query）**Bu nedenle, bu süreçte, yeni bir dönem için yeni bir dönem başlatıldı.$47.2M”，但用的是“收益（earnings）”而非“营收（revenue）”。嵌入模型认为“营收策略”比“Q3 收益为 $47.2M daha yakın sorgulamak
 
-**Multi-hop question**Bu, her ekibin memnuniyet puanlarını bulmayı, karşılaştırmayı ve maksimum puanı tanımlamayı gerektirir.
+**多跳问题（Multi-hop question）**Bu, her bir ekipten memnuniyet puanını aramak, en büyük değerini bulmak için karşılaştırmak ve bulmak gerekir.
 
-**Large corpus problem**Top 5'i bulmanızda # 14, # 89,201, # 1,200,000, # 44, ve # 901,333'ü çekersiniz. Yerleşim alanı yakın, ancak cevap içermeyen. Bu ölçekte, en yakın komşu aramaları ilgili sonuçların üst-k'dan dışarı atılmasına yeterli hata içeriyor.
+**大型语料问题（Large corpus problem）**Bu nedenle, bu soruların cevapları, bu sayede, yakın yakın yakın arama girişlerinin hataları, ilgili sonuçları yukarı çıkaracak kadar yüksek bir oranda bulunmaktadır.
 
-Temel RAG başarısız olur çünkü vektör benzerliği ile ilgililik aynı şey değildir. Bir parça, bir soruya semantik olarak benzer olabilir ancak cevaplanmak için yararlı değildir. Advanced RAG, dört teknikle bu konuyu ele alıyor: hibrit arama (kilit kelime eşleşmesini ekle), yeniden sıralama (kandidatları daha dikkatli bir şekilde puanlayın), sorgu dönüşümü (soruşmadan önce sorguyu düzeltin) ve daha iyi parçalanma (sağ granularlıkta geri alın).
+基础RAG 失败的原因是:向量相似度不等于相关性──块可能与查询语义相似,但无助于回答──高级RAG 四种技术解决:混合搜索(添加关键词匹配)、重排序(更仔细为候选评分)、查询变换(搜索前修正查询) 和更好的分块(按合适粒度检查)──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Hibrit Arama: Semantik + Anahtar Kelime
+### 混合搜索:语义与关键词(Yabancı Arama: Semantik + Anahtar Kelime)
 
-Semantik arama (vektor benzerliği) anlamı anlamakta iyidir. "Aboneliğimi nasıl iptal edebilirim?" kelimeleri paylaşmasalar da "Planınızı sona erdirme adımları" ile eşleşir. Ama tam eşleşme eksiktir. "E-4021 hata kodu" yerleştirme modeli bu "E-4021" içeren bir parçaya eşleşmeyebilir.
+语义搜索(向量相似度) anlamı anlamakta iyidir.  如何取消订阅?能匹配终止套餐的步骤,即使两者没有共同词,但它会错失精确匹配.
 
-Anahtar kelime arama (BM25) tam tersidir. Tam eşleşmelerde üstünlük sağlar. "E-4021" mükemmel bir eşleşme. Ama belge "planınızı sona erdirin" derse "abonamı iptal edin" sıfır sonuçlar verir.
+关键词搜索(BM25) 相反,擅长精确匹配──E-4021能完美匹配,但文档若写终止套餐,取消订阅就返回零结果──
 
-Hibrit arama her ikisini de çalışır, sonra sonuçları birleştirir.
+混合搜索 (Yabancı arama)
 
-**BM25**(Best Matching 25) standart anahtar kelime arama algoritmasıdır. 1990'lardan beri arama motorlarının omurgası olmuştur.
+**BM25**(Best Match 25, Best Matching 25) 20'den beri arama motorunun temelinde bulunan standart anahtar kelime arama algoritmasıdır.
 
 ```
 BM25(q, d) = sum over terms t in q:
     IDF(t) * (tf(t,d) * (k1 + 1)) / (tf(t,d) + k1 * (1 - b + b * |d| / avgdl))
 ```
 
-tf(t,d) belgede t term frekansı d, IDF(t) ters belge frekansı, \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \
+İçinde tf(t,d) is word t 在文档 d 中的词频,IDF(t) is逆文档频率, 另类的是文档长度,avgdl is average文档长度;k1 控制词频和程度(默认 1.2),b 控制长度归归归化(默认 0.75)。
 
-Basit bir şekilde: BM25, sorgu terimleri (özellikle nadir olanlar) içeren belgeler için daha yüksek puanlar verir, ancak tekrarlanan terimler için düşen getiri ile.
+简单说,文档包含查询词 (尤其是罕见词) 当,BM25 得分更高,但重复词的收益递减──含 50 营收文档,相关性不仅含一次文档的50 倍──
 
-### Karşılıklı Rank Füzyonu (RRF)
+### 倒数排名融合(Başlangıç Rank Füzyonu,RRF)
 
-İki sıralama listesi var: biri vektör arama, biri BM25'ten.
+Şimdi iki sıralama listesi var, biri kütle araması, biri BM25'den.
 
 ```
 RRF_score(d) = sum over rankings R:
     1 / (k + rank_R(d))
 ```
 
-K'nin en yüksek derecede sıralanan sonucu baskın hale gelmesini engelleyen sabit (genellikle 60).
+K'nin daimi sayısı (genellikle 60), birinci sırada yer almanın sonuçlarını önlemek için büyük avantajlar elde etmek için kullanılır.
 
-Vektör aramalarında 1. ve BM25'de 5. sırada bulunan bir belge: 1/(60+1) + 1/(60+5) = 0.0164 + 0.0154 = 0.0318
+向量搜索排 #1、BM25 排 #5 的文档得分为:1/(60+1) + 1/(60+5) = 0.0164 + 0.0154 = 0.0318
 
-Vektör aramalarında #3 ve BM25'de #2 sıralı bir belge: 1/(60+3) + 1/(60+2) = 0.0159 + 0.0161 = 0.0320
+向量搜索排 #3、BM25 排 #2 的文档得分为:1/(60+3) + 1/(60+2) = 0.0159 + 0.0161 = 0.0320
 
-RRF doğal olarak iki sinyali dengeleir. Her iki listede de yüksek bir sıralama alanı olan bir belge en iyi puan alır. Bir listede # 1 olan ancak diğerinden uzak olan bir belge ortalama puan alır. Bu, çiğ puanlar değil, sıralar kullanıldığı için sağlamdır, bu nedenle iki sistem arasındaki puan dağılımlarındaki farklılıklar önemli değildir.
+RRF doğal dengesi iki çeşit sinyallerdir. İki listede önce gelen dosyaların en yüksek puanına dayanır. Bir listede #1 sırasındadır.
 
-### Değişiklik
+### 重排序(Ranking)
 
-Retrieval (vector, keyword veya hybrid olsun) hızlı ama netsizdir. Bi-encoder kullanır: sorgu ve her belge bağımsız olarak yerleştirilmiştir, sonra karşılaştırılır. Yerleştirmeler bir kez hesaplanır ve önbelleğe alınır. Bu milyonlarca belgeye kadar ölçeklendirilir.
+检索(无论向量、关键词还是混合)快但不精确──它使用双编码器(Bi-encoder):分别嵌入查询和每份文档,再比较──嵌入只计算一次并缓存,可扩展到数百万文档──
 
-Ranking çapraz kodlayıcıları kullanır: sorgu ve bir aday belgesinin birbiriyle bir bağlantı puanı üreten bir model oluşturulur. Model her iki metni aynı anda görür ve aralarındaki ince tohumlu etkileşimi yakalayabilir. Bir çapraz kodlayıcı, bağlantıyı kaçırmış olsa bile "Q3 kazançları nelerdir?"
+重排序使用交叉编码器(Cross-encoder): sorgu ve aday dosyası birlikte model içine gönderir, çıkarı ilişkili 分数。模型同时看两段文本,可捕捉细粒度交互──即使双编码器漏掉联系,交叉编码器也能理解Q3 收益是多少?与含Q3为47.2M块高度相关──
 
-İşlem: çapraz kodlayıcılar iki kodlayıcılardan 100-1000 kat daha yavaşdır çünkü soru-doküman çiftini birlikte işliyor. Bir milyon belge için çapraz kodlayıcı puanlarını önceden hesaplayamazsınız. Çözüm: daha büyük bir aday kümesini (hibrid aramalardan en üst-50'i) geri alın, ardından son üst-5'i elde etmek için çapraz kodlayıcı ile yeniden sıralayın.
+代价是:交叉编码器联合处理查询文档对,比双编码器慢100-1000倍──你无法为百万文档预计算交叉编码器分数──解决办法是先检索更大候选集(混合搜索的 top-50),再使用交叉编码器重排得到最终 top-5──
 
 ```mermaid
 graph LR
-    Q["Query"] --> H["Hybrid Search"]
-    H --> C50["Top 50 candidates"]
-    C50 --> RR["Cross-Encoder Reranker"]
-    RR --> C5["Top 5 final results"]
-    C5 --> P["Build prompt"]
-    P --> LLM["Generate answer"]
+    Q["查询"] --> H["混合搜索"]
+    H --> C50["前 50 个候选"]
+    C50 --> RR["交叉编码器重排序器"]
+    RR --> C5["最终前 5 个结果"]
+    C5 --> P["构建提示词"]
+    P --> LLM["生成答案"]
 ```
 
-Genel yeniden sıralama modelleri (2026 sıralaması):
-- Kohere Rerank 3.5: yönetilen API, çok dilli, karışık korpuslarda en iyi hatırlama kazancı
-- Voyage reranking-2.5: yönetilen API, barındırılan seçeneklerin en düşük gecikmesi
-- Jina-Reranker-v2 Çok dilli: açık ağırlıklı, 100+ dil
-- bge-re-ranker-v2-m3: açık ağırlıklı, güçlü bir başlangıç çizgisi
-- çapraz kodlayıcı/ms-marco-MiniLM-L-6-v2: açık ağırlıklı, prototip oluşturmak için CPU ile çalışır
-- ColBERTv2 / Jina-ColBERT-v2: Son etkileşim çok vektör yeniden sıralamaları  O(tokens) not O(docs) not zamanında
+常见重排序模型(2026年阵容):
+- Koheren Rank 3.5: Toplantı API,多语言,混合语料
+- Yolculuk yeniden sıralaması-2.5:
+- Jina-Reranker-v2 Çok Dilli:开放权重,100+种语言
+- bge-renanker-v2-m3: Açıklama, güçlü kök
+- Çarşı kodlayıcı/ms-marco-MiniLM-L-6-v2: Open权重, CPU 运行以构建原型
+- ColBERTv2 / Jina-ColBERT-v2:晚交互(Gecikmiş etkileşim)多向量重排序器,评分时为 $O(\text{tokens})$Hayır.$O(\text{docs})$
 
-### Sorgu dönüşümü
+### 查询变换(Query Transformation)
 
-Bazen sorun, geri alım değil, sorunun kendisidir. "Yeni politika değişikliği hakkında bu şey neydi?" korkunç bir arama sorusu.
+Bazen sorular arama değil, sorunun kendisinde var. Yeni politika değişimi bu konuda ne oluyor?
 
-**Query rewriting**Bu nedenle, bir LLM'nin, kullanıcı sorusunu daha iyi bir arama sorusu haline getirmesi için:
-
-```
-User: "What was that thing about the new policy change?"
-Rewritten: "Recent policy changes and updates"
-```
-
-**HyDE (Hypothetical Document Embeddings)**Sorgu ile arama yerine, bir hipotetik cevap oluşturun, onu yerleştirin ve benzer gerçek belgeler için arama yapın.
+**查询改写（Query rewriting）**:把用户查询改写为更好的搜索查询――LLM tamamlanabilir:
 
 ```
-Query: "What is the refund policy for enterprise?"
-Hypothetical answer: "Enterprise customers are eligible for a full refund
-within 60 days of purchase. Refunds are pro-rated based on the remaining
-subscription period and processed within 5-7 business days."
+用户：“新政策变化那件事是什么来着？”
+改写：“近期政策变化与更新”
 ```
 
-İhtiyacınız olan cevaplar, gerçek cevaplara benzer gerçek belgeler için araştırılmalıdır. İhtiyacınız olan cevaplar, gerçek cevaplara ait alanı yerleştirmek için orijinal sorudan daha yakın bir yerlerde bulunmaktadır. Sorular ve cevaplar farklı dilsel yapıya sahiptir. İhtiyaclı cevaplar oluşturarak, yerleştirme alanındaki "sorun alanı" ve " cevab alanı" arasındaki boşluğu kapatırsınız.
+**假设文档嵌入（Hypothetical Document Embeddings，HyDE）**: orijinal soru arama değil, yerine, ortaya çıkarmış, yerleştirilmiş, yeniden gerçek dosya gibi arama yaptırmak.
 
-HyDE, geri alımdan önce bir LLM çağrısı ekler. Bu, gecikmeyi 500-2000 ms ile artırır.
+```
+查询：“企业版的退款政策是什么？”
+假设答案：“企业客户可在购买后 60 天内获得全额退款。
+退款根据剩余订阅期按比例计算，
+并在 5-7 个工作日内处理。”
+```
 
-### Ebeveyn-Çocuk Çıkışları
+嵌入假设答案, search with it's similar real documents──直觉是: 嵌入空间中相比原题, 嵌入空间中假设答案更接近真题──问题和答案有不同的语言结构,生成假设答案可跨越嵌入中问题空间和答案空间的差距──
 
-Standart parçalanma, bir değişikliği zorlar: doğru bir şekilde alınması için küçük parçalar, yeterli bağlam için büyük parçalar.
+HyDE, bir kez daha LLM'yi kullanmaya başladı ve 500-2000 ms'e kadar arttı.
 
-İndeks küçük parçalar (128 token) kurtarmak için. Küçük bir parça alınırken, sorgu için ana parçalarını (512 token) geri gönderin. Küçük parça sorguya tam olarak uymaktadır. Ana parça LLM için iyi bir cevap üretmek için yeterli bağlam sağlar.
+### Baba子分块(Aile-Çocuk Çunking)
+
+標準分块迫使你取舍:小块检索精确,大块上下文充分──父子分块消除了这个取舍──
+
+Çekşek için bir kontrol kurulu oluşturun. Çekşek için bir kontrol kurulu oluşturun.
 
 ```mermaid
 graph TD
-    P["Parent chunk (512 tokens)<br/>Full section about refund policy"]
-    C1["Child chunk (128 tokens)<br/>Standard plan: 30-day refund"]
-    C2["Child chunk (128 tokens)<br/>Enterprise: 60-day pro-rated"]
-    C3["Child chunk (128 tokens)<br/>Processing time: 5-7 days"]
-    C4["Child chunk (128 tokens)<br/>How to submit a request"]
+    P["父块（512 词元）<br/>退款政策完整章节"]
+    C1["子块（128 词元）<br/>标准套餐：30 天退款"]
+    C2["子块（128 词元）<br/>企业版：60 天按比例退款"]
+    C3["子块（128 词元）<br/>处理时间：5-7 天"]
+    C4["子块（128 词元）<br/>如何提交请求"]
 
     P --> C1
     P --> C2
     P --> C3
     P --> C4
 
-    Q["Query: enterprise refund?"] -.->|"matches child"| C2
-    C2 -.->|"return parent"| P
+    Q["查询：企业版退款？"] -.->|"匹配子块"| C2
+    C2 -.->|"返回父块"| P
 ```
 
-"Enterprise refund?" sorusu çocuk parçacığı C2'ye tam olarak eşleşiyor. Ama sorgu, işleme süresi ve gönderme süreci hakkında çevredeki bağlamı içeren tam ana parçacığı P'yi alır.
+查询企业版退款?精确匹配子块 C2,但提示词收到完整父块 P,其中包含处理时间和提交流程等周边上下文──
 
-### Metadata Filtrasyonu
+### 元数据过(Metadata Filtrasyonu)
 
-Vektör arama işlemini yapmadan önce metadatalar ile metapresini filtreleyin: tarih, kaynak, kategori, yazar, dil. Bu arama alanını azaltır ve alakasız sonuçları önler.
+Önemli arama ön, güncelle √√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√
 
-"Geçen ay güvenlik politikasında ne değişiklik oldu?" sadece güvenlik kategorisindeki son 30 günlük belgeler aramalı. Metadata filtresi olmadan, tüm corpus'u ararsınız ve semantik olarak benzer olan 2 yıllık bir güvenlik belgesini bulabilirsiniz.
+上个月安全政策改变了什么?应只搜索安全类别中最近30天的文档──没有元数据过,就会搜索全部语料,可能搜索到恰好语义相似的两年前的安全文档──
 
-Üretim RAG sistemleri metadataları her parça ile birlikte saklar: kaynak belge, yaratma tarihi, kategorisi, yazarı, sürümü. Vektör veritabanları, ölçekli performans için kritik olan benzerlik aramanın öncesinde metadata ile filtrelemeyi destekliyor.
+Üretim RAG  sistemi, her blok için birikimli veri için kullanılır: kaynak belgeleri, oluşturma tarihleri, sınıflar, yazarlar, sürümler, ve büyük çaplı performans için çok önemlidir.
 
-### Değerlendirme
+### 评估(Beyalanma)
 
-Bir RAG sistemi inşa ettiniz.
+RAG sistemini oluşturduktan sonra, nasıl etkili olduğunu biliyor musun?
 
-**Retrieval relevance (Recall@k)**Eğer bir sorunun cevabı bölüm #47'de ise bölüm #47'de ilk 5'te görünür mü?
+**检索相关性（Retrieval relevance，Recall@k）**Sorun cevapları: Bilinen ilgili dosyaların bir grup test sorusuna göre, ilgili dosyaların en üst 5'te ne kadar oranla ortaya çıktığı sorular soruluyor.
 
-**Faithfulness**Eğer alınan parçalarda "60 günlük geri ödeme penceresi" ve modelde "90 günlük geri ödeme penceresi" yazıyorsa, bu sadakat başarısızlığıdır.
+**忠实度（Faithfulness）**Bu nedenle, bu soruların cevapları, "Çekşeme dosyalarına dayalı mı?" diye soruldu.
 
-**Answer correctness**Bu, son-son ölçümdür.Kazanma kalitesi ve üretim kalitesi birleştirir.
+**答案正确性（Answer correctness）**Bu, inceleme kalitesi ile üretim kalitesi birleştirilen bir end-to-end göstergesidir.
 
-Basit bir sadakat kontrolü: oluşturulan yanıtta her iddiayı alın ve alınan parçalarda (temelli olarak) ortaya çıktığını doğrulayın.
+简单的忠实检查:逐一验证生成答案中的主张是否存在实质在检查块中出现──答案如果包含任何检查块都没有事实,就可能是幻觉──
 
 ```mermaid
 graph TD
-    subgraph "Evaluation Framework"
-        Q["Test questions<br/>+ expected answers<br/>+ relevant doc IDs"]
-        Q --> Ret["Retrieval evaluation<br/>Recall@k: are right<br/>docs retrieved?"]
-        Q --> Faith["Faithfulness evaluation<br/>Is answer grounded<br/>in retrieved docs?"]
-        Q --> Correct["Correctness evaluation<br/>Does answer match<br/>expected answer?"]
+    subgraph "评估框架（Evaluation Framework）"
+        Q["测试问题<br/>+ 预期答案<br/>+ 相关文档 ID"]
+        Q --> Ret["检索评估<br/>Recall@k：是否检索到<br/>正确文档？"]
+        Q --> Faith["忠实度评估<br/>答案是否以<br/>检索文档为依据？"]
+        Q --> Correct["正确性评估<br/>答案是否匹配<br/>预期答案？"]
     end
 ```
 
@@ -174,9 +174,9 @@ graph TD
 agentic-rag-loop
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: BM25 Uygulama
+### 第 1 步:BM25 实现(Adım 1: BM25 Uygulama)
 
 ```python
 import math
@@ -232,7 +232,7 @@ class BM25:
         return scores[:top_k]
 ```
 
-### Adım 2: Karşılıklı Rank Füzyonu
+### 第 2 步:倒数排名融合(Adım 2: karşılıklı sıra birleşimi)
 
 ```python
 def reciprocal_rank_fusion(ranked_lists, k=60):
@@ -246,7 +246,7 @@ def reciprocal_rank_fusion(ranked_lists, k=60):
     return fused
 ```
 
-### Adım 3: Hibrit Arama Pipeline
+### 第 3 步:混合搜索流水线(Adım 3: Hibrit Arama Boru hattı)
 
 ```python
 def hybrid_search(query, chunks, vector_embeddings, vocab, idf, bm25_index, top_k=5, fusion_k=60):
@@ -257,9 +257,9 @@ def hybrid_search(query, chunks, vector_embeddings, vocab, idf, bm25_index, top_
     return fused[:top_k]
 ```
 
-### Dördüncü Adım: Basit Bir Yeniden Ranker
+### 第 4 步:简单重排序器(Adım 4: Basit Reranker)
 
-Üretimde, çapraz kodlama modeli kullanırsınız. Burada, sözcük üst üstelik, terim önemi ve cümle eşleşimi kullanarak sorgu belgesinin bağlamını değerlendiren bir yeniden sıralamacı oluştururuz.
+生产中会使用交叉编码器模型──这里构建的重排序器,词汇重叠、词项重要性和短语匹配用于查询文档相关性评分──
 
 ```python
 def rerank(query, candidates, chunks):
@@ -301,7 +301,7 @@ def rerank(query, candidates, chunks):
     return scored
 ```
 
-### Adım 5: HyDE (Hypotetic Document Embeddings)
+### 第 5 步:假设文档嵌入(Adım 5: HyDE / Hipotez Belge Eklemeleri)
 
 ```python
 def hyde_generate_hypothesis(query):
@@ -333,7 +333,7 @@ def hyde_search(query, chunks, vector_embeddings, vocab, idf, top_k=5):
     return results, hypothesis
 ```
 
-### Adım 6: Ebeveyn-Çocuk Çıkışları
+### 第 6 步:父子分块(Adım 6: Ebeveyn-Çocuk Çunking)
 
 ```python
 def create_parent_child_chunks(text, parent_size=200, child_size=50):
@@ -364,7 +364,7 @@ def create_parent_child_chunks(text, parent_size=200, child_size=50):
     return parents, children, child_to_parent
 ```
 
-### 7 . Adım: Sadakat değerlendirme
+### 第7 步:忠实度评估(Adım 7: Sadakat değerlendirme)
 
 ```python
 def evaluate_faithfulness(answer, retrieved_chunks):
@@ -419,9 +419,9 @@ def evaluate_retrieval_recall(queries_with_relevant, retrieval_fn, k=5):
     return avg_recall, results
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Yeniden sıralama için gerçek bir çapraz kodlayıcı ile:
+Uzd gerçek交叉编码器重排序:
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -436,7 +436,7 @@ def rerank_with_cross_encoder(query, candidates, chunks, top_k=5):
     return scored[:top_k]
 ```
 
-Cohere'nin yönettiği yeniden sıralamacıyla:
+Cohere'nin kontrolü:
 
 ```python
 import cohere
@@ -454,7 +454,7 @@ def rerank_with_cohere(query, candidates, chunks, top_k=5):
     return [(candidates[r.index][0], r.relevance_score) for r in response.results]
 ```
 
-Gerçek bir LLM olan HyDE için:
+UZ真实 LLM 实现 HyDE:
 
 ```python
 import anthropic
@@ -473,7 +473,7 @@ def hyde_with_llm(query):
     return response.content[0].text
 ```
 
-Weaviate ile üretim hibrid arama için:
+Ül Weaviate 实现生产混合搜索:
 
 ```python
 import weaviate
@@ -488,48 +488,48 @@ response = collection.query.hybrid(
 )
 ```
 
-Alfa parametresi dengeni kontrol eder: 0.0 = saf anahtar kelime (BM25), 1.0 = saf vektör, 0.5 = eşit ağırlık. Çoğu üretim sistemi 0.3 ile 0.7 arasında alfa kullanır.
+Alfa 参数 kontrol dengesi:0.0 = 纯关键词(BM25),1.0 = 纯向量,0.5 = 等权重──多数生产系统使用 0.3 至 0.7 的 alpha──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-advanced-rag-debugger.md`-- RAG kalitesi sorunlarını teşhis etmek ve düzeltmek için bir uyarı
-- `outputs/skill-advanced-rag.md`-- hibrit arama ve yeniden sıralama ile üretim derecesindeki RAG'leri oluşturma becerisi
+本课产 出:
+- `outputs/prompt-advanced-rag-debugger.md`: Diagnosis and Repair RAG 质量问题提示词
+- `outputs/skill-advanced-rag.md`: Karışık arama ve yeniden sıralama kullanarak üretim sınıfı RAG'nin becerilerini oluşturmak
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. BM25 vs vektör arama vs örneği belgeleri hibrit arama karşılaştırın. 5 test sorgularından her biri için, hangi yaklaşım en ilgili parçayı pozisyon # 1'de geri gönderdiğini kaydetin.
+1. BM25 ve karışık arama ile karşılaştırmak için örnek dosyalarda, 5 test sorusu için en ilgili blokları hangi yöntemle #1 yerleştirmek gerektiğini belirtiyor.
 
-2. Metadata filtresi uygulayın. Her belgeye bir "kategory" alanı ekleyin (güvenlik, faturalama, api, ürün). Vektör arama çalıştırmadan önce, parçaları yalnızca ilgili kategoriye filtreleyin. "Ne şifreleme kullanılır?" ile test edin ve yalnızca güvenlik kategori parçalarını arayanları doğrulayın.
+2. 实现元数据过器──为每份文档添加类别字段(security、billing、api、product)──向量搜索前只保留相关类别的块──用使用什么加密?测试,验证只搜索安全类别的块──
 
-3. Ders 06'dan gelen basit oluştur işlevini kullanarak tam bir HyDE boru hattı oluşturun. Doğrudan sorgu arama ve HyDE arama arasındaki geri alım kalitesini (top-3 bağlamı) karşılaştırın. HyDE tüm 5 test sorgularında sonuçları iyileştirmelidir.
+3. 6. Sınıfın basit oluşturma işleviyle tamamlanmış HyDE 流水线 oluşturmak. Tüm 5 test sorusu için, doğrudan sorgu sorgu sorgu ve HyDE 搜索的检索质量 (Top 3) 相关性)  HyDE 模糊查询结果应改善──
 
-4. Örnek belgelere anne-baba parçalanma stratejisini uygulayın. child_size=30 ve parent_size=100 kullanın. Çocuk parçalara bakarak, fakat sorguda ebeveyn parçalara geri gönderin. Standart parçalanma için oluşturulan cevapları chunk_size=50 ile karşılaştırın.
+4. Örnek dosyalarda, çocuk_size=30、parent_size=100、 çocuk blokları ile arama yaparak, ama bir örnek sözcükte baba bloklarına geri dönerek, cevapları chunk_size=50'nin standart bölük karşılaştırması ile oluşturacaktır.
 
-5. Değerlendirme verileri oluştur: Bilinen cevap parçaları olan 10 sorunun. (a) yalnızca vektör arama, (b) yalnızca BM25, (c) hibrit arama, (d) hibrit + yeniden sıralama için Recall@3, Recall@5 ve Recall@10 ölçümlerini yapın. Sonuçları çizin ve yeniden sıralamaların en çok nereye yardımcı olduğunu belirleyin.
+5. 创建评估数据集:10 个已知答案块问题──分别测量 (a) 仅向量搜索、((b) 仅 BM25、((c) 混合搜索、((d) 混合 + 重排序的 Recall@3、Recall@5、Recall@10──绘图,找出重排序帮助最大的地方──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| BM25 | "Keyword search" | A probabilistic ranking algorithm that scores documents by term frequency, inverse document frequency, and document length normalization |
-| Hybrid search | "Best of both worlds" | Running semantic (vector) and keyword (BM25) search in parallel, then merging results with rank fusion |
-| Reciprocal Rank Fusion | "Merge ranked lists" | Combining multiple ranked lists by summing 1/(k + rank) for each document across all lists |
-| Reranking | "Second pass scoring" | Using a more expensive cross-encoder model to re-score a candidate set from initial retrieval |
-| Cross-encoder | "Joint query-document model" | A model that takes a query and document as a single input, producing a relevance score; more accurate than bi-encoders but too slow for full corpus search |
-| Bi-encoder | "Independent embedding model" | A model that embeds queries and documents independently; fast because embeddings are precomputed, but less accurate than cross-encoders |
-| HyDE | "Search with a fake answer" | Generate a hypothetical answer to the query, embed it, and search for real documents similar to it |
-| Parent-child chunking | "Small search, big context" | Index small chunks for precise retrieval but return the larger parent chunk to provide sufficient context |
-| Metadata filtering | "Narrow before searching" | Filtering documents by attributes (date, source, category) before running vector search to reduce the search space |
-| Faithfulness | "Did it stay grounded" | Whether the generated answer is supported by the retrieved documents, as opposed to hallucinated from the model's training data |
+| BM25 | “关键词搜索” | 按词频、逆文档频率和文档长度归一化为文档评分的概率排名算法 |
+| 混合搜索（Hybrid search） | “兼取两者之长” | 并行运行语义（向量）搜索与关键词（BM25）搜索，再用排名融合合并结果 |
+| 倒数排名融合（Reciprocal Rank Fusion） | “合并排名列表” | 对每份文档在所有列表中的 1/(k + rank) 求和，组合多个排名列表 |
+| 重排序（Reranking） | “第二轮评分” | 用更昂贵的交叉编码器模型，为初次检索候选集重新评分 |
+| 交叉编码器（Cross-encoder） | “查询—文档联合模型” | 将查询与文档作为一个输入、生成相关性分数的模型；比双编码器准，但用于全语料搜索太慢 |
+| 双编码器（Bi-encoder） | “独立嵌入模型” | 独立嵌入查询和文档的模型；嵌入预计算使其速度快，但不如交叉编码器准确 |
+| HyDE | “用假答案搜索” | 生成查询的假设答案，嵌入后搜索与其相似的真实文档 |
+| 父子分块（Parent-child chunking） | “小块搜索，大块上下文” | 索引小块以精确检索，却返回较大父块以提供充分上下文 |
+| 元数据过滤（Metadata filtering） | “先缩范围再搜索” | 向量搜索前按属性（日期、来源、类别）过滤文档，缩小搜索空间 |
+| 忠实度（Faithfulness） | “是否有依据” | 生成答案是否得到检索文档支持，而非由模型训练数据引发幻觉 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Robertson & Zaragoza, "The Probabilistic Relevance Framework: BM25 and Beyond" (2009) -- BM25 için kesin referans, formülün arkasındaki olasılık temelleri açıklayan
-- Cormack et al., "Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods" (2009) -- daha karmaşık füzyon yöntemlerini yendiğini gösteren orijinal RRF kağıdı
-- Gao et al., "Alaqı Etiketleri olmadan Tam Zero-Shot Dense Retrieval" (2022) -- HiDE kağıdı, hipotetik belge gömülmelerinin herhangi bir eğitim verisi olmadan geri almayı iyileştirdiğini göstermektedir
-- Nogueira & Cho, "BERT ile Geçit Yeniden Ranklama" (2019) -- BM25'in üstündeki çapraz kodlayıcı yeniden sıralamasını gösterdi
-- [Khattab et al., "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines" (2023)](https://arxiv.org/abs/2310.03714)-- hızlı inşaat ve ağırlık seçimi, geri alınma boru hattları üzerinde optimizasyon sorunu olarak değerlendiriyor; bunu "sürekli LLM" yerine "program LLM" için okuyun.
-- [Edge et al., "From Local to Global: A Graph RAG Approach to Query-Focused Summarization" (Microsoft Research 2024)](https://arxiv.org/abs/2404.16130)-- GraphRAG kağıdı: Entite ilişkisi çıkarımı + sorgu odaklı özet için Leiden topluluk tespit; küresel vs yerel geri alım ayrımı.
-- [Asai et al., "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection" (ICLR 2024)](https://arxiv.org/abs/2310.11511)- Refleksyon simgelerle kendi kendini değerlendiren RAG; statik geri alım-sonra oluşturma geçişleri ajanlık sınır.
-- [LangChain Query Construction blog](https://blog.langchain.dev/query-construction/)-- doğal dil sorgularını yapılandırılmış veritabanı sorgularına (Text-to-SQL, Cypher) nasıl çevirilir.
+- Robertson ve Zaragoza,概率相关性框架:BM25 及其扩展(The Probabilistic Relevance Framework: BM25 and Beyond,2009):BM25 权威参考,解释公式背后的概率基础
+- Cormack 等,倒数排名融合优于Condorcet 和独立排名学习方法(Reciprocal Rank Fusion Performs Condorcet and Individual Rank Learning Methods,2009): İlk RRF 论文, daha karmaşık bir birleşim yöntemi olduğunu gösterir
+- Gao 等,无需相关性标签的精确零样本密检索(Precise Zero-Shot Dense Retrieval without Relevance Labels,2022):HyDE 论文,展示假设文档嵌入无需训练数据即可改善检索
+- Nogueira ve Cho, BERT ile bir bölüm yeniden sıralama yapın(Passage Re-ranking with BERT,2019): gösterdi BM25 之上添加交叉编码器重排,可显著提高检索质量
+- [Khattab 等，《DSPy：将声明式语言模型调用编译为自我改进的流水线》（DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines，2023）](https://arxiv.org/abs/2310.03714)Bu nedenle, bu programın en iyi şekilde yapılması için gerekli olan programı uygulamak için, bu programın en iyi şekilde yapılması için gerekli olan programı uygulamak için gerekli olan programı uygulamak için gerekli olan programı uygulamak için gerekli olan programı uygulamak için gerekli olan programı uygulamak için gerekli olan programı uygulamak için gerekli olan programı uygulamak için gerekli olan programı uygulamak için gerekli olan programı uygulamak için gerekli olan programı uygulamak için gerekli olan programı uygulamak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanmak için gerekli olan programı kullanılır.
+- [Edge 等，《从局部到全局：面向查询聚焦摘要的图 RAG 方法》（From Local to Global: A Graph RAG Approach to Query-Focused Summarization，Microsoft Research 2024）](https://arxiv.org/abs/2404.16130)GraphRAG 论文, using实体关系抽取 + Leiden 社区检测实现查询聚焦摘要,区分全局与局部检索──
+- [Asai 等，《Self-RAG：通过自我反思学习检索、生成和批评》（Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection，ICLR 2024）](https://arxiv.org/abs/2310.11511):Rag'ı kendi kendine değerlendirmek için düşünce kelimesi kullanmak, önce kontrolden sonra üretilen akıllı beden biçiminin ön kenarında oluşur.
+- [LangChain 查询构建博文（Query Construction blog）](https://blog.langchain.dev/query-construction/): nasıl bir şekilde bir veri tabanı sorguya dönüştürülür:

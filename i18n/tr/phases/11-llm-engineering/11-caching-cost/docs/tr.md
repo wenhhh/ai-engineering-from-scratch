@@ -1,215 +1,215 @@
-# Kayıtlama, oran sınırlaması ve maliyet optimize edilmesi
+# 缓存、限流与成本优化(Kesi, Rate Limitation & Cost Optimization)
 
-> Çoğu AI başlangıç kötü modellerden ölmez. Kötü birim ekonomisinden ölürler. Tek bir GPT-4o çağrısı bir sentin bir kısmını alır. Günde 10 000 kullanıcı 10 çağrı yaparken sadece 250 dolarlık giriş tokeni maliyetini alır. Bir dolarlık ücret almadan önce.
+> Çoğu AI başlangıç şirketi modelde başarısız değil, ancak birim ekonomik yararlarda başarısızdır. Bir kez GPT-4o 调用只需几分之一美分,但一万用户每天调用十次,只输入词元就花费250美元,而你可能还未收取一美元──能存活下来的公司,将将每次 API 调用视为财务交易,而不仅仅是函数调用──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 Lesson 09 (Function Calling)
-**Time:** ~45 minutes
-**Related:**Fase 11 · 15 (Hızlı Kayıtlama)  bu ders uygulama katmanının önbelleğini kapsar (semantik önbelleği, tam hash önbelleği, model yönlendirme).15 ders, sağlayıcı katmanında önbelleği kapsar (Anthropic cache_control, OpenAI otomatik, Gemini CachedContent).
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 09 课（函数调用）
+**Time:** 约 45 分钟
+**相关内容（Related）：**阶段 11 · 15(提示词缓存):本课涵盖应用层缓存(语义缓存、精确哈希缓存、模型路由) ・・・第 15 课涵盖提供商层提示词缓存(Antropic cache_control、OpenAI 自动缓存、Gemini CachedContent) ・・・结合两者可降低50-95% 成本。
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Yeni bir API çağrısı yerine önbellekten tekrarlanan veya benzer sorular için semantik önbelleği uygulayın
-- Teklif sağlayıcılar arasında talep başına maliyetlerin hesaplanması ve token farkında oran sınırlamaları ve bütçe uyarıları uygulaması
-- Hızlı sıkıştırma, model yönlendirme (mavdur karşı ucuza) ve yanıt önbelleği ile maliyet optimizasyonu katmanı oluşturun
-- Farklı sorgu türleri için tam eşleşme, semantik benzerlik ve önbellek önbellek kullanılarak bir katmanlı önbelleğe yönelik bir strateji tasarlayın
+- 实现语义缓存,缓存响应重复或相似查询,避免新API 调用──
+- 计算跨供应商的每请求成本, 实现感知词元的使用量限制流和预算告警.
+- 构建成本优化层,包含提示词压缩、模型路由 (昂贵与便宜模型) 和响应缓存──
+-  farklı sorgu tipleri için, tasarımlar, doğru uyum, kelime benzerliği ve önceki kaydetme aşamaları arasındaki kaydetme stratejilerini birleştirir.
 
-## Sorun
+## 问题(Problem)
 
-RAG chatbotunu inşa edersin. Harika çalışıyor. Kullanıcılar çok seviyor.
+RAG Chatting Machine'i inşa ettin, iyi çalışıyor, kullanıcılar da hoşlanıyor.
 
-Sonra fatura geliyor.
+Sonra da bir tane geldi.
 
-GPT-5 maliyetleri $5 per million input tokens and $Milyon başına 15 adet üretim.$15 input / $Gemini 3 Pro'nun fiyatı 75 dolar.$1.25 input / $5 çıkış. GPT-5 mini $0.25/$2. Aşağıdaki fiyatlar örnek olarak gösterilmektedir; daima sağlayıcıların güncel fiyatlandırma sayfasını kontrol edin.
+GPT-5 / 1 milyon$1.25、输出词元 $10. Claude Opus 4.7                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        $5 / 输出 $25―Gemini 3.1 Pro için giriş$2 / 输出 $12(提示词不超过200K 词元) ――GPT-5-mini 为 $0.25/$2― Aşağıda kullanılan model GPT-4o için$2.50/$10── fiyat sadece örnek olarak,始终查看供应商当前定价页──
 
-İşte yeni başlayanları öldüren matematik:
+Aşağıdaki hesaplar:
 
-- Günlük aktif kullanıcı sayısı 10.000
-- Günde her kullanıcıya 10 soru
-- 1000 giriş simgesi her sorguya (sistem sorgu + bağlam + kullanıcı mesajı)
-- Cevap başına 500 çıkış tokeni
+- 10.000 gün kullanımı...
+- Her kullanıcı günde 10 kez soru sorar.
+- Her sorgu 1000 输入词元(系统提示词 + 上下文 + 用户消息) 』
+- Her seferinde 500 输出词元──
 
-**Daily input cost:**10.000 x 10 x 1.000 / 1.000.000 x $2.50 = **$250/gün**
-**Daily output cost:**10.000 x 10 x 500 / 1.000.000 x $10.00 = **$500/gün**
-**Monthly total:** **$22,500/month**
+**每日输入成本：**10.000 x 10 x 1.000 / 1.000.000 x $2.50 = **$250/天**
+**每日输出成本：**10.000 x 10 x 500 / 1.000.000 x $10.00 = **$500/天**
+**每月合计：** **$22,500/月**
 
-Bu sadece LLM. Ekle gömülmeler, vektör veritabanı barındırma, altyapı.
+Bu da büyük dil model masrafları. Ek olarak, bir konuşma makinesi ayda yaklaşık 30.000 dolarlık bir veri tabanı yönetimi ve altyapısı.
 
-Kötü tarafı: bu soruların %40-60'sı neredeyse kopyalama. Kullanıcılar aynı soruları biraz farklı kelimelerle soruyor. Sistem istekleriniz her sorunun üzerinde aynıdır. Her seferinde fatura alınır. RAG tarafından alınan bağlam belgeleri aynı konu hakkında soran kullanıcılar arasında tekrarlanır.
+Kötü olan şey, %40-60'ın sorgularının neredeyse tekrarlanmasıdır. Kullanıcılar sadece aynı soruyu sormak için farklı yöntemler kullanıyor.
 
-Yetersiz hesaplama için tam bedel ödüyorsunuz.
+Yeterli hesaplar için tüm fiyatı ödeyeceksin.
 
-## Anlaşım
+## 概念(Konsep)
 
-### LLM Çağırışının Maliyet Anatomi
+### Büyük dil model调用的成本构成 (LLM Çağrı'nın Masraf Anatomisi)
 
-Her API çağrısı beş maliyet bileşeni içerir.
+Her API'nin 5 maliyet parçası vardır.
 
 ```mermaid
 graph LR
-    A[User Query] --> B[System Prompt<br/>500-2000 tokens]
-    A --> C[Retrieved Context<br/>500-4000 tokens]
-    A --> D[User Message<br/>50-500 tokens]
-    B --> E[Input Cost<br/>$2.50/1M tokens]
+    A[用户查询] --> B[系统提示词<br/>500-2000 词元]
+    A --> C[检索上下文<br/>500-4000 词元]
+    A --> D[用户消息<br/>50-500 词元]
+    B --> E[输入成本<br/>$2.50/百万词元]
     C --> E
     D --> E
-    E --> F[Model Processing]
-    F --> G[Output Cost<br/>$10.00/1M tokens]
+    E --> F[模型处理]
+    F --> G[输出成本<br/>$10.00/百万词元]
 ```
 
-Sistem istekleri sessiz katil, her talep masrafıyla birlikte gönderilen 1500 tane sistem istekleri.$3.75 per million requests just for that prefix. At 100K requests per day, that is $375 gün -- ayda 11.250 dolar -- asla değişmeyen metin için.
+Sistem ipucu kelimesi gizli maliyet öldürücüdür.$3.75。每天 100K 请求时，就是 $375/天、$11,250/月, ve metin değişmez.
 
-### Sağlayıcı Kayıtlama: İçerilen İndirimler
+### 提供商缓存:内置折扣(Satıcı Kayıtlama: İçeri Girilen Ravvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
 
-Tüm üç büyük sağlayıcı 2026 yılında sağlayıcı tarafında hızlı önbelleğe sahip olmakta bulunmaktadır, ancak mekanikler farklıdır.
+2026 yılında üç ana tedarikçi hizmet sunucuları olarak belirtilmiştir.
 
-| Provider | Mechanism | Discount | Minimum | Cache Duration |
+| 提供商 | 机制 | 折扣 | 最小长度 | 缓存时长 |
 |----------|-----------|----------|---------|----------------|
-| Anthropic | Explicit cache_control markers | 90% on cache hits (pay 25% extra on write) | 1,024 tokens (Sonnet/Opus), 2,048 (Haiku) | 5 min default; 1h extended (2x write premium) |
-| OpenAI | Automatic prefix matching | 50% on cache hits | 1,024 tokens | Best-effort up to 1 hour |
-| Google Gemini | Explicit CachedContent API | ~75% reduction (plus storage) | 4,096 (Flash) / 32,768 (Pro) | User-configurable TTL |
+| Anthropic | 显式 cache_control 标记 | 命中时优惠 90%（写入额外付 25%） | 1,024 词元（Sonnet/Opus），2,048（Haiku） | 默认 5 分钟；可延长至 1 小时（2 倍写入价格） |
+| OpenAI | 自动前缀匹配 | 命中时优惠 50% | 1,024 词元 | 尽力保留，最长 1 小时 |
+| Google Gemini | 显式 CachedContent API | 降低约 75%（另收存储费） | 4,096（Flash）/ 32,768（Pro） | 用户可配置 TTL |
 
-**Anthropic's approach**İletişim mesajının bölümlerini işaretle`cache_control: {"type": "ephemeral"}`İlk talep %25 yazma ödemesi ödenir. Aynı önlük ile sonraki talepler %90 indirim alır. 2000 tokenli bir sistem bu maliyetleri gösterir.$0.005 normally costs $0.000625'in önbelleğe girdiği 100 bin'den fazla talebi, günde 437.50 dolar tasarruf ediyor.
+**Anthropic 的方式**Bu açık bir kayıp.`cache_control: {"type": "ephemeral"}`标记提示词片段──首次请求支付25% 写入溢价,后续相同前请求优惠90%──通常花费 $0.005 的 2,000 词元系统提示词，命中缓存时只需 $0.000625―100K tekrar talep her gün 437.50$
 
-**OpenAI's approach**Bu, bir önceki talebe eşleşen herhangi bir önbellek için %50 indirim sağlar.
+**OpenAI 的方式**%50'lik, işaretlenmemesi gerekmektedir.
 
-### Semantik Kayıtlama: Özel Sınıfınız
+### 语义缓存:自定义层(Semantic Caching: Your Custom Layer)
 
-Provider önbelleği sadece aynı önbellekler için çalışır. Semantik önbelleği daha zor olan durumu ele alır: aynı anlamlı farklı sorgular.
+提供商缓存只对相同前有效──语义缓存处理更难的情况:不同查询具有相同意义──
 
-"Dönüş politika nedir?" ve "Bir öğeyi nasıl iade edebilirim?" farklı dizilerdir ancak aynı niyetlerdir.
+退货政策是什么?与我该如何退货?字符串不同,意图却相同──语义缓存对查询产生嵌入、计算余弦相似度,相似度超过值(通常 0.92-0.95) 时返回缓存响应──
 
 ```mermaid
 flowchart TD
-    A[User Query] --> B[Embed Query]
-    B --> C{Similar query<br/>in cache?}
-    C -->|sim > 0.95| D[Return Cached Response]
-    C -->|sim < 0.95| E[Call LLM API]
-    E --> F[Cache Response<br/>with Embedding]
-    F --> G[Return Response]
+    A[用户查询] --> B[生成查询嵌入]
+    B --> C{缓存中有<br/>相似查询？}
+    C -->|sim > 0.95| D[返回缓存响应]
+    C -->|sim < 0.95| E[调用大语言模型 API]
+    E --> F[缓存响应<br/>及嵌入]
+    F --> G[返回响应]
     D --> G
 ```
 
-Bu nedenle, bu işlemlerin en iyi şekilde yapılması için, bu işlemlerin en iyi şekilde yapılması için, bu işlemlerin en iyi şekilde yapılması için, bu işlemlerin en iyi şekilde yapılması için, bu işlemlerin en iyi şekilde yapılması için, bu işlemlerin en iyi şekilde yapılması için, bu işlemlerin en iyi şekilde yapılması için, bu işlemlerin en iyi şekilde yapılması için, bu işlemlerin en iyi şekilde yapılması için, bu işlemlerin yapılması için gerekli olan işlemlerin yapılması için, bu işlemlerin yapılması için, bu işlemlerin yapılması için gerekli olan işlemlerin yapılması için, bu işlemlerin yapılması için gerekli olan işlemlerin yapılması için, bu işlemlerin yapılması için gerekli olan işlemlerin yapılması için, bu işlemlerin yapılması için gerekli olan işlemlerin yapılması için, bu işlemlerin yapılması için, bu işlemlerin yapılması için gerekli olan işlemlerin yapılması için, bu işlemlerin yapılması için, bu işlemlerin yapılması için, bu işlemlerin yapılması için, bu işlemlerin yapılması için, bu işlemlerin yapılması için, bu işlemlerin yapılması için, bu işlemlerin yapılması için, bu işlemlerin yapılması için, yapılması gereken bir işlemlerin yapılması için, yapılması gerekmektedir.
+嵌入成本可以忽略──OpenAI metin gömülmesi-3-small 每百万词元 $0.02──
 
-### Tam Kaşlama: Hash ve Düzleşme
+### 精确缓存:哈希与匹配(Düzgün önbelleğe: Hash and Match)
 
-Deterministik çağrılar için (temperatür = 0, aynı model, aynı önbellek), tam önbellekleme daha basit ve daha hızlıdır.
+Bu nedenle, bu konudaki tüm kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kontrol etmek için, kaydı kullanmak için, kaydı kullanmak için, kaydı kullanmak için, kaydı kullanmak için, kaydı kullanmak için, kaydı kullanmak için, kaydı kullanmak için, kaydı kullanmak için, kaydı kullanmak için, kaydı kullanmak için, kaydı kullanmak için, kaydetti.
 
-Bu mükemmel bir şekilde işe yarıyor:
-- Sistem istekleri + sabit bağlam + aynı kullanıcı sorguları
-- Aynı araç tanımları ile fonksiyon çağrısı
-- Aynı belgeyi birden fazla kez işlediği seri işleme
+Çok uygun:
+- 系统提示词 + 固定上下文 + 相同用户查询──
+- Use the same tool defined function调用──
+- Aynı dosya birçok kez toplanmıştır.
 
-### Ödül Sınırlaması: bütçenizi koruyun
+### 限流:保护预算(Satın sınırlaması: bütçenizi korumak)
 
-Sınır sınırlaması sadece adaletle ilgili değil, hayatta kalmakla ilgili.
+限流不只是公平问题,也关乎生存──
 
-**Token bucket algorithm:**Bu, bir ortalama oran uygulayarak patlamalara (topu bir anda kullanın) izin verir.
+**令牌桶算法（Token bucket algorithm）：**Her kullanıcıda N'lik bir kutu, R'nin hızıyla doldurulur.
 
-**Per-user quotas:**Kullanıcı seviyesine göre günlük/aylık token limitleri belirle.
+**每用户配额（Per-user quotas）：**按用户级设置每日/每月词元上限──
 
-| Tier | Daily Token Limit | Max Requests/min | Model Access |
+| 等级 | 每日词元上限 | 每分钟最大请求数 | 可用模型 |
 |------|------------------|------------------|-------------|
-| Free | 50,000 | 10 | GPT-4o-mini only |
-| Pro | 500,000 | 60 | GPT-4o, Claude Sonnet |
-| Enterprise | 5,000,000 | 300 | All models |
+| 免费（Free） | 50,000 | 10 | 仅 GPT-4o-mini |
+| 专业（Pro） | 500,000 | 60 | GPT-4o、Claude Sonnet |
+| 企业（Enterprise） | 5,000,000 | 300 | 所有模型 |
 
-### Yollama Modelli: Doğru İş için Doğru Model
+### 模型路由:任务与模型匹配(Model Routing: Doğru İş için Doğru Model)
 
-Her sorunun GPT-4o'ya ihtiyacı yoktur.
+Her sorunun GPT-4o olması gerekmiyor.
 
-"Dükkan kaçta kapanıyor?"$10/M-output model. GPT-4o-mini at $0.60 / M çıkışı mükemmel bir şekilde çalışır. Claude Haiku $ 1.25 / M çıkışı ile çalışır. basit bir sınıflandırıcı ucuz modellere ucuz sorguları ve pahalı modellere karmaşık sorguları yönlendirir.
+商店几点关门? 不需要每百万输出词元 $10 的模型。GPT-4o-mini 每百万输出 $0.60 Çok iyi işleyebilir, Claude Haiku Her milyon çıkış 1.25 $ da işleyebilir.
 
 ```mermaid
 flowchart TD
-    A[User Query] --> B[Complexity Classifier]
-    B -->|Simple: lookup, FAQ| C[GPT-4o-mini<br/>$0.15/$0.60 per 1M]
-    B -->|Medium: analysis, summary| D[Claude Sonnet<br/>$3.00/$15.00 per 1M]
-    B -->|Complex: reasoning, code| E[GPT-4o / Claude Opus<br/>$2.50/$10.00+]
+    A[用户查询] --> B[复杂度分类器]
+    B -->|简单：查询、常见问题| C[GPT-4o-mini<br/>每百万 $0.15/$0.60]
+    B -->|中等：分析、摘要| D[Claude Sonnet<br/>每百万 $3.00/$15.00]
+    B -->|复杂：推理、代码| E[GPT-4o / Claude Opus<br/>$2.50/$10.00+]
 ```
 
-İyi ayarlanmış bir yönlendirme sadece model maliyetlerinde %40-70% tasarruf eder.
+调优良路由器, sadece model maliyeti üzerinde tasarruf edebilirsiniz 40-70%
 
-### Maliyetleri takip etmek: Parayı nereye götürdüğünü bil
+### 成本跟踪:了解资金去向(Kost Tracking: Bilirsin para nereye gidiyor)
 
-Ölçmediğiniz şeyi optimize edemezsiniz. Her API çağrısını kaydetin:
+Not Not Notation: Not Not Notation: Not Not Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation: Notation is notation is notation of notation: Notation: Notation is notation is notation of notation.
 
-- Zaman damgası
-- Model adı
-- Girit simgeler
-- Çıktı tokens
-- Gecikme (ms)
-- Hesaplanmış maliyet ($)
-- Kullanıcı Kimliği
-- Önbelleği vurma/kaybolma
-- Başvuru kategorisi
+- Zamanı.
+- Model adı:
+- 输入词元──
+- 输出词元──
+- 延迟(毫秒) 』
+- 计算成本(美元)。
+- Kullanıcı Kimliği.
+- 缓存命中/未命中──
+- Lütfen sınıfını sor.
 
-Bu veriler hangi özelliklerin pahalı olduğunu, hangi kullanıcıların ağır tüketicileri olduğunu ve nerede önbelleğin en fazla etkisi olduğunu ortaya koyuyor.
+Bu veriler, hangi işlevlerin en pahalı olduğunu, hangi kullanıcıların en çok tükettiğini ve hangi yerlerin en çok etkilendiğini ortaya koyuyor.
 
-### Toplu Satış: Toplu indirimler
+### 批处理:批量折扣(batching: Bulk Discount)
 
-OpenAI'nin Batch API'si istekleri %50 indirimle asinkron olarak işliyor. 50 bin kadar istek gönderir ve sonuçlar 24 saat içinde geri gelir.
+OpenAI Batch API 异步处理请求,优惠 50%──一批最多提交 50,000 个请求,结果在 24 小时内回复──
 
-İçişleri kullanmak:
-- Gece belge işleme
-- Toplu sınıflandırma
-- Değerlendirme süreleri
-- Verileri zenginleştirme boru hattları
+批处理适用于:
+- Gece arşiv işlemi.
+- Satış sınıfı
+- 评估运行──
+- Veri artırma 流水線
 
-Gerçek zamanlı kullanıcılarla ilgili sorular için değil (kenaklık meseleleri).
+Geçerli olarak kullanıcıya yönelik gerçek zamanlı sorgular için uygulanmaz.
 
-### Bütçe Alarmları ve Çevre Kesmeler
+### 预算告警与断器(Büdce Alarmları ve Çeviri Kesicileri)
 
-Bir devre kesici, bir sınırın üzerine düştüğünde harcamaları durdurur.
+断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断器 断量 断量   断量                                                                                                                                    
 
-Üç eşiği belirle:
-1. **Warning**(Büdce'nin %70'i): uyarı gönder
-2. **Throttle**(Büdçenin %85'i): Sadece daha ucuz modellere geçiş
-3. **Stop**(Büdce'nin %95'i): Yeni talepleri reddetmek, sadece önbelleğe alınan cevapları göndermek
+设置三个值:
+1. **警告（Warning）**(Budget 70%): İletişim
+2. **节流（Throttle）**(Budget 85%): sadece kullanımı için değiştirilmiştir.
+3. **停止（Stop）**(Budget 95%): yeni talepleri reddetmek, sadece geri dönmek
 
-### Optimizasyon Düğmesi
+### 优化技术(Optimization Stack)
 
-Bu teknikleri sırayla uygulayın.
+Bu tekniklerin uygulanması, her aşamada önde gelen aşamada üst üste gelirler oluşturur.
 
-| Layer | Technique | Typical Savings | Implementation Effort |
+| 层 | 技术 | 典型节省 | 实现工作量 |
 |-------|-----------|----------------|----------------------|
-| 1 | Provider prompt caching | 30-50% | Low (add cache markers) |
-| 2 | Exact caching | 10-20% | Low (hash + dict) |
-| 3 | Semantic caching | 15-30% | Medium (embeddings + similarity) |
-| 4 | Model routing | 40-70% | Medium (classifier) |
-| 5 | Rate limiting | Budget protection | Low (token bucket) |
-| 6 | Prompt compression | 10-30% | Medium (rewrite prompts) |
-| 7 | Batching | 50% on eligible | Low (batch API) |
+| 1 | 提供商提示词缓存 | 30-50% | 低（添加缓存标记） |
+| 2 | 精确缓存 | 10-20% | 低（哈希 + 字典） |
+| 3 | 语义缓存 | 15-30% | 中（嵌入 + 相似度） |
+| 4 | 模型路由 | 40-70% | 中（分类器） |
+| 5 | 限流 | 保护预算 | 低（令牌桶） |
+| 6 | 提示词压缩 | 10-30% | 中（重写提示词） |
+| 7 | 批处理 | 合适请求优惠 50% | 低（批处理 API） |
 
-1-5 katmanları uygulayan bir RAG uygulaması genellikle maliyetleri $22,500/month to $Bu, pist yakmakla bir iş kurmak arasındaki fark.
+RAG uygulaması 1-5 katılardan sonra, maliyet genellikle$22,500/月降至 $4,000-6,000/mon. Bu, hayatta kalmak için harcadığınız paraları mı yoksa bir iş kurmanız mı karar verir.
 
-### Gerçek Para: Ön ve Son
+### 实际节省:前后对比(Gerçek tasarruf: Ön ve sonrası)
 
-İşte 10 bin DAU'yu hizmet veren RAG chatbot için gerçek bir çöküş.
+Aşağıda bir hizmet bulunmaktadır.
 
-| Metric | Before Optimization | After Optimization | Savings |
+| 指标 | 优化前 | 优化后 | 节省 |
 |--------|--------------------|--------------------|---------|
-| Monthly LLM cost | $22,500 | $5,200 | 77% |
-| Avg cost per query | $0.0075 | $0.0017 | 77% |
-| Cache hit rate | 0% | 52% | -- |
-| Queries routed to mini | 0% | 65% | -- |
-| P95 latency | 2,800ms | 900ms (cache hits: 50ms) | 68% |
-| Monthly embedding cost | $0 | $180 | (new cost) |
-| Total monthly cost | $22,500 | $5,380 | 76% |
+| 每月大语言模型成本 | $22,500 | $5,200 | 77% |
+| 平均每查询成本 | $0.0075 | $0.0017 | 77% |
+| 缓存命中率 | 0% | 52% | -- |
+| 路由到 mini 的查询 | 0% | 65% | -- |
+| P95 延迟 | 2,800ms | 900ms（缓存命中：50ms） | 68% |
+| 每月嵌入成本 | $0 | $180 | （新增成本） |
+| 每月总成本 | $22,500 | $5,380 | 76% |
 
-Semantik önbelleğe yerleştirme maliyeti (ayda 180 dolar) önbelleğe giriş yapıldıktan sonraki ilk saat içinde kendi başına ödenir.
+Bu işlemin başlaması için, bu işlemin başlaması için, %2'den %2'e kadar ücretli olarak yapılacaktır.
 
 ```figure
 semantic-cache
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Maliyet Hesaplayıcı
+### 第 1 步: Cost kalkulator (Kost hesaplayıcı)
 
-Büyük modeller için mevcut fiyatları bilen bir token maliyet hesaplayıcısı oluşturun.
+构建掌握主要模型当前定价的词元成本计算器──
 
 ```python
 import hashlib
@@ -257,9 +257,9 @@ def calculate_cost(model, input_tokens, output_tokens, cached_input_tokens=0):
     }
 ```
 
-### İkinci Adım: Tam Kayıt
+### 第 2 步:精确缓存(Exact Cache)
 
-Tam bir istekle işaretleyin ve aynı istekler için önbelleğe alınmış yanıtları geri verin.
+Bu nedenle, bu soruların cevaplarını tekrar tekrar göndermek için,
 
 ```python
 class ExactCache:
@@ -312,9 +312,9 @@ class ExactCache:
         }
 ```
 
-### Adım 3: Semantik Kayıt
+### 第 3 步:语义缓存(Semantik Kaş)
 
-Sorguları yerleştir ve benzerlik bir eşiği aşırınca önbelleğe alınan yanıtları geri gönder.
+Özgür sorgu yerleştirme, benzerlik  değerinden fazla  değer  zaman geri depolama 
 
 ```python
 def simple_embed(text):
@@ -386,9 +386,9 @@ class SemanticCache:
         }
 ```
 
-### 4. Adım: Sınır sınırı
+### 第 4 步:限流器 (Satın Limiter)
 
-Bir kullanıcı başına kvotalar ile token kova oranı sınırlayıcı.
+带每用户配额的令牌桶限流器──
 
 ```python
 class TokenBucketRateLimiter:
@@ -456,9 +456,9 @@ class TokenBucketRateLimiter:
         }
 ```
 
-### Adım 5: Maliyet izleme
+### 第5 步: Cost Followers (Kost Takipçisi)
 
-Her çağrıyu kaydet ve çalıştırma toplamlarını hesapla.
+记录每调用,计算累计总额──
 
 ```python
 class CostTracker:
@@ -538,9 +538,9 @@ class CostTracker:
         }
 ```
 
-### Adım 6: Model yönlendiricisi
+### 第 6 步:模型路由器(Model Router)
 
-Yol sorgularını en ucuz modelle yönlendirin.
+Sorgu yoluyla en ucuz modelini ele alabilecektir.
 
 ```python
 SIMPLE_KEYWORDS = ["what time", "hours", "address", "phone", "price", "return policy", "hello", "hi", "thanks", "yes", "no"]
@@ -567,7 +567,7 @@ def route_model(query, tier="pro"):
     return {"query": query, "complexity": complexity, "model": model, "tier": tier}
 ```
 
-### Adım 7: Demo çalıştır
+### 第 7 步:运行演示(Demo'yu çalıştır)
 
 ```python
 def simulate_llm_call(model, query):
@@ -752,9 +752,9 @@ if __name__ == "__main__":
     run_demo()
 ```
 
-## Kullan
+## 实际使用(Yapın)
 
-### Antropik Cevap Kayıtlama
+### Antropik 提示词缓存(Antropik Cevap Kayıtlama)
 
 ```python
 # import anthropic
@@ -779,9 +779,9 @@ if __name__ == "__main__":
 # print(f"Cache read tokens: {response.usage.cache_read_input_tokens}")
 ```
 
-İlk arama önbelleğe yazılır (25% premium). Aynı sistem uyarı önbellek ile yapılan her sonraki arama önbelleğinden okunuyor (90% indirim). Önbelleğin süresi 5 dakika ve her vurmada zamanlayıcıyı yeniden ayarlıyor.
+İlk kez kayda yazma 溢价 25%) 后续相同系统提示词前的调用读取缓存 优惠 90%) 缓存持续 5 分钟,每次命中重置计时器──
 
-### OpenAI Otomatik Kaşlama
+### OpenAI 自动缓存(OpenAI Otomatik Kaşlama)
 
 ```python
 # from openai import OpenAI
@@ -801,9 +801,9 @@ if __name__ == "__main__":
 # print(f"Completion tokens: {response.usage.completion_tokens}")
 ```
 
-OpenAI otomatik olarak önbelleğe kaydedilir. Son bir talebe uyan 1.024+ token'ın herhangi bir önbellekini %50 indirim alır.`prompt_tokens_details.cached_tokens`İşe yarıyor mu diye cevap vermeye çalışıyoruz.
+OpenAI otomatik depolama. Yakın dönemli isteklerin tümü, uzunluğu en az 1.024 词元的提示词前都优惠 50%.`prompt_tokens_details.cached_tokens`验证是否生效──
 
-### OpenAI Batch API
+### OpenAI 批处理 API(OpenAI Batch API)
 
 ```python
 # import json
@@ -832,9 +832,9 @@ OpenAI otomatik olarak önbelleğe kaydedilir. Son bir talebe uyan 1.024+ token'
 # print(f"Batch ID: {batch.id}, Status: {batch.status}")
 ```
 
-Batch API tüm tokenlere %50 indirim sağlar. Sonuçlar 24 saat içinde gelir. Gerçek zamanlı olmayan iş yükleri için mükemmel: değerlendirmeler, veri etiketleme, toplu özetleme.
+Tüm kelimeler için seri API %50,24 saat içinde geri dönüş sonucu, çok uygun olmayan gerçek zamanlı çalışma yükü: değerlendirme, veri etiketleri, toplama özetleri
 
-### Üretim Semantik Kayıt Redis ile
+### kullan Redis 构建生产语义缓存(Production Semantic Cache with Redis)
 
 ```python
 # import redis
@@ -863,50 +863,50 @@ Batch API tüm tokenlere %50 indirim sağlar. Sonuçlar 24 saat içinde gelir. G
 #     return None
 ```
 
-Yapım sırasında, doğrusal taramayi vektör endeksiyle değiştirin (Redis vektör arama, Pinecone veya pgvector).
+生产环境将线性扫描替换为向量索引(Redis Vector Search、Pinecone 或 pgvector)。线性扫描适用于不超过 1,000 条记录,超过后使用近似近邻(ANN)实现$O(\log n)$Sorgulamak.
 
-## Gönder
+## 交付产物(Gemiş Ol)
 
-Bu ders bize çok yararlı .`outputs/prompt-cost-optimizer.md`- LLM başvurunuzu analiz eden ve tahmin edilen tasarruf ile özel maliyet optimizasyonlarını öneren tekrar kullanılabilir bir istek.
+本课产 出 `outputs/prompt-cost-optimizer.md`,可复用提示词,大语言模型应用的分析,推具体成本优化并估算节省的推,
 
-Ayrıca üretir `outputs/skill-cost-patterns.md`-- doğru önbelleğe alma stratejisini seçmek için bir karar çerçevesini, hız sınırlama yapılandırmasını ve kullanım durumunuz için yönlendirme kuralları modeli.
+Üretim`outputs/skill-cost-patterns.md`, belirli durumlar için uygun depolama stratejisi, sınırlı akım konumu ve model yol kurallarının karar çerçevesini seçmek,
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Implement LRU eviction for the semantic cache.**En eski ilk çıkışını en az kullanılanına değiştirin. Her giriş için son erişim saatini takip edin ve önbelleği dolu olduğunda en eski erişim saatini kullanın. 100 sorudan fazla iki strateji arasında isabet oranlarını karşılaştırın.
+1. **为语义缓存实现 LRU 淘汰。**Bu nedenle, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyuyu
 
-2. **Build a cost projection tool.**API çağrılarının bir günlüğünü (CostTracker günlüğünü) göz önüne alarak, aylık maliyeti sonraki 7 günlük ortalama üzerine göre tahmin edin. Hafta günü/haftason kalıplarını hesaplayın. Tahmin edilen aylık maliyet bütçeden %20'den fazla ise uyarı tetikleyin.
+2. **构建成本预测工具。**给定 API 调用日志(CostTracker 日志), yakın zamanda 7 天 ortalama değer tahmin aylık maliyet,考虑工作日/周末模式──预计月成本超预算 20% 以上时触发告警──
 
-3. **Implement tiered semantic caching.**İki benzerlik eşiği kullanın: yüksek güven hitleri için 0,98 (her an geri dönün) ve orta güven hitleri için 0,90 (bir sorumluluk dışı bildirimi ile geri dönün: "Önümüzdeki benzer bir soruya dayanarak"...).
+3. **实现分层语义缓存。**İki benzerlik seviyesine göre  değer: 0.98  yüksek güven                                                                                                                                                                                                                                                       
 
-4. **Build a model routing classifier.**Anahtar kelime tabanlı sınıflandırıcıyı yerleştirme tabanlı bir sınıflandırıcı ile değiştirin. 50 etiketli sorgu (sadece/orta/koşkulu) yerleştirin, sonra en yakın etiketli örneği bulmakla yeni sorguları sınıflandırın. 20 sorguyla bir test seti ile sınıflandırma doğruluğunu ölçün.
+4. **构建模型路由分类器。**Bu, bir dizi yeni sorguya dönüştürülmüştür. Bu sorguya göre, bir dizi yeni sorguya dönüştürülmüştür.
 
-5. **Implement a circuit breaker with degradation levels.**%70 bütçeye göre, bir uyarı kaydedin. %85'de tüm yönlendirmeyi en ucuz modele (gpt-4o-mini) otomatik olarak değiştirin. %95'de sadece önbelleğe alınmış cevaplar sunuyor ve yeni sorguları reddediyor. $1.00 bütçesine karşı 1.000 istek simülasyonu yaparak test yapın ve her eşiğin tetiklendiğini doğru şekilde doğrulayın.
+5. **实现带降级等级的熔断器。**Bu nedenle, bu yeni bir programın başlatılması için %75'i, %85'i, %95'i, %95'i, %75'i, %75'i, %75'i, %75'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i, %5'i ve %5'i, %5'i, %5'i, %5's, %5's, %5's, %5's, %5's, %5's, %5's, %5's,%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prompt caching | "Cache the system prompt" | Provider-level caching where repeated prompt prefixes get a discount (90% Anthropic, 50% OpenAI) -- no code changes for OpenAI, explicit markers for Anthropic |
-| Semantic caching | "Smart caching" | Embedding the query, computing similarity to past queries, and returning the cached response if similarity exceeds a threshold -- catches paraphrases that exact matching misses |
-| Exact caching | "Hash caching" | Hashing the full prompt (model + messages + temperature) and returning the cached response for identical inputs -- only works for temperature=0 deterministic calls |
-| Token bucket | "Rate limiter" | An algorithm where each user has a bucket of N tokens that refills at rate R per second -- allows bursts up to N while enforcing an average rate of R |
-| Model routing | "Cheapskate routing" | Using a classifier to send simple queries to cheap models (GPT-4o-mini, Haiku) and complex queries to expensive models (GPT-4o, Opus) -- saves 40-70% on model costs |
-| Cost tracking | "Metering" | Logging every API call with model, tokens, latency, cost, and user ID so you know exactly where money goes and which features are expensive |
-| Circuit breaker | "Kill switch" | Automatically degrading service (cheaper models, cached-only) or stopping requests entirely when spending approaches the budget limit |
-| Batch API | "Bulk discount" | OpenAI's asynchronous processing at 50% discount -- submit up to 50,000 requests, get results within 24 hours |
-| Prompt compression | "Token diet" | Rewriting system prompts and context to use fewer tokens while preserving meaning -- shorter prompts cost less and often perform better |
-| Cache hit rate | "Cache efficiency" | The percentage of requests served from cache instead of calling the LLM -- 40-60% is typical for production chatbots, saves proportionally on cost |
+| 提示词缓存（Prompt caching） | “缓存系统提示词” | 提供商层缓存，重复前缀享受折扣（Anthropic 90%，OpenAI 50%）；OpenAI 不需改代码，Anthropic 要显式标记 |
+| 语义缓存（Semantic caching） | “智能缓存” | 嵌入查询、计算与历史查询相似度，超过阈值就返回缓存响应；能捕获精确匹配遗漏的改写 |
+| 精确缓存（Exact caching） | “哈希缓存” | 对完整提示词（模型 + 消息 + 温度）取哈希，相同输入返回缓存响应；仅适用于 temperature=0 的确定性调用 |
+| 令牌桶（Token bucket） | “限流器” | 每用户容量 N、每秒补充 R 的桶，允许最多 N 的突发，同时限制平均速率 R |
+| 模型路由（Model routing） | “省钱路由” | 分类器将简单查询交给便宜模型（GPT-4o-mini、Haiku），复杂查询交给昂贵模型（GPT-4o、Opus），节省 40-70% 模型成本 |
+| 成本跟踪（Cost tracking） | “计量” | 记录每次 API 调用的模型、词元、延迟、费用和用户 ID，明确资金去向及昂贵功能 |
+| 熔断器（Circuit breaker） | “切断开关” | 支出接近预算上限时自动降级（便宜模型、仅缓存）或完全停止请求 |
+| 批处理 API（Batch API） | “批量折扣” | OpenAI 异步处理，优惠 50%；最多提交 50,000 请求，24 小时内返回 |
+| 提示词压缩（Prompt compression） | “词元节食” | 重写系统提示词和上下文，在保留含义的同时减少词元；短提示词更便宜，效果也常更好 |
+| 缓存命中率（Cache hit rate） | “缓存效率” | 从缓存响应而不调用模型的请求比例；生产聊天机器人通常为 40-60%，成本同比例节省 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Anthropic Prompt Caching Guide](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)-- Anthropic'in açık cache_control işaretçileri, fiyatlandırma ve cache yaşam süresi davranışları için resmi belgeleri
-- [OpenAI Prompt Caching](https://platform.openai.com/docs/guides/prompt-caching)-- OpenAI'nin otomatik önbelleği, kullanımı alanları üzerinden önbelleği vurmalarını nasıl doğrulayacağınız ve en az önbelleğin uzunluğu
-- [OpenAI Batch API](https://platform.openai.com/docs/guides/batch)-- Asinkron işleme için %50 indirim, JSONL biçimi, 24 saatlik tamamlama penceresi ve 50K talep sınırları
-- [GPTCache](https://github.com/zilliztech/GPTCache)-- açık kaynaklı semantik önbelleğe kaydetme kütüphanesi, birden fazla yerleştirme arka planlarını, vektör mağazalarını ve çıkarma politikalarını destekler
-- [Martian Model Router](https://docs.withmartian.com)-- her soruyu ele alabilecek en ucuz modeli otomatik olarak seçen üretim modeli yönlendirme
-- [Not Diamond](https://www.notdiamond.ai)-- ML tabanlı model yönlendirici, trafik modellerinizden, sağlayıcılar arasında maliyet/kalitelik pazarlamalarını optimize etmek için öğrenir
-- [Helicone](https://www.helicone.ai)-- LLM gözlemleme platformu, maliyet izleme, önbelleğe kaydetme, oran sınırlaması ve bütçe uyarıları ile vekil katman olarak
-- [Dean & Barroso, "The Tail at Scale" (CACM 2013)](https://research.google/pubs/the-tail-at-scale/)-- gecikme, geçiş, TTFT/TPOT yüzdeleri ve koruma talepleri; arkasındaki maliyet modeli "P95'e uyan en ucuz modeli seçin".
-- [Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention" (SOSP 2023)](https://arxiv.org/abs/2309.06180)- vLLM kağıdı; neden KV-cache + sürekli serileme, akılsız sunucuları 24x'te, alt katman "caching ve maliyet" altında geçirir.
-- [Dao et al., "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning" (ICLR 2024)](https://arxiv.org/abs/2307.08691)-- çekirdek seviyesindeki maliyet azaltımı önbelleğe girmeye yönelik ortogonal; tüm maliyet eğri resmi için spekülasyonsal çözme ve GQA ile birlikte okuyun.
+- [Anthropic 提示词缓存指南](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching): açık cache_control 标记、定价及缓存生命周期 davranışlarının resmi dosyası。
+- [OpenAI 提示词缓存](https://platform.openai.com/docs/guides/prompt-caching): Otomatik缓存、通过使用 字段验证命中及最小前长度──
+- [OpenAI Batch API](https://platform.openai.com/docs/guides/batch)%50  JSONL  Format  24 saat tamamlama penceresi ve 50K Rızıklar sınırlaması
+- [GPTCache](https://github.com/zilliztech/GPTCache): destek çok çeşitli yerleştirme arka uçları, ıntılama depolama ve çıkış stratejileri açık kaynaklı ifade bekleme depoları
+- [Martian Model Router](https://docs.withmartian.com): üretim modeli yolları, otomatik olarak her sorgu için en ucuz modeli seçmek için başarılır.
+- [Not Diamond](https://www.notdiamond.ai): Makine öğrenimi tabanlı model yolcu, akım modüsünden öğrenme, sağlayıcıların arasındaki maliyet ve kalite ağırlığını optimize etmek
+- [Helicone](https://www.helicone.ai)Bu, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer alanın, bir diğer bir diğerine de diğerine de diğer alanı, bir diğer alanın, bir diğer bir de diğerine de diğerine de diğerine de diğerine daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha
+- [Dean 与 Barroso，《规模化系统中的尾部（The Tail at Scale）》（CACM 2013）](https://research.google/pubs/the-tail-at-scale/)Bu nedenle, P95'in en ucuz modeli için seçeneği kullanmak için daha fazla ücret talep edilmektedir.
+- [Kwon 等，《使用 PagedAttention 高效管理大语言模型服务内存（Efficient Memory Management for Large Language Model Serving with PagedAttention）》（SOSP 2023）](https://arxiv.org/abs/2309.06180):vLLM 论文;分页 KV 缓存 + 连续批处理为何能让吞吐量达到朴素服务器的24倍,是缓存与成本低的基础设施层──
+- [Dao 等，《FlashAttention-2：通过更好的并行性和工作划分加速注意力（FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning）》（ICLR 2024）](https://arxiv.org/abs/2307.08691): bağımsız olarak öneriler sözcüğü缓存的内核级降本;结结结推测解码和GQA 阅读,理解完整成本曲线──

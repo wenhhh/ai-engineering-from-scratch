@@ -1,72 +1,72 @@
-# Ajan Devlet Makineleri  Grafikler, düğmeler, Kontrol Noktalar
+# 智能体状态机:图、节点与检查点(Agent Devlet Makineleri  Grafikler, düğümler, kontrol noktaları)
 
-> Elle yazılmış bir ReAct döngüsü bir `while True`Bu, bir açık grafik olarak yazılan aynı döngüdür. kontrol noktası, kesinti, dal ve zaman yolculuğu yapabileceğiniz bir şey.
+> Handwriting ReAct  döngüsü bir `while True`△ Aynı döngüyü açık bir tabloya yazmak, △ kontrol noktasını kaydetmek, △ kesintisi, △ kesintisi, △ geri dönmek, △ tarihi durumuna geri dönmek.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11 · 09 (Function Calling), Phase 11 · 14 (Model Context Protocol)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 11 · 09（函数调用，Function Calling）、阶段 11 · 14（模型上下文协议，Model Context Protocol）
+**Time:** 约 75 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir fonksiyon çağıran ajan göndersiniz. Üç tur için çalışır, sonra bir şey ters gider: model 500'i geri veren bir aracı dener, kullanıcı görev ortasında fikrini değiştirir veya ajan bir siparişi insan imzasız geri ödeme yapmaya karar verir.`while True:`Bu, bir demo'dan sonra gönderdiğiniz an, ajan ya işe yaradı ya da çalışmadı.
+Bu durumda, bir akıllı cihazın normal çalışması için üç sıra kullanılır ve bir sorun ortaya çıkar: model deneme aracı 500'e geri döner, kullanıcı görev sırasında fikrini değiştirir veya bir akıllı cihazın imzasız onaylanması için bir sipariş geri ödeme kararını verir.`while True:`循环没有子(Hook) ・・・You cannot pause, cannot return, nor can open a branch to explore  If the model chooses another tool ── Once the super-appearance range is delivered, the intelligent body becomes a black box that can only know success or failure──
 
-Bir sonraki adım, gördüğünüzde açık olur. Ajan zaten bir devlet makinesi  sistem tesisi artı mesaj geçmişi artı bekleyen araç çağrıları artı bir sonraki eylem. Devlet makinesini açık bir şekilde yapın: "model düşünür", "bir araç çalışır", "bir insan onaylar" ve aralarındaki koşullu geçişler için kenarlar. Grafiğin açık olduğu zaman, harness dört şeyi ücretsiz olarak alır: kontrol noktası (adılar arasında durum kaydet), kesintiler (insan için durak), akış (akış tokeni ve ara olaylar) ve zaman yolculuğu (önceki bir duruma geri dönüp farklı bir dal denemek).
+Bu noktayı netleştirdikten sonra, bir sonraki adım çok netleşmiş olur: Zeki vücut aslında durum makinesiydi. Bu durum makinesi, sistem önerisi, haber tarihi, yürütme araçları, uygulama ve sonraki hareketi oluşturur. Bu durum makinesi, bir kenara geçerek, bunların arasındaki koşulları ifade eder.
 
-Bu soyutlamanın referans uygulanması LangGraph. LangChain anlamında bir ajan çerçevesidir ("burada bir AgentExecutor, iyi şanslar"). Birinci sınıf durum, birinci sınıf ısrar ve birinci sınıf kesintilerle bir grafik çalıştırma süresi.
+Bu soyut referans gerçekleştirilmesi LangGraph değildir. LangChain anlamında bir akıllı beden çerçevesidir. Bu sadece bir Ajan Eksekucümanı sağlamaz. Geri kalan sorunları kendin halledebilirsin.
 
-## Anlaşım
+## 概念(Konsep)
 
-![LangGraph StateGraph: nodes, edges, and the checkpointer](../assets/langgraph-stategraph.svg)
+![LangGraph StateGraph：节点、边与检查点保存器](../assets/langgraph-stategraph.svg)
 
-A.`StateGraph`Üç şey var.
+`StateGraph`包含三部分──
 
-1. **State.**Grafiği akıtır. Her düğüm tam durumu alır ve kısmi bir güncelleme gönderir, LangGraph'in her alan için *reducer* kullanarak birleştirdiği `operator.add`Toplanması gereken listeler için, varsayılan olarak yazılmasını değiştirin.
-2. **Nodes.**Python fonksiyonları `state -> partial_state`Her biri ayrı bir adım: "modelle çağırabilir", "alçaları çalıştırır", "cümle yaparlar".
-3. **Edges.**Kodular arasındaki geçişler. Statik kenarlar bir yere gider. Şartlı kenarlar bir yönlendirme işlevi alır.`state -> next_node_name`Yani grafik model çıkışına dalışabilir.
+1. **状态（State）。**Çizgi:TypedDict veya Pydantic 模型) ⋅ her bölüm tam durumunu alır, geri döner bölümünü yenilir; LongGraph kullanır`operator.add`,默认行为则是覆盖──
+2. **节点（Nodes）。**形如 `state -> partial_state`Python'un  işlevi. Her bir noktası bağımsız bir adımdır. Örneğin, 调用模型执行工具生成摘要──
+3. **边（Edges）。**节点之间转移──静态边通通到固定位置;条件边接收形如 `state -> next_node_name`Ruter, modelye göre seçimi çıkartmak için bir yol seçer.
 
-Grafi oluşturur. Topolojiyi bağlar, bir kontrol noktasını bağlar (özel ama üretim için gerekli) ve bir çalıştırılabilirini gönderir.`thread_id`Her atışın bir kontrol noktası vardır .`(thread_id, checkpoint_id)`- Evet .
+Bu tabloyu düzenlemek gerekir. Topolojiyi düzenlemek için bir kontrol noktası koruma cihazı kullanmak gerekir.`thread_id`❖ Yapacak her adım, bir süreliğine devam edecek.`(thread_id, checkpoint_id)`Bu önemli bir kontrol noktası.
 
-### Dört süper güç
+### Dört süper güç.
 
-**Checkpointing.**Her düğüm geçimi yeni durumu bir depoya yazar (testler için hafıza, prod için Postgres/Redis/SQLite).`thread_id`Grafik durduğu yerden devam ediyor.
+**检查点保存（Checkpointing）。**Her node transferüde yeni durum yazılır depo, test kullanılır内存, üretilir Postgres、Redis veya SQLite¬ kullanılır aynı `thread_id`Yeniden kullanılabilir, durdurulandan sonra devam eder.
 
-**Interrupts.**Bir düğüm ile işaretleyin `interrupt_before=["human_review"]`Bu durum devam eder. API'niz kullanıcıya "ilkelme bekliyor" cevabını verir.`thread_id`- Evet .`Command(resume=...)`İdamı yeniden başlatıyor.
+**中断（Interrupts）。**Kullan .`interrupt_before=["human_review"]`标记节点,执行就会在该节点运行前停止――状态被持久化,API向用户返回等待批准──后续针对相同`thread_id`Çekmek istedikleri`Command(resume=...)`, hemen geri yüklenebilir.
 
-**Streaming.** `graph.stream(state, mode="updates")`Bu durumlar, Delta eyaletlerini de etkiledi.`mode="messages"`LLM tokenlerini model düğümler içinde akıtır. `mode="values"`Uygulama alanında neyi açacaklarını seçersiniz.
+**流式传输（Streaming）。** `graph.stream(state, mode="updates")`Bu durumlar, artışla ortaya çıktığında hemen ortaya çıkıyor.`mode="messages"`流式输出模型节点内 LLM 词元──`mode="values"`产出完整快照──你来选择在 UI 中展示什么内容──
 
-**Time-travel.** `graph.get_state_history(thread_id)`Kontrol noktasının tamamını gönderir.`checkpoint_id`- ...`graph.invoke`Bu durum, " modelin yerine araç B seçtiği olsaydı ne olurdu?" ve üretim izlerini tekrarlayan gerileme testleri için harika.
+**时间旅行（Time-travel）。** `graph.get_state_history(thread_id)`返回完整检查点日志──将任意先前的 `checkpoint_id`- Söyledikleri .`graph.invoke`Bu, düzenlemeye uygun, örneğin, eğer model değiştirilmiş seçim aracı B nasıl olacak, aynı zamanda geri dönüş testini yeniden başlatmak için de uygundur.
 
-### Kısıtlayıcılar önemli .
+### 归约器是关键(Kürtücüler önemli)
 
-Her durum alanında bir azaltıcı vardır. Çoğu varsayılanlar iyi  yeni bir değer eski değerleri üstü yazıyor. Ama mesaj listeleri gerekir `operator.add`Bu nedenle, yeni mesajlar değiştirmek yerine eklenir. Düz kenarları güncellemelerini azaltıcı aracılığıyla birleştirir.`messages`Ve sen unutmuşsun.`Annotated[list, add_messages]`Kısaltıcı kütüphanede tek ince şey, doğru yaparsanız geri kalanı yazarsınız.
+Her durum bölümünde bir kısım vardır. Çoğu durumda, yeni değer eski değerleri kapsar.`operator.add`Yeni haberleri değiştirmek yerine eklemek için.`messages`Sen unutmuşsun .`Annotated[list, add_messages]`İlk defa, bu sırada yazılanların yarısını kaybetmenizi sağlayan bir yazılımdır.
 
-### ReAct grafik 4 düğümde
+### 四节点 ReAct 图(ReAct grafikü dört düğümde)
 
-Bir üretim ReAct ajanı dört düğüm ve iki kenardan oluşur:
+Bir üretim ReAct 智能体 dört nokta ve iki kenardan oluşur:
 
-1. `agent` mevcut mesaj geçmişi ile LLM'yi çağırır. Yardımcı mesajını gönderir ( tool_calls içerebilir).
-2. `tools` son asistan mesajında herhangi bir tool_call'u gerçekleştirir, araç sonuçlarını araç mesajları olarak ekler.
-3. Şartlı bir kenar `agent`Bu yollar `tools`Eğer son mesajda tool_calls varsa, başka bir şekilde `END`- Evet .
-4. `tools`Geri dön .`agent`- Evet .
+1. `agent`Bu bilgi, bir araç çağrısı içerir.
+2. `tools`: executing all tool_calls in the last assistant message,并将工具结果作为工具消息追加──
+3. - Evet .`agent`Çıkış koşulları: Eğer son mesaj araç çağrıları içerirse, yol yoluyla `tools`,否则路由至`END`- Evet.
+4. - Evet .`tools`Geri dön .`agent`Bu durumun sonu.
 
-Tam ReAct döngüsünü (Though → Action → Observation → Thought → ...) yaklaşık 40 satır kodla kontrol, kesinti ve akışla elde ediyorsunuz.
+İşte bunlar. Yaklaşık 40 行代码,你就能得到完整的 ReAct 循环:思考(Think)→动作(Action)→ 观察(Observation)→ 思考 → ......,并具备检查点保存、中断和流式传输能力──
 
-### StateGraph vs Gönder (fanout)
+### StateGraph 与 Gönder:扇出(StateGraph vs Gönder: fanout)
 
-`Send(node_name, state)`Bir düğüm paralel altgrafları gönderir. Örnek: ajan üç geri alıcıyı bir anda sormaya karar verir. Her biri `Send`LangGraph, hedef düğümün paralel bir yürütmesini sağlar; çıkışları durum azaltıcısı aracılığıyla birleşir.
+`Send(node_name, state)`让节点分派并行子图(Subgraph) ・・・ Örneğin,智能体决定同时查询三个检索器(Retriever) ・・・ her `Send`LongGraph by this no need for thread origin, on can express editor and worker (Orkester-işçiler) mode。
 
-### Altyazılar
+### 子图(Yazılar)
 
-Bir grafik başka bir grafikte bir düğüm olabilir. Dış grafik tek bir düğüm görür; iç grafik kendi durumuna ve kendi kontrol noktalarına sahiptir.
+编译后图可以作为另一张图的节点──外层图是一个节点,内层图则拥有自己的状态和检查点──团队可根据此构建监督者与工作者 (Suporororator-Workers) 智能体:监督者图将用户意图路由至应对领域的工作者图──
 
 ```figure
 l5-state-graph-ledger
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Durum ve düğümler
+### 第 1 步: status与节点 (stat ve düğümler)
 
 ```python
 from typing import Annotated, TypedDict
@@ -99,9 +99,9 @@ graph.add_edge("tools", "agent")
 app = graph.compile(checkpointer=MemorySaver())
 ```
 
-`add_messages`Bu, mesaj listesini üst yazmak yerine toplayarak azaltır.
+`add_messages`Bu, haber listesini toplamak yerine toplamak için kullanılır.
 
-### Adım 2: İpuçla çalıştır
+### 第 2 步: 使用线程运行(şırınla çalıştır)
 
 ```python
 config = {"configurable": {"thread_id": "user-42"}}
@@ -113,11 +113,11 @@ for event in app.stream(
     print(event)
 ```
 
-Her güncelleme bir diktedir .`{node_name: state_delta}`Ön uçlarınız bunları kullanıcı arayüzüne aktarır böylece kullanıcılar "Agent düşünüyor"... arama web... sonuç aldı... cevap veriyor".
+Her güncelleme bir şey .`{node_name: state_delta}`字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字典──前端 字
 
-### Adım 3: Bir insan-da-da-da-da döngü kesintisi ekleyin
+### 第 3 步: Add人类在环中断 (insanın döngü içinde bir kesintisi ekle)
 
-Bir düğüm işaretleyin, böylece çalıştırmadan önce çalıştırma durur.
+Bir noktayı işaretle, bu noktayı yürütmek için bir süreliğine izin ver.
 
 ```python
 app = graph.compile(
@@ -134,9 +134,9 @@ app.invoke(Command(resume=True), config)
 app.update_state(config, {"messages": [AIMessage("Blocked by human reviewer.")]})
 ```
 
-Durum, kontrol noktası ve ip kesinti boyunca devam ediyor.
+状态、检查点和线程都会跨中断持久保留──执行期间 dışında, içerik sadece内存 içinde kalır──
 
-### Adım 4: Debugging için zaman yolculuğu
+### 第 4 步:利用时间旅行调试 (debugging için zaman yolculuğu)
 
 ```python
 history = list(app.get_state_history(config))
@@ -149,9 +149,9 @@ for event in app.stream(None, target, stream_mode="values"):
     pass  # replay from that point forward
 ```
 
-Geçmek .`None`Bu, bir değer geçerek, tekrar başlamadan önce bu kontrol noktasının durumuna bir güncelleme olarak ekler.
+传入 `None`Giriş olarak, belirtilen kontrol noktasından yeniden yüklenecek; bir değerye aktarılır, geri kazanmadan önce bu kontrol noktasının durumuna yenilik olarak eklenecek. Böylece başarısız olan akıllı işlevi yeniden yüklenebilir ve tüm sohbet boyunca tekrar çalıştırılmaya gerek yoktur.
 
-### Adım 5: Kontrol noktasını üretim için değiştir
+### 第 5 步: üretim için kontrol noktasını değiştirmek için üretim için kontrol noktasını değiştirmek)
 
 ```python
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -161,50 +161,50 @@ with PostgresSaver.from_conn_string("postgresql://...") as checkpointer:
     app = graph.compile(checkpointer=checkpointer)
 ```
 
-SQLite, Redis ve Postgres gönderiliyor.`MemorySaver`Yeniden başlatma sırasında devam eden her şey gerçek bir mağazaya ihtiyaç duyar.
+已有SQLite、Redis 和 Postgres 实现──`MemorySaver`Test için kullanılır. Verileri yeniden başlatmak için gerçek depo kullanılması gerekir.
 
-## Yetenek
+## 技能(İlmi)
 
-> Ajanları grafik olarak inşa ediyorsun, değil.`while True`- Çubuklar.
+> Zeki bir vücut inşa etmek için değil.`while True`Çeviri:
 
-LangGraph'e ulaşmadan önce 60 saniyelik bir tasarım yapın:
+LangGraph kullanın Ön,花 60 秒完成设计:
 
-1. **Name the nodes.**Her ayrı karar veya yan etkisi olan eylem bir düğümdür. "Agent düşünür," "üçüm çalışır," "temizleyici onaylar," " yanıt akışları".
-2. **Declare the state.**Her liste alanı için bir azaltıcı ile en az Tiplenmiş Dikt.`messages`; görev-sözlü alanları (bir çalışma `plan`, a `budget`karşılama, bir `retrieved_docs`listesi) en üst seviyeye kadar.
-3. **Draw the edges.**Bir sonraki adım model çıkışına bağlı değilse, her koşullu kenarın isimli dallarla bir yönlendirme fonksiyonu olması gerekir.
-4. **Choose a checkpointer up front.** `MemorySaver`Testler için Postgres/Redis/SQLite başka bir şey için.
-5. **Decide interrupts before tools run, not after.**Onaylamalar kenarında yan etkileme düğümüne gider böylece zarar vermeden iptal edebilirsiniz; onaylama modelin kenarında gider böylece kötü çağrıları ucuz bir şekilde reddedebilirsiniz.
-6. **Stream by default.** `mode="updates"`UI için, `mode="messages"`Modelle düğümler içinde token seviyesinde akış için, `mode="values"`değerlendirme sırasında tam anlık fotoğraflar için.
+1. **命名节点。**Her bağımsız karar veya yanlışı olan hareket bir nodudur, örneğin  akıllı beden düşünce  araçları yürütme  incelemeci onay  yanıt  akışı                                                                                                                                                                                                                                          
+2. **声明状态。**En az Tipleme Dizi kullanın, her listenin bir bölümüne bir yapılandırma yapın.`messages`Görevlerin bir kısmı, örneğin işlerde yükseltilmektedir.`plan`- Evet.`budget`Sayıcı`retrieved_docs`Listesi:
+3. **画出边。**Sonraki adım model çıkışına bağlı değilse, hareketsiz kenar kullanmakla birlikte.
+4. **预先选择检查点保存器。**测试使用 `MemorySaver`Postgres、Redis veya SQLite kullanmak için başka bir durum var.
+5. **在工具执行前决定中断，而不是执行后。**Onay, zarar vermeden önce iptal edilmesi için yan etkileri olan noktaların kenarına yerleştirilecektir.
+6. **默认使用流式传输。**UI kullanımı `mode="updates"`;模型节点内词元级流式输出使用 `mode="messages"`; evaluation period                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `mode="values"`- Evet.
 
-Kontrol noktası olmayan LangGraph ajanını göndermeyi reddedin yan etkiden sonra kesilen bir ajanı göndermeyi reddedin bir kontrol noktası olmayan LangGraph ajanını göndermeyi reddedin yan etkiden sonra kesilen bir ajanı göndermeyi reddedin bir kontrol noktası olmayan bir ajanı göndermeyi reddedin bir kontrol noktası olmayan bir ajanı göndermeyi reddedin bir kontrol noktası olmayan bir ajanı göndermeyi reddedin bir kontrol noktası olmayan bir ajanı göndermeyi reddedin bir kontrol noktası olmadan bir kontrol noktası göndermeyi reddedin bir kontrol noktası için bir kontrol noktası göndermeyi reddedin`messages` olmadan alan`add_messages`- Kısıtlayıcı olarak.
+拒绝交付没有检查点保存器的 LangGraph 智能体──拒绝交付后后*才中断的智能体──拒绝交付未使用`add_messages`作为归约器的 `messages`- Evet.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Yukarıdaki dört düğümlü ReAct grafiğini bir hesap makinesi aracı ve bir web arama aracı ile uygulayın.`list(app.get_state_history(config))`İki dönüşlü bir konuşma için en az dört kontrol noktasını geri gönderir.
-2. **Medium.**Bir ekle`planner`Önceden giden düğüm`agent`ve yapılandırılmış bir yazı yazar.`plan: list[str]`- Eyalete.`agent`Plan adımlarını işaretleyin.`plan`kontrol noktası özetlemesinde kaybolur (sahte azaltıcı).
-3. **Hard.**Üç alt grafik arasında yol alan bir denetim grafiği oluştur (`researcher`- Evet .`writer`- Evet .`reviewer`) kullanılarak `Send`Her altgrafın kendi durumu ve kontrol noktası vardır.`interrupt_before=["writer"]`Bir insan araştırma raporu onaylayabilsin diye dış grafikte.
+1. **简单。**Kullanım hesaplama aracı ve web sayfa arama aracı yukarıdaki dört noktayı gerçekleştirmek ReAct 图──验证两轮对话的`list(app.get_state_history(config))`En azından dört kontrol noktasına dön.
+2. **中等。**添加在 `agent`之前运行的 `planner`节点,将结构化 `plan: list[str]`写入状态――让 `agent`标记已完成的计划步骤──检查点恢复后`plan`丢失,即归约器配置错误,则让测试失败──
+3. **困难。**构建监督者图,使用 `Send`Üç çocuk içinde`researcher`- Evet.`writer`- Evet.`reviewer`) 间路由──每个图都有自己的状态和检查点保存器──在外层图添加 `interrupt_before=["writer"]`, make artificial able to approve the study brief. ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ... ...
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| StateGraph | "The LangGraph graph" | The builder object you add nodes and edges to before compile. |
-| Reducer | "How the field merges" | A function `(old, new) -> merged` applied when a node returns an update for that field; default is overwrite, `add_messages` appends. |
-| Thread | "A conversation ID" | A `thread_id` string that scopes all checkpoints for one session. |
-| Checkpoint | "A paused state" | A persisted snapshot of the full graph state after a node transition, keyed on `(thread_id, checkpoint_id)`. |
-| Interrupt | "Pause for a human" | `interrupt_before` / `interrupt_after` stop execution at a node boundary; resume with `Command(resume=...)`. |
-| Time-travel | "Fork from a prior step" | `graph.invoke(None, config_with_old_checkpoint_id)` replays from that checkpoint forward. |
-| Send | "Parallel subgraph dispatch" | A constructor a node can return to spawn N parallel executions of a target node. |
-| Subgraph | "A compiled graph as a node" | A compiled StateGraph used as a node in another graph; preserves its own state scope. |
+| 状态图（StateGraph） | “LangGraph 的图” | 编译前用于添加节点和边的构建器对象。 |
+| 归约器（Reducer） | “字段如何合并” | 节点返回该字段的更新时应用的 `(old, new) -> merged` 函数；默认覆盖，`add_messages` 则追加。 |
+| 线程（Thread） | “对话 ID” | 一个 `thread_id` 字符串，用于限定某次会话所有检查点的范围。 |
+| 检查点（Checkpoint） | “暂停的状态” | 节点转移后完整图状态的持久化快照，以 `(thread_id, checkpoint_id)` 为键。 |
+| 中断（Interrupt） | “暂停等待人工” | `interrupt_before` / `interrupt_after` 在节点边界停止执行；通过 `Command(resume=...)` 恢复。 |
+| 时间旅行（Time-travel） | “从先前步骤分叉” | `graph.invoke(None, config_with_old_checkpoint_id)` 从该检查点向前重放。 |
+| 分派（Send） | “并行子图分派” | 节点可以返回的构造器，用于启动目标节点的 N 次并行执行。 |
+| 子图（Subgraph） | “将编译后的图作为节点” | 用作另一张图中节点的已编译 StateGraph，保留自己的状态作用域。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [LangGraph documentation](https://langchain-ai.github.io/langgraph/) StateGraph, azaltıcılar, kontrol noktaları ve kesintiler için kanonik referans.
-- [LangGraph concepts: state, reducers, checkpointers](https://langchain-ai.github.io/langgraph/concepts/low_level/) bu dersin kullandığı zihinsel model, doğrudan kaynağından.
-- [LangGraph Persistence and Checkpoints](https://langchain-ai.github.io/langgraph/concepts/persistence/) Postgres/SQLite/Redis depoları, kontrol noktaları isim alanları ve ip kimlikleri üzerindeki detaylar.
-- [LangGraph Human-in-the-loop](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/) `interrupt_before`- Evet .`interrupt_after`- Evet .`Command(resume=...)`, ve düzenleme durumu kalıbı.
-- [Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models" (ICLR 2023)](https://arxiv.org/abs/2210.03629) her LangGraph ajanının uyguladığı örneği; mantık izlenimi mantıklılığı için okuyun.
-- [Anthropic — Building effective agents (Dec 2024)](https://www.anthropic.com/research/building-effective-agents) hangi grafik şekilleri ( zincir, yönlendirici, orkestrasyon-işçiler, değerlendirici-optimalisyoncu) tercih etmek ve ne zaman.
-- Eğlence çağrısı primitifleri her LangGraph ajan düğümünü tekrar kullanır.
-- 11 · 14 aşama (Model Kontext Protokolü)  LangGraph'e bağlanan dış araç keşfi `ToolNode`MCP adaptörü üzerinden.
-- Eğlence 11 · 17 (Agent çerçeve pazarlamaları)  LangGraph'i CrewAI, AutoGen veya Agno'dan ne zaman seçmek.
+- [LangGraph 文档（documentation）](https://langchain-ai.github.io/langgraph/):StateGraph、归约器、检查点保存器和中断的权威参考──
+- [LangGraph 概念：状态、归约器、检查点保存器（state, reducers, checkpointers）](https://langchain-ai.github.io/langgraph/concepts/low_level/)Bu ders, akıl modelinin doğrudan kaynağıdır.
+- [LangGraph 持久化与检查点（Persistence and Checkpoints）](https://langchain-ai.github.io/langgraph/concepts/persistence/)Postgres、SQLite、Redis  depo、检查点命名空间和线程 ID 详细说明──
+- [LangGraph 人类在环（Human-in-the-loop）](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/)- ...`interrupt_before`- Evet.`interrupt_after`- Evet.`Command(resume=...)`Üstünlükleri:
+- [Yao 等，《ReAct：协同语言模型中的推理与行动》（ReAct: Synergizing Reasoning and Acting in Language Models，ICLR 2023）](https://arxiv.org/abs/2210.03629)Her LangGraph 智能体实现的模式; düşünce tarzı temelini anlamak için okuyun.
+- [Anthropic：构建有效智能体（Building effective agents，2024 年 12 月）](https://www.anthropic.com/research/building-effective-agents)Şebekeler, yolcular, düzenleyici ve çalışanlar, değerlendirici ve optimizörler ve diğer yapıları ne zaman seçilir?
+- 阶段 11 · 09(函数调用,Function Calling): her LangGraph 智能体节点复用工具调用原语。
+- 阶段 11 · 14(模型上下文协议,Model Context Protocol): MCP üzerinden 适配器接入 LangGraph `ToolNode`Dış aletlerin bulunması
+- 阶段 11 · 17(智能体框架权衡,Agent framework tradeoffs):何时应选择 LangGraph,而不是 CrewAI、AutoGen 或 Agno。

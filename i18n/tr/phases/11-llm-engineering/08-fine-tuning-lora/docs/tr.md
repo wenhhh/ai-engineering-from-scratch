@@ -1,217 +1,217 @@
-# LoRA ve QLoRA ile ince ayarlama
+# LoRA ile QLoRA 微调 (LoRA ve QLoRA ile iyi ayarlama)
 
-> 7B modelinin tam ince ayarlaması için 56GB VRAM gereklidir. Bunun için sizde yok. Çoğu şirketde de yok. LoRA aynı modeli 6GB'de aynı parametrelerin %1'inden azını eğiterek ince ayarlamanızı sağlar. Bu bir uzlaşma değil.
+> 7B modelinde toplam miktarda mikromülasyon yapmak için 56GB'lik bir mikromülasyon gerekir. Çoğu şirket de bu kadar fazla mikromülasyon kullanmıyor. LoRA sadece %1'e kadar bir parametreden daha az eğitim alır. 6GB'lik bir mikromülasyonda aynı modelle çalışabilmek için çalışır.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lesson 06 (Instruction Tuning / SFT)
-**Time:** ~75 minutes
-**Related:**Fase 10 sıfırdan SFT/DPO döngüleri kapsar. Bu ders onları 2026 PEFT araç çubuğuna (PEFT, TRL, Unsloth, Axolotl, LLaMA-Factory) bağlar.
+**Prerequisites:** 阶段 10，第 06 课（指令微调 / SFT）
+**Time:** 约 75 分钟
+**相关内容（Related）：**SYK 10 SFT/DPO döngüsünün gerçekleşmesinden ise bu döngüleri 2026 yılındaki PEFT araç kitlesine bağlayacaktır.
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- LoRA'yı, önceden eğitilmiş bir modelin dikkat katmanlarına düşük sıralama adaptör matrisleri (A ve B) enjekte ederek uygulayın.
-- LoRA vs. tam ince ayarlama parametreler tasarrufu hesaplayın: d_model boyutları trenleri d^2 yerine 2*r*d parametreleri ile r sıra
-- Bir modelin QLoRA (4 bitli kuantit baz + LoRA adaptörleri) kullanarak tüketicinin GPU belleğine sığması için ince ayarlama yapın
-- LoRA ağırlıklarını yeniden dağıtım için temel modeline birleştirin ve adapterlerle ve olmadan sonuç hızı karşılaştırın
+- Önceki eğitim modelinin dikkat seviyesi düşük sıralama adaptasyon matçına (A 和 B) entegre edilsin.
+- 計算 LoRA 相比全量微调节省 的参数:维度为 $d_{\text{model}}$、秩為 $r$时, training $2 \cdot r \cdot d$个参数, değil $d^2$- Evet.
+- QLoRA kullanın. 4 位量化基座 + LoRA 适配器)
+- LoRA'yı 权重合并回基座模型 olarak kullanmak ve 配件siz zamanın tahmin hızını karşılaştırmak için kullanmak.
 
-## Sorun
+## 问题(Problem)
 
-Llama 3 8B'nin bir temel modeliniz var. Müşteri desteği biletlerine şirketinizin sesinde cevap vermek istiyorsunuz. SFT cevabı. Ama SFT'nin maliyet sorunu var.
+Bir temel modeliniz var Llama 3 8B, umarım şirketin ifadesini kullanır.
 
-Tam ince ayarlama, modeldeki her parametreyi güncelleyebilir. Llama 3 8B'nin 8 milyar parametre vardır. fp16'da, her parametre 2 byte alır. Bu, ağırlıkları yüklemek için 16GB'dir. Eğitim sırasında, aynı zamanda gradientlere (16GB), Adam için optimizer durumlarına (32GB'ye kadar momentum + varians) ve etkinleştirmelerine ihtiyacınız var.
+Llama 3 8B'nin her bir parametre 80 milyar ėrmektesi var, fp16 ėrmektesi 2 ėrmektesi, sadece yükleme ağırlığı 16 GB gerektirir.
 
-A100 80GB'lik bir A100, bu kadarı bile bile bile bilebilir.$3-4/hour on cloud providers. Training for 3 epochs on 50,000 examples takes 6-10 hours. That's $Hyperparametreyi doğrulamak için 10 deney yaparsanız, herhangi bir şey kullanmadan önce 400 dolar harcadınız.
+Bir A100 80GB 才勉强装载下――$3-4。在 50,000 个样本上训练 3 个轮次（epoch）需要 6-10 小时，每次实验花费 $30-40... 10 deney için süper parameter çalıştırmak için, henüz hiçbir şey dağıtılmamış, 400 dolar harcadık.
 
-Llama 3 70B'ye kadar ölçeyin ve rakamlar saçma olur. 140 GB ağırlıklar için.
+Llama 3 70B'ye kadar genişletildi, sayı daha şaşırtıcı: sadece 140GB'yi ağırlıklandırıyor.
 
-Daha derin bir sorun da var. Tam ince ayarlama modelin her ağırlığını değiştirir. Müşteri desteği verilerini ince ayarlarsanız, modelin genel yeteneklerini düşürürsünüz. Buna felaketli unutma deniyor. Model görevinizde daha iyi olur ve diğer her şeyde daha kötü olur.
+Daha derin bir sorun var. Tüm miktarda değişiklikler yapma hakkı; müşteri desteği verileri kullanılırsa, modelin genel kullanım kapasitesi düşebilir.
 
-Daha az parametreyi eğiten, daha az bellek kullanan ve modelin mevcut bilgisini yok etmeyen bir yöntem gerekiyor.
+Daha az antrenman gereklidir, daha az hafıza kullanılır ve modelin zaten bilinen yöntemlerini bozmıyor.
 
-## Anlaşım
+## 概念(Konsep)
 
-### LoRA: Düşük Ranklı Adaptasyon
+### LoRA:低秩适配(Uzun Rank Adaptasyon)
 
-Edward Hu ve Microsoft'daki meslektaşları Haziran 2021'de LoRA'yı yayınladı. Kağıtın anlayışı: ince ayarlama sırasında ağırlık güncellemeleri düşük özgü bir rütbeye sahiptir. 4096x4096 ağırlık matrisinde 16.7 milyon parametrenizi güncellemeniz gerekmez. Güncellemedeki yararlı bilgileri 16 veya 32 rütbe matrisinden elde edilebilir.
+Microsoft'un Edward Hu ve meslektaşları LoRA'yı Haziran 2021'de yayınladılar.
 
-Bu matematik. Standart bir çizgi katman hesaplar:
+Matematik performans aşağıda gösterilmiştir:
 
-```
+```math
 y = Wx
 ```
 
-W, d_out x d_in matrisi. 4096x4096 dikkat projeksiyonu için, bu 16,777,216 parametre.
+İçlerinden $W$Evet .$d_{\text{out}} \times d_{\text{in}}$矩阵── 4096x4096'ın dikkat çekme projesine göre toplam 16.777.216 个参数──
 
-LoRA W'yi dondurup düşük derecede parçalanma ekler:
+LoRA 结 $W$,并加入一个低秩分解:
 
-```
+```math
 y = Wx + BAx
 ```
 
-Burada B (d_out x r) ve A (r x d_in) olur. r sıra d'den çok daha küçüktür -- tipik olarak 8, 16 veya 32.
+İçlerinden $B$Şekil:$(d_{\text{out}} \times r)$- Evet .$A$Çı$(r \times d_{\text{in}})$▽ 秩$r$远小于 $d$Genellikle 8 ̊16 veya 32 ̊
 
-R=16 için 4096x4096 katmanında:
-- Orijinal parametreler: 4096 x 4096 = 16.777.216
-- LoRA parametreleri: (4096 x 16) + (16 x 4096) = 65,536 + 65,536 = 131,072
-- Kısıtlama: 131.072 / 16.777.216 = 0.78%
+- Evet .$r=16$Bu 4096x4096 层:
+- İlk elementler: 4996 x 4096 = 16 777 216
+- LoRA 参数:(4096 x 16) + (16 x 4096) = 65,536 + 65,536 = 131,072
+- 缩减后的比例:131,072 / 16,777,216 = 0,78%
 
-Parametrelerin %0,78'ünü eğitmiş ve kalitenin %95-100'ünü elde etmişsin.
+Sadece %0.78'lik bir antrenman yaparsanız, %95-100'lik bir kalite elde edebilirsiniz.
 
 ```mermaid
 graph LR
-    X["Input x"] --> W["Frozen W (d x d)"]
+    X["输入 x"] --> W["冻结的 W (d x d)"]
     X --> A["A (r x d)"]
     A --> B["B (d x r)"]
-    W --> Plus["+ (merge)"]
+    W --> Plus["+（合并）"]
     B --> Plus
-    Plus --> Y["Output y"]
+    Plus --> Y["输出 y"]
 
     style W fill:#1a1a2e,stroke:#e94560,color:#fff
     style A fill:#0f3460,stroke:#16213e,color:#fff
     style B fill:#0f3460,stroke:#16213e,color:#fff
 ```
 
-A, rastgele bir Gaussian ile başlatılır. B sıfır ile başlatılır. Bu, LoRA katkı sıfırdan başlar demektir.
+Bir kullanışlı yüksek dağılım başlangıcı, B başlangıcı sıfırdır. Bu nedenle LoRA başlangıç katkısı sıfırdır.
 
-### Ölçekleme Faktörü: Alfa
+### 缩放因子:Alpha(Skaling Factor: Alpha)
 
-LoRA, düşük sıralama güncelleme çıktıyı ne kadar etkilediğini kontrol eden bir ölçekleme faktörü alfa'yı tanıttı:
+LoRA 引入缩放因子 $\alpha$, kontrol altında düzenlenme , çıkışın etkisine olan etkisi:
 
+```math
+y = Wx + \frac{\alpha}{r} \cdot BAx
 ```
-y = Wx + (alpha / r) * BAx
-```
 
-Alfa = r olduğunda, ölçeklendirme 1x. Alfa = 2r (orta standart) olduğunda, ölçeklendirme 2x. Bu hiperparametre LoRA yolunun öğrenme hızını temel öğrenme hızından bağımsız olarak kontrol eder.
+- Evet .$\alpha = r$时, 缩放倍数为 1x──当$\alpha = 2r$(常见默认值) olarak, çarpma sayısı 2x olarak azaltılır. Bu süperparamantal, temel öğrenme oranından bağımsızdır.
 
-Pratik rehberlik:
-- alpha = 2 * rank ortak bir topluluk konvensiyonudur (genel makale kullanılmış alpha = rank çoğu deneyde)
-- alfa = sıra 1x ölçeklendirme verir, muhafazakâr ama istikrarlı
-- Yüksek alfa, adım başına daha büyük güncellemeler anlamına gelir, bu da yakınlaşmayı hızlandırabilir veya istikrarsızlığa neden olabilir
+实践建议:
+- $\alpha = 2 \cdot \text{rank}$Yaptığı yazıların çoğu deney kullanımı$\alpha = \text{rank}$)。
+- $\alpha = \text{rank}$1x 缩放, konserve ama sabit.
+- Daha yüksek .$\alpha$Yani her adım daha büyük, daha hızlı gelir, daha da kararsızlık yaratabilir.
 
-### LoRA Nereye Uygulabilir
+### Hangi aşamada LoRA uygulamak için
 
-Bir transformatörün birçok doğrusal katmanı vardır.
+Transformer çok sayıda liner katmanı vardır, LoRA'yı eklemek zorunda değil.
 
-| Target Layers | Trainable Params (7B) | Quality |
+| 目标层（Target Layers） | 可训练参数（7B） | 质量 |
 |--------------|----------------------|---------|
-| q_proj only | 4.7M | Good |
-| q_proj + v_proj | 9.4M | Better |
-| q_proj + k_proj + v_proj + o_proj | 18.9M | Best for attention |
-| All linear (attention + MLP) | 37.7M | Marginal gain, 2x params |
+| 仅 q_proj | 4.7M | 好 |
+| q_proj + v_proj | 9.4M | 更好 |
+| q_proj + k_proj + v_proj + o_proj | 18.9M | 注意力层中最好 |
+| 所有线性层（注意力 + MLP） | 37.7M | 收益有限，参数翻倍 |
 
-Çoğu görev için tatlı nokta: q_proj + v_proj. Bu, sorgu ve değer projeksiyonlarını kendi dikkatini çekerek, modelin neye katıldığını ve hangi bilgileri çektiğini kontrol eden bir hedef. MLP katmanlarının eklenmesi kod üretimi gibi karmaşık görevlerde yardımcı olur, ancak daha basit görevlerde azalmış getiri için parametrelerin sayısını ikiye katlar.
+Çoğu görev için en iyi dengeleme noktası ise q_proj + v_proj olacaktır. Bu, kendi dikkatini çekerek sorgu ve değer projesi, kontrol modelinin neyi kontrol etmesini ve neyi çekmesini hedefliyor. MLP katmanına katılırsa kod üretimi ve diğer karmaşık görevlere yardımcı olur.
 
-### Renk Seçimi
+### 秩的选择(Rank Seçimi)
 
-R sıra adaptasyonun ifade gücünü kontrol eder:
+秩                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            $r$控制适配的表达能力:
 
-| Rank | Trainable Params (per layer) | Best For |
+| 秩（Rank） | 每层可训练参数 | 最适合 |
 |------|---------------------------|----------|
-| 4 | 32,768 | Simple classification, sentiment |
-| 8 | 65,536 | Single-domain Q&A, summarization |
-| 16 | 131,072 | Multi-domain tasks, instruction following |
-| 32 | 262,144 | Complex reasoning, code generation |
-| 64 | 524,288 | Diminishing returns for most tasks |
-| 128 | 1,048,576 | Rarely justified |
+| 4 | 32,768 | 简单分类、情感分析 |
+| 8 | 65,536 | 单领域问答、摘要 |
+| 16 | 131,072 | 多领域任务、指令遵循 |
+| 32 | 262,144 | 复杂推理、代码生成 |
+| 64 | 524,288 | 多数任务收益递减 |
+| 128 | 1,048,576 | 很少有充分理由使用 |
 
-Hu et al. r=4'in basit görevler için daha fazla uyarlanma yapıldığını gösterdi. r=8 ve r=16 pratikte en yaygın seçimlerdir. r=64'ten öte gitmek nadiren kaliteyi iyileştirir ve LoRA'nın hafıza avantajını kaybetmeye başlar.
+Bu, basit görevler için,$r=4$已能捕获大部分适配──实践中最常选 $r=8$和 $r=16$                                                                                                                                                                                                                                                              $r=64$Lora'nın kayda sahipliği çok az iyileşmeye başladı.
 
-### QLoRA: 4 bitli kuantitasyon + LoRA
+### QLoRA:4 位量化 + LoRA(4-Bit Kvantizasyon + LoRA)
 
-Tim Dettmers ve Washington Üniversitesi'ndeki meslektaşları Mayıs 2023'te QLoRA yayınladı.
+Washington Üniversitesi'nden Tim Dettmers ve meslektaşları 2023 Mayıs ayında yayınlanan QLoRA;; düşüncesi, bir temel modelinin 4 bit kesinliğe boyutlandırılması, yeniden yüklenmesi ve fp16'nın LoRA 适配器¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
-Bu hafıza denklemini çarpıcı bir şekilde değiştirir:
+Bu, bellek ihtiyacını büyük ölçüde değiştirdi:
 
-| Method | Weight Memory (7B) | Training Memory (7B) | GPU Required |
+| 方法 | 权重内存（7B） | 训练内存（7B） | 所需 GPU |
 |--------|-------------------|---------------------|-------------|
-| Full fine-tune (fp16) | 14GB | ~56GB | 1x A100 80GB |
-| LoRA (fp16 base) | 14GB | ~18GB | 1x A100 40GB |
-| QLoRA (4-bit base) | 3.5GB | ~6GB | 1x RTX 3090 24GB |
+| 全量微调（fp16） | 14GB | ~56GB | 1x A100 80GB |
+| LoRA（fp16 基座） | 14GB | ~18GB | 1x A100 40GB |
+| QLoRA（4 位基座） | 3.5GB | ~6GB | 1x RTX 3090 24GB |
 
-QLoRA üç teknik katkı sağlar:
+QLoRA üç teknik katkı sağladı:
 
-**NF4 (Normal Float 4-bit)**NF4 16 kuantitasyon düzeylerini standart normal bir dağılımın kuantiteleri üzerinde yerleştirir. Bu, normal olarak dağıtılan veriler için bilgi teorik olarak en iyidir.
+**NF4（正态浮点 4 位，Normal Float 4-bit）**NF4 16 ısılama seviyesini standart normal dağılımın ayrım noktasına yerleştirecek, bilgi teorisi açısından, normal dağılım verilerine en iyi ısıracak.
 
-**Double quantization**Kvantisalat sabitlerinin kendileri hafıza alır. 64 ağırlıklı her blok fp32 ölçek faktörü (4 byte) gerektirir. 7B modeli için, bu ekstra 0.4GB. Çift kuantisalat bu sabitleri fp8 olarak kuantisalar, genel maliyeti 0.1GB'ye düşürür. Küçük ama toplar.
+**双重量化（Double quantization）**: Kütle sıkılıkların kendi içinde de kayda yer alması gerekir. Her grup 64 个权重需要一个 fp32 缩放因子(4 字节),7B 模型因此额外占用0.4GB──双重量化将这些常数化为 fp8,把开销降至0.1GB──单项虽然小,累积起来也可观──
 
-**Paged optimizers**Eğitim sırasında, optimizer durumları (Adam'ın momentum ve varyansı) uzun dizilerde GPU bellekinden fazla olabilir. Paged optimizerler, NVIDIA'nın birleşik bellekini kullanarak, GPU bellekinin tükeniştiği zaman otomatik olarak optimizer durumlarını CPU RAM'e sayfalar ve gerektiğinde geri sayfalar. Bu, bazı geçiş maliyetleri karşılığında OOM çöküşlerini önler.
+**分页优化器（Paged optimizers）**: training长序列时,优化器状态(Adam'ın动量和方差) 显存的 GPU 超越可能. 显存的部分. 显存耗尽时,自动将页面优化器状态转换到CPU RAM,需要时再换回.
 
-### Kalite Sorusu
+### 质量问题 (Kaliteti sorusu)
 
-Parametreyi azaltmak veya tabanı kuantleştirmek kaliteyi zarar veriyor mu?
+減量基座会損害質量?多篇论文'ın sonuçları aşağıdakiler:
 
-| Method | MMLU (5-shot) | MT-Bench | HumanEval |
+| 方法 | MMLU（5 样本） | MT-Bench | HumanEval |
 |--------|--------------|----------|-----------|
-| Full fine-tune (Llama 2 7B) | 48.3 | 6.72 | 14.6 |
+| 全量微调（Llama 2 7B） | 48.3 | 6.72 | 14.6 |
 | LoRA r=16 | 47.9 | 6.68 | 14.0 |
 | QLoRA r=16 (NF4) | 47.5 | 6.61 | 13.4 |
 | QLoRA r=64 (NF4) | 48.1 | 6.70 | 14.2 |
 
-R=16'da LoRA, çoğu referans değerinde tam ince ayarlamaların% 1'inin içinde. R=16'da QLoRA, yüzde bir diğer bölümü kaybeder.
+$r=16$LoRA'nın çoğunluktaki temel oranlarda %1 oranında farklılıkları vardır.$r=16$Bir yüz noktaya kadar kaybeden bir KLORA'dır.$r=64$Bu, %90'lık bir miktarda kayda sahipliği azaltarak 基本追平全量微调.
 
-### Gerçek Dünya Masrafları
+### 实际成本(Real World Cost)
 
-Llama 3 8B'nin 50.000 örnek üzerinde ince ayarlama yapılması (3 dönem):
+50 bin numune üzerinde küçük düzen Llama 3 8B(3 个轮次):
 
-| Method | GPU | Time | Cost |
+| 方法 | GPU | 时间 | 成本 |
 |--------|-----|------|------|
-| Full fine-tune | 2x A100 80GB | 8 hours | ~$32 |
-| LoRA r=16 | 1x A100 40GB | 4 hours | ~$8 |
-| QLoRA r=16 | 1x RTX 4090 24GB | 6 hours | ~$5 |
-| QLoRA r=16 (Unsloth) | 1x RTX 4090 24GB | 2.5 hours | ~$2 |
-| QLoRA r=16 | 1x T4 16GB | 12 hours | ~$4 |
+| 全量微调 | 2x A100 80GB | 8 小时 | ~$32 |
+| LoRA r=16 | 1x A100 40GB | 4 小时 | ~$8 |
+| QLoRA r=16 | 1x RTX 4090 24GB | 6 小时 | ~$5 |
+| QLoRA r=16（Unsloth） | 1x RTX 4090 24GB | 2.5 小时 | ~$2 |
+| QLoRA r=16 | 1x T4 16GB | 12 小时 | ~$4 |
 
-Tek bir tüketici GPU'sındaki QLoRA öğle yemeğinden daha az malzeme. Bu nedenle açık ağırlıklı ince ayarlama topluluğu 2023'te patladı ve neden altındaki her eğitim çerçevesinin 2026'da varsayılan olarak QLoRA'yı gemiler.
+单张消费级 GPU'nın üstündeki QLoRA maliyeti bir öğle yemeği kadar düşüktür. Bu açıklama, açık hüküm ve nüfuzlu mikro 调ucunun 2023 yılında neden patladığı ve aşağıdaki her eğitim çerçevesinin 2026 yılında tümüyle QLoRA'yı neden sağladığını açıklıyor.
 
-### 2026 PEFT yığın
+### 2026 yıl PEFT 技术(2026 PEFT yığın)
 
-| Framework | What it is | Pick when |
+| 框架 | 定义 | 选择时机 |
 |-----------|-----------|-----------|
-| **Hugging Face PEFT** | The canonical LoRA/QLoRA/DoRA/IA3 library | You want raw control and your training loop is already on `transformers.Trainer` |
-| **TRL** | HF's reinforcement-from-feedback trainers (SFT, DPO, GRPO, PPO, ORPO) | You need DPO/GRPO after SFT; built on top of PEFT |
-| **Unsloth** | Triton-kernel rewrite of the forward/backward pass | You want 2-5x speedup + half the VRAM with no accuracy loss; Llama/Mistral/Qwen family |
-| **Axolotl** | YAML-config wrapper over PEFT + TRL + DeepSpeed + Unsloth | You want reproducible, version-controlled training runs |
-| **LLaMA-Factory** | GUI/CLI/API over PEFT + TRL | You want zero-code fine-tuning; 100+ model families supported |
-| **torchtune** | Native PyTorch recipes, no `transformers` dep | You want minimal deps and your org already standardizes on PyTorch |
+| **Hugging Face PEFT** | 标准的 LoRA/QLoRA/DoRA/IA3 库 | 希望直接控制细节，且训练循环已使用 `transformers.Trainer` |
+| **TRL** | HF 基于反馈的强化训练器（SFT、DPO、GRPO、PPO、ORPO） | SFT 后还需要 DPO/GRPO；构建于 PEFT 之上 |
+| **Unsloth** | 以 Triton 内核重写前向/反向传播 | 希望速度提高 2-5 倍、显存减半且不损失准确率；适用 Llama/Mistral/Qwen 系列 |
+| **Axolotl** | PEFT + TRL + DeepSpeed + Unsloth 的 YAML 配置封装 | 需要可复现、受版本控制的训练运行 |
+| **LLaMA-Factory** | PEFT + TRL 之上的 GUI/CLI/API | 希望零代码微调；支持 100 多个模型系列 |
+| **torchtune** | 原生 PyTorch 配方，无 `transformers` 依赖 | 希望依赖最少，且组织已统一使用 PyTorch |
 
-Basamak kuralı: araştırma kullanımı veya tek seferlik deney → PEFT. Tekrarlanabilir üretim boru hattı → Unsloth çekirdekleri etkinleştirilmiş Axolotl. Atılan prototipleme → LLaMA-Factory.
+经验法则: 研究或一次性实验 → PEFT──可重复的生产流水线 → 启用 Unsloth 内核的 Axolotl──临时原型 → LLaMA-Factory──
 
-### Adaptörleri Birleştirmek
+### 合并适配器(Birleştirme Adaptörleri)
 
-Eğitimden sonra iki şeyiniz var: dondurulmuş temel model ve küçük bir LoRA adaptörü (genellikle 10-100MB).
+结的基座模型和一个小型LoRA 适配器 (genellikle 10-100MB) ︎
 
-1. **Keep them separate**: Temel model yükleyin, üstü adaptörü yükleyin. Farklı görevler için adaptörleri değiştirin.
+1. **保持分离**Bir temel model kullanmak için farklı görevler için bir çok küçük değişiklikler sağlar.
 
-2. **Merge them permanently**: W' = W + (alfa/r) * BA hesaplayın ve sonucu yeni bir tam model olarak kaydetin. Birleştirilmiş model orijinal ile aynı boyutta. İhtiyaçlı bir sonuç yok. Yönetmek için bir adaptör yok.
+2. **永久合并**:计算 $W' = W + (\alpha/r) \cdot BA$, sonucu yeni tam model olarak saklayın.
 
-Çoklu görevleri (müşteri desteği adaptörü, kod adaptörü, çeviri adaptörü) yerine getirmek için, bunları ayrı tutun. Tek bir uzmanlık modeli dağıtmak için, birleştirin.
+服务多个任务(客服适配器、代码适配器、翻译适配器) ayrılığa düşen;部署单一专用模型时合并──
 
-Çoklu adaptörleri birleştirmek için gelişmiş birleşme teknikleri:
+组合多个适配器的高级合并技术:
 
-- **TIES-Merging**(Yadav et al. 2023): Küçük büyüklük parametrelerini keser, işaret çatışmalarını çözür, sonra birleştirilir. Adaptörler arasındaki müdahaleyi azaltır.
-- **DARE**Yu ve diğerleri: Adapter parametrelerini birleştirmeden önce rastgele düşürür ve geri kalanını yeniden ölçebilir.
-- **Task arithmetic**Adaptör ağırlığını eklemek veya çıkarmak için "kod" adaptörü ve "matematika" adaptörü eklemek genellikle her ikisinde de iyi bir model üretir.
+- **TIES-Merging**(Yadav 等,2023): 剪幅值小的参数,解决符号冲突,再合并,减少适配器之间的干扰──
+- **DARE**(Yu 等,2023): 合并前随机丢弃部分适配器参数,并重新缩放其余参数──组合能力的效果出人意料地好──
+- **任务算术（Task arithmetic）**Bu nedenle, bu yöntemlerin birbiriyle birlikte kullanılması için, bir diğer yöntem de kullanılır.
 
-### Ne Zaman Düzene Yapmamak
+### 何时不应微调 (Ne zaman değil)
 
-Düzgün ayarlama üçüncü seçenek, ilk değil.
+微调是第三选择,而非第一选择──
 
-**First: prompt engineering.**Daha iyi bir sistem uyarısı yazın. Birkaç atış örneği ekleyin. Düşünce zinciri kullanın. Bu hiçbir şey masraf etmez ve dakikalar alır. Eğer uyarı yolu 80% alırsa, muhtemelen ince ayarlama yapmanız gerekmez.
+**第一：提示词工程（prompt engineering）。**写更好的系统提示词,添加少样本示例,使用思维链──这不花钱,几分钟就能完成──如果提示词已经满足了80%的需求,你很可能不需要微调──
 
-**Second: RAG.**Modelin belirli verilerinizi (belgeler, bilgi tabanı, ürün katalogları) bilmesi gerekiyorsa, bu bilgiyi çekimlere pişirmekten daha ucuz ve daha sürdürülebilir.
+**第二：检索增强生成（RAG）。**Eğer model belirli verileri öğrenmek isterse, bilgiyi daha kolay ve daha kolay korumak için daha kolay bir bilgi kaynağı olarak kullanmak gerekir.
 
-**Third: fine-tuning.**Bu, istekle elde edilemeyecek belirli bir stil, biçim veya mantık kalıbını benimsemek için modelin gerek duyduğunda kullanılır. Düzgün yapılandırılmış çıkış gerekildiğinde. Büyük bir modeli daha küçük birine distilletmeniz gerektiğinde. Gecikme önemli olduğunda ve birkaç çekim istekle ekstra jetonları karşılayamadığınızda.
+**第三：微调（fine-tuning）。**Eğer model kullanıyorsanız, belirli bir biçim, biçim veya düşünce biçimi kullanımı mümkün değildir; eğer uyumlu yapısal çıkış kullanımı gerekiyorsa; eğer küçük model kullanımı için büyük model kullanımı gerekiyorsa; eğer geç kalmak önemlidirse ve daha az örnek kullanımı için yeterli değildirsa;
 
 ```mermaid
 graph TD
-    Start["Need better model behavior?"] --> PE["Try prompt engineering"]
-    PE -->|"Works"| Done["Ship it"]
-    PE -->|"Not enough"| RAG["Need external knowledge?"]
-    RAG -->|"Yes"| RAGBuild["Build RAG pipeline"]
-    RAG -->|"No, need style/format change"| FT["Fine-tune with LoRA/QLoRA"]
-    RAGBuild -->|"Works"| Done
-    RAGBuild -->|"Also need style change"| FT
+    Start["需要改善模型行为？"] --> PE["尝试提示词工程"]
+    PE -->|"有效"| Done["交付"]
+    PE -->|"还不够"| RAG["需要外部知识？"]
+    RAG -->|"是"| RAGBuild["构建 RAG 流水线"]
+    RAG -->|"否，需要改变风格/格式"| FT["使用 LoRA/QLoRA 微调"]
+    RAGBuild -->|"有效"| Done
+    RAGBuild -->|"还需要改变风格"| FT
     FT --> Done
 
     style Start fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -222,11 +222,11 @@ graph TD
 lora-params
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-LoRA'yı saf PyTorch'ten baştan uyguluyoruz. Kütüphaneler yok. Sihir yok. LoRA katmanını inşa edersin, bir modele enjekte edersin, onu eğitirsin ve ağırlıkları yeniden birleştirirsin.
+Biz tam PyTorch kullanıyoruz LoRA'yı gerçekleştirmek için, fazladan kaynaklara da bağımlı değiliz.
 
-### Adım 1: LoRA katmanı
+### 第 1 步: LoRA 层 (LoRA katmanı)
 
 ```python
 import torch
@@ -247,9 +247,9 @@ class LoRALayer(nn.Module):
         return (x @ self.A @ self.B) * self.scaling
 ```
 
-A, ölçeklendirilmiş rastgele değerlerle başlatılır. B sıfır ile başlatılır. Ürün BA sıfırdan başlar, bu nedenle model orijinal davranışıyla başlar.
+Bir kullanım küçültülmesinden sonra, B başlangıç olarak sıfır olarak başlar.
 
-### Adım 2: LoRA-Kötürlü Düzsel Katman
+### 第 2 步:LoRA 包装的线性层(LoRA-Wrapped Linear Layer)
 
 ```python
 class LinearWithLoRA(nn.Module):
@@ -267,9 +267,9 @@ class LinearWithLoRA(nn.Module):
         return self.linear(x) + self.lora(x)
 ```
 
-Asıl doğrusal katman dondurulmuştur. Sadece LoRA parametreleri (A ve B) eğitilebilir.
+İlk liniyel katman, sadece LoRA 参数(A 和 B) antren edilebilir.
 
-### Adım 3: LoRA'yı bir modelde enjekte edin
+### 第 3 步:向模型注入 LoRA (LoRA'yı bir modele enjekte et)
 
 ```python
 def inject_lora(model, target_modules, rank=8, alpha=16):
@@ -289,9 +289,9 @@ def inject_lora(model, target_modules, rank=8, alpha=16):
     return lora_layers
 ```
 
-Önce modeldeki her parametreyi dondur, sonra model ağacını izle, hedef isimlerinize uyan çizgisi katmanları bul ve onları LoRA-bunglu versiyonlarla değiştir. LoRA A ve B matrisleri tüm modelde tek eğitimli parametrelerdir.
+Ön结模型中的每个参数,再遍历模型树,找到名称匹配目标的线性层, LoRA 包装版本的替换――整个模型中只有 LoRA 的A、B 矩阵可训练──
 
-### Dördüncü Adım: Parametre Sayın
+### 第 4 步:统计参数(Sahit Parametre)
 
 ```python
 def count_parameters(model):
@@ -306,7 +306,7 @@ def count_parameters(model):
     }
 ```
 
-### Adım 5: Ağırlıkları Geri Birleştirin
+### 第 5 步:合并回权重(Merge Weights Back)
 
 ```python
 def merge_lora_weights(model):
@@ -326,9 +326,9 @@ def merge_lora_weights(model):
             setattr(parent, child_name, module.linear)
 ```
 
-Birleştirildikten sonra LoRA katmanları kayboldu. model orijinal ile aynı boyutta ve adapte olarak ağırlıklara pişirilmiştir.
+合并后 LoRA 层消失,适配已融入权重,模型大小与原来相同,推理开销不存在.
 
-### Adım 6: Simülasyonlu QLoRA Kvantisiasyonu
+### 第 6 步:模拟 QLoRA 量化(Simulated QLoRA Quantization)
 
 ```python
 def quantize_to_nf4(tensor, block_size=64):
@@ -343,9 +343,9 @@ def dequantize_from_nf4(quantized, scales, original_shape):
     return dequantized.reshape(original_shape)
 ```
 
-Bu, ağırlıkları 64 blok içinde 16 ayrı düzeyde haritaslayarak 4 bit kuantitasyonu simüle eder.
+Bu şekilde, her grupta 64 ̊ ağırlık haritası 16 ̊ ayrılık seviyesine kadar görüntülenerek 4 ̊ bit ölçümüne benzer şekilde üretilecek.
 
-### 7 . Adım: Eğitim Çubuğu
+### 第7 步: eğitim döngüsü
 
 ```python
 def train_lora(model, data, epochs=5, lr=1e-3, batch_size=4):
@@ -381,7 +381,7 @@ def train_lora(model, data, epochs=5, lr=1e-3, batch_size=4):
     return losses
 ```
 
-### Adım 8: Tam Demo
+### 第 8 步:完整演示(Tüm Demo)
 
 ```python
 def demo():
@@ -425,11 +425,11 @@ def demo():
     }
 ```
 
-Demo, küçük bir model oluşturur, LoRA'yı iki katmaya enjekte eder, onu eğitir ve ağırlıkları geri birleştirir. Parametre sayısı, LoRA eğitiminde tamamen eğitimlenebilirden ~1%'e düşer ve sonra birleşimden sonra orijinal mimarlığa döner.
+演示 oluşturmak bir küçük model, iki katın içinde LoRA'yı enjekte etmek, eğitimden sonra ağırlığı toplamak ve geri dönmek. LoRA  eğitim sırasında, antrenman parametreleri %1'e kadar düşer, toplamak ve orijinal yapıları yeniden oluşturmak için kullanılır.
 
-## Kullan
+## 实际使用(Yapın)
 
-"Köme yüz" ekosisteminde, LoRA gerçek bir modelde yaklaşık 20 satır alır:
+借助 Hugging Face 生态, gerçek modelde uygulan LoRA 约需 20 行代码:
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -450,7 +450,7 @@ model = get_peft_model(model, lora_config)
 model.print_trainable_parameters()
 ```
 
-QLoRA için bit ve byte kuantitasyonu ekleyin:
+QLoRA için bit ve bytes 量化 ekleyin:
 
 ```python
 from transformers import BitsAndBytesConfig
@@ -471,9 +471,9 @@ model = AutoModelForCausalLM.from_pretrained(
 model = get_peft_model(model, lora_config)
 ```
 
-Aynı eğitim döngüsü, aynı veri boru hattı, temel model 4 bitte çalışıyor, LoRA adaptörleri fp16'da çalışıyor ve her şey 6GB'ye uygun.
+İşte böyle. Eğitim döngüsü ve veri akışı değişmez.
 
-"Kömeşmek Yüzü Eğitimi" ile eğitim için:
+Üstünü Kucaklayan Yüz Eğitimi 訓練:
 
 ```python
 from transformers import TrainingArguments, Trainer
@@ -504,48 +504,48 @@ trainer.train()
 model.save_pretrained("./lora-adapter")
 ```
 
-Kaydedilen adaptör 10-100 MB. Temel model dokunulmamış kalır.
+保存的适配器大小为10-100MB,基座模型不变── You can share the adapter at Hugging Face Hub, no need to redistribute the complete model──
 
-## Gönder
+## 交付产物(Gemiş Ol)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-lora-advisor.md`- LoRA sıralamasını, hedef modüllerini ve belirli görevinin hiperparametrelerini belirlemenize yardımcı olan bir ipucu
-- `outputs/skill-fine-tuning-guide.md`- ...bir yetenek ki ajanlara ne zaman ve nasıl ince ayarlama yapmaları için karar ağacını öğretir
+本课产 出:
+- `outputs/prompt-lora-advisor.md`: size belirli görevler için yardımcı olmak için karar vermek için LoRA 秩、目標模块及超参数的提示词──
+- `outputs/skill-fine-tuning-guide.md`Bilgelik hakkında bilgi almak için:
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Rank ablation study.**2., 4., 8., 16., 32. ve 64. sıralar ile gösterge çalıştırın. Son kaybı vs. sıra. Rengi ikiye katlamanın kaybı yarıya indirmediği düşen getiri noktasını bul. 256-dim özellikler üzerinde basit bir sınıflandırma görevi için, bu r = 8-16 civarında olmalıdır.
+1. **秩消融研究（Rank ablation study）。**Bölüm 2、4、8、16、32、64 运行演示, diagram final loss with ranking relation── 收益递减点,即 秩倍不再让损失减半位置── 256 维特征上的简单分类任务,该点应在 r=8-16 左右──
 
-2. **Target module comparison.**Inject_lora'yı sadece katman "0", sadece katman "2", sadece katman "4" ve üçü için hedeflemek için değiştirin. Her variansı 20 dönem boyunca çalıştırın. Dönüşüm hızını ve son kaybı karşılaştırın. Bu, tüm doğrusal katmanlara karşı q_proj vs v_proj'yi hedefleme konusundaki gerçek kararını yansıtır.
+2. **目标模块比较（Target module comparison）。**修正 inject_lora,分別のみ针对層 "0"、のみ针对層 "2"、のみ针对層 "4" 以及全部三層── her değişken için 20 rün, karşılaştırma hızını ve son kaybını uygulayabilir.
 
-3. **Quantization error analysis.**Eğitimli modelin ağırlık matrislerini önce ve sonra kvantise_to_nf4 / dequantize_from_nf4 alın. Orta kareler hatası, maksimum mutlak hatayı ve orijinal ve yeniden yapılandırılmış ağırlıklar arasındaki ilişkiyi hesaplayın. 32, 64, 128 ve 256'li blok_ boyut değerleriyle deney yapın.
+3. **量化误差分析（Quantization error analysis）。**获取训练后模型在量化_to_nf4 / dequantize_from_nf4 前后的权重矩阵,计算平均差、最大绝对差以及原始与重建权重的相关性──尝试 block_size 为 32、64、128、256──
 
-4. **Multi-adapter serving.**İki LoRA adaptörünü farklı veri alt kümelerine (tıpkı indeksler vs. eşsiz indeksler) çalıştırın. Her iki adaptörü kaydetin. Temel modelini bir kez yükleyin, sonra adaptörleri değiştirin ve her birinin aynı giriş üzerinde farklı çıkışlar ürettiğini kontrol edin.
+4. **多适配器服务（Multi-adapter serving）。**İki LoRA 适配器并保存── yalnızca bir kez基座 modeli yükleyip, sonra adaptörü değiştirerek, aynı giriş için farklı çıkışlar üretmek üzere iki farklı giriş yapmayı denetlemeyi deneyin.
 
-5. **Merge vs. unmerged inference.**Aynı 100 giriş üzerinde merge_lora_weights'ın ön ve sonrasında LoRA modelinin çıkışını karşılaştırın. çıkışların aynı olduğunu kontrol edin (süren nokta toleransının içinde 1e-5).
+5. **合并与未合并推理（Merge vs. unmerged inference）。**Aynı 100 girişe göre, LoRA modeli ile birleştirilme ve birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştirilme şeklinde birleştiril.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| LoRA | "Efficient fine-tuning" | Low-Rank Adaptation: freeze base weights, train two small matrices A and B whose product approximates the full weight update |
-| QLoRA | "Fine-tune on a laptop" | Quantized LoRA: load the base model in 4-bit NF4, train LoRA adapters in fp16 on top, enabling 7B fine-tuning in 6GB VRAM |
-| Rank (r) | "How much the model can learn" | The inner dimension of the A and B matrices; controls expressiveness vs. parameter count |
-| Alpha | "LoRA learning rate" | Scaling factor applied to the LoRA output; alpha/r scales the adaptation's contribution to the final output |
-| NF4 | "4-bit quantization" | Normal Float 4: a 4-bit data type with quantization levels at normal distribution quantiles, optimal for neural network weights |
-| Adapter | "The small trained part" | The LoRA A and B matrices saved as a separate file (10-100MB), loadable on top of any copy of the base model |
-| Target modules | "Which layers to LoRA" | The specific linear layers (q_proj, v_proj, etc.) where LoRA adapters are injected |
-| Merging | "Bake it in" | Computing W + (alpha/r) * BA and replacing the original weight, eliminating the adapter overhead at inference |
-| Paged optimizers | "Don't OOM during training" | Offloading optimizer states (Adam momentum, variance) to CPU when GPU memory is exhausted |
-| Catastrophic forgetting | "Fine-tuning broke everything else" | When updating all weights causes the model to lose previously learned capabilities |
+| 低秩适配（LoRA） | “高效微调” | 冻结基座权重，训练两个小矩阵 A、B，其乘积近似完整权重更新 |
+| 量化 LoRA（QLoRA） | “在笔记本上微调” | 以 4 位 NF4 加载基座，在其上以 fp16 训练 LoRA 适配器，使 7B 微调可在 6GB 显存内完成 |
+| 秩（Rank，r） | “模型能学多少” | A、B 矩阵的内维度；控制表达能力与参数量的权衡 |
+| Alpha | “LoRA 学习率” | 应用于 LoRA 输出的缩放因子；$\alpha/r$ 缩放适配对最终输出的贡献 |
+| 正态浮点 4 位（NF4） | “4 位量化” | 量化级别位于正态分布分位点的 4 位数据类型，对神经网络权重最优 |
+| 适配器（Adapter） | “训练得到的小部分” | 独立保存为文件（10-100MB）的 LoRA A、B 矩阵，可加载到基座模型的任意副本上 |
+| 目标模块（Target modules） | “在哪些层使用 LoRA” | 注入 LoRA 适配器的特定线性层（q_proj、v_proj 等） |
+| 合并（Merging） | “融入进去” | 计算 $W + (\alpha/r) \cdot BA$ 并替换原始权重，消除推理时适配器开销 |
+| 分页优化器（Paged optimizers） | “训练别 OOM” | GPU 显存耗尽时，将优化器状态（Adam 动量、方差）卸载到 CPU |
+| 灾难性遗忘（Catastrophic forgetting） | “微调破坏了其他一切” | 更新全部权重导致模型失去先前学会的能力 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Hu et al., "LoRA: Low-Rank Adaptation of Large Language Models" (2021) -- GPT-3 175B üzerinde test edilen, düşük derecede 4 derecede düşük derecede olan düşük derecede parçalanma yöntemini tanıtan orijinal makale
-- Dettmers et al., "QLoRA: Quantized Language Models'in Verimli FineTuning" (2023) -- NF4, çift kuantitasyon ve sayfalı optimizörler sunar.
-- PEFT kütüphane belgeleri (huggingface.co/docs/peft) - Hugging Face ekosistemindeki LoRA, QLoRA ve diğer parametrelerle verimli yöntemler için standart kütüphane
-- Yadav et al., "TIES-Merging: Merging Models'de Engelliği Çözmek" (2023) -- Kalite bozulmadan birden fazla LoRA adaptörünü birleştirme teknikleri
-- [Rafailov et al., "Direct Preference Optimization: Your Language Model is Secretly a Reward Model" (NeurIPS 2023)](https://arxiv.org/abs/2305.18290)-- DPO'nun çıkarılması; SFT'den sonra gelen tercih ayarlama aşaması, ödül modeli gerekmez.
-- [TRL documentation](https://huggingface.co/docs/trl/)-- resmi referans`SFTTrainer`- Evet .`DPOTrainer`- Evet .`KTOTrainer`, ve PEFT/bitsandbytes/Unsloth ile entegrasyon yüzey.
-- [Unsloth documentation](https://docs.unsloth.ai/)-- ince ayarlama geçişini ikiye katlayan ve hafıza yarısını azaltan birleşik çekirdekler; TRL altında performans katmanı.
-- [Axolotl documentation](https://axolotl-ai-cloud.github.io/axolotl/)-- YAML yapılandırılmış çoklu GPU SFT/DPO/QLoRA eğitmeni; el yazılı senaryolara alternatif olarak yapılandırma kodu.
+- Hu 等,LoRA:大语言模型的低秩适配(LoRA: Large Language Models'ın Düşük Ranklı Adaptasyonu)(2021): low秩分解方法の原始论文, GPT-3 175B 上以低至4 の秩测试に提出された.
+- Dettmers 等,QLoRA:量化语言模型的高效微调(QLoRA: Quantized Language Models'in Verimli Finetuning)(2023): NF4、双重量化、分页优化器,使单张 48GB GPU 可以微调 65B 模型──
+- PEFT 库文档(huggingface.co/docs/peft):Hugging Face 生态中 LoRA、QLoRA 及其他参数高效方法的标准库──
+- Yadav 等,TIES-Merging: solve模型合并中的干扰(TIES-Merging: Merging Models) (2023):
+- [Rafailov 等，《直接偏好优化：你的语言模型其实是奖励模型（Direct Preference Optimization: Your Language Model is Secretly a Reward Model）》（NeurIPS 2023）](https://arxiv.org/abs/2305.18290)SFT'den sonra yapılan tercihler, ödüller için ödüller alınmamalıdır.
+- [TRL 文档](https://huggingface.co/docs/trl/)- ...`SFTTrainer`- Evet.`DPOTrainer`- Evet.`KTOTrainer`及与 PEFT/bitsandbytes/Unsloth 集成接口的官方参考──
+- [Unsloth 文档](https://docs.unsloth.ai/): 让微调吞吐量翻倍、内存减半的融合内核; TRL 底层的性能层──
+- [Axolotl 文档](https://axolotl-ai-cloud.github.io/axolotl/)YAML 配置的多 GPU SFT/DPO/QLoRA 训练器;以配置即代码替代手写脚本──

@@ -1,47 +1,47 @@
-# Yapılandırılmış Çıktımlar: JSON, Şema Doğrulama, Sınırlı Şifreleme
+# 结构化输出:JSON、模式验证与约束解码(Strukturlanmış Çıktı: JSON, Şema Doğrulama, Sınırlı Şifreleme)
 
-> LLM'iniz bir dizileri gönderir. Uygulama JSON'a ihtiyaç duyar. Bu boşluk herhangi bir model halüsinasyonundan daha fazla üretim sistemini çöktürdü. Yapılandırılmış çıkış doğal dil ve yazılmış veriler arasındaki köprüdür. Doğru yapın ve LLM'iniz güvenilir bir API olur. Yanlış yapın ve regex ile serbest metni sabah 3'te analiz ediyorsunuz.
+> LLM 返回字符串,应用需要 JSON。 bu fark herhangi bir modelden daha fazla üretim sisteminin çökmesine neden oldu٬ yapısal çıkışlar ️ yapısal çıkışlar ️) doğal dil ile türlü veri arasındaki köprüdür٬ ️处理正确,LLM ️ güvenilir bir API ️ olabilir; ️处理错误, you get to use ️正则表达式解析自由文️
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-05 (LLMs from Scratch)
-**Time:** ~90 minutes
-**Related:**5 · 20 aşama (Strukturlandırılmış Çıktıranlar ve Sınırlı Dekodlama) dekodör düzeyin teorisini kapsar (FSM/CFG logit işlemcileri, Özetler, XGrammar).Bu ders üretim SDK yüzeyine (OpenAI `response_format`, Antropik araç kullanımı, Eğitmen)  API'nin altındaki olayları anlamak istiyorsanız önce 5 · 20 aşamasını okuyun.
+**Prerequisites:** 阶段 10，第 01-05 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 5 · 20(struktur化输出与约束解码,Structured Outputs & Constrained Decoding)介绍解码器层面的理论(FSM/CFG 逻辑值处理器、概要、XGrammar)`response_format`、Antropik 工具使用、Instructor) ∼ Eğer API  altında ne olduğunu anlamak istiyorsan, lütfen önce aşama 5 · 20 ∼ okuyun.
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- OpenAI ve Anthropic API parametrelerini kullanarak JSON mod ve şema kısıtlı çıkışları uygulayın
-- Yanlış biçimlendirilmiş LLM çıkışlarını ve hata geri bildirimi ile tekrar denemeyi reddeden bir Pydantic onay tabaka oluşturun
-- Sınırlı çözme, token düzeyinde post-işlemeden geçerli JSON'u nasıl zorladığını açıklayın
-- Yapılandırılmamış metni güvenilir bir şekilde tiplenen veri yapılarına dönüştüren güçlü çıkarma isteklerini tasarlayın
+- OpenAI ve Anthropic API parametrleri kullanarak JSON 模式与模式约束输出
+- 构建 Pydantic 验证层,拒绝格式错误的 LLM 输出,并反错误后重试
+- 解释约束解码(Kısıtlı çözme) nasıl bir anlamda geçerli JSON oluşturmak için zorunlu bir işlem yapılır
+- 设计稳健的抽取提示词, yapılandırılmamış metin güvenilir bir şekilde bir tür veri yapısına dönüştürülecek
 
-## Sorun
+## 问题(Problem)
 
-Bir LLM'ye sorarsanız: "Bu metinden ürün adını, fiyatını ve kullanılabilirliğini çıkarın".
+Siz LLM:                                                                                                                                                                                                                                                             
 
 ```
-The product is the Sony WH-1000XM5 headphones, which cost $348.00 and are currently in stock.
+产品是 Sony WH-1000XM5 耳机，价格为 $348.00，目前有货。
 ```
 
-Bu mükemmel bir yanıt. Bu da başvurunuz için tamamen işe yaramaz.`{"product": "Sony WH-1000XM5", "price": 348.00, "in_stock": true}`.Benize özel anahtarlar, belirli türler ve belirli değer kısıtlamaları olan bir JSON nesneye ihtiyacınız var.
+Bu cevap tamamen doğru ama uygulama için hiçbir işe yaramaz.`{"product": "Sony WH-1000XM5", "price": 348.00, "in_stock": true}` You need a specific key, type and value binding JSON object, instead of a sentence
 
-Saf çözüm: Cevap sorunuza "JSON'da yanıt" ekleyin. Bu zamanın %90'ında işe yarıyor. Diğer %10 model JSON'u markdown kod çitlerine sarar veya "JSON: İşte" gibi bir önbellek ekler veya bir şapka erken kapatıldığı için sentaksik olarak geçersiz JSON üretir. JSON analiz cihazınız çöktü. - Boru hattın kırılıyor. Deneme/sıkılama ekler ve tekrar deneme döngüsü. Yeniden deneme bazen farklı veriler üretir. Şimdi bir analiz sorunu üstüne tutarlılık sorunu var.
+                                                                                                                                                                                                                                                              
 
-Bu, hızlı bir mühendislik sorunu değil. Bu bir çözme sorunu. Modeldeki simgeler soldan sağa doğru üretilir. Her pozisyonda, 100K+ seçeneklerin bir sözlüklüğünden en olası bir sonraki simgeler seçer. Bu seçeneklerin çoğu herhangi bir pozisyonda geçersiz JSON üretir.`{"price":`, bir sonraki simge bir rakam, bir alıntı (sırç için) olmalıdır.`null`- Evet .`true`- Evet .`false`Bu model, kısıtlamalar olmadan, bir İngilizce kelime seçebilmek için çok mantıklı olabilir.
+Bu, bir önerme kelimesi mühendisliği sorunu değil, çözme (decoding) sorusu. Model soldan sağa generasyon kelimesi oluşturur. Her bir konumda 100K+ 个候选人词表中选择最可能的下一个词元.`{"price":`,下一个词元就必须是数字、引号(字符串 için kullanılır)`null`- Evet.`true`- Evet.`false`Ya da negatif, diğer içerikler de JSON'un etkisiz hale gelmektedir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Yapılandırılmış Çıktı Spektrumu
+### 结构化输出层级 (Strukturlanmış Çıktı Spektrumu)
 
-Yapılandırılmış çıkış kontrolünün dört seviyesi vardır, her biri sonundan daha güvenilirdir.
+ yapılandırılmış üretim kontrolü dört aşama sahiptir, güvenilirliği aşama aşama yükseltilmektedir.
 
 ```mermaid
 graph LR
-    subgraph Spectrum["Structured Output Spectrum"]
+    subgraph Spectrum["结构化输出层级（Structured Output Spectrum）"]
         direction LR
-        A["Prompt-based\n'Return JSON'\n~90% valid"] --> B["JSON Mode\nGuaranteed valid JSON\nNo schema guarantee"]
-        B --> C["Schema Mode\nJSON + matches schema\nGuaranteed compliance"]
-        C --> D["Constrained Decoding\nToken-level enforcement\n100% compliance"]
+        A["基于提示词（Prompt-based）\n‘返回 JSON’\n约 90% 有效"] --> B["JSON 模式（JSON Mode）\n保证 JSON 有效\n不保证符合模式"]
+        B --> C["模式约束模式（Schema Mode）\nJSON + 匹配模式\n保证符合要求"]
+        C --> D["约束解码（Constrained Decoding）\n词元级强制约束\n100% 合规"]
     end
 
     style A fill:#1a1a2e,stroke:#ff6b6b,color:#fff
@@ -50,17 +50,17 @@ graph LR
     style D fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-**Prompt-based**("Türekli JSON'da yanıtlayın"): uygulanmaz. Model genellikle uyar ama bazen yapmaz. Güvenilirlik: ~ 90%. Başarısızlık modusu: işaretleme çitleri, önbaşı metni, kısaltılmış çıkış, yanlış yapı.
+**基于提示词（Prompt-based）**(用有效 JSON 回答): hiçbir zorlayıcı mekanizma yoktur. Model genellikle takip edilir, ancak bazen gerçekleşmez.
 
-**JSON mode**API'nin çıkışının geçerli JSON olduğunu garanti eder.`response_format: { type: "json_object" }`Bu, çıkışın hata olmadan analiz edilmesini sağlar. Ama beklediğiniz şema ile aynı olmayabilir. Ekstra anahtarlar, yanlış türler, eksik alanlar.
+**JSON 模式（JSON mode）**API Güvenli Çıktı Geçerli JSON。OpenAI `response_format: { type: "json_object" }`Bu modü­dü etkinleştirmek mümkün­dir.
 
-**Schema mode**Bu, bir JSON Şema'yı alır ve çıkışın onunla eşleşmesini garanti eder. 2026 yılında tüm büyük sağlayıcılar bunu doğuştan destekler: OpenAI'nin `response_format: { type: "json_schema", json_schema: {...} }`(aynı zamanda `tool_choice="required"`), Anthropic'in araç kullanımı ile `input_schema`, ve Geminin'in `response_schema`+ `response_mime_type: "application/json"`Çıktırma, belirlediğiniz anahtarları, türleri ve kısıtlamaları içerir.
+**模式约束模式（Schema mode）**API  JSON Şema,并保证输出与其匹配──2026年, tüm ana tedarikçiler tüm canlı destek:OpenAI `response_format: { type: "json_schema", json_schema: {...} }`(Yalnızca kullanılabilir)`tool_choice="required"`)、Antropik kullanım `input_schema`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `response_schema`+ `response_mime_type: "application/json"`◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊     ◊  ◊                                                                                                                                                                                                                                 
 
-**Constrained decoding**Bu işlem, bir simge oluşturmak için kullanılır. Bu işlem, simgeyi oluşturmak için kullanılır. Bu işlem, simgeyi oluşturmak için kullanılır.
+**约束解码（Constrained decoding）**: Oluşturma sürecinde, her kelime konumunda, çözücü tüm korumalar, verimsiz çıkış sözcüklerine yol açar. Eğer model sayı gerektiriyorsa, model ise harf çıkışını yapacaksa, bu kelime olasılığını sıfır olarak belirleyelim.
 
-### JSON Şema: Sözleşme Dili
+### JSON Schema:契约语言(JSON Schema: Sözleşme Dili)
 
-JSON Şema, çıkışın hangi şekli olması gerektiğini model (veya onay katmanı) nasıl anlattığını gösterir.
+JSON Şema, modelin (ya da test katmanının) çıkışının bir yapı olması gerektiğini gösterir.
 
 ```json
 {
@@ -78,13 +78,13 @@ JSON Şema, çıkışın hangi şekli olması gerektiğini model (veya onay katm
 }
 ```
 
-Bu şema şöyle diyor: çıkış bir dizilenin bir nesnesi olmalıdır `product`, negatif olmayan bir sayı `price`, bir Boolean `in_stock`, ve bir dizi dizginli ip .`categories`- Uygun olmayan çıkışlar reddedilmektedir.
+Bu model: output must be an object, containing 字符串`product`、非负数 `price`- Değerli`in_stock`, ve seçilebilir karakter sayısı `categories`                                                                                                                                                                                                                                                              
 
-Şemalar zor durumları ele alıyor: yuvalanmış nesneler, tiplenen öğelerle diziler, enumlar (bir dizi belirli değerlere sınırlandırmak), örneğe eşleşme (dizi üzerinde regeks) ve kombinatörler (polymorfik çıkışlar için oneOf, anyOf, allOf).
+模式能处理复杂情况:嵌套对象、具有指定元素类型的数组、枚举(将字符串限制为特定值) 模式匹配(对字符串应用正则表达式) 和组合器(用于多态输出oneOf、任何Of、allOf)
 
-### Pydantik Şekil
+### Pydantik 模式(Pydantik Şekil)
 
-Python'da JSON Şeması'nı elden yazmazsınız. Pydantic modelini tanımlarsınız ve sizin için şema oluşturur.
+Python'da, JSON Schema'yı elden yazmak gerekmez.
 
 ```python
 from pydantic import BaseModel
@@ -96,19 +96,19 @@ class Product(BaseModel):
     categories: list[str] = []
 ```
 
-Bu, yukarıdaki gibi aynı JSON Şeması üretir. Instructor kütüphanesi (ve OpenAI'nin SDK) doğrudan Pydantic modellerini kabul eder: model sınıfını geçerek onaylanmış bir örnek geri alır. LLM çıkışı eşleşmezse, Instructor otomatik olarak tekrar çalışır.
+Bu, yukarıdaki JSON Şemaları oluşturur. Instructor 库, OpenAI SDK) doğrudan Pydantic 模型:传入模型类 (Pydantic 模型:传入模型类) ile birlikte kullanılır.
 
-### Fonksiyon Çağrıları / Araç Kullanımı
+### 函数调用与工具使用(Fonksiyon Çağrı / Araç Kullanımı)
 
-Aynı sorunun alternatif bir arayüzü. Modelle doğrudan JSON üretmesini istemek yerine, "ümleleri" (fonksiyonları) tiplenen parametrelerle tanımlarsınız. Modelle yapılandırılmış argümanlarla bir fonksiyon çağrısı çıkarır. OpenAI buna "fonksiyon çağrısı" diyor. Anthropic buna "ümleleri kullanımı" diyor. Sonuç aynıdır: yapılandırılmış veriler.
+Bu aynı sorunun başka bir arayüzüdür. JSON'u doğrudan üretmek için model gerekmiyor, ancak  araçları  ile birlikte yapılandırılmış parametrelerin  araçları  ile birlikte yapılandırılmış parametrelerin  araçları  ile birlikte yapılandırılmış parametrelerin  araçları  ile birlikte yapılandırılmış parametrelerin  araçları  ile birlikte yapılandırılmış parametrelerin  araçları  ile birlikte yapılandırılmış  araçları  ile birlikte yapılandırılmış  ile birlikte yapılandırılmış  araçları  ile birlikte yapılandırılmış  ile birlikte yapılandırılmış  araçlar  ile birlikte yapılandırılmış  ile birlikte yapılandırılmış  araçlar   ile birlikte yapılandırılmış  ile birlikte yapılandırılmış  ile birlikte yapılandırılmış  ile birlikte yapılandırılmış  ile birlikte yapılandırılmış                                                                                                                                                              
 
 ```mermaid
 graph TD
-    subgraph ToolUse["Tool Use Flow"]
-        U["User: Extract product info\nfrom this review text"] --> M["Model processes input"]
-        M --> TC["Tool Call:\nextract_product(\n  product='Sony WH-1000XM5',\n  price=348.00,\n  in_stock=true\n)"]
-        TC --> V["Validate against\nfunction schema"]
-        V --> R["Structured Result:\n{product, price, in_stock}"]
+    subgraph ToolUse["工具使用流程（Tool Use Flow）"]
+        U["用户：从评论文本中\n提取产品信息"] --> M["模型处理输入"]
+        M --> TC["工具调用：\nextract_product(\n  product='Sony WH-1000XM5',\n  price=348.00,\n  in_stock=true\n)"]
+        TC --> V["对照函数模式\n进行验证"]
+        V --> R["结构化结果：\n{product, price, in_stock}"]
     end
 
     style U fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -117,31 +117,31 @@ graph TD
     style R fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-Araç kullanımı, modelin sadece parametreleri doldurmak yerine hangi işlevi çağıracağını seçmesi gerektiğinde tercih edilir. Eğer 10 farklı çıkarma şeması varsa ve model giriş üzerine göre doğru olanı seçmelidirse, araç kullanımı size hem şemayı seçme hem de yapılandırılmış çıkış sağlar.
+Model, sadece parametre doldurmak yerine hangi işlevi kullanmayı seçmesi gerektiğinde, öncelikle araç kullanımı kullanılır. Eğer 10 farklı çekim modeli varsa, model de uygun bir giriş seçeneğine göre kullanılabilir.
 
-### Genel Başarısızlık Modu
+### 常见失败模式(Başka Başarısız Modlar)
 
-Şema uygulanması ile bile, yapılandırılmış çıkışlar ince yollarla başarısız olabilir.
+Hatta zorunlu bir şekilde yürütülmüş olsa da yapısal çıkışlar kolayca fark edilmeyen bir şekilde başarısız olabilir.
 
-**Hallucinated values**: çıkış şema ile uyumludur ancak icat edilmiş verileri içerir.`{"price": 299.99}`Şema onaylaması bunu yakalayamıyor -- tip doğru, değer yanlış.
+**幻觉值（Hallucinated values）**Model üretildi.`{"price": 299.99}` Mode验证 bu sorunu tespit edemiyor:
 
-**Enum confusion**: bir alanı sınırlandırır `["in_stock", "out_of_stock", "preorder"]`Modelin çıkışları .`"available"`- semantik olarak doğru, ancak izin verilen sette değil. iyi kısıtlı çözme bunu engeller.
+**枚举混淆（Enum confusion）**: 你将字段限制为 `["in_stock", "out_of_stock", "preorder"]`, model çıkış .`"available"`◊语义正确,但不允许集合内──良好的约束解码可防止这种情况,基于提示词的方法则不能──
 
-**Nested object depth**Bu nedenle, bu modelin yapısını kaybedebileceği başka bir yer ise, her yuva yuvası.
+**嵌套对象深度（Nested object depth）**Bu nedenle, daha fazla bir yapı takip yeri kaybedebilir.
 
-**Array length**Modelle çok fazla veya çok az bir dizi ürün üretmek olabilir.`minItems`ve `maxItems`Ama tüm tedarikçiler bunları çözme düzeyinde uygulamaz.
+**数组长度（Array length）**Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Module: Mod: Module: Module: Module: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod: Mod`minItems`和 `maxItems`Ancak tüm tedarikçilerin kod çözümü zorunlu değildir.
 
-**Optional field omission**Modelle teknik olarak seçeneği olmayan ancak kullanım durumunuz için anlamsal olarak önemli alanlar kaydedilmektedir.`null`Açıkça.
+**可选字段遗漏（Optional field omission）**Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: Modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle: modelle:`null`- Evet.
 
 ```figure
 mx-schema-funnel
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: JSON Şema Doğrulama
+### 第 1 步:JSON Schema 验证器(Adım 1: JSON Schema Validator)
 
-Python nesnesinin JSON Şeması ile uyumlu olup olmadığını kontrol eden bir onaylayıcıyı sıfırdan oluşturun.
+Zö yapılandırma tescileri, Python'un nesnelerin JSON Şema'ya uygun olup olmadığını kontrol etmektedir.
 
 ```python
 import json
@@ -208,9 +208,9 @@ def _validate(data, schema, path, errors):
             errors.append(f"{path}: expected integer, got {type(data).__name__}")
 ```
 
-### Adım 2: Pydantik Stylo Modelinden Şema'ya
+### 第 2 步:Pydantik 风格的模型转模式(Adım 2: Pydantik-Stil Model to Schema)
 
-Minimum bir sınıf-sema dönüştürücü oluşturun. Python sınıfını tanımlayın ve otomatik olarak JSON Schema'sını oluşturun.
+构建最小的类到模式转换器──定义 Python 类,并自动生成其 JSON Schema──
 
 ```python
 class SchemaField:
@@ -265,9 +265,9 @@ def model_to_schema(name, fields):
     }
 ```
 
-### Adım 3: Sınırlı İşaret Filtrasyonu
+### 第 3 步:约束词元过器(Adım 3: kısıtlı token filtre)
 
-kısıtlı dekodlama simülasyonu. Bir kısmi JSON dizisi ve bir şema verildiğinde, hangi token kategorilerini geçerli olarak belirleyin.
+模拟约束解码──给定部分 JSON 字符串和模式, determinate current position which words are valid──
 
 ```python
 def next_valid_tokens(partial_json, schema):
@@ -326,9 +326,9 @@ def demonstrate_constrained_decoding():
         print(f"{display:<45} {valid}")
 ```
 
-### 4. Adım: Çöp boru hattı
+### 第 4 步:抽取流水线(Adım 4: Çöp boru hattı)
 
-Her şeyi bir çıkarma borusuna birleştirin: bir şema tanımlayın, yapılandırılmış çıkış üreten bir LLM'yi taklit edin, çıkışı doğrulayın ve tekrar denemeleri halledebilirsiniz.
+Tüm bileşenleri çekim için bir araya getirmek: tanımlı model, şöyledir LLM 生成構造化輸出,验证輸出,并处理重试──
 
 ```python
 def simulate_llm_extraction(text, schema, attempt=0):
@@ -372,7 +372,7 @@ product_schema = {
 }
 ```
 
-### Adım 5: Tam boru hattını çalıştır
+### 第 5 步:运行完整流水线(Adım 5: Tam boru hattını çalıştır)
 
 ```python
 def run_demo():
@@ -423,9 +423,9 @@ def run_demo():
             print(f"  Output: FAILED after retries")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-### OpenAI Yapılandırılmış Çıktıranlar
+### OpenAI 结构化输出(OpenAI Yapılandırılmış çıkışlar)
 
 ```python
 # from openai import OpenAI
@@ -451,9 +451,9 @@ def run_demo():
 # print(product.product, product.price, product.in_stock)
 ```
 
-OpenAI'nin yapılandırılmış çıkış modunda, iç iç iç kısıtlamalar kullanılır. Model oluşturan her token Pydantic şemasıyla uyumlu çıkış üretmeye garantilidir. Tekrar deneme gerekmez. Doğrulama gerekmez. kısıtlamalar çözme sürecine eklenir.
+OpenAI'nin yapısal çıkış modeli içeride kısıtlama çözümü kullanmaktadır. Model üretilen her kelime Pydantic  modülünün çıkışına uygun olmasını garanti eder.
 
-### Antropik Araç Kullanımı
+### Antropik 工具使用(Antropik Araç Kullanımı)
 
 ```python
 # import anthropic
@@ -480,7 +480,7 @@ OpenAI'nin yapılandırılmış çıkış modunda, iç iç iç kısıtlamalar ku
 # )
 ```
 
-Antropic, araç kullanımı yoluyla yapılandırılmış çıkış elde eder. Model input_schema ile eşleşen yapılandırılmış argümanlar ile bir araç çağrısı yayınlar. Aynı sonuç, farklı API yüzey.
+Antropik 通過工具使用实现结构化输出──模型发出工具调用,其结构化参数匹配 input_schema──结果相同,只是API 接口不同──
 
 ### Eğitmen Kütüphanesi
 
@@ -504,49 +504,49 @@ Antropic, araç kullanımı yoluyla yapılandırılmış çıkış elde eder. Mo
 # )
 ```
 
-Eğitmen herhangi bir LLM istemcisini sarar ve onaylama ile otomatik tekrar denemeleri ekler. Eğer ilk deneme onaylamada başarısız olursa, hataları bağlam olarak modeline geri gönderir ve çıkışını düzeltmesini ister. Bu sadece OpenAI ile değil, herhangi bir sağlayıcıyla çalışır.
+Öğretmen  paketleme herhangi bir LLM  müşteri, ekle sertifika otomatik tekrar deney. Eğer ilk deneme geçerli değilse, bu hata olarak üst aşağı gönderilen model olarak geçer.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/prompt-structured-extractor.md`-- bir schema tanımlaması verilen herhangi bir metinden yapılandırılmış verileri çeken tekrar kullanılabilir bir istek şablonu. Ona JSON Şablonu ve yapılandırılmamış metni besleyin ve doğrulanmış JSON gönderir.
+本课产 出 `outputs/prompt-structured-extractor.md`: Bir tekrarlanabilir ipucu sözcük modeli, verilen biçime göre tanımlanmış herhangi bir metinden yapılandırılmış verileri çıkarmak, JSON Şema ve yapılandırılmamış metinleri girmek, deneyimli JSON'u geri gönderir.
 
-Ayrıca üretir `outputs/skill-structured-outputs.md`-- sağlayıcıya, güvenilirlik gereksinimlerine ve şema karmaşıklığına göre doğru yapılandırılmış çıkış stratejisini seçmek için bir karar çerçevesini.
+Ürünler de çıkacak.`outputs/skill-structured-outputs.md`: Sağlayıcılara göre  güvenilirlik gereksinimleri ve model karmaşıklığına göre uygun yapılandırılmış çıkış stratejileri seçmek için karar çerçevesini seçmek
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Şema onaylayıcıyı desteklemek için genişlet `oneOf`Bu, polimorf çıkışları ele alır. Örneğin, bir alan`Product`veya bir `Service`Farklı şekillerde bir nesne.
+1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `oneOf`(Data's must accurately match one of many modes) ◊ Çoklu bir modoldaki çıkışları işlemek için kullanılır, örneğin bir bölüm farklı bir yapı için kullanılabilir.`Product`Ya da`Service`- Önemli bir şey.
 
-2. İki şema ile karşılaştırılan ve kırılan değişiklikleri (istekli alanlar kaldırılmış, değiştirilmiş türler) ile kırılmayan değişiklikleri (ekletilmiş seçmeli alanlar, gevşek kısıtlamalar) belirleyen bir "şema farklılık" aracı oluşturun.
+2. 构建模式差异 (Schema diff) 工具, comparison of two modes,区分破坏性变更 (BİK) 删除必填字段、改型) vs. non-破坏性变更 (Yükleyici seçeneği belirleyici bir bölüm、放宽约束) ;;
 
-3. JSON Şema ve 100 simgelik bir kelime birikimi (harfler, rakamlar, noktalamalar, anahtar kelimeler) verildiğinde, her pozisyonda geçersiz simgelikleri gizleyerek adım adım jenerasyon yoluyla yürüyün.
+3. 实现更接近真实情况的约束解码模拟器──给定 JSON Schema 和含 100 个词元(字母、数字、标点、关键词) sözcük listesi, adım adım üretilir, ve her konumdaki efektisiz sözcüklerin屏蔽 edilmesi── ölçüm her adım sözcük listesinde geçerli sözcüklerin oranı──
 
-4. Ekstraksiyon değerlendirme paketini oluşturun. El etiketli JSON çıkışlarıyla 50 ürün açıklaması oluşturun. Ekstraksiyon borusunuzu tüm 50 üzerinde çalıştırın ve tam eşleşme, alan seviyesindeki doğruluk ve tip uyumluluğunu ölçün. Hangi alanların doğru şekilde çıkarılması en zor olduğunu belirleyin.
+4. 构建抽取评估套件──创建50条产品描述,人工标签 JSON 输出──在全部50条上运行抽取流线,测量精确匹配率、字段级准确率和类合规性,找出最难正确抽取的字段──
 
-5. Çöpleme hattınıza "güven puanları" ekleyin. Çöplenen her alan için modelin ne kadar güvenilir olduğunu (token olasılıklarına veya çıkarmayı 3 kez çalıştırarak ve tutarlılığı ölçerek) tahmin edin.
+5. Bu nedenle, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlerin değerlendirilmesi için, bu değerlendirme için, bu değerlendirme için, değerlendirme için, değerlendirme için, değerlendirme için, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme, değerlendirme,
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| JSON mode | "Returns JSON" | API flag that guarantees syntactically valid JSON output, but does not enforce any particular schema |
-| Structured output | "Typed JSON" | Output that matches a specific JSON Schema with correct keys, types, and constraints |
-| Constrained decoding | "Guided generation" | At each token position, mask out tokens that would produce invalid output -- guarantees 100% schema compliance |
-| JSON Schema | "A JSON template" | A declarative language for describing the structure, types, and constraints of JSON data (used by OpenAPI, JSON Forms, etc.) |
-| Pydantic | "Python dataclasses+" | Python library that defines data models with type validation, used by FastAPI and Instructor to generate JSON Schemas |
-| Function calling | "Tool use" | LLM outputs a structured function invocation (name + typed arguments) instead of free text -- OpenAI and Anthropic both support this |
-| Instructor | "Pydantic for LLMs" | Python library that wraps LLM clients to return validated Pydantic instances, with automatic retry on validation failure |
-| Token masking | "Filtering the vocabulary" | Setting specific token probabilities to zero during generation so the model cannot produce them |
-| Schema compliance | "Matches the shape" | The output has every required field, correct types, values within constraints, and no extra disallowed fields |
-| Retry loop | "Try again until it works" | Send validation errors back to the model and ask it to fix the output -- Instructor does this automatically, up to a configurable max |
+| JSON 模式（JSON mode） | “返回 JSON” | 保证 JSON 输出语法有效、但不强制任何特定模式的 API 标志 |
+| 结构化输出（Structured output） | “带类型的 JSON” | 匹配特定 JSON Schema、具有正确键、类型和约束的输出 |
+| 约束解码（Constrained decoding） | “引导式生成” | 在每个词元位置屏蔽会产生无效输出的词元，保证 100% 符合模式 |
+| JSON Schema | “JSON 模板” | 描述 JSON 数据结构、类型和约束的声明式语言（用于 OpenAPI、JSON Forms 等） |
+| Pydantic | “Python 数据类增强版” | 定义带类型验证的数据模型的 Python 库，FastAPI 和 Instructor 用它生成 JSON Schema |
+| 函数调用（Function calling） | “工具使用” | LLM 输出结构化函数调用（名称 + 带类型参数）而非自由文本，OpenAI 和 Anthropic 都支持 |
+| Instructor | “面向 LLM 的 Pydantic” | 包装 LLM 客户端、返回经验证的 Pydantic 实例的 Python 库，验证失败时自动重试 |
+| 词元屏蔽（Token masking） | “过滤词表” | 生成时将特定词元概率设为零，使模型无法生成它们 |
+| 模式合规性（Schema compliance） | “结构匹配” | 输出具有全部必填字段、正确类型、满足约束的值，且没有不允许的额外字段 |
+| 重试循环（Retry loop） | “重试直到成功” | 将验证错误发回模型并要求其修复输出；Instructor 自动执行，最多重试至可配置的上限 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [OpenAI Structured Outputs Guide](https://platform.openai.com/docs/guides/structured-outputs)-- OpenAI API'de JSON Şema tabanlı kısıtlı çözme için resmi belge
-- [Willard & Louf, 2023 -- "Efficient Guided Generation for Large Language Models"](https://arxiv.org/abs/2307.09702)-- JSON Şekimlerini token düzeyinde kısıtlamalar için sonlu durum makinelerine nasıl birleştirileceğini açıklayan Outlines makalesi
-- [Instructor documentation](https://python.useinstructor.com/)-- Pydantic onaylı ve tekrar deneme ile herhangi bir LLM'den yapılandırılmış sonuçlar elde etmek için standart kütüphane
-- [Anthropic Tool Use Guide](https://docs.anthropic.com/en/docs/tool-use)-- Claude , JSON Schema input_schema ile araç kullanımı yoluyla yapılandırılmış çıkışı nasıl uyguluyor
-- [JSON Schema specification](https://json-schema.org/)-- her büyük yapılandırılmış çıkış sistemi tarafından kullanılan şema dili için tam özellik
-- [Outlines library](https://github.com/outlines-dev/outlines)-- açık kaynaklı kısıtlı jenerasyon , sınırlı durum makinelerine oluşturulan regex ve JSON Şema kullanılarak
-- [Dong et al., "XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models" (MLSys 2025)](https://arxiv.org/abs/2411.15100)-- güncel en son dilbilgisayara motor; tokeni ~ 100 ns / token'da gizleyen bir atma-otomatik komisyon.
-- [Beurer-Kellner et al., "Prompting Is Programming: A Query Language for Large Language Models" (LMQL)](https://arxiv.org/abs/2212.06094)-- LMQL kağıt çerçevesinde, tip ve değer kısıtlamaları olan bir sorgu dili olarak kısıtlı bir dekodlama yapıldı.
-- [Microsoft Guidance (framework docs)](https://github.com/guidance-ai/guidance)-- Şablon yönlendirici kısıtlı jenerasyon; Satıcı-agnostik Outlines ve XGrammar'a tamamlayıcı.
+- [OpenAI 结构化输出指南（Structured Outputs Guide）](https://platform.openai.com/docs/guides/structured-outputs)OpenAI API: JSON Şema'ya dayalı resmi dosya
+- [Willard 与 Louf，2023：《大语言模型的高效引导式生成》（Efficient Guided Generation for Large Language Models）](https://arxiv.org/abs/2307.09702):Düzlemler 论文,介绍 nasıl JSON Schema 编译为有限状态机(Finite state machine), 词元级约束
+- [Instructor 文档（Documentation）](https://python.useinstructor.com/)Bu nedenle, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temelinde, bu programın temel olarak, bu programın temel olarak, bu programın temel olarak, bu programın temel olarak, bu programın temel olarak, bu programın temel olarak, bu programın temel olarak, bu programın temel olarak, bu programın temel olarak,
+- [Anthropic 工具使用指南（Tool Use Guide）](https://docs.anthropic.com/en/docs/tool-use)Claude  nasıl JSON Schema input_schema                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+- [JSON Schema 规范（Specification）](https://json-schema.org/): tüm ana yapısal çıkış sistemlerinin kullanıldığı modelleme dilinin tam kuralları
+- [Outlines 库（Library）](https://github.com/outlines-dev/outlines):将正则表达式和JSON Schema 编译为有限状态机的开源约束生成
+- [Dong 等：《XGrammar：灵活高效的大语言模型结构化生成引擎》（XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models，MLSys 2025）](https://arxiv.org/abs/2411.15100)Bu nedenle, bu yöntemin kullanımı için kullanılan bir araç, bir araç veya bir araç kullanmak için kullanılır.
+- [Beurer-Kellner 等：《提示即编程：大语言模型查询语言》（Prompting Is Programming: A Query Language for Large Language Models，LMQL）](https://arxiv.org/abs/2212.06094)LMQL 论文,将约束解码描述为带类型和值约束的查询语言.
+- [Microsoft Guidance 框架文档（Framework docs）](https://github.com/guidance-ai/guidance)Module: Module:Driving of constraints generated, is not dependent on the provider's Outlines and XGrammar  complement scheme.

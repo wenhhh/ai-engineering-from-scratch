@@ -1,191 +1,191 @@
-# RAG (Kendirme Geliştirilmiş Nesil)
+# 检索增强生成(Kendirme-Kahşedilen Nesil,RAG)
 
-> LLM'iniz eğitim kesintiye kadar her şeyi biliyor. Şirketinizin belgeleri, kod tabanınız veya geçen haftanın toplantı notları hakkında hiçbir şey bilmiyor. RAG bunu ilgili belgeler toplayarak ve onları tescilde doldurarak çözüyor. Bu üretim AI'de en yaygın bir örnektir. Bu kursdan bir şey inşa ederseniz, bir RAG boru hattı inşa edin.
+> LLM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10 (LLMs from Scratch), Phase 11 Lessons 01-05
-**Time:** ~90 minutes
-**Related:**5 · 23 aşaması (RAG için parçalanma stratejileri) altı parçalanma algoritması için ve her biri ne zaman kazanır. 5 · 22 aşaması (Embedding Models Deep Dive) yerleştiricileri seçmek için. 11 · 07 aşaması (Advanced RAG) hibrid arama, yeniden sıralama ve sorgu dönüşümü için.
+**Prerequisites:** 阶段 10（从零构建大语言模型，LLMs from Scratch），阶段 11 第 01-05 课
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 5 · 23(RAG 分块策略,Chunking Strategies for RAG)介绍六种分块算法及各自优势场景──阶段 5 · 22(深入嵌入模型,Embedding Models Deep Dive)介绍嵌入器选择──阶段 11 · 07(高级 RAG,Advanced RAG)介绍混合搜索、重排序和查询变换──
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Tam bir RAG boru hattı oluşturun: belge yükleme, parçalanma, yerleştirme, vektör depolama, geri çekme ve oluşturma
-- Doğru indeksiyle vektör veritabanı (ChromaDB, FAISS veya Pinecone) kullanarak semantik arama uygulayın
-- Bilgiye dayalı uygulamalarda RAG'nin neden ince ayarlamalara tercih edildiğini açıklayın (maliyet, tazelik, atribut)
-- RAG kalitesini, geri alma ölçümleri (tamam, geri çağırma) ve üretim ölçümleri (davranışlılık, uygunluk) kullanarak değerlendirmek
+- 构建完整RAG 流水线:文档加载、分块、嵌入、向量存储、检索和生成
+- kullanmak için doğru bir şekilde oluşturmak için gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge gösterge hile ki,
+- Bilgi tabanlı uygulamaların neden RAG'yi küçük değil öncelikli kullanıldığını açıklayın (cost, time efficiency, source attribution)
+- Çekim göstergesi (RG) ve üretim göstergesi (RG)
 
-## Sorun
+## 问题(Problem)
 
-Bir müşteriniz "Enterprise planları için geri ödeme politikası nedir?" diye sorar. LLM tipik SaaS geri ödeme politikası hakkında genel bir cevap verir. 200 sayfalık bir iç wiki'de gömülü olan gerçek politika, kurumsal müşterilerin pro-sınıflı geri ödeme ile 60 günlük bir pencere aldığını söyler. LLM bu belgeyi hiç görmedi.
+Şirketler için yapılandırma sohbet makineleri. Müşteriler sorusu Enterprise paketi'nin geri ödeme politikası nedir?LLM  tipik SaaS  geri ödeme politikasının genel durumuna cevap verdi.  Gerçek politika 200 sayfalık iç wiki'de bulunmaktadır.
 
-Düzgün ayarlama bir çözümdür. LLM'yi alın, iç belgeleri üzerinde eğitiniz ve güncellenmiş modeli uygulayın. Bu çalışır ama ciddi sorunlara neden olur. Düzgün ayarlama binlerce dolarlık hesaplama maliyetindedir. Bir belge değişirken model eskisine dönüşür. Modelin hangi kaynağı olduğunu bilmenin bir yolu yoktur. Ve şirket gelecek ay başka bir ürün hattı satın alırsa, tekrar düzeltmelisiniz.
+微调(Fine-tuning) bir programdır: içi dosya eğitimi ile LLM, 再部署更新模型──有效,但问题严重:计算成本需要数千美元;文档一变,模型就过时;你无法知道模型引用了哪个来源;下个月公司若购买新产品线,还得再次微调──
 
-RAG diğer çözümdür. Modelle dokunmadan bırakın. Bir soru geldiğinde, belge depolarında ilgili pasajlar aramak, soru öncesi sorguya yapıştırmak ve örnekin bu pasajları bağlam olarak kullanarak cevap vermesine izin verin. Belge depoları dakikalar içinde güncelleyebilir. Tam olarak hangi belgeleri bulduğumu görebilirsiniz. Model asla değişmez. Bu nedenle RAG üretimdeki baskın modeldir: daha ucuz, daha taze, daha denetlenebilir ve herhangi bir LLM ile çalışır.
+Diğer bir seçenek ise RAG'dir. Sorun geldiğinde, dosya depolarında ilgili bölümleri arama, önerilen sözcükteki soruları yapıştırmadan önce, bu bölümleri kullanarak modelin aşağıdaki cevaplara yerleştirilmesini sağlar.
 
-## Anlaşım
+## 概念(Konsep)
 
-### RAG Şablonu
+### RAG 模式(RAG Şablonu)
 
-Tüm bu örneği dört adımda yerleştiriyoruz:
+Tüm modül dört aşamaya dönüştürülebilir:
 
 ```mermaid
 graph LR
-    Q["User Query"] --> R["Retrieve"]
-    R --> A["Augment Prompt"]
-    A --> G["Generate"]
-    G --> Ans["Answer"]
+    Q["用户查询"] --> R["检索"]
+    R --> A["增强提示词"]
+    A --> G["生成"]
+    G --> Ans["答案"]
 
-    subgraph "Retrieve"
-        R --> Embed["Embed query"]
-        Embed --> Search["Search vector store"]
-        Search --> TopK["Return top-k chunks"]
+    subgraph "检索（Retrieve）"
+        R --> Embed["嵌入查询"]
+        Embed --> Search["搜索向量存储"]
+        Search --> TopK["返回 top-k 块"]
     end
 
-    subgraph "Augment"
-        TopK --> Format["Format chunks into prompt"]
-        Format --> Combine["Combine with user question"]
+    subgraph "增强（Augment）"
+        TopK --> Format["将块格式化为提示词"]
+        Format --> Combine["与用户问题组合"]
     end
 
-    subgraph "Generate"
-        Combine --> LLM["LLM generates answer"]
-        LLM --> Cite["Answer grounded in retrieved docs"]
+    subgraph "生成（Generate）"
+        Combine --> LLM["LLM 生成答案"]
+        LLM --> Cite["答案以检索文档为依据"]
     end
 ```
 
-Sorgu -> Al -> Büyütme sorgulaması -> Yükle. Her RAG sistemi bu örneği izler. Üretim RAG sistemleri arasındaki farklar her adımın ayrıntılarında bulunur: nasıl parçalayırsınız, nasıl yerleştirirsiniz, nasıl arıyorsunuz ve nasıl bir sorgu oluşturursunuz.
+查询 -> 检索 -> 增强提示词 -> 生成──每个RAG 系统都遵循这个模式──生产RAG 系统的区别在各步细节:如何分块、如何嵌入、如何搜索,以及如何构建提示词── 查询 -> 检索 -> 增强提示词 -> 生成── 生成── 生成── 生成── 生成── 增强提示词 -> 生成── 生成── 生成── 增强提示词 -> 生成── 生成── 检查── 检查── 检查── 检查── 检索── 检查── 检索── 增强提示词 -> 生成── 生成── 生成── 生成── 检测── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检查── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测── 检测
 
-### RAG Neden İyi Düzenlemeyi Yararlı Kaldı
+### RAG Neden İyi Düzenlemeyi Yaptırır?
 
-| Concern | Fine-tuning | RAG |
+| 考量 | 微调（Fine-tuning） | RAG |
 |---------|------------|-----|
-| Cost | $1,000-$100,000+ per training run | $0.01-$0.10 per query (embedding + LLM) |
-| Freshness | Stale until retrained | Updated in minutes by re-indexing docs |
-| Auditability | Cannot trace answer to source | Can show exact retrieved passages |
-| Hallucination | Still hallucinates freely | Grounded in retrieved documents |
-| Data privacy | Training data baked into weights | Documents stay in your vector store |
+| 成本 | 每次训练 $1,000-$100,000+ | 每次查询 $0.01-$0.10（嵌入 + LLM） |
+| 时效性 | 重新训练前一直过时 | 文档重建索引，几分钟即可更新 |
+| 可审计性 | 无法追溯答案来源 | 可展示精确检索段落 |
+| 幻觉（Hallucination） | 仍可随意产生幻觉 | 以检索文档为依据 |
+| 数据隐私 | 训练数据固化进权重 | 文档留在你的向量存储中 |
 
-RAG, modelin bağlamını geçici olarak değiştirir. Çoğu uygulama için, geçici bağlam istediğiniz şeydir.
+微调永久改变模型权重,RAG 临时改变模型上下文──大多数应用需要是临时上下文──
 
-Düzgün ayarlama kazanırken, modelin tek başına uyarma yoluyla elde edilemeyecek belirli bir stil, ton veya mantık kalıbını benimsemesine ihtiyaç duyduğunda.
+微调占优'un bir durumu: sadece önerilerle sözcüklerin gerçekleştirilmeyen belirli stil, ses veya düşünce biçimlerini kullanmak gerekir.
 
-### Modeller yerleştirmek
+### 嵌入模型(Embedding Models)
 
-Bir yerleştirme modeli metni yoğun bir vektöre dönüştürür. Benzer metinler bu yüksek boyutlu alanda birbirine yakın olan vektörler üretir. "Hadişatimi nasıl yeniden ayarlarım?" ve "Hadişatimi değiştirmem gerekiyor" neredeyse aynı vektörler üretir.
+嵌入(Embedding) model, metni 密向量に変換する.  密向量に変換する.  模様文本在高维空间で相近向量に生成する.  密码を再置する.  和  密码の変更が必要.  密码  密码  密码  密码  密码  密码  密码  密量  密量  密量  密量  密量  密量  密量  密量  密量  密量  密量  密量  密量  密量 密量  密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 密量 
 
-Genel yerleştirme modelleri (2026 dizisi  tam analiz için 5 · 22 aşamasını görün):
+常见嵌入模型(2026年阵容,完整分析见阶段 5 · 22):
 
-| Model | Dimensions | Provider | Notes |
+| 模型 | 维度 | 提供商 | 说明 |
 |-------|-----------|----------|-------|
-| text-embedding-3-small | 1536 (Matryoshka) | OpenAI | Best price/performance for most use cases |
-| text-embedding-3-large | 3072 (Matryoshka) | OpenAI | Higher accuracy, truncatable to 256/512/1024 |
-| Gemini Embedding 2 | 3072 (Matryoshka) | Google | Top MTEB retrieval; 8K context |
-| voyage-4 | 1024/2048 (Matryoshka) | Voyage AI | Domain variants (code, finance, law) |
-| Cohere embed-v4 | 1024 (Matryoshka) | Cohere | Strong multilingual, 128K context |
-| BGE-M3 | 1024 (dense + sparse + ColBERT) | BAAI (open-weight) | Three views from one model |
-| Qwen3-Embedding | 4096 (Matryoshka) | Alibaba (open-weight) | Top open-weight retrieval score |
-| all-MiniLM-L6-v2 | 384 | Open-weight (Sentence Transformers) | Prototyping baseline |
+| text-embedding-3-small | 1536（套娃，Matryoshka） | OpenAI | 多数场景中性价比最佳 |
+| text-embedding-3-large | 3072（套娃） | OpenAI | 准确率更高，可截断至 256/512/1024 |
+| Gemini Embedding 2 | 3072（套娃） | Google | MTEB 检索领先；8K 上下文 |
+| voyage-4 | 1024/2048（套娃） | Voyage AI | 领域变体（代码、金融、法律） |
+| Cohere embed-v4 | 1024（套娃） | Cohere | 多语言能力强，128K 上下文 |
+| BGE-M3 | 1024（稠密 + 稀疏 + ColBERT） | BAAI（开放权重） | 一个模型提供三种视图 |
+| Qwen3-Embedding | 4096（套娃） | Alibaba（开放权重） | 开放权重模型检索分数领先 |
+| all-MiniLM-L6-v2 | 384 | 开放权重（Sentence Transformers） | 原型基线 |
 
-Bu ders için, TF-IDF kullanarak kendi basit gömülümüzi oluşturduk. TF-IDF üretim sistemlerinin kullandığı şey değil, kavramı somutlaştırdığı için: metin girer, vektör çıkar, benzer metinler benzer vektörler üretir.
+Bu ders TF-IDF ile kendi kendine basit bir yerleştirme oluşturur. Bu, üretim sistemlerinin TF-IDF ile kullanıldığı için değil, ancak kavramı konkretleştirmek için: giriş metin, çıkış metin, benzer metinlerin benzer metin oluşturması için.
 
-### vektör benzerliği
+### 向量相似度 (Vektor benzerliği)
 
-İki vektör verildiğinde benzerliği nasıl ölçersiniz?
+ iki vektör belirlenince, benzerliği nasıl ölçülebilir?
 
-**Cosine similarity**Bu, iki vektör arasındaki açının kozinüsünü gösterir. -1 (karşıt) ile 1 (tıpkı aynı) arasında değişir. Büyüklüğü görmezden gelir, sadece yönü önemsiyor.
+**余弦相似度（Cosine similarity）**İki yönlü 角 üyü, aralığı -1 相反) ile 1 相反) arasında.
 
-```
-cosine_sim(a, b) = dot(a, b) / (||a|| * ||b||)
-```
-
-**Dot product**Büyük vektörler daha yüksek puanlar elde eder. Büyüklük bilgi taşıdığı zaman yararlıdır (uzak belgeler daha önemlidir).
-
-```
-dot(a, b) = sum(a_i * b_i)
+```math
+\mathop{\mathrm{cosine\_sim}}(a, b) = \frac{\mathop{\mathrm{dot}}(a, b)}{\lVert a \rVert \cdot \lVert b \rVert}
 ```
 
-**L2 (Euclidean) distance**Vectör alanında düz çizgi mesafe. Daha küçük mesafe = daha benzer. Büyüklük farklarına duyarlı.
+**点积（Dot product）**:原始内积──模长更大的向量得分更高──模长携带信息时有用(更长文档可能更相关)。
 
+```math
+\mathop{\mathrm{dot}}(a, b) = \sum_i a_i b_i
 ```
-L2(a, b) = sqrt(sum((a_i - b_i)^2))
+
+**L2 欧氏距离（Euclidean distance）**:                                                                                                                                                                                                                                                               
+
+```math
+\mathop{\mathrm{L2}}(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
-Kosin benzerliği standarttır. Farklı uzunluklı belgeler ile zarifçe başa çıkar çünkü büyüklüğüyle normalleşir. Biri "vektor arayışı" dediğinde neredeyse her zaman kozine benzerliği kastediyorlar.
+余弦相似度 standart bir yöntemdir. Bu yöntem uzunluğunun birleştirilmesine göre, farklı boyutlu dosyaları iyi işleyebilir.
 
-### Çürükleme Strategiları
+### 分块策略(Kürükleme Strategiları)
 
-Belgeler tek vektör olarak yerleştirilmek için çok uzun. 50 sayfalık bir PDF, onlarca konu içeren korkunç bir yerleştirme üretebilir. Bunun yerine belgeleri parçalara ayırıp her parça ayrı yerleştirirsiniz.
+文档太长,不适合嵌入单向量──50页 PDF 可能由於包含数十个主题而产生糟糕嵌入──因此应将文档分块,分别嵌入──
 
-**Fixed-size chunking**N tokens'i bölün. Basit ve tahmin edilebilir. 50 tokens üst üste olan 512 tokens parçası 1 tokens 0-511, 2 tokens 462-973, vb.
+**固定大小分块（Fixed-size chunking）**: Her N 词元切分,简单且可预测;;512 词元块、50 词元重叠, 0-511 词元, 462-973 词元重叠, 词元块,重叠, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元块, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词元, 词, 词元, 词元, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词, 词,
 
-**Semantic chunking**Bu kısımlar, her kısım, tutarlı bir anlam birimidir. Uygulama daha karmaşık ama daha iyi bir geri dönüşüm sağlar.
+**语义分块（Semantic chunking）**:: dans la nature bordre 切分,如段落、章节或 Markdown 标题──每块都是连贯的语义单位──实现更复杂,但检索效果更好──
 
-**Recursive chunking**Bir bölüm hala çok büyükse paragraf sınırlarında bölün. Bir paragraf hala çok büyükse cümle sınırlarında bölün. Bu LangChain RecursiveCharacterTextSplitter yaklaşımı ve pratikte iyi çalışır.
+**递归分块（Recursive chunking）**İlk deneme: First attempt maximum border (→ bölüm başlığı) ・・・ bölüm hala çok büyük zaman, aşamada sınır kesimi; aşamada da çok büyük zaman, aşamada sınır kesimi。 bu LangChain RecursiveCharacterTextSplitter'ın yöntemidir, pratikte iyi etkilidir。
 
-İnsanların düşündüklerinden daha fazla önemli olan parça boyutu:
+İnsanların hayal etmesinden daha önemli olan:
 
-- Çok küçük (64-128 token): her parça bağlamsız. "Geçen çeyrekte %15 arttı" "bu" neyi kastettiğini bilmeden hiçbir şey ifade etmez.
-- Çok büyük (2048+ token): her parça birden fazla konuyu kapsar ve ilgililiği azaltır. Gelir verilerini aradığınızda, gelir hakkında %10 ve işçi sayısı hakkında %90 olan bir parça elde edersiniz.
-- Tatlı nokta (256-512 token): özgüvenli olmak için yeterli bağlam, ilgili olmak için yeterince odaklanmış.
+- 太小(64-128 词元): 它上季度增长15%若不知道它指什么,就没有意义──
+- 太大(2048+ 词元): Her blok çok sayıda konuyu kapsar,稀释相关性── arama gelir verileri, ancak sadece %10 讲营收、90% 讲人数块──
+- 适宜范围(256-512 词元): 上下文足够自足,内容也足够聚焦、相关。
 
-Çoğu üretim RAG sistemi, 50 token üst üste olan 256-512 token parçacığını kullanır.
+Çoğu üretim RAG 系统使用 256-512 词元块、50 词元重叠──Antropic's RAG 指南推此范围──
 
-### Vektör Veritabanları
+### 向量数据库 (Vektor Veritabanları)
 
-Bir kere yerleştirilmiş olan varsa, depolamak ve arama yapmak için bir yere ihtiyacınız var.
+嵌入bildikten sonra, depolama ve arama yapılması gereken yerler.
 
-| Database | Type | Best for |
+| 数据库 | 类型 | 最适合 |
 |----------|------|----------|
-| FAISS | Library (in-process) | Prototyping, small to medium datasets |
-| Chroma | Lightweight DB | Local development, small deployments |
-| Pinecone | Managed service | Production without ops overhead |
-| Weaviate | Open source DB | Self-hosted production |
-| pgvector | Postgres extension | Already using Postgres |
-| Qdrant | Open source DB | High-performance self-hosted |
+| FAISS | 库（进程内） | 原型、中小数据集 |
+| Chroma | 轻量数据库 | 本地开发、小规模部署 |
+| Pinecone | 托管服务 | 无运维负担的生产环境 |
+| Weaviate | 开源数据库 | 自托管生产 |
+| pgvector | Postgres 扩展 | 已使用 Postgres |
+| Qdrant | 开源数据库 | 高性能自托管 |
 
-Bu ders için, basit bir hafıza vektör depo oluşturduk. Bir listede vektörleri saklıyor ve kaba kuvvetli kozine benzerlik arayışı yapar. Bu düz bir indeksle FAISS'e eşittir. yavaşlamadan önce belki de 100.000 vektöre kadar ölçebilir. Üretim sistemleri, milisaniyede milyonlarca vektörü aramak için HNSW gibi en yakın komşu (ANN) algoritmalarını kullanır.
+Bu ders basit bir内存向量存储 oluşturur, vektörleri bir listeye yerleştirecek, şiddetli 弦 benzerliği arama yapacaktır. Bu, FAISS'ın 平索引ine eşittir.
 
-### Tam Boru hattı
+### 完整流水线 (Tüm boru hattı)
 
 ```mermaid
 graph TD
-    subgraph "Indexing (offline)"
-        D["Documents"] --> C["Chunk"]
-        C --> E["Embed each chunk"]
-        E --> S["Store vectors + text"]
+    subgraph "索引构建（Indexing，离线）"
+        D["文档"] --> C["分块"]
+        C --> E["嵌入每个块"]
+        E --> S["存储向量 + 文本"]
     end
 
-    subgraph "Querying (online)"
-        Q["User query"] --> QE["Embed query"]
-        QE --> VS["Vector search (top-k)"]
-        VS --> P["Build prompt with chunks"]
-        P --> LLM["LLM generates answer"]
+    subgraph "查询（Querying，在线）"
+        Q["用户查询"] --> QE["嵌入查询"]
+        QE --> VS["向量搜索（top-k）"]
+        VS --> P["用块构建提示词"]
+        P --> LLM["LLM 生成答案"]
     end
 
-    S -.->|"same vector space"| VS
+    S -.->|"同一向量空间"| VS
 ```
 
-İndeksleme aşaması her belge başına bir kez (veya belge güncellediğinde) çalışır. Sorgu aşaması her kullanıcı istekinde çalışır. İndeksleme üretiminde saatler içinde milyonlarca belge işleyebilir. Sorgulama bir saniyede cevap vermelidir.
+İndeks aşaması, her belge bir kez çalıştırılır, sorgu aşaması, her kullanıcı istekleri çalıştırılır.
 
-### Gerçek Sayılar
+### 实际数值(Gerçek Sayılar)
 
-Çoğu üretim RAG sistemi bu parametreleri kullanır:
+Çoğu üretim RAG  sistemi bu parametreleri kullanıyor:
 
-- **k = 5 to 10**Arama başına alınan parçalar
-- **Chunk size = 256 to 512 tokens**50 token üst üste
-- **Context budget**: Her sorguda 2500-5000 tane çekirdek alınan içeriği
-- **Total prompt**: ~ 8.000-16.000 token (sistem istekleri + alınan parçalar + konuşma geçmişi + kullanıcı sorusu)
-- **Embedding dimension**: 384-3072 modelden farklı olarak
-- **Indexing throughput**: API yerleştirmeleri ile saniyede 100-1,000 belge
-- **Query latency**: 50-200 ms geri almak için, 500-3000 ms üretmek için
+- Her sorgu sorgu**k = 5 至 10**个块
+- **块大小 = 256 至 512 词元**,重叠 50 词元
+- **上下文预算**: Her sorgu sorgu içeriği 2.500-5.000 词元
+- **完整提示词**: yaklaşık 8.000-16.000 词元(系统提示词 + 检索块 + 对话历史 + 用户查询)
+- **嵌入维度**: 依模型而定,为 384-3072
+- **索引吞吐量**: API kullan 嵌入时,每秒 100-1,000 份文档
+- **查询延迟**:检索 50-200ms, üretmek 500-3000ms
 
 ```figure
 rag-chunking
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Belge Çıkartılması
+### 第 1 步:文档分块(Adım 1: Belge Çunking)
 
 ```python
 def chunk_text(text, chunk_size=200, overlap=50):
@@ -200,9 +200,9 @@ def chunk_text(text, chunk_size=200, overlap=50):
     return chunks
 ```
 
-### Adım 2: TF-IDF yerleştirmeleri
+### 第 2 步:TF-IDF 嵌入(Adım 2: TF-IDF Eklemleri)
 
-Basit bir gömleyici işlevi oluştururuz. TF-IDF (Term Frequency-Inverse Document Frequency) bir sinirleme gömleyici değil, ancak metni kelime önemini yakalayan bir şekilde vektörlere dönüştürür. Bir belgedeki sık kelimeler daha yüksek TF elde eder. Korpus boyunca nadir kelimeler daha yüksek IDF elde eder. Ürün önemli, ayırt edici kelimelerin yüksek değerleri olan bir vektör verir.
+Biz basit bir yerleştirme işlevi oluştururuz. Sözcük sıklığı/öntemli bir belge sıklığı (Term Frequency-Inverse Document Frequency, TF-IDF) ne de sinir yerleştirme değildir.
 
 ```python
 import math
@@ -233,7 +233,7 @@ def tfidf_embed(text, vocab, idf):
     return [t * i for t, i in zip(tf, idf)]
 ```
 
-### Adım 3: Kosine benzerliği aramak
+### 第 3 步:余弦相似度搜索(Adım 3: Kosin benzerliği arama)
 
 ```python
 def cosine_similarity(a, b):
@@ -253,9 +253,9 @@ def search(query_embedding, stored_embeddings, top_k=5):
     return scores[:top_k]
 ```
 
-### Dördüncü Adım: Hızlı İnşaat
+### 第 4 步:提示词构建(Adım 4: Hızlı İnşaat)
 
-RAG'de "genişleştirilen" olayı burada gerçekleşir. Alınan parçaları alın, onları bir istekle biçimlendirin ve verilen bağlamda bulunarak LLM'den cevap vermesini isteyin.
+RAG'de 增强就在这里发生──取出检索块,形式化为提示词,要求LLM 根据所提供的上下文答──
 
 ```python
 def build_rag_prompt(query, retrieved_chunks):
@@ -274,7 +274,7 @@ Question: {query}
 Answer:"""
 ```
 
-### Adım 5: Tam RAG boru hattı
+### 第 5 步:完整RAG 流水线(Adım 5: Tam RAG boru hattı)
 
 ```python
 class RAGPipeline:
@@ -306,9 +306,9 @@ class RAGPipeline:
         return prompt, retrieved
 ```
 
-### Adım 6: Nesil (sümüle)
+### 第 6 步:生成(模拟)
 
-Bu ders için, en uygun cümleyi alınan bağlamdan çıkararak jenerasyonu simüle ediyoruz.
+Üretim ortamında, burada LLM API kullanmak için kullanılır.
 
 ```python
 def simple_generate(prompt, retrieved_chunks):
@@ -328,9 +328,9 @@ def simple_generate(prompt, retrieved_chunks):
     return best_sentence if best_sentence else "I don't have enough information."
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Gerçek bir gömleyici model ve LLM ile kod neredeyse değişmez:
+接入真实嵌入模型和LLM,代码几乎不变:
 
 ```python
 from openai import OpenAI
@@ -353,7 +353,7 @@ def generate(prompt):
     return response.choices[0].message.content
 ```
 
-Veya Anthropic ile:
+veya kullan Anthropic:
 
 ```python
 import anthropic
@@ -369,9 +369,9 @@ def generate(prompt):
     return response.content[0].text
 ```
 
-Bu boru hattı aynı. Eklenti işlevini değiştir. Yürütme işlevini değiştir. Alım mantığı, parçalanma, hızlı inşaat - her şey hangi model kullanırsanız kullanın aynı.
+流水线相同, sadece yerleştirme işlevi ve oluşturma işlevi değiştirmek gerekir.
 
-Ölçülü vektör depolama için, kaba güç arama işlemini uygun vektör veritabanı ile değiştirin:
+需要大规模向量存储时,正式向量数据库的替代暴力搜索:
 
 ```python
 import chromadb
@@ -390,47 +390,47 @@ results = collection.query(
 )
 ```
 
-Chroma, yerleşimleri içe ele alır (devayla tüm MiniLM-L6-v2 kullanır) ve vektörleri yerel bir veritabanında saklar.
+Chroma içinde işleme gömülmesi içinde tüm MiniLM-L6-v2 kullanımı ile varsayılır), kendiliğinden veritabanına depolama yöntemi olacaktır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-rag-architect.md`-- RAG sistemlerinin özel kullanım durumları için tasarlanması için bir çağrı
-- `outputs/skill-rag-pipeline.md`- ...Agentlere RAG boru hattlarını nasıl inşa edip düzeltmeleri öğretecek bir beceri.
+本课产 出:
+- `outputs/prompt-rag-architect.md`: belirli kullanım sahnesinin tasarımı için RAG 系统的提示词
+- `outputs/skill-rag-pipeline.md`Akıllı vücut inşa etme ve düzenleme becerilerini öğretmek
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. TF-IDF yerleştirmelerini basit bir sözcük çantası yaklaşımı ile değiştirin (biner: kelime mevcutsa 1, yoksa 0). Örnek belgelerdeki çekim kalitesini karşılaştırın. TF-IDF nadir kelimelerin ağırlığı daha yüksek olduğu için daha iyi performans göstermelidir.
+1. TF-IDF'yi değiştirmek için basit bir kelime çantası (Bag-of-words) yöntemini kullanmak için kullanılır.
 
-2. Parça boyutları ile deneyin: aynı belge seti üzerinde 50, 100, 200 ve 500 kelime deneyin. Her boyut için aynı 5 soruyu çalıştırın ve en üst 3'te ilgili bir parça ne kadar geri döndüğünü sayın.
+2. 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 块大小实验: 试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试试
 
-3. Her parçaya metadata ekleyin (kaynak belgesinin adı, parçacık pozisyonu). Kaynak atributunu dahil etmek için istek şablonunu değiştirin, böylece LLM kaynaklarını belirtir.
+3. Bu nedenle, bu bilgiyi kullanmak için, bir programın oluşturulmasını ve bir programın oluşturulmasını ve bir programın oluşturulmasını ve bir programın oluşturulmasını sağlayın.
 
-4. Basit bir değerlendirme uygulayın: 10 soru- yanıt çiftini vererek, her soruyu RAG borusundan geçirin ve alınan parçaların ne kadar yüzdesi cevabı içerdiğini ölçün.
+4. 实现简单评估:给定10个问答对,将每个问题送进RAG流水线,测量检索块中包含答案的百分比――这是前 k项检索召回率―― k) ⋅
 
-5. Konuşmayı bilen bir RAG boru hattı oluşturun: son 3 değişimin geçmişini tutun ve alınan parçaların yanında onları istekle ekleyin. Fiyatlandırma hakkında sorduğundan sonra "Enterprise hakkında ne olacak?" gibi takip soruları ile test edin.
+5. 构建对话感知 RAG 流水线:保留近 3次交互历史,与检索块一起放进提示词──用追问测试,例如问价后继续问企业版?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| RAG | "AI that reads your docs" | Retrieve relevant documents, paste them into the prompt, and generate an answer grounded in those documents |
-| Embedding | "Convert text to numbers" | A dense vector representation of text where similar meanings produce similar vectors |
-| Vector database | "Search engine for AI" | A data store optimized for storing vectors and finding the nearest neighbors by similarity |
-| Chunking | "Split docs into pieces" | Breaking documents into smaller segments (typically 256-512 tokens) so each can be embedded and retrieved independently |
-| Cosine similarity | "How similar are two vectors" | The cosine of the angle between two vectors; 1 = identical direction, 0 = orthogonal, -1 = opposite |
-| Top-k retrieval | "Get the k best matches" | Return the k most similar chunks to the query from the vector store |
-| Context window | "How much text the LLM can see" | The maximum number of tokens the LLM can process in a single request; retrieved chunks must fit within this |
-| Augmented generation | "Answer using given context" | Generating a response using retrieved documents as context rather than relying solely on trained knowledge |
-| TF-IDF | "Word importance scoring" | Term Frequency times Inverse Document Frequency; weights words by how distinctive they are within a corpus |
-| Indexing | "Preparing docs for search" | The offline process of chunking, embedding, and storing documents so they can be searched at query time |
+| RAG | “读你文档的 AI” | 检索相关文档，粘贴进提示词，并以这些文档为依据生成答案 |
+| 嵌入（Embedding） | “文本转数字” | 文本的稠密向量表示，相似含义产生相似向量 |
+| 向量数据库（Vector database） | “AI 搜索引擎” | 为向量存储和按相似度查找最近邻优化的数据存储 |
+| 分块（Chunking） | “把文档切碎” | 将文档分为较小片段（通常 256-512 词元），使每段可独立嵌入与检索 |
+| 余弦相似度（Cosine similarity） | “两个向量有多像” | 两向量夹角的余弦；1 = 同向，0 = 正交，-1 = 反向 |
+| Top-k 检索（Top-k retrieval） | “取 k 个最佳匹配” | 从向量存储返回与查询最相似的 k 个块 |
+| 上下文窗口（Context window） | “LLM 能看到多少文本” | LLM 单次请求可处理的最大词元数；检索块必须能容纳于其中 |
+| 增强生成（Augmented generation） | “用给定上下文回答” | 以检索文档为上下文生成回答，而不只依赖训练知识 |
+| TF-IDF | “词重要性评分” | 词频乘以逆文档频率，按词在语料中的区分度赋权 |
+| 索引构建（Indexing） | “让文档可供搜索” | 对文档分块、嵌入和存储的离线过程，使其可在查询时搜索 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Lewis et al., "Bilgi yoğun NLP görevleri için geri kazanma-yükseltilmiş nesil" (2020) -- Facebook AI Araştırması'ndan gelen orijinal RAG makalesi geri kazanma-sonra üretme örneğini resmileştirdi
-- Anthropic'in RAG belgeleri (docs.anthropic.com) - parça boyutları, hızlı inşaat ve değerlendirme için pratik rehberlik
-- Pinecone Öğrenme Merkezi, "RAG nedir?" -- RAG borusunun üretim düşünceleri ile ilgili net görsel açıklamalar
-- Ceza-BERT: Reimers & Gurevych (2019) -- tüm MiniLM gömleyici modellerinin arkasındaki makale, semantik benzerlik için iki kodlayıcıyı nasıl eğiteceğimizi gösterir
-- [Karpukhin et al., "Dense Passage Retrieval for Open-Domain Question Answering" (EMNLP 2020)](https://arxiv.org/abs/2004.04906)- DPR kağıdı yoğun iki kodlayıcı geri alımı kanıtladı BM25 açık alanı QA'da ve modern RAG geri alıcılar için model belirledi.
-- [LlamaIndex High-Level Concepts](https://docs.llamaindex.ai/en/stable/getting_started/concepts.html)-- RAG boru hattları inşa ederken bilmesi gereken ana kavramlar: veri yükleyici, düğüm parçalayıcı, indeks, geri alıcı, yanıt sentezleyicileri.
-- [LangChain RAG tutorial](https://python.langchain.com/docs/tutorials/rag/)- karşıt tadlı orkestrasyon; aynı geri alın sonra üretilen örneğin bir zincir-of-runnables görünümü.
+- Lewis 等,facing towards knowledge intensive type NLP task 检索增强生成(Bilgi yoğun NLP görevleri için geri kazanma-genişlendirilmiş nesil,2020):Facebook AI Araştırmasının orijinal RAG makalesi, önce检索后生成模式形式化
+- Anthropic 文档(docs.anthropic.com):块大小、提示词构建和评估的实践指南
+- Pinecone öğrenme merkezi,what is RAG?(RAG nedir?): klar klar klar zeigen RAG 流水线,并讨论生产考量
+- Ceza-BERT:Reimers 与 Gurevych(2019):all-MiniLM 嵌入模型背后的论文, nasıl eğitim görüleceğini gösterir
+- [Karpukhin 等，《开放领域问答的稠密段落检索》（Dense Passage Retrieval for Open-Domain Question Answering，EMNLP 2020）](https://arxiv.org/abs/2004.04906):DPR 论文,证明开放领域问答中密双编码器检索优于BM25,奠定现代RAG 检索器的模式──
+- [LlamaIndex 高层概念（High-Level Concepts）](https://docs.llamaindex.ai/en/stable/getting_started/concepts.html): RAG 流水线 yapılandırma: Data loaders、节点解析器、索引、检索器、回答合成器──
+- [LangChain RAG 教程（RAG tutorial）](https://python.langchain.com/docs/tutorials/rag/): Diğer bir biçim düzenleyici, aynı ön kontrol ve sonrası üretim modunu gerçekleştirmek için, yürütülebilir birim zincirinin bakış açısını kullanır.

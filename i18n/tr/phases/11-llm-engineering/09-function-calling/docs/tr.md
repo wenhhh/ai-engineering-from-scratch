@@ -1,64 +1,64 @@
-# Fonksiyon Çağrıları ve Araç Kullanımı
+# 函数调用与工具使用(Fonksiyon Çağırma ve Araç Kullanımı)
 
-> LLM'ler hiçbir şey yapamaz. Metin oluştururlar. Bu tüm yetenekler. Hava durumu kontrol edemezler, veri tabanına sorgu soramazlar, e-posta gönderemezler, kod çalıştıramazlar veya bir dosyayı okuyamayız. Gördüğünüz her "AI ajanı" hangi fonksiyonu arayacağınızı söyleyen JSON üreten bir LLM'dir ve sonra kodunuz aslında onu çağırır. Model beyin. Araçlar eller. Fonksiyon çağrısı onları bağlayan sinir sistemidir.
+> Büyük dil modelleri hiçbir pratik işlem yapamazlar. Onlar metin üretirler, bu da tüm yeteneklerdir. Hava durumu, veri tabanı, posta gönderme, kod çalıştırma veya dosya okuyamıyorlar. Gördüğünüz her bir AI  akıllı vücut, büyük dil modelinin oluşturduğu açıklamalardır. Hangi fonksiyonu JSON'a çağrılmalı, sonra kodunuzun gerçekten çağrılmalı.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11 Lesson 03 (Structured Outputs)
-**Time:** ~75 minutes
-**Related:**Fase 11 · 14 (Model Konteks Protokolü)  bir araç barındırmacılar arasında paylaşıldığında, inline fonksiyon çağrısı ile MCP sunucusuna geçin. Bu ders inline durumu kapsar; MCP protokol durumu kapsar.
+**Prerequisites:** 阶段 11 第 03 课（结构化输出）
+**Time:** 约 75 分钟
+**相关内容（Related）：**阶段 11 · 14(模型上下文协议): araçlar ev sahibi üzerinden paylaşılması gerektiğinde, iç bağlantı fonksiyonlarından yükseltmeyi MCP 服务器へ调用します。 本课讲内联场景,MCP 讲协议场景。
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Bir fonksiyon çağrı döngüsünü uygulayın: araç şemelerini tanımlayın, modelin araç çağrı JSON'unu analiz edin, fonksiyonları yürütün ve sonuçları geri verin
-- Modelle güvenilir bir şekilde başvuruda bulunabilecek açık açıklamalar ve tipi parametre ile tasarım araçları şemeleri
-- Karmaşık sorulara cevap vermek için birden fazla fonksiyon çağrısını zincirleyen bir çok dönüş ajan döngüsü oluştur
-- Kenarlık durumlarını çağıran işlevleri yönetme: paralel araç çağrıları, hata yayılması ve sonsuz araç döngüslerinin önlenmesi
+- 实现函数调用循环:定义工具模式、解析模型的工具调用 JSON、执行函数并返回结果──
+- 设计描述清晰、参数类型明确的工具模式,让模型可靠调用──
+-  çoklu akıllı vücut döngüsünü oluşturmak, karmaşık sorulara cevap vermek için çoklu işlevi düzenlemek.
+- 处理函数调用边界情况:并行工具调用、错误传播及防止无限工具循环──
 
-## Sorun
+## 问题(Problem)
 
-Bir chatbot oluşturursanız, bir kullanıcı "Şu anda Tokyo'da hava nasıl?" diye sorar.
+Tuşlu bir sohbet makinesi oluşturdu. kullanıcı sorusu: 东京现在天气如何?
 
-Model şöyle cevap verir: "Gerçek zamanlı hava verilerine erişim yok, ama mevsimden dolayı Tokyo'nun muhtemelen 15 derece Selsyüs civarında olması... "
+模型回答:我无法访问实时天气数据,但根据季节,东京可能在15摄氏度左右......
 
-Bu bir halüsinasyon, bir sorumluluk dışılığı giyinmiş.Model hava durumu bilmiyor.
+Bu, açık açık bir açıklama dış elbises hayal. Model hava durumu bilmiyor, asla bilemeyecek. Hava her saat değişir.
 
-Doğru cevap, OpenWeatherMap API'yi arayıp, mevcut sıcaklığı elde etmek ve gerçek sayıyı geri getirmek gerektirir. Model API'yi arayamaz. Kodunuz yapabilir. Eksik olan parça: modelin "Bu argümanlar ile hava API'sini arayım" diyebilmesini ve kodunuzun onu çalıştırmasını ve sonucu geri göndermesini sağlayan bir yapılandırılmış protokol.
+Doğru cevap OpenWeatherMap API'yi kullanmak, mevcut 气温并返回真实数字──模型不能调用API,你的代码可以──缺少的是一种结构化协议,让模型表达我需要使用这些参数调用天气 API,再让代码执行并反结果──
 
-Bu fonksiyon çağrısı. Model hangi fonksiyonu hangi argümanlarla çağrılacağını açıklayan yapılandırılmış JSON çıkardı. Uygulama fonksiyonu yürütür. Sonuç sohbete geri döner. Model son cevabını üretmek için sonucu kullanır.
+İşte bu şekilde, bir işlevi oluşturmak için bir JSON oluşturmak için bir model çıkartmak, bir işlevi oluşturmak için bir JSON oluşturmak, bir model oluşturmak için bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir model oluşturmak, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir,
 
-Fonksiyon çağrısı olmadan, LLM'ler ansiklopedi olur.
+函数调用,大语言模型只是百科全书; varsa,模型就能成为智能体──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Çelişki Çekici Fonksiyon
+### 函数调用循环(Fonksiyon Çağrı Çubuk)
 
-Her araç kullanımı etkileşimi aynı 5 adımlı döngüye uyar.
+Her araç kullanımı birbiriyle aynı beş adımlı döngüye uyar.
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant A as Application
-    participant M as Model
-    participant T as Tool
+    participant U as 用户
+    participant A as 应用
+    participant M as 模型
+    participant T as 工具
 
-    U->>A: "What's the weather in Tokyo?"
-    A->>M: messages + tool definitions
+    U->>A: “东京天气如何？”
+    A->>M: 消息 + 工具定义
     M->>A: tool_call: get_weather(city="Tokyo")
-    A->>T: Execute get_weather("Tokyo")
+    A->>T: 执行 get_weather("Tokyo")
     T->>A: {"temp": 18, "condition": "cloudy"}
-    A->>M: tool_result + conversation
-    M->>A: "It's 18C and cloudy in Tokyo."
-    A->>U: Final response
+    A->>M: tool_result + 对话
+    M->>A: “东京 18°C，多云。”
+    A->>U: 最终回复
 ```
 
-Adım 1: Kullanıcı bir mesaj gönderir. Adım 2: model, araç tanımları ile birlikte mesajı alır (olunan işlevleri açıklayan JSON Şema). Adım 3: Metin ile cevap vermek yerine, model bir araç çağrısı çıkarır. İşlev adı ve argümanları olan yapılandırılmış JSON nesnesi. Adım 4: kodunuz fonksiyonu yürütür ve sonucu yakalar. Adım 5: sonuç, son cevabını elde etmek için gerçek verilere sahip olan modeline geri döner.
+İlk adım: kullanıcı gönderdiği mesajı. İkinci adım: model alıcı mesajı ve araç tanımı. Üçüncü adım: model doğrudan tekrar metni değil, aslında, işlev adı ve parametrelerin yapılandırılmış JSON nesneleri içerdiği bir araç çağrısı içerir. Dördüncü adım: kod yürütme işlevi ve sonuçları yakalamak. Beşinci adım: sonuçlar, modelin gerçek verileri kullanarak sonuçları oluşturur.
 
-Model hiçbir şeyi yürütmez, sadece neyi çağırıp hangi argümanlarla çağırmaya karar verir.
+Model gerçek işlemleri gerçekleştirmez, sadece neyi kullanmaya karar verir.
 
-### Araç Tanımları: JSON Şema Sözleşmesi
+### 工具定义:JSON Schema 契约(Yöntem tanımları: JSON Schema Sözleşmesi)
 
-Her araç, işlevin ne yaptığını, hangi argümanları aldığını ve bu argümanların hangi türleri olması gerektiğini modeline söyleyen bir JSON Şema ile tanımlanır.
+Her bir araç JSON Şema definisiyle, model fonksiyonunun ne yapması gerektiğini, hangi parametreleri kabul etmesi gerektiğini ve parametrelerin ne tür olması gerektiğini anlatır.
 
 ```json
 {
@@ -85,34 +85,34 @@ Her araç, işlevin ne yaptığını, hangi argümanları aldığını ve bu arg
 }
 ```
 
-- Evet .`description`Bu yöntemler, araçların kullanımı için ne zaman ve nasıl kullanılacağını belirlemek için kullanılır. "Hava durumu" gibi belirsiz bir tanım, "Bir şehir için mevcut hava durumu elde edin. Temperatürü Celsius ve koşullarda geri gönderir". gibi araç seçimi için bir ipucu oluşturur.
+`description`字段至关重要──模型阅读它来判断何时以及如何使用工具──获取天气这样的模糊描述,工具选择效果不如获取城市当前天气,回归摄氏温和天气状况──描述本身就是用于工具选择的提示词──
 
-### Sağlayıcıların Özetleme
+### 提供商比较(Törcümeci karşılaştırması)
 
-Her büyük sağlayıcı fonksiyon çağrısını destekler, ancak API yüzeyi farklıdır.
+Ana tedarikçiler de fonksiyonları destekler, ancak API ı birbirinden farklıdır.
 
-| Provider | API Parameter | Tool Call Format | Parallel Calls | Forced Calling |
+| 提供商 | API 参数 | 工具调用格式 | 并行调用 | 强制调用 |
 |----------|--------------|-----------------|---------------|----------------|
-| OpenAI (GPT-5, o4) | `tools` | `tool_calls[].function` | Yes (multiple per turn) | `tool_choice="required"` |
-| Anthropic (Claude 4.6/4.7) | `tools` | `content[].type="tool_use"` | Yes (multiple blocks) | `tool_choice={"type":"any"}` |
-| Google (Gemini 3) | `function_declarations` | `functionCall` | Yes | `function_calling_config` |
-| Open-weight (Llama 4, Qwen3, DeepSeek-V3) | Native `tools` on Llama 4; Hermes or ChatML on others | Mixed | Model-dependent | Prompt-based or `tool_choice` if supported |
+| OpenAI（GPT-5、o4） | `tools` | `tool_calls[].function` | 是（每轮多个） | `tool_choice="required"` |
+| Anthropic（Claude 4.6/4.7） | `tools` | `content[].type="tool_use"` | 是（多个内容块） | `tool_choice={"type":"any"}` |
+| Google（Gemini 3） | `function_declarations` | `functionCall` | 是 | `function_calling_config` |
+| 开放权重（Llama 4、Qwen3、DeepSeek-V3） | Llama 4 原生 `tools`；其他使用 Hermes 或 ChatML | 混合 | 取决于模型 | 基于提示词，或使用支持的 `tool_choice` |
 
-2026 yılına kadar üç kapalı sağlayıcı neredeyse aynı JSON-Schema tabanlı formatlara birleşti.`tools`OpenAI'nin şekliyle eşleşen alan. Açık ağırlıklı ince tonlar hala değişir  Hermes biçimi (NousResearch) üçüncü taraf ince tonlar için en yaygın olanıdır.
+2026 yılına kadar, üç kapalı kaynak sağlayıcı neredeyse aynı JSON Schema biçimiye doğru ilerliyor.`tools`字段。開放权重微调模型仍存在差异,第三方微调最常用 Hermes 格式(NousResearch)。跨宿主共享工具时,优先选择 MCP(阶段 11 · 14)
 
-### Araç Seçimi: Otomatik, Gerekli, Özel
+### 工具选择:自动、必选与指定(Yol Seçimi: Otomatik, Gerekli, Özel)
 
-Model alet kullanırken sen kontrol ediyorsun.
+Modelleyi nasıl kullanacağınızı kontrol edebilirsiniz.
 
-**Auto**(devayla): model bir aracı çağırmaya mı yoksa doğrudan cevap vermeye mi karar verir. "2+2 nedir?" -- doğrudan cevap verir. "Hava nasıl?" -- aracı çağırır.
+**自动（Auto）**(默认): Model kendinden karar verir ki, araçları kullanır mı, doğrudan tekrar yapar mı?
 
-**Required**Modelin en az bir aracı çağırması gerekir. Kullanıcının niyetinin bir aracı gerektirdiğini bildiğinizde kullanın. Modelin gerçek verileri aramak yerine tahmin etmesini engeller.
+**必选（Required）**Model: Model en az bir araç kullanmalıdır. Bilinen kullanıcı niyeti araç kullanırken kullanılır, model tahminlerini ve gerçek verileri sormayı önler.
 
-**Specific function**: modelin belirli bir fonksiyonu çağırmasını zorlamak. `tool_choice={"type":"function", "function": {"name": "get_weather"}}`Bu, yönlendirme için kullanın -- yukarı akım mantığı hangi aracı gerekli olduğunu zaten belirlediğinde.
+**指定函数（Specific function）**:强制模型调用特定函数──`tool_choice={"type":"function", "function": {"name": "get_weather"}}`Güvence sorgu içeriği ne olursa olsun hava araçlarını kullanın.
 
-### Paralel Fonksiyon Aramaları
+### 并行函数调用(Parallel Fonksiyon Çağırma)
 
-GPT-4o ve Claude birden fazla fonksiyonu tek bir dönüşte çağırabilir. Bir kullanıcı "Tokyo ve New York'ta hava nasıl?" diye sorar.
+GPT-4o 和 Claude 能在一轮中调用多个函数──用户问:东京和纽约天气如何?模型会同时输出两个工具调用:
 
 ```json
 [
@@ -121,37 +121,37 @@ GPT-4o ve Claude birden fazla fonksiyonu tek bir dönüşte çağırabilir. Bir 
 ]
 ```
 
-Kodunuz her ikisini de (ideyal olarak aynı anda) gerçekleştirir, her iki sonucu da gönderir ve model tek bir yanıt sentezler. Bu, dönüş yolculuğunu 2'den 1'e kadar azaltır.
+代码执行两调--- (en iyi olarak) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyi şekilde) 调--- (en iyice) 调--- (en iyice) 调--- (en iyice) 调--- (en iyice) 调--- (en) 调--- (en) 调---) 调--- (en) 调--- (en) 调--- (en) 调--- (en) 调--- (en) 调--- (en) 调---) 调--- (en) 调--- (en)   调--- (en) )    ) )  (en) )  (en) )  (en)  (en)  (en) )  (en)
 
-### Yapılandırılmış Çıktırmalar Karşılıklı Fonksiyon Çağrıları
+### 结构化输出与函数调用(Strukturlandırılmış Çıktı vs. Fonksiyon Çağrı)
 
-Ders 03 yapılandırılmış çıkışları kapsamaktadır. Fonksiyon çağrısı aynı JSON Şema makinesi kullanır, ancak farklı bir amaçla.
+Bölüm 3  Ders Introduction Structured Output: Fonksiyonlar aynı JSON Schema mekanizmasını kullanıyor, ama farklı amaçlarla.
 
-**Structured outputs**: modelin belirli bir şekilinde verileri üretmesini zorlayın.`{name, price, in_stock}`- Evet .
+**结构化输出（Structured outputs）**: zorunlu model belirli yapı oluşturma verilerine göre, çıkış son ürüntür.`{name, price, in_stock}`- Evet.
 
-**Function calling**Modelle bir eylem gerçekleştirme niyetini bildirir.`get_weather(city="Tokyo")`-- model bir eylem talep ediyor, son cevabı üretmiyor.
+**函数调用（Function calling）**Model: bir işlemin niyetini gerçekleştirmek için yapılan açıklama, output sadece orta adımdır.`get_weather(city="Tokyo")`, model, son cevabı üretmek yerine, istek işlemidir.
 
-Verileri çıkarmak istediğinizde yapılandırılmış çıkışlar kullanın. Modelin dış sistemlerle etkileşime girmesini istediğinizde fonksiyon çağrısı kullanın.
+需要数据提取时使用结构化输出; 需要模型与外部系统交互时使用函数调用――
 
-### Güvenlik: Tartışma dışı Kurallar
+### Güvenlik: Tartışma dışı Kurallar)
 
-Bir LLM'ye verebileceğiniz en tehlikeli yetenek fonksiyon çağrısıdır. Modeldeki araç kümesi neyi gerçekleştirmek istediğini seçer. Eğer araç kümeniz veritabanı sorgularını içerirse, model sorguları oluşturur. Eğer Shell komutlarını içerirse, model bunları yazar.
+函调是能赋予大语言模型的最危险能力──模型决定执行什么:工具集中若有数据库查询,模型就会构建查询;若有 shell 命令,模型就会编写命令──
 
-**Rule 1: Never pass model-generated SQL directly to a database.**Model her satırı geri alan DROP TABLE, UNION enjeksiyonları veya sorguları oluşturabilir ve oluşturacaktır. Her zaman parametreleme yapın. Her zaman doğrulayın. Her zaman işlemlerin izin listesi kullanın.
+**规则 1：绝不把模型生成的 SQL 直接传给数据库。**模型能够而且会生成 DROP TABLE、UNION 注入或返回所有的查询──始终参数化、始终校验、始终使用操作允许列表──
 
-**Rule 2: Allowlist functions.**Modelle sadece açıkça tanımladığınız fonksiyonları çağırabilirsiniz. Hiç bir generik "bir fonksiyonu isimle çalıştır" aracı yapmayın. Eğer 50 iç fonksiyonu varsa, yalnızca kullanıcının ihtiyaç duyduğu 5'i ortaya çıkarın.
+**规则 2：为函数设置允许列表。**Model sadece açıkça tanımlanmış bir işlevi kullanır. Genel yapılandırılmamıştır.
 
-**Rule 3: Validate arguments.**Model şehrin adını geçebilir .`"; DROP TABLE users; --"`. Yürütmeden önce beklenen türlere, aralıklara ve biçimlere karşı her argümanı doğrulayın.
+**规则 3：校验参数。**模型可能传入城市名 `"; DROP TABLE users; --"` gerçekleştirilme, beklenen tür  kapsam ve biçim için her parametre 
 
-**Rule 4: Sanitize tool results.**Bir araç hassas verileri (API anahtarları, PII, iç hatalar) gönderirse, modeline göndermeden önce filtreleyin.
+**规则 4：清理工具结果。**工具若返回敏感数据(API 密钥、个人身份信息 PII、内部错误),应在回传模型前过──模型会在回复中逐字包含工具结果──
 
-**Rule 5: Rate limit tool calls.**Bir döngüdeki bir model, araçları yüzlerce kez çağırabilir. En fazla (10-20 arama konuşma başına makul) ayarlayın. Sonsuz döngüleri kırın.
+**规则 5：限制工具调用频率。**Çevresdeki modeller 100 kez kullanılabilir.
 
-### Hata İşlemesi
+### 错误处理(Hataplama hatası)
 
-Araçlar başarısız oluyor. API'ler zaman kaybı. Veri tabanları çöküyor. Dosyalar yok. Modelle bir araç ne zaman ve neden başarısız olduğunu bilmesi gerekir.
+工具会失败, API 会超时,数据库会机,文件可能不存在――模型需要知道工具何时失败以及为什么失败――
 
-Yapılandırılmış araç sonuçları olarak geri dönüş hataları, istisnalar değil:
+Yapılandırma araçları sonucu olarak değil, sıradan geri dönüş hataları:
 
 ```json
 {
@@ -161,27 +161,28 @@ Yapılandırılmış araç sonuçları olarak geri dönüş hataları, istisnala
 }
 ```
 
-Model bunu okuyor, argümanlarını düzeltir ve tekrar dener. Modeller yapılandırılmış hata mesajlarından kendi kendini düzeltmekte iyi. Boş yanıtlardan veya genel "bir şey yanlış gitti" hatalarından kurtulmakta kötüdürler.
+模型读错后调整参数并重试――模型擅长依据结构化错信息自我纠正,但不擅长从空响应或出点问题这种统统错中恢复──
 
-### MCP: Model Konektsel Protokol
+### MCP:模型上下文协议 (Model Kontext Protocol)
 
-MCP, Anthropic'in araçlar ile geçiş için açık standartıdır. Her uygulama kendi araçlarını tanımlamak yerine, MCP evrensel bir protokol sunar: araçlar MCP sunucuları tarafından hizmet verilir, MCP istemcileri tarafından tüketilir (örneğin Claude Code, Cursor veya uygulamanız).
+MCP, birbirinin kullanımına yönelik açık standartlar oluşturur. Her uygulamanın kendi kendine tanımlanmasına izin vermek yerine genel protokol sunar.
 
-Bir MCP sunucusu, araçları herhangi bir uyumlu istemciye açıklayabilir. Postgres MCP sunucusu herhangi bir MCP uyumlu ajan veritabanına erişim sağlar. GitHub MCP sunucusu herhangi bir ajan deposu erişimini sağlar. Araçlar bir kez tanımlanır, her yerde kullanılır.
+Bir MCP  sunucu herhangi bir uyumlu müşteri açığa çıkma araçlarına ulaşabilir. Postgres MCP  sunucu herhangi bir MCP  uyumlu akıllı vücutı veri tabanına erişmesine izin verir.GitHub MCP  sunucu akıllı vücutı depoya erişmesine izin verir.
 
-MCP, HTTP'nin ağlama çağrısı olarak işlev yapmaktır.
+MCP 之于函数调用,就像HTTP 之于网络──它标准化传输层,让工具可移植──
 
 ```figure
 mx-tool-call-loop
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Araç Kayıtını Define Et
+### 第 1 步: define tool注册表 (Yol Kayıtını tanımlayın)
 
-Her araçta bir JSON Schema tanımlaması (model ne görüyor) ve bir Python fonksiyonu (kodunuzun ne uyguladığını) vardır.
+构建保存工具定义及实现的注册表──每个工具包含 JSON Schema 定义(模型看的内容) 和 Python 函数(代码执行的内容)──
 
 ```python
+import ast
 import json
 import math
 import time
@@ -205,9 +206,9 @@ def register_tool(name, description, parameters, function):
     }
 ```
 
-### İkinci Adım: Beş Araç Kullan
+### 第 2 步: 5 个工具实现 (Binç Araç uygulaması)
 
-Bir hesap makinesi, hava durumu, web arama simülatörü, dosya okuyucu ve kod çalıştırıcı yapın.
+构建计算器、天气查询、网页搜索模拟器、文件读取器和代码运行器──
 
 ```python
 def calculator(expression, precision=2):
@@ -290,10 +291,18 @@ def read_file(path):
 def run_code(code, language="python"):
     if language != "python":
         return {"error": True, "message": f"Language '{language}' not supported. Only 'python' is available."}
-    forbidden = ["import os", "import sys", "import subprocess", "exec(", "eval(", "__import__", "open("]
-    for pattern in forbidden:
-        if pattern in code:
-            return {"error": True, "message": f"Forbidden operation: {pattern}", "code": "SECURITY_VIOLATION"}
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        return {"error": True, "message": f"SyntaxError: {e}", "code": "SYNTAX_ERROR"}
+    unsafe_names = {"exec", "eval", "compile", "__import__", "open", "globals", "locals", "vars", "getattr", "setattr", "delattr"}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            return {"error": True, "message": "Forbidden operation: import is not allowed", "code": "SECURITY_VIOLATION"}
+        if isinstance(node, ast.Attribute) and node.attr.startswith("__") and node.attr.endswith("__"):
+            return {"error": True, "message": "Forbidden operation: dunder attribute access is not allowed", "code": "SECURITY_VIOLATION"}
+        if isinstance(node, ast.Name) and node.id in unsafe_names:
+            return {"error": True, "message": f"Forbidden operation: {node.id} is not allowed", "code": "SECURITY_VIOLATION"}
     try:
         local_vars = {}
         exec(code, {"__builtins__": {"print": print, "range": range, "len": len, "str": str, "int": int, "float": float, "list": list, "dict": dict, "sum": sum, "min": min, "max": max, "abs": abs, "round": round, "sorted": sorted, "enumerate": enumerate, "zip": zip, "map": map, "filter": filter, "math": math}}, local_vars)
@@ -303,7 +312,9 @@ def run_code(code, language="python"):
         return {"error": True, "message": f"{type(e).__name__}: {e}"}
 ```
 
-### Adım 3: Tüm araçları kaydet
+Çekilen kısıtlama listesi kodları metin olarak okuyacak, bu nedenle hedef yazılı biçiminde ortaya çıkmayan tüm işlemleri atlatacaktır.`import`语句、双下划线属性访问(例如通过 `__class__`和 `__globals__`链重新触及真实解释器),以及不安全的内置名称──即便如此,这仍然只是一层教学用过器,不能作为真正的隔离边界──任何进程内防护都与执行代码共享解释器,执意绕过它的调调用者仍然可能找到可达对象──生产系统应在独立进程或容器中运行不可信代码,如降权子进程、gVisor、Firecracker或托管代码运行器; böylece, hatalar olursa olsun, saldırganın ilk girdiği de atılabilen bir icra ortamı, sizin hizmetiniz değil.
+
+### 第 3 步:注册所有工具(Tüm araçları kayıt edin)
 
 ```python
 def register_all_tools():
@@ -328,15 +339,15 @@ def register_all_tools():
         read_file,
     )
     register_tool(
-        "run_code", "Execute Python code in a sandboxed environment. Set a 'result' variable to return output.",
+        "run_code", "Run a small Python snippet behind a static-analysis guard and a restricted interpreter. This is a teaching filter, not real isolation. Set a 'result' variable to return output.",
         {"type": "object", "properties": {"code": {"type": "string", "description": "Python code to execute"}, "language": {"type": "string", "enum": ["python"], "description": "Programming language"}}, "required": ["code"]},
         run_code,
     )
 ```
 
-### Dördüncü Adım: Çapı Çapı İşlemi Yapın
+### 第 4 步:构建函数调用循环(Fonksiyon Çağrı Çubuğunu Yapın)
 
-Bu çekirdek motor, hangi aracı çağırmaya karar vererek modelin simülasyonunu yapar, aracı çalıştırır ve sonuçları geri gönderir.
+Bu, çekirdek motorudur. Hangi araç kullanıldığını, hangi araçları kullanıldığını, hangi araçları kullanıldığını, hangi sonuçları kullanıldığını belirler.
 
 ```python
 def simulate_model_decision(user_message, tools, conversation_history):
@@ -431,9 +442,9 @@ def run_function_calling_loop(user_message, max_iterations=5):
     return {"conversation": conversation, "tool_results": all_tool_results, "iterations": iteration + 1 if tool_calls else 0}
 ```
 
-### Adım 5: Duruşmanın doğruluğu
+### 第 5 步:参数校验 (Argumentı onaylamak)
 
-Çalıştırmadan önce araç çağrı argümanlarını JSON Şeması ile karşılayan bir onaylayıcı oluşturun.
+Construct校验器,在执行前根据 JSON Schema 检查工具调用参数──
 
 ```python
 def validate_tool_arguments(tool_name, arguments):
@@ -470,7 +481,7 @@ def validate_tool_arguments(tool_name, arguments):
     return errors
 ```
 
-### Adım 6: Demo çalıştır
+### 第 6 步:运行演示(Demo'yu çalıştır)
 
 ```python
 def run_demo():
@@ -559,9 +570,9 @@ def run_demo():
         print(f"  {tool_name}({list(args.values())[0][:40]}): {'BLOCKED' if blocked else 'ALLOWED'}")
 ```
 
-## Kullan
+## 实际使用(Yapın)
 
-### OpenAI fonksiyon çağrısı
+### OpenAI 函数调用(OpenAI Fonksiyon Çağrı)
 
 ```python
 # from openai import OpenAI
@@ -606,9 +617,9 @@ def run_demo():
 # print(final.choices[0].message.content)
 ```
 
-OpenAI , araç çağrılarını  olarak gönderir .`response.choices[0].message.tool_calls`Her çağrının bir numarası var .`id`GPT-4o, bir tek cevapta birden fazla araç çağrısı geri verebilir - hepsini tekrarlayıp uygulayabilir.
+Açıklama yolu`response.choices[0].message.tool_calls`返回工具调用── her seferinde bir tane vardır `id`, sonuçları geri döndürmek için kullanılması gerekir. Model bu ID'yi kullanır. Sonuçlar, ayarlamalarla uyumludur.
 
-### Antropik Araç Kullanımı
+### Antropik 工具使用(Antropik Araç Kullanımı)
 
 ```python
 # import anthropic
@@ -648,9 +659,9 @@ OpenAI , araç çağrılarını  olarak gönderir .`response.choices[0].message.
 # )
 ```
 
-Antropic , araç çağrılarını içeriği blokları olarak  ile gönderir .`type: "tool_use"`. Araç sonucu kullanıcı mesajında `type: "tool_result"`Ana farkı dikkat edin: Antropik kullanımları `input_schema`OpenAI kullanırken, araç parametreleri tanımları için `parameters`- Evet .
+Antropik                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `type: "tool_use"`%s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s`type: "tool_result"`❖ dikkat et: Antropik `input_schema`定义工具参数,OpenAI 用 `parameters`- Evet.
 
-### MCP Entegreliği
+### MCP 集成(MCP Entegre)
 
 ```python
 # MCP servers expose tools over a standardized protocol.
@@ -673,48 +684,48 @@ Antropic , araç çağrılarını içeriği blokları olarak  ile gönderir .`ty
 #         result = await session.call_tool("query", {"sql": "SELECT count(*) FROM users"})
 ```
 
-MCP, araç uygulamalarını araç tüketiminden ayırır. Postgres sunucusu SQL'i bilir. GitHub sunucusu API'yi bilir. Ajanınız sadece araçları keşfeder ve arama yapar. Her entegrasyon için sağlayıcı özel kodun gerekmediği için.
+MCP, araçları gerçekleştirmek ve araç kullanımı çözümü  Postgres  server understand SQL, GitHub  server understand API。 akıllı beden sadece araçları bulup kullanmak zorunda, her türlü entegrasyonlu yazma sağlayıcısının özel kodları için gerek yoktur。
 
-## Gönder
+## 交付产物(Gemiş Ol)
 
-Bu ders bize çok yararlı .`outputs/prompt-tool-designer.md`-- bir araç tanımlarını tasarlamak için tekrar kullanılabilir bir istek şablonu. Bir araç ne yapmasını istediğinizin bir açıklamasını verin ve tanımlar, türler ve kısıtlamalar ile birlikte JSON Schema tanımını oluşturur.
+本课产 出 `outputs/prompt-tool-designer.md`, bir tasarım aracı tanımlayan tekrarlanabilir ipucu sözcük modeli. Yapılması gerekenleri tanımlamak için bir araç sağlar.
 
-Ayrıca üretir `outputs/skill-function-calling-patterns.md`-- üretimdeki görev çağrısını uygulayacak bir karar çerçevesini oluşturur. Bu çerçeve araç tasarımını, hata yönetimini, güvenlik ve tedarikçiye özel kalıpları kapsar.
+Ürünler de çıkacak.`outputs/skill-function-calling-patterns.md`, üretim ortamı fonksiyonlarının gerçekleştirilmesi için yapılan kararlar çerçevesini oluşturur.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Add a 6th tool: database query.**Bir hafıza tablosu ile simülasyonlanmış bir SQL aracı uygulayın. Araç bir tablo adı ve filtre koşullarını kabul eder (çırın SQL değil). Tablo adı izin listesinde olup olmadığını ve filtre operatörlerinin sınırlı olduğunu doğrulayın `=`- Evet .`>`- Evet .`<`- Evet .`>=`- Evet .`<=`- Uygun satırları JSON olarak geri gönder.
+1. **添加第 6 个工具：数据库查询。**kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın. kullanın.`=`- Evet.`>`- Evet.`<`- Evet.`>=`- Evet.`<=`JSON'da tekrar uyumlu bir şekilde gönderilmektedir.
 
-2. **Implement retry with error feedback.**Bir araç çağrısı başarısız olduğunda (örneğin şehir bulunamadığında), hata mesajını model karar fonksiyonuna geri gönderin ve argümanlarını düzeltmesine izin verin. Her çağrının kaç tekrar çalışmasını takip edin.
+2. **实现带错误反馈的重试。**工具调用失败 (如找不到城市) () zaman, yanlış bilgiyi model kararlılığı fonksiyonuna geri çevirin, düzeltme parametrelerini yapın.
 
-3. **Build a multi-step agent.**Bazı sorular zincirleme araç çağrılarını gerektirir: "Konfigüratör dosyasını okuyun ve bana hangi modelin yapılandırıldığını söyleyin, sonra da o modelin fiyatlandırmasını webte arayın".
+3. **构建多步骤智能体。**Bazı sorular için bağlantılı araçlar gerekmektedir. Bu nedenle, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir sürece, bir sürecececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
 
-4. **Measure tool selection accuracy.**30 test sorguunu, beklenen araç isimleriyle oluşturun. Her 30 üzerinde karar fonksiyonunu çalıştırın ve doğru araç seçtiği zamanın ne kadar yüzdesini ölçün. Hangi sorguların araçlar arasında en fazla karışıklığa neden olduğunu belirleyin.
+4. **测量工具选择准确率。**创建30个带预期工具名的测试查询,全部运行决策函数,测量选择正确工具的比例――找到最容易混工具的查询――
 
-5. **Implement tool call caching.**Aynı araç 60 saniye içinde aynı argümanlar ile çağrılırsa, yeniden çalıştırmak yerine önbelleğe alınan sonucu geri gönderin.`(tool_name, frozenset(args.items()))`20 soruyla bir konuşmada cache çarpma oranlarını ölç.
+5. **实现工具调用缓存。**60 saniye içinde aynı parametre ile aynı araç kullanıldığında, geri dönüp kaydetme sonucu, yeniden yürütülmedi.`(tool_name, frozenset(args.items()))`Kısıtlı bir kelime, ölçüm 20 kez sorgu içeren sohbette beklenmedik bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalıcı bir şekilde kalkaçalınacaktır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Function calling | "Tool use" | The model outputs structured JSON describing a function to invoke with specific arguments -- your code executes it, not the model |
-| Tool definition | "Function schema" | A JSON Schema object describing a tool's name, purpose, parameters, and types -- the model reads this to decide when and how to use the tool |
-| Tool choice | "Calling mode" | Controls whether the model must call a tool (required), may call a tool (auto), or must call a specific tool (named) |
-| Parallel calling | "Multi-tool" | The model outputs multiple tool calls in a single turn, reducing round trips -- GPT-4o and Claude both support this |
-| Tool result | "Function output" | The return value from executing a tool, sent back to the model as a message so it can use real data in its response |
-| Argument validation | "Input checking" | Verifying that model-generated arguments match the expected types, ranges, and constraints before executing the tool |
-| MCP | "Tool protocol" | Model Context Protocol -- Anthropic's open standard for exposing tools via servers that any compatible client can discover and call |
-| Agent loop | "ReAct loop" | The iterative cycle of model-decides-tool, code-executes-tool, result-feeds-back until the model has enough information to respond |
-| Tool poisoning | "Prompt injection via tools" | An attack where tool results contain instructions that manipulate the model's behavior -- sanitize all tool outputs |
-| Rate limiting | "Call budget" | Setting a maximum number of tool calls per conversation to prevent infinite loops and runaway API costs |
+| 函数调用（Function calling） | “工具使用” | 模型输出结构化 JSON，描述以特定参数调用的函数；执行者是代码，而非模型 |
+| 工具定义（Tool definition） | “函数模式” | 描述工具名称、用途、参数及类型的 JSON Schema 对象；模型据此决定何时以及如何使用工具 |
+| 工具选择（Tool choice） | “调用模式” | 控制模型必须调用工具（required）、可以调用工具（auto）或必须调用指定工具（named） |
+| 并行调用（Parallel calling） | “多工具” | 模型单轮输出多个工具调用，减少往返；GPT-4o 和 Claude 均支持 |
+| 工具结果（Tool result） | “函数输出” | 执行工具得到的返回值，以消息回传模型，使其使用真实数据回答 |
+| 参数校验（Argument validation） | “输入检查” | 执行工具前，验证模型生成的参数符合预期类型、范围和约束 |
+| 模型上下文协议（MCP） | “工具协议” | Anthropic 的开放标准，通过服务器暴露工具，供任何兼容客户端发现并调用 |
+| 智能体循环（Agent loop） | “ReAct 循环” | 模型决定工具、代码执行工具、结果反馈的迭代循环，直到模型拥有足够信息作答 |
+| 工具投毒（Tool poisoning） | “经工具进行提示词注入” | 工具结果包含操纵模型行为指令的攻击；应清理所有工具输出 |
+| 速率限制（Rate limiting） | “调用预算” | 设置每段对话工具调用上限，防止无限循环和 API 成本失控 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [OpenAI Function Calling Guide](https://platform.openai.com/docs/guides/function-calling)-- GPT-4o ile araç kullanımı için kesin referans, paralel çağrılar, zorla çağrılar ve yapılandırılmış argümanlar dahil
-- [Anthropic Tool Use Guide](https://docs.anthropic.com/en/docs/tool-use)-- Claude'un araç kullanımı uygulaması input_schema, multi-tool cevapları ve tool_choice yapılandırması ile
-- [Model Context Protocol Specification](https://modelcontextprotocol.io)-- Sunucu/klient mimarisi ile AI uygulamaları arasında araçların birlikte çalışması için açık standart
-- [Schick et al., 2023 -- "Toolformer: Language Models Can Teach Themselves to Use Tools"](https://arxiv.org/abs/2302.04761)-- Dış araçları ne zaman ve nasıl çağırılacağını belirlemek için LLM'lerin eğitimiyle ilgili temel kağıt
-- [Patil et al., 2023 -- "Gorilla: Large Language Model Connected with Massive APIs"](https://arxiv.org/abs/2305.15334)-- halüsinasyon azaltımıyla 1,645 API'de doğru API çağrıları için ince ayarlama LLM 'leri
-- [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html)-- gerçek zamanlı bir referans değerinin GPT-4o, Claude, Gemini ve açık modeller arasında doğru çağrı fonksiyonları karşılaştırması
-- [Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models" (ICLR 2023)](https://arxiv.org/abs/2210.03629)- Düşünce- eylem- gözlem döngüsü, her araç çağrısının etrafındaki dış ajan döngüsü; bu dersin sona erdiği yerde, 14. aşama başlar.
-- [Anthropic — Building effective agents (Dec 2024)](https://www.anthropic.com/research/building-effective-agents)-- beş yapılandırılabilir desen (sürekli zincirleme, yönlendirme, paralelleştirme, orkestrasyon-işçiler, değerlendirme-optimallaştırıcı) tek araç kullanımı ilkelinden inşa edilmiş.
+- [OpenAI 函数调用指南](https://platform.openai.com/docs/guides/function-calling)GPT-4o 工具使用权力参考,并行调用、强制调用及结构化参数──
+- [Anthropic 工具使用指南](https://docs.anthropic.com/en/docs/tool-use)Claude'un araç kullanımı: Implementation, covering input_schema、多工具响应及 tool_choice 配置──
+- [模型上下文协议规范](https://modelcontextprotocol.io):跨 AI 应用工具互操作的开放标准, sunucu/客户端架构的采用──
+- [Schick 等，2023，《Toolformer：语言模型可以自学使用工具（Toolformer: Language Models Can Teach Themselves to Use Tools）》](https://arxiv.org/abs/2302.04761): training大语言模型决定何时以及如何调用外部工具的基础论文──
+- [Patil 等，2023，《Gorilla：连接海量 API 的大语言模型（Gorilla: Large Language Model Connected with Massive APIs）》](https://arxiv.org/abs/2305.15334): Mikro调大语言模型, 1,645 API 上准确调用并减少幻觉──
+- [Berkeley 函数调用排行榜](https://gorilla.cs.berkeley.edu/leaderboard.html):实时比较 GPT-4o、Claude、Gemini 及开放模型函数调用准确率的基准──
+- [Yao 等，《ReAct：协同语言模型中的推理与行动（ReAct: Synergizing Reasoning and Acting in Language Models）》（ICLR 2023）](https://arxiv.org/abs/2210.03629)Düşünme- hareket- gözlem döngüsü, her araç kullanımı dış düzeyde akıllı vücut döngüsünü çevreleyen; aşama 14 bu dersleri devam edecek.
+- [Anthropic：构建有效智能体（Building effective agents，2024 年 12 月）](https://www.anthropic.com/research/building-effective-agents)Bir tek araç tarafından oluşturulan orijinal dillerin beş çeşit birleştirilmesi modülü:

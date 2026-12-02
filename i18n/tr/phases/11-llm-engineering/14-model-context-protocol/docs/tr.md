@@ -1,44 +1,44 @@
-# Model Konekst Protokolü (MCP)
+# 模型上下文协议(Model Kontext Protocol,MCP)
 
-> MCP, bir AI sunucusuna araçları, kaynakları ve istekleri keşfetmek ve çağrıştırmak için bir protokol verir. 2026-07-28 baskısı bu protokolü devletsiz hale getirir: yetenek ve sürüm bağlamı her taleple seyahat eder, bağlantı bağlı bir el sıkışmasında değil.
+> MCP için AI 宿主(Host) 提供统一协议,用于发现和调用工具、资源与提示词──2026-07-28 修订版使该协议无状态(Stateless):能力与版本上下文随着每个请求传递,而不再依赖于绑定连接的握手(Handshake) 
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 · 09 (Function Calling), Phase 11 · 03 (Structured Outputs)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 · 09（函数调用，Function Calling）、阶段 11 · 03（结构化输出，Structured Outputs）
+**Time:** 约 75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Bir MCP barındırma, istemci, sunucu, nakliye ve sunucu primitif ayırt edin.
-- MCP 2026-07-28 tarafından istenen metadata ile JSON-RPC talebi oluşturun.
-- Kullanım`server/discover`Versiyonları, kimliği ve özelliklerini incelemek için.
-- Araçlardan, kaynaklardan ve isteklerden yazılmış ve önbelleğe anlaşılan sonuçları geri gönderin.
-- Modern devletsiz MCP'nin el sıkışması çağındaki sunucularla nasıl etkileşime girdiğini açıklayın.
-- Bir sunucu için güvenli durum, ulaşım ve onay sınırlarını seçin.
+- 区分 MCP 宿主、客户端(Müşteri)、服务器(Server)、传输方式(Transport)和服务器原语(Server Primitive)。
+- MCP 2026-07-28'i içeren JSON-RPC'yi oluşturmak için gerekli olan veriyi oluşturmak
+- Kullanım`server/discover`检查版本、身份与能力──
+- Bu, bir araç, kaynak ve ipucu sözcüklerinin belirgin bir tür ve kaydedilen bilgi sonuçlarına dönüştürülmesidir.
+- 解释现代无状态 MCP 如何与握手时代的服务器互操作──
+- Servislerin güvenliğini seçmek, aktarma ve onay sınırları.
 
-## Sorun
+## 问题(Problem)
 
-Uygulama bir veritabanı sorgu, bir takvim işlevi ve bir dosya okuyucuya ihtiyaç duyar. Paylaşılan bir protokol olmadan, her AI sunucusu aynı özellikler için özel keşif, çağrı, hata, nakliye ve yetki yapıştırıcıya ihtiyaç duyar.
+Uygulamalarınız veritabanı sorguları, günlük işlemleri ve dosya okuma işlevlerine ihtiyaç duyar. Paylaşım anlaşması yoksa, her AI sunucusu aynı yeteneklere sahip olarak özel keşif, düzenleme, hata, aktarım ve yetki vererek kod yazmalıdır.
 
-MCP, bu entegrasyon matrisini azaltır. Bir sunucu standart bir JSON-RPC yüzeyini yayınlar. Uyumlu bir istemci yüzeyi keşfedebilir, bir model veya kullanıcıya sunar, çağrıştırır ve sonuçları sunucu özel bir adaptör olmadan yorumlayabilir.
+MCP, bu kapsamlı matçı küçültmüştür. Server yayınlama standartları olan JSON-RPC interfacesini. Protokolye uygun bir müşteri bu interfacesini bulabilir, model veya kullanıcıya gösterebilir, kullanır ve sonuçları açıklayabilir.
 
-MCP iletişim standartlaştırır. Model hangi aracı çağırması gerektiğini, güvenilmeyen içeriği güvenli hale getirmesi veya devletsiz bir talebi dayanıklı bir uygulama durumuna dönüştürmesi gerektiğini belirlemez. Ev sahibi ve sunucu bu kararları hala sahip.
+Önemli bir sınır kolaylıkla göz ardı edilir: MCP  Standartlaşımı iletişimdir. Bu, hangi araçları kullanılması gerektiğine karar vermez, inanılmaz içeriği güvenli hale getirmez ve durumsuz isteklerin kalıcı uygulama durumuna dönüşmesini de sağlamaz. Bu kararlar hala ev sahibi ve sunucu tarafından sorumludur.
 
-## Anlaşım
+## 概念(Konsep)
 
-![MCP host, stateless request, and server primitives](../assets/mcp-architecture.svg)
+![MCP 宿主、无状态请求与服务器原语](../assets/mcp-architecture.svg)
 
-### Üç sunucu ilkesi
+### 三种服务器原语(Üç sunucu primitifi)
 
-1. **Tools**Her araç bir isim, açıklama, JSON Schema giriş ve işlemci vardır.
-2. **Resources**URI adresli ve müşterinin okuyabileceği içerikler.
-3. **Prompts**bir host tarafından kullanıcının açıklayabileceği tekrar kullanılabilir şablonlardır.
+1. **工具（Tools）**Yapılacak hareketi kullanılabilir. Her bir araç adı vardır.
+2. **资源（Resources）**URI'den ulaşılabilir ve kullanıcıya okunur.
+3. **提示词（Prompts）**Host user display'ın tekrarlanabilir şablonu:
 
-Host, AI uygulamasıdır. Bu host içindeki bir MCP istemcisi bir sunucuyla konuşur.
+宿主就是 AI 应用――宿主 içindeki bir MCP 客户端 ve bir sunucu iletişimi――传输层在两者之间承载 JSON-RPC 消息――
 
-### İnsansızlık talepleri el sıkışının yerini alır
+### 无状态请求取代握手 (Halksiz istekler el sıkışmasını değiştirir)
 
-MCP 2026-07-28 kaldırılıyor `initialize`ve `notifications/initialized`Ayrıca protokol düzeyinde oturumları da kaldırır.`params._meta`- ...
+MCP 2026-07-28 移除了 `initialize`和 `notifications/initialized`, ayrıca protokol sınıfı toplantısını kaldırdı.`params._meta`İçinde açıklama:
 
 ```json
 {
@@ -58,13 +58,13 @@ MCP 2026-07-28 kaldırılıyor `initialize`ve `notifications/initialized`Ayrıca
 }
 ```
 
-Protokol versiyonu ve istemci yetenekleri gereklidir.`_meta`, eksik olan gerekli alan veya yanlış tipi olan gerekli alan yanlış biçimlendirilmiş ve geçersiz Parameler gönderilmiştir (`-32602`). Server tarafından desteklenmeyen iyi oluşan bir sürüm dizisi gönderir `UnsupportedProtocolVersionError`(`-32022`). Bir sunucu, geçerli bir talebi daha önce yapılan müzakere kayıtlarını geri kazanmadan işleyebilir.
+协议版和客户端能力是必需项, aynı zamanda müşteri olarak sunulmasını önermektedir.`_meta`、缺少必需字段或必需字段类型错误,都属于格式错误,返回无效参数(Büyük olmayan parametreler,`-32602`)── biçim doğru ama sunucu desteklemiyor versiyon 字符串会返回 `UnsupportedProtocolVersionError`(`-32022`)── servisör öncesini yeniden başlatmak için geçerli bir şekilde başvurmayı başarabilmektedir.
 
-İstemsizlik, bir başvuru hiçbir zaman durumunu koruyabilme anlamına gelmez.`Mcp-Session-Id`. Eğer bir iş akışı süreklilik gerektirirse, sunucu bir açık olmayan eldiven oluşturur ve müşteri daha sonraki aramalarda sıradan bir araç argümanı olarak bu eldivenini geçer.
+无状态, uygulamanın asla durumu koruyamayacağını anlamına gelmez, ancak durumun MCP'de saklanamayacağını söyler 连接或`Mcp-Session-Id`后面──如果工作流需要跨调用连续性,服务器就生成一个不透明句柄(Opaque Handle),客户端在后续调用中将其作为普通工具参数传递──每个请求仍必须检查授权──
 
-### Bulma ve sürüm seçimi
+### 发现与版本选择(Kahtaplama ve versiyon seçimi)
 
-Her modern sunucu uygulaması `server/discover`. Sonuç desteklenen sürümleri , özellikleri ve sunucu kimliğini reklam eder:
+Her modern servisçi yerine getiriliyor.`server/discover`, sonuçları açıklanmış desteklenen sürüm,, yetenek ve sunucu olarak:
 
 ```json
 {
@@ -90,50 +90,50 @@ Her modern sunucu uygulaması `server/discover`. Sonuç desteklenen sürümleri 
 }
 ```
 
-Bir istemci doğrudan başka bir yöntemi arayabilir ve bir sürüm hatasını ele alabilir, ancak keşif yetenek gösterisini ve sürüm seçimini açık yapar. Desteklenmeyen bir sürüm geri gelir `UnsupportedProtocolVersionError`Kodla `-32022`Verilerinde `supported`, bir dizi sunucu revizyonu ve `requested`, reddedilen düzenleme.
+客户端 doğrudan diğer yöntemleri kullanabilir ve bir versiyon hatasını işleyebilir, ancak işlemlerin gösterme ve versiyon seçimi yeteneğini belirgin hale getirmesini sağlar.`-32022``UnsupportedProtocolVersionError`△其数据包含服务器修订版本数组 `supported`, ve reddedilen modified version `requested`- Evet.
 
-Stüdyoda, ikili çağda çalışan bir müşteri ile konuşuyor.`server/discover`Bir keşif sonucu veya tanınan modern bir hata .`UnsupportedProtocolVersionError`Modern olarak tanınmayan herhangi bir hata veya zamanlama 2025-11-25'e geri dönmenizi sağlar.`initialize`Geçmiş davranışlar uyumluluk kodu, modern standart değil.
+Standartı giriş çıkış , studio)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    `server/discover`探测──发现结果,或可识别的现代错误(例如 `UnsupportedProtocolVersionError`), tüm göstermektedir bu modern servisler.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    `initialize`流程──旧版行为属于兼容代码,而非现代协议的默认路径──
 
-### Sonuçlar açıkça belirtildi .
+### 显式结果( Sonuçlar açık)
 
-2026-07-28 sonuçları her çekirdeğin üzerinde`resultType`- ...
+2026-07-28 Kütle Anlaşmasının her bir sonucu var .`resultType`- ...
 
-- `complete`Operasyon bitti demektir.
-- `input_required`Bu da sunucuyu bir daha dönüşe ve dönüşe yönlendirme şekliyle yönlendirme gerektirir.`tools/call`- Evet .`resources/read`veya`prompts/get`- Evet .
+- `complete`İşlem tamamlandı.
+- `input_required`%s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s`tools/call`- Evet.`resources/read`Ya da`prompts/get`Geri dön.
 
-Müşteriler , eklenmiş bir sonuca bakmalıdır .`resultType`Tam olarak.
+对于省略 `resultType`Bu, bir kullanıcı tarafından yapılması gereken bir işlemdir.
 
-Sunucular `io.modelcontextprotocol/serverInfo`Her sonuçta.`_meta`Bu kimlik kendiliğinden bildirilmektedir ve güvenlik kararları için değil görüntüleme, kayıt ve hata işlemleri için kullanılır.
+ server                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            `_meta`İçeriyor`io.modelcontextprotocol/serverInfo` Bu kimlik, güvenlik kararları yerine gösterim, 日志 kayıt ve düzenleme için servisör tarafından kendiliğinden açıklanır.
 
-Liste ve okuma sonuçları da taşınır `ttlMs`ve `cacheScope`- Deterministik bir`tools/list`sipariş eklenmiş bir tazelik ipucu müşterilerin keşifleri güvenli bir şekilde önbelleğe almalarını sağlar ve hızlı önbelleğin istikrarını artırır. `cacheScope: public`Paylaşılan önbelleğe izin verir; `private`Bu, tekrar kullanımı çağrı bağlamına sınırlıyor.
+列表和读取结果还携带 `ttlMs`ile`cacheScope`❖ Kesinlikle `tools/list`排序配合新鲜度提示,使客户端能够安全缓存发现结果,并提高提示词缓存 (Prompt Cache) 的稳定性.`cacheScope: public`允许共享缓存;`private`Yeniden kullanma kapsamı, aşağıdaki metinlerde sınırlı olacaktır.
 
-### Kablo biçimi ve nakliye
+### 线上消息格式与传输 (Böylesel ve taşıma biçimi)
 
-MCP, stdio veya Streamable HTTP üzerinden JSON-RPC 2.0 kullanır.
+MCP studio veya 可流式 HTTP Streamable HTTP)传输 JSON-RPC 2.0──
 
-- Bir talebinin `jsonrpc`- Evet .`id`- Evet .`method`ve`params`- Evet .
-- Bir cevap eşleşir .`id`Ve ya da`result`veya `error`- Evet .
-- Bir bildirim yok .`id`Ve hiçbir tepki beklemiyor.
+- Lütfen içeriyor`jsonrpc`- Evet.`id`- Evet.`method`和 `params`- Evet.
+- 响应包含匹配                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `id`, ve `result`Ya da`error`- Evet.
+- 通知(Bilgi) yok `id`Ve cevap beklemiyorum.
 
-Modern Streamable HTTP, POST'u kabul eden bir uç noktasını ortaya çıkarır. Her JSON-RPC mesajı kendi POST'unu alır. Bir istek POST, bir JSON nesnesi veya son cevabıyla biten bir istek-scoped Server-Sent Events akışını alır. Kabul edilen bir bildirim POST, hiçbir cevap vücudu olmayan HTTP 202 alır; bu temel revizyondan Streamable HTTP üzerinden hiçbir istemci-sözümci bildirim tanımlanmaz.
+现代 Streamable HTTP 暴露一个接受 POST 的端点──每条 JSON-RPC 消息各自使用一次 POST──请求 POST 收到一个 JSON 对象,或一个限于该请求、以最终响应结束的服务器发送事件(Server-Sent Events,SSE) 流──已接受通知 POST 收到没有响应的 HTTP 202;本核心修订版未定义通过 Streamable HTTP 发送的客户端到服务器通知──
 
-Standalone MCP GET akışı, DELETE seans son noktası yok.`Mcp-Session-Id`veya`Last-Event-ID`2026-07-28'de tekrar oynayın.`subscriptions/listen`POST, SSE akışı olarak açık bir cevap olarak kalır.
+2026-07-28 中没有独立的MCP GET 流、DELETE 会话端点、`Mcp-Session-Id`Ya da`Last-Event-ID`重放(Replay)。长时间持续的变更通知使用 `subscriptions/listen`POST, onun yanıtı olarak SSE 流 保持 open
 
-### Sunucu tarafından başlatılan istekler olmadan istemci girişleri
+### 无需服务器主动发起请求的客户端输入(Server tarafından başlatılan istekler olmadan müşteri girişleri)
 
-Daha eski değişiklikler , sunucuya  gibi istekler göndermesine izin verir .`sampling/createMessage`- Evet .`roots/list`veya`elicitation/create`Bir akış üzerinde. Şu anki protokol bunun yerine Multi Round-Trip Requests kullanıyor.`resultType: input_required`en az bir tane ile `inputRequests`veya `requestState`. Müşteri istedikleri herhangi bir giriş toplar, yeni bir JSON-RPC kimliği ve ilgili `inputResponses`, ve tam olarak yankılanır .`requestState`Eğer bir tane sağlanmamışsa`inputRequests`Varken tekrar denemeyi bırakır.`inputResponses`- Evet .
+Eski versiyon sunucuyu yollamaya izin veriyor.`sampling/createMessage`- Evet.`roots/list`Ya da`elicitation/create`等请求──当前协议改用多轮往返请求──符合条件的工具调用、资源读取或提示词获取会回归`resultType: input_required`,并至少包含 `inputRequests`Ya da`requestState`之一──客户端收集所请求的输入, yeni JSON-RPC ID 和对应的使用`inputResponses`重试原方法; eğer sundu `requestState`Eğer yoksa, değerini geri ödeyecek.`inputRequests`, tekrar denemek için kayıp`inputResponses`- Evet.
 
-Kökler, Örnekleme ve Kayıtlama işlevsel kalır ancak eski hale gelmiştir, bu nedenle yeni uygulamalar bunları benimsememeli.`inputRequests`, asla bağımsız sunucu-klient JSON-RPC istekleri olarak. Açık dosya veya dizin parametrelerini, kaynak URIs'lerini, sunucu yapılandırmasını ve doğrudan model sağlayıcı entegrasyonu tercih edin. stderr'yi stdio teşhisleri ve OpenTelemetry'yi üretim telemetrisi için kullanın.
+根目录(根)、采样(サンプリング) 和日志(Logging) işlevi hala kullanılabilir, ancak artık kullanılmıyor, bu nedenle yeni gerçekleşme onları kullanmamalıdır。现有 Roots或 Sampling 请求在 MRTR 的 `inputRequests`İç aktarım, kesinlikle bağımsız bir sunucu olarak müşteriye JSON-RPC talep edilmez.
 
 ```figure
 mcp-nxm-collapse
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Bir sunucu yüzeyini kaydet
+### 第 1 步:注册服务器接口 (server yüzeyini kaydetmek)
 
-Başvuru sözleşmesi değiştirilmesine rağmen kayıt basit kalır:
+                                                                                                                                                                                                                                                              
 
 ```python
 server = MCPServer("demo-server")
@@ -154,9 +154,9 @@ def add(a: int, b: int) -> dict:
     return {"sum": a + b}
 ```
 
-            `code/main.py`Bu program, bir SDK'ye protokolü delegasyon etmek yerine her zarfı görebilmeniz için standart kütüphaneden kasıtlı olarak kullanır.
+随课程提供 `code/main.py`实现还注册了资源和提示词――它特意使用标准库,让你看到每个消息封装 (Bildirme Kapsamı) 实现还注册了资源和提示词――它特意使用标准库,让你看到每个消息封装 (Bildirme Kapsamı) 实现还注册了资源和提示词――它特意使用标准库,让你看到每个消息封装 (Bildirme Kapsamı) 实现还注册了资源和提示词――它特意使用标准库,让你看到每个消息封装 (Bildirme Kapsamı) 实现还注册了资源和提示词――它特意使用标准库,让你看到每个消息封装 (Bildirme Kapsamı) 实现还注册了资源和提示词――它特意使用标准库,让你看到每个消息封装 (Bildirme封面) 实现实现实现实现协议处理并交给SDK――
 
-### Adım 2: Her talebe metadata ekleyin
+### 第 2 步: için her istek için fazladan veri (metadata) ekle)
 
 ```python
 def request(method, params=None):
@@ -177,17 +177,17 @@ def request(method, params=None):
     }
 ```
 
-Bu metadataları yalnızca bir bağlantı nesnesinde saklama. Sunucu her istekle onaylar.
+Bu veriyi sadece bağlantılı nesne içinde saklama. Sunucu her istek üzerinde test edecektir.
 
-### Adım 3: listelenmeden önce seçeneği keşfet
+### 第 3 步:可在列举前执行发现 (İşlese listeleme öncesi keşfedilebilir)
 
-Arama .`server/discover`, desteklenen bir sürüm seçin, sonra arın `tools/list`- Bir direkt .`tools/list`Eğer versiyonu zaten biliyorsanız ve bunu yapabiliyorsanız geçerlidir.`-32022`- Evet .
+调用 `server/discover`,选择受支持的版本,再调用 `tools/list` Eğer biliyorsan,`-32022`, doğrudan ayarlayabilirsiniz `tools/list`- Evet.
 
-Demo , araç listelerini isim sırasıyla gönderir ve ekler `ttlMs`- Evet .`cacheScope`- Evet .`resultType`Bir araç çağrısı, mevcut durumdan bağlı olabileceği için, tamamlanmış, önbelleğe kaydedilebilir olmayan bir sonuç gönderir.
+演示按名称排序返回工具列表,并附加 `ttlMs`- Evet.`cacheScope`- Evet.`resultType`和服务器身份──工具调用返回已完成且不可缓存的结果, çünkü onun çıktısı mevcut durumuna bağlı olabilir──
 
-### Adım 4: Aynı istekleri HTTP'ye haritasın
+### 第 4 步:将同一请求映射到HTTP(mapping the same request to HTTP)
 
-Uzaktan bir ...`tools/call`POST, JSON-RPC bedenini yansıtan başlıkları içerir:
+远程 `tools/call`POST 包含与 JSON-RPC 请求体对应的请求头:
 
 ```http
 POST /mcp HTTP/1.1
@@ -198,70 +198,71 @@ Mcp-Method: tools/call
 Mcp-Name: add
 ```
 
-- Evet .`MCP-Protocol-Version`Başlık , `_meta`- Evet .`Mcp-Method`her JSON-RPC talebi için gerekli ve eşleşmelidir `method`- Evet .`Mcp-Name`Sadece `tools/call`- Evet .`resources/read`ve`prompts/get`, tool adı, kaynak URI veya prompt adı ile eşleşmesi gereken.`HeaderMismatch`kod`-32020`- Evet .
+`MCP-Protocol-Version`Talepler ile birlikte`_meta`İçinde birleştirilmiş versiyon. Her bir JSON-RPC istek içermelidir.`Mcp-Method`, ve ile`method`Sadece bir şey.`tools/call`- Evet.`resources/read`和 `prompts/get`需要 `Mcp-Name`, değerleri birbirine uyumlu araç adı、 kaynak URI veya ipucu sözcüğü adı¬¬ı ayrıştırmalı, eksikliği gerekli istek başlığı veya değer uyumsuz olduğunda HTTP 400'e geri dönüp, hata kodı ile birlikte `-32020``HeaderMismatch`- Evet.
 
-### Adım 5: Protokol durumundan dışarıdaki güvenlik güçlendirilmesi
+### 第5 步: 协议 durumunun dışında güvenlik önlemleri uygulamak
 
-- Her HTTP istek için yetki ve izleyicileri doğrulayın.
-- Yerel sunucuları yerel sunucu ile bağlayın ve doğrulayın `Origin`Akışlı HTTP'de.
--  ile mutasyon aletlerini işaretleyin`destructiveHint: true`ve ev sahibi onayını gerektirir.
-- Geçmiş köklere bağlı olmaksızın açıkça dizini ve dosya kapsamını geçin.
-- Kaynakları ve araç çıkışını güvenilmeyen veriler olarak değerlendirin.
-- Stdout'u stdio altında JSON-RPC için ayırın; stderr'e teşhis yazın.
+- Her HTTP Başvuruyu ve Seyirciyi
+- Yerel sunucuyu yerel sunucuya bağlayın ve akışlı HTTP'yi test edin.`Origin`- Evet.
+- Düzgünlük değişikliğinin araç işaretleri`destructiveHint: true`,并要求主批准──
+- 显式传递目录和文件范围, 无依赖已废弃的根──
+- Kaynak ve araç ihracatı güvenilmez bir veri olarak görülecektir.
+- kullan stdio 时,将标准输出(stdout)专用于 JSON-RPC;诊断信息写入 stderr。
 
-## Kullan
+## 使用方法(Yap)
 
-Dersleri dizininden çalıştır:
+Bu ders defterinde çalışıyorum:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 cd code
 python3 -m unittest discover tests -v
 ```
 
-İlk satırda `demo-server`Protokolde`2026-07-28`- Sonra kontrol et .`MCPClient.request`Bu yeniden inşa ediliyor.`_meta`Bir talebinden metadataları çıkar ve sunucu tarafından reddedildiğini gözlemle.
+İlk aşama rapor anlaşma sürümü bulundu`2026-07-28``demo-server`Sonra kontrol eder.`MCPClient.request`Her seferinde yeniden inşa edilecek .`_meta`❖ Bir istek için veriyi kaldırmak, gözlem sunucusu reddetmek.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-mcp-server-designer.md`Bir alanı devletsiz bir MCP tasarımı haline getirir. Kabul kapısı bir keşif sonucu, talep başına metadata politikası, belirleyici önbelleğe farkındalık listesini, açık durum eleştiri, ulaşım başlıklarını, yetki ve onay kurallarını gerektirir.
+`outputs/skill-mcp-server-designer.md`İş alanını durumsuz MCP'ye dönüştürmek için tasarlanmıştır. Bu, sonuçları bulma gereksinimine sahiptir.
 
-## MCP Derin Dalışını Sürdürün
+## MCP'ye derinlemesine girmeye devam edin.
 
-Bu ders size protokol modeli verir. 13 aşama dört üretim sınırını ayrı yapı ve doğrulama derslerine dönüştürür:
+Bu ders, bir protokol modeli için hazırlanmıştır.
 
-1. [MCP Tool Contracts and Content](../../../13-tools-and-protocols/28-mcp-tool-contracts-and-content/docs/en.md)Kapalı giriş şemeleri, yapılandırılmış içerik, yönlendirme metadata, netsiz sayfalama, tamamlama yetkisi ve protokol ve araç alanı hataları arasındaki farkı kapsar.
-2. [MCP Reliability, Cancellation, and Flow Control](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)Başvuru iptalini, kalıcı görev iptalini, tarihleri, boşluğu, geri baskıyı, vekil tamponu ve yeniden bağlama davranışını kapsar.
-3. [MCP Registry Supply Chain, Admission, Drift, and Rollback](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md)Ad alanı kanıtını, eserlerin kökenini, değişmez pinleri, canlı sürüklemeyi, kayıt durumunu, kabul kanıtı ve geri dönüşü kapsar.
-4. [MCP Conformance Engineering](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md)Altın ve negatif tel transkriptleri, sıkı sürüm dönemleri, SDK farklılıkları, vekillik kanıtları, redaksiyon, sağlık kapıları ve serbest bırakma geri dönüşü kapsar.
+1. [MCP 工具契约与内容（MCP Tool Contracts and Content）](../../../13-tools-and-protocols/28-mcp-tool-contracts-and-content/docs/en.md)Kapalı giriş biçimi, yapılandırılmış içerik, yollar, veri, şeffaflık, tamamlayıcılık, ayrıca protokol hataları ve araç alanındaki hataları kapsar.
+2. [MCP 可靠性、取消与流量控制（MCP Reliability, Cancellation, and Flow Control）](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)涵盖请求取消、持久任务取消、截止时间、等性(Idempotency)、背压(Backpressure)、代理缓冲和重连行为──
+3. [MCP 注册表供应链、准入、漂移与回滚（MCP Registry Supply Chain, Admission, Drift, and Rollback）](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md)涵盖命名空间证明、制品来源、不可变版本固定、运行时漂移、Registry 状态、准入证和回滚──
+4. [MCP 一致性工程（MCP Conformance Engineering）](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md)Altın örnek ve örnek iletişim kayıtları, sıkı ayırt etme protokolü sürümü, SDK farklılık testi, temsilci kanıt, hassaslık, sağlık kapısı ve yayın dönüşümleri kapsamaktadır.
 
-Bu yöntemler, bir ekip veya güven sınırını geçtikleri sırada takip edilir.
+Hizmetçi bir ekip veya bir güven sınırı geçince, bu dersleri sırayla öğrenin.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir ekle`subtract`araç ve onay`tools/list`alfabetik olarak sıralanmış.
-2. Protokol sürüm anahtarını kaldır ve geçersiz Paramları doğrulay (`-32602`Sonra iyi şekillenen ama desteklenmeyen versiyonu gönderin.`2025-11-25`, doğrulayın `-32022`, onaylayın .`requested`Bu incelemeyi tekrarlıyor ve seçmelisiniz.`supported`- Evet .
-3. Sunucu-Mint ekle `draftId`Bu işlemin neden bir protokol seansı yerine bir uygulama durumu olduğunu açıklayın.
-4. Geri dön .`input_required`Kullanıcı onayına ihtiyaç duyan bir araçtan.`inputResponses`Giriş ve tam olarak`requestState`Bir sunucu-klient JSON-RPC talebi icat etmek yerine.
-5. İki çağda bir stüdyo istemcisini çizin. Bir sonucu veya tanınan modern hatayı modern olarak değerlendirin ve geri dönüşe izin verin.`initialize`Sadece tanınmamış bir hata veya bir süreliğine.
+1. 添加 `subtract`工具,确认 `tools/list`仍按字母顺序排列──
+2. 移除协议版本键,验证返回无效参数(Bükülmüş Params,`-32602`)¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬`2025-11-25`,验证返回 `-32022`, onaylamak `requested`Çıkışlar:`supported`Orta seçim versiyonu:
+3. Oluşturma işlemleri ekle sunucu üretimi `draftId`Bu, bir uygulama durumu değil, bir protokol toplantısı neden olduğunu açıklamak için bir işlem getirmek zorunda.
+4. Kullanıcı onaylamasından kaynaklı araçları geri gönder `input_required`Yeni kimlik kullan.`inputResponses`条目和原样 `requestState`重试原调用, kendiliğinden client'in JSON-RPC sunucusu oluşturma
+5. 勾勒兼容两时代的studio 客户端──将结果或可识别的现代错误视为现代协议响应, yalnızca tanınmaz hatalar veya aşırı zamanlarda ortaya çıktığında geri dönmeye izin verilir.`initialize`- Evet.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| MCP | "Tool protocol for LLMs" | JSON-RPC protocol for server discovery, tools, resources, prompts, and extensions |
-| Host | "The AI app" | Owns the model and UI and mounts one or more MCP clients |
-| Client | "The connector" | Speaks MCP to one server on behalf of a host |
-| Stateless MCP | "No session" | Every request carries version and capabilities; no protocol state is keyed by a connection |
-| `server/discover` | "Capability probe" | Required server method advertising versions, capabilities, and identity |
-| `resultType` | "Result state" | Marks a result as `complete` or `input_required` |
-| State handle | "Workflow id" | Server-minted application identifier passed as an ordinary argument |
-| Streamable HTTP | "Remote transport" | One POST endpoint with JSON or request-scoped SSE responses |
-| MRTR | "Ask and retry" | Input request embedded in a result, followed by a retry of the original operation |
+| 模型上下文协议（MCP） | “LLM 的工具协议” | 用于服务器发现、工具、资源、提示词和扩展的 JSON-RPC 协议 |
+| 宿主（Host） | “AI 应用” | 拥有模型和 UI，并挂载一个或多个 MCP 客户端 |
+| 客户端（Client） | “连接器” | 代表宿主使用 MCP 与一个服务器通信 |
+| 无状态 MCP（Stateless MCP） | “没有会话” | 每个请求携带版本和能力；协议状态不以连接为键保存 |
+| `server/discover` | “能力探测” | 公布版本、能力和身份的必需服务器方法 |
+| `resultType` | “结果状态” | 将结果标记为 `complete` 或 `input_required` |
+| 状态句柄（State handle） | “工作流 ID” | 服务器生成、作为普通参数传递的应用标识符 |
+| 可流式 HTTP（Streamable HTTP） | “远程传输” | 一个 POST 端点，返回 JSON 或限定于请求的 SSE 响应 |
+| 多轮往返请求（MRTR） | “询问并重试” | 将输入请求嵌入结果，然后重试原操作 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [MCP 2026-07-28 key changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-- [MCP server discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
-- [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
-- [MCP Multi Round-Trip Requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
-- [MCP deprecated features](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [MCP 2026-07-28 主要变更（key changes）](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MCP 服务器发现（server discovery）](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
+- [MCP 可流式 HTTP（Streamable HTTP）](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP 多轮往返请求（Multi Round-Trip Requests）](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [MCP 已弃用功能（deprecated features）](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)

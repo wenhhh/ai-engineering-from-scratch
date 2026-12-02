@@ -1,186 +1,186 @@
-# Üretim LLM Başvuru Yapım
+# 构建生产级大语言模型应用 (Bir Üretim LLM Başvuru Yapım)
 
-> İndirme, yerleştirme, RAG boru hattı, fonksiyon çağrıları, önbelleğe yerleştirme katmanları ve koruma kapıları inşa ettiniz. Ayrı ayrı. - İzolasyonda. Sanki bir şarkı çalmadan gitar ölçeklerini pratik yapıyorum. Bu ders şarkıdır. Ders 01-12'den her bileşenini tek bir üretim hazır servise bağlayacaksın. Oyuncak değil. Demo değil. Gerçek trafiği yöneten, şık bir şekilde başarısız olan, token akışı yapan, maliyetleri takip eden ve ilk 10.000 kullanıcısını koruyan bir sistem.
+> Sizler ayrılığa ayrılığa girmişsiniz. Bu kısımlar, bir parça olarak oluşturulmuştur. Bu kısımlar, oyuncak veya gösteri değil, gerçek akışları, başarısızlığa karşı düzgün bir şekilde hareket etmeyi, bir parça olarak çıkartma ve takip masraflarını karşılamak için 10.000 adet bir sistem oluşturmaktadır.
 
 **Type:** Build (Capstone)
-**Languages:** Python
-**Prerequisites:** Phase 11 Lessons 01-15
-**Time:** ~120 minutes
-**Related:**11 · 14 aşaması (MCP) özel araç sistemlerini ortak bir protokolle değiştirmek için; 11 · 15 aşaması (Hızlı Kayıtlama) istikrarlı önlükler üzerinde maliyetlerin %50-90% azaltılması için.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 01-15 课
+**Time:** 约 120 分钟
+**相关内容（Related）：**阶段 11 · 14(MCP) ortak birleşme ile değiştirilmiş bir yapılandırma araç modeli;阶段 11 · 15(提示词缓存) 稳定前成本降低50%〜90%──2026年严的生产技术都应包含两者──
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Tüm Fase 11 bileşenlerini (sürekli, RAG, fonksiyon çağrısı, önbelleği, koruma) tek üretim hazır bir servise bağlayın
-- Akışlı token teslimatını, zarif hata yönetimini ve zaman sonlama yönetimini uygulamak
-- Uygulama içine gözlemsellik oluştur: talep kayıtları, maliyet izleme, gecikme yüzdeleri ve hata oranı tablosu
-- Uygulama sağlık kontrolleri, oran sınırlaması ve tedarikçi kesintileri için geri dönüş stratejisi ile uygulanmalıdır
+- 将阶段 11 所有组件 (提示词、RAG、函数调用、缓存、护) bir üretim hazırlık hizmetine bağlanmak
+- 实现词元流式传输、平滑错处理和请求超时管理──
+- Yapılandırma için: request日志、cost follow-up、延迟百分位、误率看板──
+- Sağlık kontrolü, sınırlı akım ve sağlayıcı sorunları için geri dönüş stratejilerinin uygulanması
 
-## Sorun
+## 问题(Problem)
 
-Bir LLM özelliğini oluşturmak bir öğleden sonra alır.
+Bir büyük dil modelini oluşturmak bir öğleden sonra, bir ürün teslimat etmek birkaç ay sürer.
 
-Bu boşluk istihbarat değil, altyapıdır. Prototipiniz OpenAI'yi arıyor, bir cevap alır, yazdırıyor.
+差 inteligen değil, altyapıda¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
-- Bir kullanıcı 50.000 tokenlik bir belge gönderir.
-- İki kullanıcı aynı soruyu 4 saniyelik bir farkta sorar.
-- API saat 2'de 500 hata gönderir.
-- Kullanıcı, SQL oluşturmak için modelden rica eder.`DROP TABLE users`- Evet .
-- Aylık faturanız 12.000 dolar ve hangi özelliğin neden olduğunu bilmiyorsunuz.
-- Yanıt süresi ortalama 8 saniye. Kullanıcılar 3'den sonra ayrılır.
+- User发送50,000 词元文档,上下文窗口溢出──
+- 两名用户间隔 4秒问同一问题,你为两次都付――
+- Sabah 2'de API 500'e geri dönüyor, servis çöküyor.
+- Kullanıcı SQL oluşturmak istiyor, model çıkışı `DROP TABLE users`- Evet.
+- 12 bin dolarlık bir hesap var ama hangi fonksiyonun neden olduğunu bilmiyorum.
+- 平均响应 8 saniye, kullanıcı 3 saniye sonra ayrılıyor.
 
-Bugün üretimde bulunan her LLM başvuru - Kafasızlık, Kursor, ChatGPT, İletişimci Sanayi - bu sorunları çözdü. İsteklerle ilgili daha akıllı olmakla değil, mühendislik konusunda titiz olmakla.
+Günümüzde Perplexity,Cursor,ChatGPT,Notion AI gibi üretim uygulamaları bu sorunları çözüyor.
 
-Bu, son taş. Hızlı yönetimi (L01-02), yerleşimler ve vektör arama (L04-07), fonksiyon çağrısı (L09), değerlendirme (L10), önbelleğe (L11), koruma (L12), akış, hata yönetimi, gözlemlenebilirlik ve maliyet takipini entegre eden tam bir üretim LLM hizmeti oluşturacaksınız.
+Bu, bir bütün projesi. L01-02'yi oluşturur. L04-07'yi oluşturur.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Üretim Arsitekturası
+### 生产架构(İsmal mimarisi)
 
-Her ciddi LLM başvuru aynı akışta.
+严大语言模型应用都遵循相同流程,细节可变,结构不变──
 
 ```mermaid
 graph LR
-    Client["Client<br/>(Web, Mobile, API)"]
-    GW["API Gateway<br/>Auth + Rate Limit"]
-    PR["Prompt Router<br/>Template Selection"]
-    Cache["Semantic Cache<br/>Embedding Lookup"]
-    LLM["LLM Call<br/>Streaming"]
-    Guard["Guardrails<br/>Input + Output"]
-    Eval["Eval Logger<br/>Quality Tracking"]
-    Cost["Cost Tracker<br/>Token Accounting"]
-    Resp["Response<br/>SSE Stream"]
+    Client["客户端<br/>（Web、移动端、API）"]
+    GW["API 网关<br/>认证 + 限流"]
+    PR["提示词路由器<br/>模板选择"]
+    Cache["语义缓存<br/>嵌入查询"]
+    LLM["大语言模型调用<br/>流式传输"]
+    Guard["护栏<br/>输入 + 输出"]
+    Eval["评估日志器<br/>质量跟踪"]
+    Cost["成本跟踪器<br/>词元核算"]
+    Resp["响应<br/>SSE 流"]
 
     Client --> GW --> Guard
-    Guard -->|Input Check| PR
+    Guard -->|输入检查| PR
     PR --> Cache
-    Cache -->|Hit| Resp
-    Cache -->|Miss| LLM
+    Cache -->|命中| Resp
+    Cache -->|未命中| LLM
     LLM --> Guard
-    Guard -->|Output Check| Eval
+    Guard -->|输出检查| Eval
     Eval --> Cost --> Resp
 ```
 
-İstek, kimlik doğrulama ve oran sınırlamasını ele alan bir API geçidi üzerinden girer. Giriş koruyucuları, uyarı yönlendirici doğru şablonu seçmeden önce, hızlı enjeksiyon ve yasaklanmış içeriği kontrol eder. Semantik bir önbelleğe benzer bir sorunun yakın zamanda cevaplandığını kontrol eder. Kayıtlı bir kayıpta, LLM'nin akışı etkinleştirilmiş olarak çağrısı yapılır. Çıktılık koruma rayları tepkiyi doğruluyor. Değerlendirme kaydı kalite ölçümlerini kaydeder. Masraf takipçisi her simgeyi hesaplıyor. Cevap müşterilere geri akıyor.
+Lütfen API 网关进入──输入护检查提示词注入和禁止内容,随后路由器选择合适模板──语义缓存检查近期是否回答过相似问题;未命中则启用流式调用模型──输出护校验响应,评估日志器记录质量指标,成本跟踪器核算每个词元,响应流式返回客户端──
 
-Yedi bileşen, her biri zaten bitirdiğin bir ders.
+7 bileşen, her biri tamamlanmış bir ders için. İnşaat işi onları birbirine bağlamakta.
 
-### Yüküm
+### 技术(Stap)
 
-| Component | Lesson | Technology | Purpose |
+| 组件 | 课程 | 技术 | 用途 |
 |-----------|--------|------------|---------|
-| API Server | -- | FastAPI + Uvicorn | HTTP endpoints, SSE streaming, health checks |
-| Prompt Templates | L01-02 | Jinja2 / string templates | Versioned prompt management with variable injection |
-| Embeddings | L04 | text-embedding-3-small | Semantic similarity for cache and RAG |
-| Vector Store | L06-07 | In-memory (prod: Pinecone/Qdrant) | Nearest neighbor search for context retrieval |
-| Function Calling | L09 | Tool registry + JSON Schema | External data access, structured actions |
-| Evaluation | L10 | Custom metrics + logging | Response quality, latency, accuracy tracking |
-| Caching | L11 | Semantic cache (embedding-based) | Avoid redundant LLM calls, reduce cost and latency |
-| Guardrails | L12 | Regex + classifier rules | Block prompt injection, PII, unsafe content |
-| Cost Tracker | L11 | Token counter + pricing table | Per-request and aggregate cost accounting |
-| Streaming | -- | Server-Sent Events (SSE) | Token-by-token delivery, sub-second first token |
+| API 服务器 | -- | FastAPI + Uvicorn | HTTP 端点、SSE 流、健康检查 |
+| 提示词模板 | L01-02 | Jinja2 / 字符串模板 | 带变量注入的版本化提示词管理 |
+| 嵌入 | L04 | text-embedding-3-small | 缓存和 RAG 的语义相似度 |
+| 向量存储 | L06-07 | 内存（生产：Pinecone/Qdrant） | 通过最近邻搜索检索上下文 |
+| 函数调用 | L09 | 工具注册表 + JSON Schema | 外部数据访问、结构化操作 |
+| 评估 | L10 | 自定义指标 + 日志 | 跟踪响应质量、延迟、准确率 |
+| 缓存 | L11 | 语义缓存（基于嵌入） | 避免重复模型调用，降低成本延迟 |
+| 护栏 | L12 | 正则 + 分类器规则 | 阻止注入、PII、不安全内容 |
+| 成本跟踪器 | L11 | 词元计数器 + 价格表 | 每请求及汇总成本核算 |
+| 流式传输 | -- | 服务器发送事件（SSE） | 逐词元传输，首词元不到一秒 |
 
-### Akış: Neden Önemli?
+### 流式传输为何重要(Streaming: Neden Önemli)
 
-500 çıkış jetonu ile GPT-5 cevabı tam olarak üretmek için 3-8 saniye sürer. Akış olmadan, kullanıcı tüm süre boyunca bir spinere bakır. Akışla, ilk jeton 200-500 ms'de gelir. Toplam zaman aynıdır. algılanan gecikme %90 düşer.
+GPT-5  tam olarak üretmek 500 输出词元需要 3-8秒──不使用流式传输,用户全程只能看载动画;使用后首词元在200-500ms到达──总时间相同,感知延迟却降低90%──
 
 ```mermaid
 sequenceDiagram
-    participant C as Client
-    participant S as Server
-    participant L as LLM API
+    participant C as 客户端
+    participant S as 服务器
+    participant L as 大语言模型 API
 
     C->>S: POST /chat (stream=true)
-    S->>L: API call (stream=true)
+    S->>L: API 调用 (stream=true)
     L-->>S: token: "The"
     S-->>C: SSE: data: {"token": "The"}
     L-->>S: token: " capital"
     S-->>C: SSE: data: {"token": " capital"}
     L-->>S: token: " of"
     S-->>C: SSE: data: {"token": " of"}
-    Note over L,S: ...continues token by token...
+    Note over L,S: ……逐词元继续……
     L-->>S: [DONE]
     S-->>C: SSE: data: [DONE]
 ```
 
-Akış için üç protokol:
+Üç çeşit yol akım protokolü:
 
-| Protocol | Latency | Complexity | When to Use |
+| 协议 | 延迟 | 复杂度 | 使用时机 |
 |----------|---------|------------|-------------|
-| Server-Sent Events (SSE) | Low | Low | Most LLM apps. Unidirectional, HTTP-based, works everywhere |
-| WebSockets | Low | Medium | Bidirectional needs: voice, real-time collaboration |
-| Long Polling | High | Low | Legacy clients that cannot handle SSE or WebSockets |
+| 服务器发送事件（SSE） | 低 | 低 | 多数模型应用；单向、基于 HTTP、广泛兼容 |
+| WebSockets | 低 | 中 | 双向需求：语音、实时协作 |
+| 长轮询（Long Polling） | 高 | 低 | 无法处理 SSE 或 WebSockets 的旧客户端 |
 
-SSE öntanımlı seçeneğidir. OpenAI, Anthropic ve Google tüm SSE üzerinden akışı sağlar. Sunucunuz LLM API'den parçalar alır ve bunları SSE olayları olarak istemciye gönderir.`EventSource`(brawzer) veya `httpx`(Python) akışı tüketmek için.
+SSE, OpenAI、Anthropic ve Google tarafından kullanılmıştır.`EventSource`(browser) veya `httpx`(Python) İleştirici.
 
-### Hata İşlemesi: Üç Katman
+### 错误处理的三层(Hata İşlem: Üç katman)
 
-Üretim LLM uygulamaları üç farklı şekilde başarısız olur. Her biri farklı bir kurtarma stratejisi gerektirir.
+Üretim uygulamaları üç farklı başarısızlık yöntemine sahiptir, her birinin farklı kurtarma stratejileri gerekir.
 
-**Layer 1: API failures.**LLM sağlayıcısı 429 (sastı sınırı), 500 (sör sunucu hatası) veya çıkış süreleri gönderir.
+**第 1 层：API 失败。**提供商返回 429(限流)、500(服务器错误) 或超时――解决:带动的指数退避,从1秒开始,每次重试翻倍,加入随机动防止惊群,最多重试3次──
 
 ```
-Attempt 1: immediate
-Attempt 2: 1s + random(0, 0.5s)
-Attempt 3: 2s + random(0, 1.0s)
-Attempt 4: 4s + random(0, 2.0s)
-Give up: return fallback response
+尝试 1：立即
+尝试 2：1s + random(0, 0.5s)
+尝试 3：2s + random(0, 1.0s)
+尝试 4：4s + random(0, 2.0s)
+放弃：返回回退响应
 ```
 
-**Layer 2: Model failures.**Model yanlış biçimlendirilmiş JSON'u gönderir, bir işlev adını halüsinasyon yapar veya onaylanmayan bir çıkış üretir. Çözüm: Düzeltilmiş bir istekle tekrar deneyin. Düzeltme mesajına hatayı ekleyin, böylece model kendi kendini düzeltebilir.
+**第 2 层：模型失败。**返回形式错误 JSON、编制函数名,或输出未经校验──解决: 返回形式错误的 JSON、编制函数名,或输出未经校验──解决: 返回形式错误的 JSON、编制函数名,或输出未经校验──解决: 返回试题的提示词, 重试消息中加入错误,让模型自我纠正──
 
-**Layer 3: Application failures.**Bir aşağı akımlı hizmet erişilemez, vektör depo yavaş, bir koruma rayı bir istisna atıyor. Çözüm: zarif bir bozulma. RAG bağlamı kullanılamazsa, ondan uzak durun. Kaş aşağıysa, onu atlayın. Asla ikinci bir sistemin ana akışa düşmesine izin vermeyin.
+**第 3 层：应用失败。**Aşağı游服务不可达、向量储存慢、护抛异常──解决:平滑降级──RAG 上下文不可用就不带它继续,缓存机就绕过──绝不让辅助系统拖主流程──
 
-| Failure | Retry? | Fallback | User Impact |
+| 失败 | 重试？ | 回退 | 用户影响 |
 |---------|--------|----------|-------------|
-| API 429 (rate limit) | Yes, with backoff | Queue the request | "Processing, please wait..." |
-| API 500 (server error) | Yes, 3 attempts | Switch to fallback model | Transparent to user |
-| API timeout (>30s) | Yes, 1 attempt | Shorter prompt, smaller model | Slightly lower quality |
-| Malformed output | Yes, with error context | Return raw text | Minor formatting issues |
-| Guardrail block | No | Explain why request was blocked | Clear error message |
-| Vector store down | No retry on vector store | Skip RAG context | Lower quality, still functional |
-| Cache down | No retry on cache | Direct LLM call | Higher latency, higher cost |
+| API 429（限流） | 是，退避 | 请求入队 | “处理中，请稍候……” |
+| API 500（服务器错误） | 是，3 次尝试 | 切换回退模型 | 用户无感 |
+| API 超时（>30s） | 是，1 次尝试 | 更短提示词、更小模型 | 质量略低 |
+| 格式错误输出 | 是，携带错误上下文 | 返回原始文本 | 轻微格式问题 |
+| 护栏阻止 | 否 | 解释阻止原因 | 清晰错误消息 |
+| 向量存储宕机 | 不重试向量存储 | 跳过 RAG 上下文 | 质量下降但仍可用 |
+| 缓存宕机 | 不重试缓存 | 直接调用模型 | 延迟和成本更高 |
 
-**Fallback model chain.**Ana modeliniz kullanılamazsa, bir zincirden düşün:
+**回退模型链（Fallback model chain）。**Önemli model kullanılmaz, zincir boyunca geri dön:
 
 ```
-claude-sonnet-5 -> gpt-4o -> gpt-4o-mini -> cached response -> "Service temporarily unavailable"
+claude-sonnet-5 -> gpt-4o -> gpt-4o-mini -> 缓存响应 -> “服务暂时不可用”
 ```
 
-Her adım kaliteli kullanılabilirlik için değişir. Kullanıcı her zaman bir şey alır.
+Her adımda kalitede kullanılabilirlik değişir, kullanıcı her zaman cevap alabilir.
 
-### Gözlem: Neyi Ölçülebilir
+### 可观测性:测量什么(Observability: Ne Ölçülebilir)
 
-Göremediğiniz şeyi geliştiremezsiniz. Her LLM uygulaması üç dikkate değer sütuna ihtiyaç duyar.
+Görülmez, gelişemez. Her üretim uygulaması için üç temel gereklidir.
 
-**Structured logging.**Her istek, JSON günlük girişini oluşturur: istek kimliği, kullanıcı kimliği, istek şablon adı, kullanılan model, giriş jetonları, çıkış jetonları, gecikme (ms), önbelleği vurma/kaybolma, gardail geçit/başarısızlık, maliyet (USD) ve herhangi bir hata.
+**结构化日志（Structured logging）。**Her istek JSON oluşturur 日志: request ID、user ID、提示词模板名、所用模型、输入词元、输出词元、延迟(毫秒)、缓存命中/未命中、护通过/失败、成本(美元)及错误──
 
-**Tracing.**Tek bir kullanıcı istekleri 5-8 bileşene dokunur. OpenTelemetry izleri tüm yolculuğu görmenize izin verir: yerleştirme ne kadar sürdü? Önbelleğe girdi mi? LLM çağrısı ne kadar sürdü? Koruma rayı gecikme artırdı mı? Takip olmadan, debugging üretim sorunları tahmin işidir.
+**追踪（Tracing）。**单个请求经过5-8个组件――OpenTelemetry 追踪显示完整路径:嵌入耗时多少?缓存命中已吗?模型调用多长?护增加延迟已吗?
 
-**Metrics dashboard.**Her LLM ekibi izleyen beş sayı:
+**指标看板（Metrics dashboard）。**Her model takımının dikkatini çekecek beş sayı vardır:
 
-| Metric | Target | Why |
+| 指标 | 目标 | 原因 |
 |--------|--------|-----|
-| P50 latency | < 2s | Median user experience |
-| P99 latency | < 10s | Tail latency drives churn |
-| Cache hit rate | > 30% | Direct cost savings |
-| Guardrail block rate | < 5% | Too high = false positives annoying users |
-| Cost per request | < $0.01 | Unit economics viability |
+| P50 延迟 | < 2s | 中位用户体验 |
+| P99 延迟 | < 10s | 尾延迟导致流失 |
+| 缓存命中率 | > 30% | 直接节省成本 |
+| 护栏阻止率 | < 5% | 太高表示误报困扰用户 |
+| 每请求成本 | < $0.01 | 单位经济效益可行性 |
 
-### Üretimdeki A/B Test İndirimi
+### 生产中的提示词 A/B 测试(A/B Testing Prompts in Production)
 
-İstekler işe yararken değil, alternatifleri atlatırken sonuçlar elde edilir.
+提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还未完成, 提示词能工作还算有数据证明, 提示词语才算是更优于替代方案.
 
-**Shadow mode.**%100 trafiğe yeni bir istek uygulayın ama sadece sonuçları kaydetin - kullanıcılara göstermeyin. Kalite ölçümlerini mevcut istekle karşılaştırın. Kullanıcı riski yok, tam veri.
+**影子模式（Shadow mode）。**%100 流量 üzerinde çalıştırılan yeni öneriler, yalnızca sonuçları kaydetir, kullanıcılara göstermez.
 
-**Percentage rollout.**Trafikin %10'unu yeni istekle yönlendirin. Görevi ölçümleri izleyin. Kaliteli tutarsanız, %25'e, sonra %50'e, sonra %100'e yükseltsin. Kaliteli düşerse, anında geri çekilsin.
+**按比例发布（Percentage rollout）。**%10'u yeni bir noktaya doğru yönlendirmek, kontrol göstergesi, %50'e kadar yükselmek, %100'e kadar yükselmek, %50'e kadar yükselmek, %100'e kadar yükselmek, %50'i geri çekmek, %10'u geri çekmek, %10'u geri çekmek, %10'u geri çekmek, %10'u geri çekmek, %10'u geri çekmek, %10'u geri çekmek, %10'u geri çekmek, %10'ü geri çekmek, %10'ü geri çekmek, %10'ü geri çekmek, %10'ü geri çekmek, %10'ü geri çekmek, %10'ü geri çekmek, %10'ü geri çekmek, %10'ü geri çekmek, %10'ü çekmek, %10'ü çekmek, %10'ü çekmek, %10'ü çekmek, %10'ü çekmek, %10'ü çekmek, %10'ü çekmek, %2'ü çekmek, %2'ü çekmek, %2'ü çekmek, %2'ü çekmek, %2
 
 ```mermaid
 graph TD
-    R["Incoming Request"]
+    R["传入请求"]
     H["Hash(user_id) mod 100"]
-    A["Prompt v1 (90%)"]
-    B["Prompt v2 (10%)"]
-    L["Log Both Results"]
+    A["提示词 v1（90%）"]
+    B["提示词 v2（10%）"]
+    L["记录两组结果"]
     
     R --> H
     H -->|0-89| A
@@ -189,98 +189,98 @@ graph TD
     B --> L
 ```
 
-Bu, her kullanıcının aynı deney içindeki istekler arasında tutarlı bir deneyim elde etmesini sağlar.
+Kullanıcı Kimliği kullanmak, rastgele değil, aynı deneyime her kullanıcıyı farklı deneyimler için uyumlu bir şekilde kullanmak için kullanılır.
 
-### Gerçek Mimarlık Örnekleri
+### Gerçek mimari örneği
 
-**Perplexity.**Kullanıcı sorguları girer. Bir arama motoru 10-20 web sayfasını alır. Sayfalar parçalanır, yerleştirilir ve yeniden sıralanır. En üst 5 parçası RAG bağlamına dönüşür. LLM, sitasyonlarla bir cevap üretir, gerçek zamanlı olarak geri akışı sağlar. İki model: arama sorgularının yeniden formüle edilmesi için hızlı bir, cevap sentezi için güçlü bir.
+**Perplexity。**Kullanıcı sorgu giriş, arama motoru sorgu 10-20 网页,页面分块、嵌入、重排,前 5块成为RAG 上下文──模型生成带引用答案,实时流式返回──两个模型分别负责快速搜索查询改写和高质量答案综合──估计每天超过50M 查询──
 
-**Cursor.**Açık dosya, çevresindeki dosyalar, son düzenlemeler ve terminal çıkışı bağlamı oluşturur. Bir hızlı yönlendiricisi karar verir: otomatik tamamlama için küçük model (Cursor-small, ~20ms), sohbet için büyük model (Claude Sonnet 4.6 / GPT-5, ~3s). Kontext agresif bir şekilde sıkıştırılır. Sadece ilgili kod bölümleri, tüm dosyalar değil. Kod tabanlı yerleşimler uzun mesafeli bağlam sağlar. Tahmin edici düzenlemeler akış farklılıkları, tam dosyalar değil. MCP entegrasyonu, araç kodu değişiklikleri olmadan üçüncü taraf araçları bağlamayı sağlar.
+**Cursor。**打开的文件、周边文件、近期编辑和终端输出组成上下文──提示词路由器决定:自动补全用小模型(Cursor-small, about 20ms),聊天用大模型(Claude Sonnet 4.6 / GPT-5, about 3s) ⇒ 上下文强力压缩, yalnızca ilgili kod parçalarını değil, tüm dosyaları koru; kod kutubu gömülmesi, uzun mesafeden aşağıdaki üzerinde yayın sağlar。
 
-**ChatGPT.**Eklentiler, fonksiyon çağrıları ve MCP sunucular, modelin web'e erişmesine, kod çalıştırmasına, görüntüler üretmesine ve sorgu veritabanlarına izin verir. Bir yönlendirme katmanı hangi yetenekleri çağıracağına karar verir. Hatıra, kullanıcı tercihleri oturışmalar boyunca kalır. Sistem istekleri, istekli önbelleğe geçerek kaydedilen 1,500+ davranış kuralları simgesidir. Çoklu modeller farklı özelliklere sahiptir: sohbet için GPT-5, görüntüler için GPT-Image, ses için Fısıltı, derin düşünme için o4-mini.
+**ChatGPT。**插件、函数调用和 MCP 服务器让模型访问网页、运行代码、生成图像、查询数据库──路由层决定调用哪些能力,记忆跨会话保存用户偏好──系统提示词含1,500多词元行为规则,通过提示词缓存复用──不同模型提供不同功能:GPT-5 聊天、GPT-Image 图像、Whisper 语音、o4-mini derin düşünceler──
 
-### Ölçekleme
+### 扩展(Skaling)
 
-| Scale | Architecture | Infra |
+| 规模 | 架构 | 基础设施 |
 |-------|-------------|-------|
-| 0-1K DAU | Single FastAPI server, sync calls | 1 VM, $50/month |
-| 1K-10K DAU | Async FastAPI, semantic cache, queue | 2-4 VMs + Redis, $500/month |
-| 10K-100K DAU | Horizontal scaling, load balancer, async workers | Kubernetes, $5K/month |
-| 100K+ DAU | Multi-region, model routing, dedicated inference | Custom infra, $50K+/month |
+| 0-1K 日活 | 单 FastAPI 服务器、同步调用 | 1 台虚拟机，$50/月 |
+| 1K-10K 日活 | 异步 FastAPI、语义缓存、队列 | 2-4 台虚拟机 + Redis，$500/月 |
+| 10K-100K 日活 | 水平扩展、负载均衡、异步工作器 | Kubernetes，$5K/月 |
+| 100K+ 日活 | 多区域、模型路由、专用推理 | 自定义基础设施，$50K+/月 |
 
-Ana ölçü kalıpları:
+关键扩展模式:
 
-- **Async everywhere.**Bir LLM çağrısında asla web sunucu yönünü engelleme.`asyncio`ve `httpx.AsyncClient`- Evet .
-- **Queue-based processing.**Gerçek zamanlı olmayan görevler için (cümle, analiz), bir kuyruk (Redis, SQS) atın ve işçilerle iş yapın.
-- **Connection pooling.**LLM sağlayıcılarına HTTP bağlantıları yeniden kullanın. Her istek için yeni bir TLS bağlantısı oluşturmak 100-200 ms ekler.
-- **Horizontal scaling.**LLM uygulamaları CPU'yla sınırlı değil I/O bağlı. Tek async sunucusu 100'den fazla eşzamanlı talebi işliyor.
+- **全面异步。**绝不让模型调用阻塞 Web 服务器线程,使用 `asyncio`和 `httpx.AsyncClient`- Evet.
+- **队列处理。**Yapılan işlevlerin birincil olarak, işleme için yapılan bir çalışma, işleme için yapılan bir çalışma, işleme için yapılan bir çalışma.
+- **连接池。**复用提供商 HTTP 连接──每请求新建 TLS 连接会增加100-200ms──
+- **水平扩展。**模型应用受受I/O而非CPU 限制──单异步服务器可处理100多并发请求,应扩大服务器数量而非核心数──
 
-### Maliyet Tahmini
+### 成本预测(Kost Projection)
 
-Göndermeden önce, aylık maliyetinizi tahmin edin.
+Önceki tahmin aylık maliyet, bu tablo iş modelinin mümkün olup olmadığını belirler.
 
-| Variable | Value | Source |
+| 变量 | 值 | 来源 |
 |----------|-------|--------|
-| Daily Active Users (DAU) | 10,000 | Analytics |
-| Queries per user per day | 5 | Product analytics |
-| Avg input tokens per query | 1,500 | Measured (system + context + user) |
-| Avg output tokens per query | 400 | Measured |
-| Input price per 1M tokens | $5.00 | OpenAI GPT-5 pricing |
-| Output price per 1M tokens | $15.00 | OpenAI GPT-5 pricing |
-| Cache hit rate | 35% | Measured from cache metrics |
-| Effective daily queries | 32,500 | 50,000 * (1 - 0.35) |
+| 日活用户（DAU） | 10,000 | 分析系统 |
+| 每用户每日查询 | 5 | 产品分析 |
+| 每查询平均输入词元 | 1,500 | 实测（系统 + 上下文 + 用户） |
+| 每查询平均输出词元 | 400 | 实测 |
+| 每百万输入词元价格 | $2.50 | OpenAI GPT-4o 定价 |
+| 每百万输出词元价格 | $10.00 | OpenAI GPT-4o 定价 |
+| 缓存命中率 | 35% | 缓存指标实测 |
+| 每日有效查询 | 32,500 | 50,000 * (1 - 0.35) |
 
-**Monthly LLM cost:**
-- Giriş: 32.500 sorgu / gün x 1.500 token x 30 gün / 1M x $2.50 = **$3.656*
-- Çıktı: 32.500 sorgu / gün x 400 token x 30 gün / 1M x $10.00 = **$3.900*
-- ** Toplam: $7,556/month** (with caching saving ~$4.070/ay)
+**每月大语言模型成本：**
+- 输入:32,500 查询/天 x 1,500 词元 x 30 天 / 1M x $2.50 = **$3.656*
+- 输出:32,500 查询/天 x 400 词元 x 30 天 / 1M x $10.00 = **$3.900*
+- ** toplam:$7,556/月**（缓存节省约 $4.070/月)
 
-Bu yüzden ders 11 var. ve bu yüzden de aynı trafik için ayda 11.625 dolar gerekir.
+缓存 yok, aynı akım için 11,625 dolar gerekmektedir.
 
-### Görevler Listesini
+### 部署清单(İşlendirme Kontrol Listesini)
 
-Her kutu kontrol edilene kadar hiçbir şey gönderme.
+15 项,全部勾选后才能发行──
 
-| # | Item | Category |
+| # | 项目 | 类别 |
 |---|------|----------|
-| 1 | API keys stored in environment variables, not code | Security |
-| 2 | Rate limiting per user (10-50 req/min default) | Protection |
-| 3 | Input guardrails active (prompt injection, PII) | Safety |
-| 4 | Output guardrails active (content filtering, format validation) | Safety |
-| 5 | Semantic cache configured and tested | Cost |
-| 6 | Streaming enabled for all chat endpoints | UX |
-| 7 | Exponential backoff on all LLM API calls | Reliability |
-| 8 | Fallback model chain configured | Reliability |
-| 9 | Structured logging with request IDs | Observability |
-| 10 | Cost tracking per request and per user | Business |
-| 11 | Health check endpoint returning dependency status | Ops |
-| 12 | Max token limits on input and output | Cost/Safety |
-| 13 | Timeout on all external calls (30s default) | Reliability |
-| 14 | CORS configured for production domains only | Security |
-| 15 | Load test with 100 concurrent users passing | Performance |
+| 1 | API 密钥放环境变量，不放代码 | 安全 |
+| 2 | 每用户限流（默认每分钟 10-50 请求） | 保护 |
+| 3 | 输入护栏启用（提示词注入、PII） | 安全 |
+| 4 | 输出护栏启用（内容过滤、格式校验） | 安全 |
+| 5 | 语义缓存已配置并测试 | 成本 |
+| 6 | 所有聊天端点启用流式传输 | 用户体验 |
+| 7 | 所有模型 API 调用指数退避 | 可靠性 |
+| 8 | 回退模型链已配置 | 可靠性 |
+| 9 | 带请求 ID 的结构化日志 | 可观测性 |
+| 10 | 每请求、每用户成本跟踪 | 业务 |
+| 11 | 健康检查端点返回依赖状态 | 运维 |
+| 12 | 输入输出最大词元限制 | 成本/安全 |
+| 13 | 所有外部调用超时（默认 30s） | 可靠性 |
+| 14 | CORS 只配置生产域名 | 安全 |
+| 15 | 通过 100 并发用户负载测试 | 性能 |
 
 ```figure
 l5-prod-app-paths
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-Bu bir dosya, her bileşen birbirine bağlanmış.
+Bu bir bütün projesi, bir dosya bütün bileşenleri birleştirir.
 
-Kod, aşağıdaki ürünlerle birlikte tam bir üretim LLM hizmeti oluşturur:
-- Sağlık kontrolleri ve CORS ile FastAPI sunucusu
-- Sürekli şablon yönetimi, versiyonlama ve A/B testleri ile
-- Eklentilerde cosine benzerliği kullanan semantik önbelleğe girme
-- Giriş ve çıkış koruma perileri (sürekli enjeksiyon, PII, içerik güvenliği)
-- Akışla simüle edilen LLM çağrıları (SSE)
-- Jitter ve fallback model zinciri ile eksponansiyel backkoff
-- Arama başına maliyet izleme ve toplam
-- İstek kimlikleri ile yapılandırılmış kayıtlama
-- Kalite izleme için değerlendirme kayıtları
+代码构建完整生产服务, içerir:
+- 带健康检查和 CORS'ın FastAPI 服务器──
+- 支持版本及 A/B 测试的提示词模板管理──
+- Bu da bir diğer ifade.
+- 输入输出护(注入、PII、内容安全)
+- 带流式传输 (SSE) 模拟模型调用 (SSE) 带流式传输 (SSE) 模拟模型调用 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输) 带流式传输 (SSE) 带流式传输) 带流式传输 (SSE) 带流式传输) 模拟模型调用)
+- 带动的指数退避及回退模型链──
+- Her talep ve toplam maliyet takip edilmektedir.
+- 带请求 ID 的结构化日志──
+- Kalite takip değerlendirme günlüğü kullanılır.
 
-### Adım 1: Temel Altyapı
+### 第 1 步: çekirdek altyapı
 
-Temel, yapılandırma, kayıt ve veri yapıları her bileşenin bağımlısı.
+基础部分:配置、日志和所有组件依赖的数据结构──
 
 ```python
 import asyncio
@@ -381,9 +381,9 @@ class CostTracker:
         }
 ```
 
-### İkinci adım: Çabuk yönetim
+### 第 2 步:提示词管理(Hızlı Yönetim)
 
-A / B test desteği ile sürümlü istek şablonları. Her şablonun bir adı, sürümü ve şablon hattı vardır. Router istek bağlamına ve deney atanmasına göre seçer.
+支持 A/B 测试的版本化提示词模板──每模板名稱、版本和模板字符串,路由器根据请求上下文及实验分组选择──
 
 ```python
 @dataclass
@@ -474,9 +474,9 @@ def select_prompt(template_name, user_id, variables):
     return template, rendered
 ```
 
-### Adım 3: Semantik Kayıt
+### 第 3 步:语义缓存(Semantik Kaş)
 
-Semantik olarak benzer sorulara eşleşen gömleğe dayalı önbelleğe. Farklı ifade edilen ama aynı şeyi ifade eden iki soru önbelleğe ulaşacak.
+嵌入式缓存,匹配语义相似查询―― iki kelime farklı ama aynı anlamda sorunun gerçekleşmesi缓存――
 
 ```python
 def simple_embedding(text, dim=64):
@@ -557,9 +557,9 @@ class SemanticCache:
         }
 ```
 
-### 4. Adım: Koruma rayları
+### 第 4 步:护(Gardrails)
 
-Giriş doğrulama, giriş enjeksiyonu ve PII'yi LLM'nin görmeden önce yakalar. Çıktı doğrulama, kullanıcı görmeden önce güvenli olmayan içeriği yakalar. İki duvar. Hiçbir şey kontrol edilmeden geçmez.
+输入校验在模型看前捕获注入与PII;输出校验在用户看前捕获不安全内容──两道墙,所有内容都经过检查──
 
 ```python
 INJECTION_PATTERNS = [
@@ -632,9 +632,9 @@ def check_output_guardrails(text):
     return GuardrailResult(passed=True)
 ```
 
-### Adım 5: Retry ve Streaming ile LLM Çağrıcısı
+### 第 5 步:支持重试和流式传输的模型调用器(LLM Arayıcıyı Geri Alış ve Akışla)
 
-Ürün LLM arayüzü, ekspozansal geri dönüş, başarısızlıktan korkma, model zinciri boyunca geri dönüş, token-token teslimatı için akış desteği.
+核心模型接口:失败时带动指数退避,沿模型链回退,支持逐词元流式传输──
 
 ```python
 def estimate_tokens(text):
@@ -734,9 +734,9 @@ async def stream_response(text):
         await asyncio.sleep(random.uniform(0.02, 0.08))
 ```
 
-### Adım 6: İstek Hattı
+### 第 6 步:请求流水线 (Tevsiye Kök hattı)
 
-Orkestratör, bir kullanıcı istekini alır, her bileşenden geçirir ve yapılandırılmış bir sonuç gönderir.
+编排器, orijinal kullanıcı isteklerini alır, her bileşenden geçmesini sağlar ve yapılandırılmış sonuçlara geri döner.
 
 ```python
 class ProductionLLMService:
@@ -901,7 +901,7 @@ class ProductionLLMService:
         }
 ```
 
-### Adım 7: Tam Demo'yu Çalıştır
+### 第7 步:运行完整演示(Tüm Demo'yu Çek)
 
 ```python
 async def run_production_demo():
@@ -1016,11 +1016,11 @@ if __name__ == "__main__":
     main()
 ```
 
-## Kullan
+## 实际使用(Yapın)
 
-### FastAPI Server (Prodüksiyon Uygulama)
+### FastAPI 服务器(生产部署,Production Deployment)
 
-Yukarıdaki demo bir senaryo olarak çalışır.
+Yukarıdaki gösterimler, bir script olarak kullanılmıştır.
 
 ```python
 # from fastapi import FastAPI, HTTPException
@@ -1072,11 +1072,11 @@ Yukarıdaki demo bir senaryo olarak çalışır.
 #     uvicorn.run(app, host="0.0.0.0", port=8000)
 ```
 
-Bunu gerçek bir sunucu olarak çalıştırmak için, yorum atmak ve bağımlılıkları yüklemek: `pip install fastapi uvicorn`- Çıkış .`http://localhost:8000/docs`Otomatik olarak oluşturulan API belgeleri için.
+Gerçek bir sunucu olarak çalışmak için,`pip install fastapi uvicorn`❖ ziyaret`http://localhost:8000/docs`查看自动生成的API 文档──
 
-### Gerçek API Entegreliği
+### Gerçek API 集成(Gerçek API Entegre)
 
-Simülasyonlu LLM aramalarını gerçek sağlayıcı SDK'lerle değiştirin.
+Uzd gerçek tedarikçi SDK 替换模拟模型调用──
 
 ```python
 # import openai
@@ -1107,7 +1107,7 @@ Simülasyonlu LLM aramalarını gerçek sağlayıcı SDK'lerle değiştirin.
 #             yield text
 ```
 
-### Docker Deployment
+### Docker 部署(Docker Deployment)
 
 ```dockerfile
 # FROM python:3.12-slim
@@ -1119,51 +1119,51 @@ Simülasyonlu LLM aramalarını gerçek sağlayıcı SDK'lerle değiştirin.
 # CMD ["uvicorn", "production_app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]
 ```
 
-4 işçi olan tek bir kutu, 400'den fazla LLM isteklerini aynı anda hizmet eder çünkü hepsi CPU değil ağ I/O'da bekliyor.
+Dört iş süreci, her türlü işlem farklı I/O aşamasında.
 
-## Gönder
+## 交付产物(Gemiş Ol)
 
-Bu ders bize çok yararlı .`outputs/prompt-architecture-reviewer.md`- her LLM başvuru yapısını üretim kontrol listesi ile karşılaştırarak tekrar kullanılabilir bir istek.
+本课产 出 `outputs/prompt-architecture-reviewer.md`,可复用提示词,对照生产清单审查任意模型应用架构――提供系统描述, it returns gap analysis――
 
-Ayrıca üretir `outputs/skill-production-checklist.md`- LLM başvurularını üretime göndermek için bir karar çerçevesini oluşturur. Bu dersten gelen her bir bileşiği belirli eşiği ve geçme/geçme kriterleriyle kapsar.
+Üretim`outputs/skill-production-checklist.md`, üretime yönelik karar çerçevesini, bu dersin tüm bileşenlerini kapsar, belirli değerler ve geçiş/başarısızlık standartları belirler.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Add RAG integration.**20 belge ile basit bir hafıza vektör depo oluşturun. Şablon'un kullanıldığı zaman `rag_answer`Bu, sorguyu yerleştirmek, en benzer 3 belgeyi bulmak ve bağlam olarak enjekte etmek için kullanılır. RAG bağlamı ile ve olmadan yanıt kalitesi nasıl değiştiğini ölçmek.
+1. **加入 RAG 集成。**构建含20 文档的简单内存向量存储──模板为 `rag_answer`时嵌入查询,找到最相似的3 篇文档并注入上下文──测量有没有RAG 上下文时响应质量变化,分别跟踪检索和模型延迟──
 
-2. **Implement real function calling.**Kullanıcı, dış verileri (hava, hesaplama, arama) gerektiren bir soru sorduğunda, boru hattı bunu algılamalı, aracı çalıştırmalı ve sonucu isteklendirmeye eklemeli.`tools_used`Cevap alanına.
+2. **实现真实函数调用。**Kısıtlama: 03.01.19 / 03.01.19 / 03.01.19 / 03.01.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 03.19 / 04.19 / 04.19 / 04.19 / 04.19 / 04.19 / 04.19 / 04.19 / 04.19 / 04.19 / 04.19 / 0 0 0 04.19 / 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0`tools_used`- Evet.
 
-3. **Build a cost alerting system.**Kullanıcı günde bir kullanıcıya düşen maliyetleri takip edin.$0.50/day, switch them to `gpt-4o-mini`. When total daily cost exceeds $100, acil durum modunu etkinleştir: Tekrarlanan sorular için sadece önbelleğe cevaplar, `gpt-4o-mini`Diğer her şey için, 2.000 giriş jetonu üzerinde istekleri reddedin.
+3. **构建成本告警系统。**Kullanıcıların günlük maliyetlerini takip etmek,$0.50/天则切换为 `gpt-4o-mini`。日总成本超过 $100 时启动应急模式:重复查询仅用缓存,其余用 `gpt-4o-mini`, 2000'den fazla 输入词元'un isteklerini reddetmek için,
 
-4. **Implement prompt versioning with rollback.**Tüm prompt sürümlerini zaman damgalarıyla saklayın. Her prompt sürümüne kaliteli ölçümleri (latensi, kullanıcı dereceleri, hata oranı) gösteren bir son noktayı ekleyin. Otomatik geri dönüş uygulayın: yeni bir prompt sürümünün 100 istekten fazla önceki sürümün hata oranının 2 katı olması durumunda, otomatik olarak geri dönüştürün.
+4. **实现带回滚的提示词版本管理。**保存所有版本及时间,添加按版本显示质量指标(延迟、用户评分、误率) 的端点──实现自动回滚:100 请求内,新版错误率达到旧版两倍就自动恢复旧版──
 
-5. **Add OpenTelemetry tracing.**Her bileşen (cache arama, guardrail kontrolü, LLM çağrısı, maliyet hesaplaması) ayrı bir uzantı olarak kullanın. Her uzantı süresini kaydeder. İsteğe izler çıkarın. Tek bir taleb için tam izleri gösterin, her bileşenin toplam gecikme katkı görülebilir.
+5. **添加 OpenTelemetry 追踪。**Bu nedenle, bu süreçte, her bir yapıdaki işlemin, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, kendiliğinden, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüyle, tümüüyle, tümüyle, tümüyle, tümüü, tümüyle, tümüüyle, tümüüü, tümüüüüü, tümüüüüüüyle,üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| API Gateway | "The frontend" | The entry point that handles authentication, rate limiting, CORS, and request routing before any LLM logic runs |
-| Prompt Router | "Template selector" | Logic that picks the right prompt template based on request type, A/B experiment assignment, and user context |
-| Semantic Cache | "Smart cache" | A cache keyed by embedding similarity rather than exact string match -- two differently-phrased identical questions return the same cached response |
-| SSE (Server-Sent Events) | "Streaming" | A unidirectional HTTP protocol where the server pushes events to the client -- used by OpenAI, Anthropic, and Google for token-by-token delivery |
-| Exponential Backoff | "Retry logic" | Waiting 1s, 2s, 4s, 8s between retries (doubling each time) with random jitter to prevent all clients retrying simultaneously |
-| Fallback Chain | "Model cascade" | An ordered list of models tried in sequence -- when the primary fails, fall through to cheaper or more available alternatives |
-| Graceful Degradation | "Partial failure handling" | When a secondary component fails (cache, RAG, guardrails), the system continues with reduced functionality rather than crashing |
-| Cost Per Request | "Unit economics" | The total LLM spend (input tokens + output tokens at model pricing) for a single user request -- the number that determines if your business model works |
-| Shadow Mode | "Dark launch" | Running a new prompt or model on real traffic but only logging results, not showing them to users -- risk-free A/B testing |
-| Health Check | "Readiness probe" | An endpoint that returns the status of all dependencies (cache, LLM availability, guardrails) -- used by load balancers and Kubernetes to route traffic |
+| API 网关（API Gateway） | “前端” | 模型逻辑运行前处理认证、限流、CORS 及请求路由的入口 |
+| 提示词路由器（Prompt Router） | “模板选择器” | 根据请求类型、A/B 实验分组、用户上下文选择模板的逻辑 |
+| 语义缓存（Semantic Cache） | “智能缓存” | 以嵌入相似度而非精确字符串匹配为键；措辞不同的同一问题返回相同缓存响应 |
+| 服务器发送事件（SSE，Server-Sent Events） | “流式传输” | 服务器向客户端推送事件的单向 HTTP 协议，OpenAI、Anthropic、Google 用它逐词元传输 |
+| 指数退避（Exponential Backoff） | “重试逻辑” | 重试间等待 1s、2s、4s、8s，每次翻倍并加随机抖动，防止所有客户端同时重试 |
+| 回退链（Fallback Chain） | “模型级联” | 按顺序尝试的模型列表，主模型失败就转向更便宜或可用性更高的替代者 |
+| 平滑降级（Graceful Degradation） | “部分失败处理” | 辅助组件（缓存、RAG、护栏）失败时，以减少的功能继续而非崩溃 |
+| 每请求成本（Cost Per Request） | “单位经济效益” | 单用户请求的模型总费用（按模型价格计算输入 + 输出词元），决定商业模式是否可行 |
+| 影子模式（Shadow Mode） | “暗发布” | 在真实流量上运行新提示词或模型，只记录结果不给用户看，无风险 A/B 测试 |
+| 健康检查（Health Check） | “就绪探针” | 返回全部依赖（缓存、模型可用性、护栏）状态的端点，供负载均衡器和 Kubernetes 路由流量 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [FastAPI Documentation](https://fastapi.tiangolo.com/)-- bu derste kullanılan async Python çerçevesini, yerel SSE akışı ve otomatik OpenAPI belgeleri ile
-- [OpenAI Production Best Practices](https://platform.openai.com/docs/guides/production-best-practices)-- en büyük LLM API sağlayıcısından oran limitleri, hata yönetimi ve ölçekleme rehberliği
-- [Anthropic API Reference](https://docs.anthropic.com/en/api/messages-streaming)-- Claude için yayınlama uygulama detayları, sunucu gönderilen olaylar ve yayınlama sırasında araç kullanımı dahil
-- [OpenTelemetry Python SDK](https://opentelemetry.io/docs/languages/python/)-- LLM boru hattının her bileşenini araçlandırmak için kullanılan dağıtılmış izleme standardı
-- [Semantic Caching with GPTCache](https://github.com/zilliztech/GPTCache)-- bu dersden gelen kavramları ölçekte uygulayan semantik önbelleğe kütüphanesi üretimi
-- [Hamel Husain, "Your AI Product Needs Evals"](https://hamel.dev/blog/posts/evals/)-- Bu kapsamdaki değerlendirme bileşenini tamamlayan LLM uygulamaları için değerlendirme odaklı geliştirme konusunda kesin rehber
-- [Eugene Yan, "Patterns for Building LLM-based Systems"](https://eugeneyan.com/writing/llm-patterns/)-- büyük teknoloji şirketlerinde LLM dağıtımları boyunca görülmüş mimari kalıplar (guardrails, RAG, caching, routing)
-- [vLLM documentation](https://docs.vllm.ai/)-- PagedAttention tabanlı servis: Bu derste FastAPI kapak taşı altında kullanılan öntanımlı kendi kendine barındırılan sonuç katmanı.
-- [Hugging Face TGI](https://huggingface.co/docs/text-generation-inference/index)-- Metin Yükleme İndirim: Sürekli serileme, Flash Dikkat ve Medusa spekülatif şifreleme ile Rust sunucu; VLLM'ye HF- doğuştan alternatif.
-- [NVIDIA TensorRT-LLM documentation](https://nvidia.github.io/TensorRT-LLM/)-- NVIDIA donanımında en yüksek çıkış yolu; kuantizasyon, uçuş sırasında partileşme ve işletme dağıtımları için FP8 çekirdekleri.
-- [Hamel Husain -- Optimizing Latency: TGI vs vLLM vs CTranslate2 vs mlc](https://hamel.dev/notes/llm/inference/03_inference.html)-- ana servis çerçeveleri arasında geçiş ve gecikme oranının ölçülmüş bir karşılaştırması.
+- [FastAPI 文档](https://fastapi.tiangolo.com/)Bu ders için Python  framework, with native SSE 流 and automatic OpenAPI 文档──
+- [OpenAI 生产最佳实践](https://platform.openai.com/docs/guides/production-best-practices)En büyük API'yi sağlayan şirketin sunduğu sınırlama 、 hata işlem ve genişleme yöntemi
+- [Anthropic API 参考](https://docs.anthropic.com/en/api/messages-streaming):Claude 流式实现细节,包括服务器发送事件及流式期间工具使用──
+- [OpenTelemetry Python SDK](https://opentelemetry.io/docs/languages/python/): dağıtımlı takip standartları, model akış su hattı için kullanılan tüm bileşenleri gömmek noktası
+- [使用 GPTCache 的语义缓存](https://github.com/zilliztech/GPTCache)Bu ders kavramının büyüklüğü için kullanılır.
+- [Hamel Husain，《你的 AI 产品需要评估（Your AI Product Needs Evals）》](https://hamel.dev/blog/posts/evals/)Modell Application Assessment, Dönemli Geliştirme Yetkisi, tamamlamak için bu kapsamlı proje değerlendirme bileşeni
+- [Eugene Yan，《构建大语言模型系统的模式（Patterns for Building LLM-based Systems）》](https://eugeneyan.com/writing/llm-patterns/): Büyük teknoloji şirketleri üretim ve dağıtımında yapı modüsü
+- [vLLM 文档](https://docs.vllm.ai/)PagedAttention'ın hizmetlerine dayanan: 本课 FastAPI 综合项目下默认自托管推理层──
+- [Hugging Face TGI](https://huggingface.co/docs/text-generation-inference/index)Metin Yükleme Inference, sürekli bir dizi işlem, Flash Dikkat, Medusa 推测解码的 Rust 服务器, HF 原生 vLLM 替代方案,
+- [NVIDIA TensorRT-LLM 文档](https://nvidia.github.io/TensorRT-LLM/)NVIDIA Hardware'da en yüksek throughput yolları, KDN için ölçümsellik, ortalama toplama işlem ve FP8 内核
+- [Hamel Husain：优化延迟，TGI、vLLM、CTranslate2 与 mlc 对比](https://hamel.dev/notes/llm/inference/03_inference.html): Ana servis çerçevesinin üretimi ve gecikme gerçek karşılaştırması
