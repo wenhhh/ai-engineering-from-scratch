@@ -1,94 +1,94 @@
-# OCR & Nghĩa hợp tài liệu
+# 光学字符识别与文档理解(OCR & Document Understanding)
 
-> OCR là một đường ống ba giai đoạn  phát hiện các hộp văn bản, nhận ra các ký tự, sau đó đặt chúng ra.
+> Phân tích chữ cái quang học là ba giai đoạn dòng chảy: kiểm tra văn bản khung, nhận dạng chữ cái, tái tổ chức phiên bản mặt. Hệ thống hiện đại sẽ điều chỉnh các giai đoạn này theo thứ tự, hoặc sẽ kết hợp chúng.
 
 **Type:** Learn + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (Detection), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 06 课（检测），阶段 7 第 02 课（自注意力）
+**Time:** 约 45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Theo dõi đường ống OCR cổ điển (khám phá -> nhận ra -> bố cục) và các lựa chọn thay thế đầu đến cuối hiện đại (Donut, Qwen-VL-OCR)
-- Thực hiện CTC (Classification Temporal Connectionist) mất mát cho đào tạo OCR theo trình tự
-- Sử dụng PaddleOCR hoặc EasyOCR để phân tích tài liệu sản xuất mà không cần đào tạo
-- Sự phân biệt giữa OCR, phân tích bố cục và hiểu biết tài liệu  và chọn công cụ phù hợp cho mỗi nhiệm vụ
+- 理经典 OCR 流水线,即检测 -> 识别 -> 版面,以及现代端到端替代方案 Donut、Qwen-VL-OCR
+- 实现连接时序分类(Connectionist Temporary Classification,CTC) mất mát, được sử dụng để đào tạo OCR của chuỗi đến chuỗi
+- 无需训练, sử dụng PaddleOCR hoặc EasyOCR  để thực hiện sản xuất tài liệu phân tích
+- 区分 OCR、版面解析和文档理解, cho mỗi nhiệm vụ chọn đúng công cụ
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Hình ảnh đầy văn bản ở khắp mọi nơi: biên lai, hóa đơn, thẻ nhận dạng, sách quét, biểu mẫu, bảng trắng, biển báo, ảnh chụp màn hình.
+充满文字图像无处不在:收据,发票,证书,扫描书籍,表单,白板,标牌,截图. Từ đó lấy dữ liệu cấu trúc, không chỉ nhận dạng các ký tự, cũng cần hiểu rằng đây là tổng số tiền, là một trong những vấn đề ứng dụng trực quan có giá trị cao nhất.
 
-Khu vực được chia thành ba lớp kỹ năng:
+Khu vực này được chia thành ba cấp kỹ năng:
 
-1. **OCR proper**: biến các pixel thành văn bản.
-2. **Layout parsing**: nhóm OCR đầu ra theo các vùng (tít, phần, bảng, tiêu đề).
-3. **Document understanding**: trích xuất các trường có cấu trúc ("invoice_total = $42.50") từ bố cục.
+1. **光学字符识别本身（Optical Character Recognition，OCR）**:将像素转为文本──
+2. **版面解析（Layout parsing）**: sẽ OCR 输出归入区域, ví dụ: tiêu đề, văn bản, biểu mẫu, trang 眉
+3. **文档理解（Document understanding）**Theo bản thảo đề xuất cấu trúc, ví dụ: hóa đơn_total = $42.50。
 
-Mỗi lớp có những cách tiếp cận cổ điển và hiện đại, và khoảng cách giữa "Tôi muốn văn bản từ một hình ảnh" và "Tôi cần tổng số tiền từ biên lai này" lớn hơn hầu hết các nhóm nhận ra.
+Mỗi cấp có phương pháp cổ điển và hiện đại, và sự khác biệt giữa các văn bản trong hình ảnh và tổng số tiền thu được mà tôi muốn nhận được, lớn hơn so với đa số nhóm nhận ra.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Đường ống cổ điển
+### 经典流水线 (Lối ống dẫn cổ điển)
 
 ```mermaid
 flowchart LR
-    IMG["Image"] --> DET["Text detection<br/>(DB, EAST, CRAFT)"]
-    DET --> BOX["Word/line<br/>bounding boxes"]
-    BOX --> CROP["Crop each region"]
-    CROP --> REC["Recognition<br/>(CRNN + CTC)"]
-    REC --> TXT["Text strings"]
-    TXT --> LAY["Layout<br/>ordering"]
-    LAY --> OUT["Reading-order text"]
+    IMG["图像"] --> DET["文本检测<br/>(DB, EAST, CRAFT)"]
+    DET --> BOX["词 / 行<br/>边界框"]
+    BOX --> CROP["裁剪各区域"]
+    CROP --> REC["识别<br/>(CRNN + CTC)"]
+    REC --> TXT["文本字符串"]
+    TXT --> LAY["版面<br/>排序"]
+    LAY --> OUT["按阅读顺序排列的文本"]
 
     style DET fill:#dbeafe,stroke:#2563eb
     style REC fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-- **Text detection**tạo ra các hình tư tuyến mỗi dòng hoặc mỗi từ.
-- **Recognition**Crops mỗi vùng ở độ cao cố định, chạy một CNN + BiLSTM + CTC để tạo ra một chuỗi nhân vật.
-- **Layout**xây dựng lại thứ tự đọc (từ trên xuống dưới, từ trái sang phải cho tiếng Latinh; khác với tiếng Ả Rập, tiếng Nhật).
+- **文本检测（Text detection）**产生逐行或逐词四边形──
+- **识别（Recognition）**将各区域剪为固定高度,通过卷积神经网络 (Convolutional Neural Network,CNN) 双向长短记忆网络 (BiLSTM) 与 CTC 产生字符序列 (Bi-directional Long Short-Term Memory, BiLSTM)
+- **版面（Layout）**重建阅读序列── chữ Latin thường khác nhau từ trên xuống dưới, từ trái xuống phải, Ả Rập và Nhật Bản có những khác biệt──
 
-### CTC trong một đoạn
+### 一段话 hiểu CTC(CTC trong một đoạn)
 
-Việc nhận dạng OCR tạo ra một chuỗi dài biến từ một bản đồ tính năng dài cố định. CTC (Graves et al., 2006) cho phép bạn đào tạo điều này mà không cần phải sắp xếp cấp độ ký tự. Mô hình này tạo ra phân phối trên (nhữ + trống) tại mỗi bước thời gian; mất CTC làm hỏng trên tất cả các sắp xếp giảm xuống văn bản mục tiêu sau khi kết hợp lặp lại và loại bỏ trống.
+OCR nhận dạng từ biểu tượng dài cố định tạo ra chuỗi dài có thể thay đổi. CTC(Graves, v.v. (2006) cho phép đào tạo trong điều kiện không có các ký tự cấp đối với nhau. mô hình được phân bố trên mỗi bước thời gian.
 
 ```
-raw output: "h h h _ _ e e l l _ l l o _ _"
-after merge repeats and remove blanks: "hello"
+原始输出： "h h h _ _ e e l l _ l l o _ _"
+合并重复项并移除空白符后： "hello"
 ```
 
-CTC là lý do CRNN đã làm việc vào năm 2015 và vẫn đào tạo hầu hết các mô hình OCR sản xuất vào năm 2026.
+CTC 让卷积循环神经网络 (CRNN) thành công trong năm 2015 và sẽ được sử dụng để đào tạo hầu hết các mô hình OCR.
 
-### Các mô hình hiện đại từ đầu đến cuối
+### 现代端到端模型 (Modern end-to-end model)
 
-- **Donut**(Kim et al., 2022)  một trình mã hóa ViT + một trình mã hóa văn bản; đọc một hình ảnh và phát ra JSON trực tiếp. Không có máy phát hiện văn bản, không có mô-đun bố trí.
-- **TrOCR** ViT + máy giải mã biến thể cho OCR cấp đường.
-- **Qwen-VL-OCR / InternVL** mô hình ngôn ngữ thị giác hoàn chỉnh được điều chỉnh cho các nhiệm vụ OCR; độ chính xác tốt nhất vào năm 2026 đối với các tài liệu phức tạp.
-- **PaddleOCR** đường ống DB + CRNN cổ điển trong một gói sản xuất trưởng thành; vẫn là con ngựa làm việc nguồn mở.
+- **Donut**(Kim 等,2022): Video Transformer(Vision Transformer,ViT)编码器加文本解码器,读取图像后直接输出 JSON,没有文本检测器,也没有版面模块──
+- **TrOCR**:ViT 加 Transformer 解码器, được sử dụng cho OCR cấp
+- **Qwen-VL-OCR / InternVL**: đối với OCR  nhiệm vụ điều chỉnh mô hình ngôn ngữ hình ảnh hoàn chỉnh, tỷ lệ xác thực tốt nhất trên tài liệu phức tạp năm 2026
+- **PaddleOCR**:将经典 DB 加 CRNN 流水线封装为成熟生产工具, vẫn là nguồn gốc chính.
 
-Các mô hình đầu đến cuối cần nhiều dữ liệu và tính toán hơn nhưng bỏ qua sự tích lũy lỗi của đường ống nhiều giai đoạn.
+Mô hình cuối cùng cần nhiều dữ liệu và tính toán hơn, nhưng tránh sự tích tụ sai lầm của dòng chảy nhiều giai đoạn.
 
-### Phân tích bố cục
+### 版面解析(Layout phân tích)
 
-Đối với các tài liệu có cấu trúc, chạy một bộ phát hiện bố trí (LayoutLMv3, DocLayNet) gắn nhãn từng khu vực: tiêu đề, đoạn, hình ảnh, bảng, ghi chú chân.
+Đối với các tài liệu cấu trúc, vận hành bản mặt mô hình (LayoutLMv3, hoặc kiểm tra viên được đào tạo trên tập dữ liệu DocLayNet), cho các vùng đánh dấu tiêu đề, đoạn,插图,表格,脚注.
 
-Đối với các mẫu, sử dụng **Key-Value extraction**mô hình (Donut cho tài liệu giàu thị giác, LayoutLMv3 cho quét đơn giản).
+表单使用**键值提取（Key-Value Extraction）**模型,视觉丰富文档用 Donut,普通扫描件用 LayoutLMv3──它们接收图像、检测文本与位置,预测结构化键值对──
 
-### Các số liệu đánh giá
+### 评估指标(Các chỉ số đánh giá)
 
-- **Character Error Rate (CER)** Khoảng cách Levenshtein / chiều dài tham chiếu. thấp hơn là tốt hơn. Mục tiêu sản xuất: < 2% trên quét sạch.
-- **Word Error Rate (WER)** tương tự ở mức độ từ.
-- **F1 on structured fields** cho các nhiệm vụ có giá trị chính;`{invoice_total: 42.50}`xuất hiện đúng.
-- **Edit distance on JSON** cho phân tích tài liệu từ đầu đến cuối; giấy Donut đã giới thiệu khoảng cách chỉnh sửa cây bình thường.
+- **字符错误率（Character Error Rate，CER）**:Levenshtein  khoảng cách phân chia để tham khảo văn bản dài, càng thấp càng tốt.
+- **词错误率（Word Error Rate，WER）**: cùng tính toán, nhưng以词为单位――
+- **结构化字段 F1**: dùng cho các nhiệm vụ trọng lượng, đo lường`{invoice_total: 42.50}`Có phải đúng là xuất hiện không?
+- **JSON 编辑距离（Edit distance on JSON）**:用于端到端文档解析;Donut 论文引入归一化树编辑距离(Normalised Tree Edit Distance) ⋅
 
 ```figure
 cv3-ctc-collapse
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: mất CTC + decoder tham lam
+### 第 1 步:CTC 损失与贪心解码器(Bước 1: CTC mất + tham lam decoder)
 
 ```python
 import torch
@@ -125,11 +125,11 @@ def greedy_ctc_decode(log_probs, blank=0):
     return out
 ```
 
-`F.ctc_loss`sử dụng thực hiện CuDNN hiệu quả khi có sẵn.
+`F.ctc_loss`Trong thời gian sử dụng có hiệu quả cao CuDNN 实现──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解码器──贪心解说.
 
-### Bước 2: Máy nhận CRNN nhỏ
+### 第 2 步: Micro型 CRNN 识别器(Step 2: Bộ nhận dạng CRNN nhỏ)
 
-Mức tối thiểu CNN + BiLSTM cho OCR đường.
+Sử dụng để chạy OCR tối thiểu CNN cộng với BiLSTM.
 
 ```python
 class TinyCRNN(nn.Module):
@@ -156,22 +156,27 @@ class TinyCRNN(nn.Module):
         return F.log_softmax(self.head(h).transpose(0, 1), dim=-1)  # (W', N, vocab)
 ```
 
-Lượng đầu vào cao cố định (CNN tối đa là cao đến 1).
+输入高度固定,CNN 通过最大池化将高度降至1──宽度就是CTC的时间维度──
 
-### Bước 3: OCR tổng hợp
+### 第 3 步: Synthetic OCR(Stage 3: Synthetic OCR)
 
-Tạo chuỗi chữ số đen-tín cho một thử nghiệm khói cuối đến cuối.
+生成白底黑字符串, dùng cho kết thúc冒烟测试── mỗi字符 trở thành một列六条横, sử dụng mã hóa thứ hai trong bảng từ ngữ.`a`和 `x`, mất mát cũng sẽ bị trì hoãn.
 
 ```python
 import numpy as np
+
+GLYPHS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 def synthetic_line(text, height=32, char_width=16):
     W = char_width * len(text)
     img = np.ones((height, W), dtype=np.float32)
     for i, c in enumerate(text):
         x = i * char_width
-        shade = 0.0 if c.isalnum() else 0.5
-        img[6:height - 6, x + 2:x + char_width - 2] = shade
+        code = GLYPHS.find(c) + 1
+        for bit in range(6):
+            if code >> bit & 1:
+                y = 4 + 4 * bit
+                img[y:y + 3, x + 2:x + char_width - 2] = 0.0
     return img
 
 
@@ -194,15 +199,15 @@ imgs, targets, lengths = build_batch(["hello", "world"], vocab)
 print(f"images: {imgs.shape}   targets: {targets.shape}   lengths: {lengths.tolist()}")
 ```
 
-Một tập dữ liệu OCR thực sự thêm phông chữ, tiếng ồn, xoay, mờ và màu sắc.
+Thực tế OCR dữ liệu tập hợp cũng sẽ tăng chữ cái, tiếng ồn, xoay xoay, mùi và màu sắc.
 
-### Bước 4: Bước vẽ đào tạo
+### 第 4 步: training概要(Bước 4: Bản phác thảo đào tạo)
 
 ```python
 model = TinyCRNN(vocab_size=len(vocab))
 opt = torch.optim.Adam(model.parameters(), lr=1e-3)
 
-for step in range(200):
+for step in range(400):
     strings = ["abc" + str(step % 10)] * 4 + ["xyz" + str((step + 1) % 10)] * 4
     imgs, targets, target_lens = build_batch(strings, vocab)
     log_probs = model(imgs)  # (W', 8, vocab)
@@ -211,17 +216,17 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-Lối mất sẽ giảm từ ~ 3 đến ~ 0,2 trên 200 bước trên dữ liệu tổng hợp tầm thường này.
+Trong dữ liệu tổng hợp đơn giản này, tổn thất nên giảm từ hai con số trong 400 bước xuống khoảng 0,3...`code/main.py`Trong tập hợp chữ cái của riêng nó, chạy cùng một vòng lặp, sau đó giải mã ba test chữ cái.
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-Ba con đường sản xuất:
+三条 sản xuất đường:
 
-- **PaddleOCR** trưởng thành, nhanh chóng, đa ngôn ngữ.`paddleocr.PaddleOCR(lang="en").ocr(image_path)`- Tôi không biết.
-- **EasyOCR** Python bản địa, đa ngôn ngữ, xương sống PyTorch.
-- **Tesseract** cổ điển; vẫn hữu ích cho các tài liệu quét cũ khi các mô hình gặp khó khăn.
+- **PaddleOCR**:成熟、快速、多语言──一行使用:`paddleocr.PaddleOCR(lang="en").ocr(image_path)`
+- **EasyOCR**:原生 Python、多语言、PyTorch 主干──
+- **Tesseract**: phương pháp cổ điển; vẫn còn hữu ích khi các mô hình khó xử lý tài liệu quét cũ.
 
-Để phân tích tài liệu từ đầu đến cuối, sử dụng Donut hoặc VLM:
+端到端文档解析可使用 Donut 或视觉语言模型 (Vision-Language Model, VLM):
 
 ```python
 from transformers import DonutProcessor, VisionEncoderDecoderModel
@@ -230,37 +235,37 @@ processor = DonutProcessor.from_pretrained("naver-clova-ix/donut-base-finetuned-
 model = VisionEncoderDecoderModel.from_pretrained("naver-clova-ix/donut-base-finetuned-cord-v2")
 ```
 
-Đối với biên lai, hóa đơn và biểu mẫu có cấu trúc lặp lại, chỉnh sửa Donut. Đối với tài liệu tùy tiện hoặc OCR với lý luận, một VLM như Qwen-VL-OCR là mặc định hiện tại.
+Đối với bất kỳ tài liệu nào, hoặc cần phải đưa ra OCR, Quyen-VL-OCR như VLM là lựa chọn được chấp nhận hiện tại.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-ocr-stack-picker.md` một lời nhắc chọn Tesseract / PaddleOCR / Donut / VLM-OCR cho loại tài liệu, ngôn ngữ và cấu trúc.
-- `outputs/skill-ctc-decoder.md` một kỹ năng viết tham lam và tìm kiếm chùm CTC từ đầu, bao gồm cả chuẩn hóa chiều dài.
+- `outputs/prompt-ocr-stack-picker.md`Theo văn档类型、语言和结构选择 Tesseract / PaddleOCR / Donut / VLM-OCR 的提示词──
+- `outputs/skill-ctc-decoder.md`Từ zero viết tham lam và tìm kiếm CTC 解码器的技能, bao gồm cả tính dài
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Tập luyện TinyCRNN trên chuỗi số ngẫu nhiên 5 chữ số trong 500 bước.
-2. **(Medium)**Thay thế mã hóa tham lam bằng tìm kiếm chùm (beam_width=5). báo cáo CER delta.
-3. **(Hard)**Sử dụng PaddleOCR trên một tập hợp 20 biên lai, trích xuất các mục dòng, và tính F1 so với thực tại mặt đất được dán bằng tay cho cặp {item_name, price}.
+1. **（简单）**Sử dụng随机 5 位数字字符串训练 TinyCRNN 500 步, báo cáo留出集 CER──
+2. **（中等）**Uzz束搜索替代贪心解码,beam_width=5――报告 CER 差值――哪些输入上束搜索更好?
+3. **（困难）**Đối với 20 张收据使用 PaddleOCR,提取商品明细,将 {item_name, price} đối với giá trị thực của nhãn nhân tạo so sánh并计算 F1。
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| OCR | "Text from pixels" | Turning image regions into character sequences |
-| CTC | "Alignment-free loss" | Loss that trains a sequence model without per-timestep labels; marginalises over alignments |
-| CRNN | "Classic OCR model" | Conv feature extractor + BiLSTM + CTC; the 2015 baseline still used in production |
-| Donut | "End-to-end OCR" | ViT encoder + text decoder; emits JSON directly from image |
-| Layout parsing | "Find regions" | Detect and label Title/Table/Figure/Paragraph regions in a document |
-| Reading order | "Text sequence" | Ordering of recognised regions into a sentence; trivial for Latin, non-trivial for mixed layouts |
-| CER / WER | "Error rates" | Levenshtein distance / reference length at character or word granularity |
-| VLM-OCR | "LLM that reads" | A vision-language model trained or prompted for OCR tasks; current SOTA on complex documents |
+| 光学字符识别（OCR） | “从像素到文字” | 将图像区域转为字符序列 |
+| 连接时序分类（CTC） | “无需对齐的损失” | 没有逐时间步标签也能训练序列模型的损失，对对齐进行边缘化 |
+| 卷积循环神经网络（CRNN） | “经典 OCR 模型” | 卷积特征提取器加 BiLSTM 加 CTC，2015 年的基线至今仍用于生产 |
+| Donut | “端到端 OCR” | ViT 编码器加文本解码器，直接从图像输出 JSON |
+| 版面解析（Layout parsing） | “寻找区域” | 检测并标注文档中的标题、表格、插图、段落区域 |
+| 阅读顺序（Reading order） | “文本序列” | 将识别区域排列成句子的顺序，拉丁文字简单，混合版面复杂 |
+| 字符 / 词错误率（CER / WER） | “错误率” | 在字符或词粒度上计算 Levenshtein 距离除以参考长度 |
+| 视觉语言模型 OCR（VLM-OCR） | “会阅读的大语言模型” | 为 OCR 任务训练或提示的视觉语言模型，在复杂文档上达到当前最优水平 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [CRNN (Shi et al., 2015)](https://arxiv.org/abs/1507.05717) kiến trúc CNN+RNN+CTC ban đầu
-- [CTC (Graves et al., 2006)](https://www.cs.toronto.edu/~graves/icml_2006.pdf) giấy CTC gốc; dày đặc với các ý tưởng thuật toán
-- [Donut (Kim et al., 2022)](https://arxiv.org/abs/2111.15664) Transformer hiểu văn bản không OCR
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) bộ đống OCR sản xuất nguồn mở
+- [CRNN（Shi 等，2015）](https://arxiv.org/abs/1507.05717): Original CNN+RNN+CTC 架构
+- [CTC（Graves 等，2006）](https://www.cs.toronto.edu/~graves/icml_2006.pdf): nguyên bản CTC 论文, chứa密集的算法思想
+- [Donut（Kim 等，2022）](https://arxiv.org/abs/2111.15664):无需 OCR 的文档理解 Transformer
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR): Open Source sản xuất OCR 技术

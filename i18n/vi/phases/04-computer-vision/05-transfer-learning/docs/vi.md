@@ -1,40 +1,40 @@
-# Chuyển học tập và điều chỉnh
+# 迁移学习与微调(T chuyển học tập & Fine-Tuning)
 
-> Một người khác đã dành hàng triệu giờ GPU để dạy cho một mạng về các cạnh, kết cấu và các phần vật thể.
+> Người khác đã chi một triệu GPU, chia sẻ các tính năng này trước khi tập luyện.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Cải cách chiết xuất tính năng từ điều chỉnh tinh tế và chọn đúng dựa trên kích thước tập dữ liệu, khoảng cách miền và ngân sách tính toán
-- Lắp một xương sống đã được huấn luyện trước, thay thế đầu phân loại của nó, và chỉ huấn luyện đầu đến một đường cơ sở làm việc trong dưới 20 dòng
-- Tốc độ giải phóng các lớp với tỷ lệ học tập phân biệt đối xử để các tính năng chung sớm nhận được cập nhật nhỏ hơn so với những task-specific muộn
-- Chẩn đoán ba thất bại phổ biến: biến động tính năng từ quá cao LR trên khối không đóng băng, thống kê BN sụp đổ trên các tập dữ liệu nhỏ, và lãng quên thảm khốc
+- 区分特征提取与微调, dựa trên quy mô tập hợp dữ liệu, khoảng cách lĩnh vực và lựa chọn ngân sách tính toán phù hợp
+- Lên kết nối đầu cơ, thay thế phân loại, sử dụng không quá 20 行 mã chỉ để tập nhiệm vụ đầu, nhận được có sẵn cục cốt lõi
+- Sử dụng tỷ lệ học hóa học khác nhau giải phóng từng bước, làm cho các đặc điểm chung sớm được cập nhật nhỏ hơn đặc điểm đặc biệt nhiệm vụ cuối cùng
+- 诊断三类常见问题: giải模块学习率过高导致特征漂移, BN 统计崩 trên小数据集,以及灾难性遗忘
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Việc đào tạo ResNet-50 trên ImageNet tốn khoảng 2.000 giờ GPU. Rất ít nhóm có ngân sách đó cho mỗi nhiệm vụ mà họ gửi. Hầu như mọi nhóm thực sự gửi là một xương sống đã được đào tạo trước với một cái đầu mới được đào tạo trên vài trăm hoặc vài ngàn hình ảnh cụ thể nhiệm vụ.
+Trong khi đó, các công ty đã được đào tạo trên ImageNet để thực hiện các nhiệm vụ trên ResNet 50 và được đào tạo trên các mạng lưới hình ảnh.
 
-Đây không phải là lối tắt. Chiếc khối đầu tiên của bất kỳ CNN được đào tạo bởi ImageNet học được các cạnh và bộ lọc giống Gabor. Những khối tiếp theo học được các kết cấu và các động cơ đơn giản. Các khối trung tâm học các phần đối tượng. Các khối cuối cùng học các kết hợp bắt đầu trông giống như 1.000 danh mục ImageNet. 90% đầu tiên của hệ thống này chuyển gần như không thay đổi sang hình ảnh y tế, kiểm tra công nghiệp, dữ liệu vệ tinh và mọi nhiệm vụ tầm nhìn khác vì thiên nhiên có một từ vựng hạn chế của các cạnh và kết cấu. 10% cuối cùng là những gì bạn thực sự đào tạo.
+Đây không phải là một lối đi ngắn. Bất kỳ mô-đun nào được đào tạo trên ImageNet trên CNN, đầu tiên của nó sẽ học cạnh và giống Gabor 波器. Các mô-đun tiếp theo sẽ học cạnh và khuôn mẫu đơn giản, phần học giữa các mô-đun, cuối cùng là tập trung gần hơn với một tập hợp của 1.000 loại hình của ImageNet.
 
-Việc chuyển giao đúng có ba lỗi đang chờ đợi bạn: phá hủy các tính năng được đào tạo trước với tốc độ học tập quá cao, làm đói mô hình thông tin bằng cách đóng băng quá nhiều, và để các thống kê đang chạy của BatchNorm trôi hướng đến một tập dữ liệu nhỏ mà phần còn lại của mạng không bao giờ học được. Bài học này đi theo từng người trong số họ cố ý.
+Trong quá trình chuyển đổi chính xác có ba loại sai lầm đang chờ đợi bạn: tỷ lệ học quá cao phá hủy các đặc điểm đào tạo trước, kết thúc quá nhiều khiến mô hình không thể có đủ thông tin, và khiến số liệu thống kê hoạt động của BatchNorm chuyển sang một tập dữ liệu nhỏ mà phần còn lại của mạng chưa bao giờ học.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Tạo ra tính năng so với điều chỉnh tinh tế
+### Đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm: đặc điểm:
 
-Hai chế độ, được chọn bởi mức độ bạn tin vào các tính năng được đào tạo trước và mức độ dữ liệu bạn có.
+两种训练方式, phụ thuộc vào mức độ tin tưởng của bạn vào các đặc điểm huấn luyện trước, cũng như số lượng dữ liệu trong tay.
 
 ```mermaid
 flowchart TB
-    subgraph FE["Feature extraction — backbone frozen"]
-        FE1["Pretrained backbone<br/>(no gradient)"] --> FE2["New head<br/>(trained)"]
+    subgraph FE["特征提取：骨干冻结"]
+        FE1["预训练骨干<br/>（无梯度）"] --> FE2["新任务头<br/>（参与训练）"]
     end
-    subgraph FT["Fine-tuning — end-to-end"]
-        FT1["Pretrained backbone<br/>(tiny LR)"] --> FT2["New head<br/>(normal LR)"]
+    subgraph FT["微调：端到端"]
+        FT1["预训练骨干<br/>（极小学习率）"] --> FT2["新任务头<br/>（正常学习率）"]
     end
 
     style FE1 fill:#e5e7eb,stroke:#6b7280
@@ -43,50 +43,50 @@ flowchart TB
     style FT2 fill:#dcfce7,stroke:#16a34a
 ```
 
-Quy tắc của ngón tay:
+经验规则:
 
-| Dataset size | Domain distance | Recipe |
+| 数据集规模 | 领域距离 | 配方 |
 |--------------|-----------------|--------|
-| < 1k images | close to ImageNet | Freeze backbone, train head only |
-| 1k-10k | close | Freeze first 2-3 stages, fine-tune the rest |
-| 10k-100k | any | Fine-tune end-to-end with discriminative LR |
-| 100k+ | far | Fine-tune everything; consider training from scratch if domain is far enough |
+| < 1 千张图像 | 接近 ImageNet | 冻结骨干，仅训练任务头 |
+| 1 千至 1 万 | 近 | 冻结前 2–3 个阶段，微调其余部分 |
+| 1 万至 10 万 | 任意 | 使用差异化学习率端到端微调 |
+| 10 万以上 | 远 | 微调全部参数；若领域足够远，考虑从零训练 |
 
-"Close to ImageNet" có nghĩa là ảnh RGB tự nhiên với nội dung giống như đối tượng. CT y tế, hình ảnh vệ tinh trên cao và kính hiển vi là những lĩnh vực xa.
+ gần ImageNet大致指包含物体内容的自然RGB照片──医学CT扫描──俯视卫星图像和微图像属于远领域:特征仍有帮助,但需要让更多层适应──
 
-### Tại sao việc đóng băng lại hiệu quả?
+### 结为何有效 (Tại sao đóng băng lại hoạt động)
 
-ImageNet có một CNN biết không chuyên về 1.000 danh mục. Họ chuyên về thống kê hình ảnh tự nhiên: cạnh ở định hướng cụ thể, kết cấu, mô hình tương phản, hình dạng nguyên thủy. Những số liệu thống kê đó ổn định trên hầu hết mọi lĩnh vực hình ảnh mà con người có thể đặt tên. Đó là lý do tại sao một mô hình được đào tạo trên ImageNet và đánh giá chụp không trên CIFAR-10 chỉ với một đầu tuyến tính mới (không có điều chỉnh tinh tế của xương sống) đạt độ chính xác 80% +. Đầu đang học được những tính năng đã học được để cân nhắc cho nhiệm vụ này.
+Các tính năng của ImageNet mà CNN học được không chỉ dành riêng cho 1.000 loại thiết kế, mà nhắm vào các tính năng thống kê của hình ảnh tự nhiên: cạnh, cấu trúc, mô hình so sánh và hình dạng cơ bản theo hướng cụ thể. Những tính năng thống kê này đều ổn định trong hầu hết các lĩnh vực hình ảnh mà mọi người có thể nói. Do đó, mô hình đào tạo ImageNet chỉ thêm một cái đầu mới, không làm giảm xương rễ, và thực hiện phân tích mô hình trên CIFAR-10 có thể đạt được tỷ lệ chính xác hơn 80%.
 
-### Tỷ lệ học tập phân biệt đối xử
+### 差异化学习率 (tỷ lệ học tập phân biệt đối xử)
 
-Khi bạn làm tha băng, các lớp đầu nên tập chậm hơn các lớp cuối. Các lớp đầu mã hóa các tính năng chung mà bạn muốn bảo tồn; các lớp cuối mã hóa cấu trúc cụ thể của nhiệm vụ mà bạn cần phải di chuyển nhiều.
+Khi giải thích, lớp học đầu tiên nên được thực hiện chậm hơn lớp học cuối cùng. Lớp học đầu tiên là các đặc điểm chung cần duy trì, lớp học cuối cùng là các cấu trúc đặc biệt nhiệm vụ cần được điều chỉnh đáng kể.
 
 ```
-Typical recipe:
+典型配方：
 
-  stage 0 (stem + first group): lr = base_lr / 100    (mostly fixed)
-  stage 1:                       lr = base_lr / 10
-  stage 2:                       lr = base_lr / 3
-  stage 3 (last backbone group): lr = base_lr
-  head:                          lr = base_lr  (or slightly higher)
+  阶段 0（输入干层 + 第一组）：lr = base_lr / 100    （基本固定）
+  阶段 1：                       lr = base_lr / 10
+  阶段 2：                       lr = base_lr / 3
+  阶段 3（最后一组骨干模块）：   lr = base_lr
+  任务头：                       lr = base_lr  （或略高）
 ```
 
-Trong PyTorch đây chỉ là một danh sách các nhóm tham số được chuyển đến tối ưu hóa. Một mô hình, năm tỷ lệ học tập, không mã bổ sung.
+Trong PyTorch, đây chỉ là một mô hình, không cần thêm mã.
 
-### Vấn đề BatchNorm
+### BatchNorm 问题(Vấn đề BatchNorm)
 
-Các lớp BN giữ `running_mean`và `running_var`Buffer được tính toán trên ImageNet. Nếu nhiệm vụ của bạn có phân bố pixel khác nhau  ánh sáng khác nhau, cảm biến khác nhau, không gian màu khác nhau  các buffer đó sai. Ba tùy chọn theo thứ tự ưu tiên:
+BN 层 lưu trên ImageNet trên tính toán của `running_mean`和 `running_var`Nếu các nhiệm vụ phân bố các hình ảnh khác nhau, ví dụ như ánh sáng, cảm biến hoặc không gian màu khác nhau, các khu vực缓冲 này sẽ không chính xác.
 
-1. **Fine-tune with BN in train mode.**Hãy để BN cập nhật số liệu thống kê đang chạy cùng với mọi thứ khác.
-2. **Freeze BN in eval mode.**Giữ số liệu thống kê của ImageNet và chỉ tập trung trọng lượng.
-3. **Replace BN with GroupNorm.**Xóa hoàn toàn vấn đề trung bình di chuyển được sử dụng trong các xương sống phát hiện và phân đoạn nơi kích thước lô mỗi GPU là nhỏ.
+1. **让 BN 保持训练模式进行微调。**BN cùng phần khác cùng cập nhật hoạt động thống kê.
+2. **将 BN 冻结在评估模式。**Bảo tồn ImageNet 统计量, chỉ tập quyền trọng lượng.
+3. **用组归一化（GroupNorm）替换 BN。**完全消除移动平均问题──常用于每张GPU 批次很小的检测和分割骨干网络──
 
-Làm sai lầm này lặng lẽ tăng độ chính xác 5-15%.
+处理错误会使准确率 giảm 515%
 
-### Thiết kế đầu
+### 任务头设计 (tạo ra đầu)
 
-Đầu phân loại là 1-3 lớp tuyến tính cộng với một loại bỏ tùy chọn.
+Các nhóm có 13 个线性层和可选的随机失活组成── mỗi torchvision 骨干都带有可替代默认任务头:
 
 ```
 backbone.fc = nn.Linear(backbone.fc.in_features, num_classes)          # ResNet
@@ -94,34 +94,34 @@ backbone.classifier[1] = nn.Linear(..., num_classes)                    # Effici
 backbone.heads.head = nn.Linear(..., num_classes)                       # torchvision ViT
 ```
 
-Đối với các tập dữ liệu nhỏ, một lớp tuyến tính đơn giản thường là đủ. Thêm một lớp ẩn (Linear -> ReLU -> Droput -> Linear) giúp khi phân phối nhiệm vụ xa hơn phân phối đào tạo của cột sống.
+Đối với tập hợp dữ liệu nhỏ, một lớp tính tuyến thường đủ. Khi việc phân phối và tập luyện xương được phân phối từ xa hơn, tăng lớp ẩn sẽ giúp.
 
-### Lớp-thông LR phân rã
+### 逐层学习率衰减 (trong lớp)
 
-Một phiên bản trơn tru hơn của LR phân biệt được sử dụng trong các giai điệu tinh tế hiện đại (BEiT, DINOv2, ViT-B). Thay vì nhóm các lớp thành các giai đoạn, hãy cho mỗi lớp một LR nhỏ hơn một chút so với lớp trên nó:
+现代微调 (BeiT, DINOv2, ViT-B,微调) sử dụng một loại khác biệt hóa học đơn giản hơn.
 
+```math
+\text{lr\_layer}_k = \text{base\_lr} \cdot \text{decay}^{L - k}
 ```
-lr_layer_k = base_lr * decay^(L - k)
-```
 
-Với sự phân hủy = 0,75 và L = 12 khối biến thể, các khối đầu tiên được đào tạo tại `0.75^11 ≈ 0.04x`Nó quan trọng hơn cho các âm thanh biến đổi hơn là cho các chương trình CNN, nơi mà các chương trình LR nhóm giai đoạn thường là đủ.
+Khi sự suy giảm = 0,75 L = 12  biến thể 模块时, tỷ lệ học tập của mô-đun đầu nhiệm vụ `0.75^11 ≈ 0.04x`◊ Điều này đối với Transformer 微调 hơn CNN hơn; CNN thường theo giai đoạn phân组 thiết lập tỷ lệ học là đủ.
 
-### Điều gì để đánh giá
+### 评估什么(Điều gì để đánh giá)
 
-Các chạy chuyển học cần hai số mà bạn không thể theo dõi trong một chạy bắt đầu:
+迁移学习需要跟踪两个从零训练时不会记录的数值:
 
-- **Pretrained-only accuracy** độ chính xác của đầu với xương sống đóng băng.
-- **Fine-tuned accuracy** mô hình tương tự sau khi đào tạo từ đầu đến cuối.
+- **仅使用预训练特征的准确率（Pretrained-only accuracy）**Tỷ lệ xác thực của nhiệm vụ đầu.
+- **微调后准确率（Fine-tuned accuracy）**Tỷ lệ xác thực sau khi tập cùng mô hình.
 
-Nếu điều chỉnh tốt hơn là chỉ được đào tạo trước, bạn có một tỷ lệ học tập hoặc lỗi BN.
+Nếu điều chỉnh nhỏ sau đó thấp hơn chỉ sử dụng kết quả đặc điểm huấn luyện trước, chỉ ra tỷ lệ học hoặc BN có lỗi.
 
 ```figure
 transfer-learning
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Lắp một xương sống đã được huấn luyện trước và kiểm tra nó
+### 第 1 步:加载并检查预训练骨干(Bước 1: Lắp một xương sống đã được huấn luyện trước và kiểm tra nó)
 
 ```python
 import torch
@@ -135,9 +135,9 @@ print("classifier head:", backbone.fc)
 print("feature dim:", backbone.fc.in_features)
 ```
 
-`ResNet18`có bốn giai đoạn (`layer1..layer4`) cộng với một cái gốc và một `fc`Mỗi xương sống phân loại hình ảnh ngọn đuốc có cấu trúc tương tự.
+`ResNet18`Có 4 giai đoạn.`layer1..layer4`), có các loại nhập khẩu khác và`fc`任务头―― mỗi ngọn đuốc phân loại xương có cấu trúc tương tự――
 
-### Bước 2: Chất xuất tính năng  đóng băng tất cả, thay thế đầu
+### 第 2 步:特征提取,结全部参数并替换任务头(Bước 2: Chế độ khai thác  đóng băng mọi thứ, thay thế đầu)
 
 ```python
 def make_feature_extractor(num_classes=10):
@@ -154,11 +154,11 @@ print(f"trainable: {trainable:>10,}")
 print(f"frozen:    {frozen:>10,}")
 ```
 
-Chỉ là `model.fc`Cột sống là một máy thu thập các tính năng đóng băng.
+Chỉ có`model.fc`Có thể đào tạo, xương là kết quả của đặc điểm.
 
-### Bước 3: Định hướng tinh tế phân biệt đối xử
+### 第 3 步:差异化微调(Bước 3: Định nghĩa phân biệt đối xử)
 
-Một tiện ích xây dựng các nhóm tham số với tốc độ học tập cụ thể cho giai đoạn.
+构建具有阶段专业学习率参数的工具函数──
 
 ```python
 def discriminative_param_groups(model, base_lr=1e-3, decay=0.3):
@@ -189,11 +189,11 @@ for g in groups:
     print(f"{g['name']:>10s}  lr={g['lr']:.2e}  params={sum(p.numel() for p in g['params']):>8,}")
 ```
 
-`decay=0.3`nghĩa là mỗi chuyến tàu giai đoạn ở tốc độ 30% của tốc độ tiếp theo. `fc`- Được rồi.`base_lr`- `layer4`- Được rồi.`0.3 * base_lr`- `conv1`- Được rồi.`0.3^5 * base_lr ≈ 0.00243 * base_lr`- Âm thanh cực kỳ; về mặt kinh nghiệm nó hoạt động.
+`decay=0.3`Cụ thể tỷ lệ học tập của mỗi giai đoạn là 30% của giai đoạn tiếp theo.`fc`Sử dụng `base_lr`- Tôi không biết.`layer4`Sử dụng `0.3 * base_lr`- Tôi không biết.`conv1`Sử dụng `0.3^5 * base_lr ≈ 0.00243 * base_lr`                                                                                                                                                                                                                                                              
 
-### Bước 4: xử lý BatchNorm
+### 第 4 步: xử lý BatchNorm(Bước 4: xử lý BatchNorm)
 
-Giúp đóng băng BN chạy thống kê mà không đóng băng trọng lượng của nó.
+结 BN 运行统计量而不结其权重的辅助函数──
 
 ```python
 def freeze_bn_stats(model):
@@ -205,9 +205,9 @@ def freeze_bn_stats(model):
     return model
 ```
 
-Hãy gọi nó sau khi bạn đặt .`model.train()`Vào đầu mọi thời đại.`model.train()`Chuyển mọi thứ vào chế độ huấn luyện; điều này đảo ngược nó chỉ cho các lớp BN.
+Mỗi vòng bắt đầu được đặt ra`model.train()`后调用 nó.`model.train()`会将所有模块 chuyển thành training mode, hàm này chỉ đối với BN 层 ngược chiều chuyển.
 
-### Bước 5: Một vòng tròn điều chỉnh tinh tế tối thiểu từ đầu đến cuối
+### 第 5 步:最小端到端微调循环(Bước 5: Một vòng tròn chỉnh sửa tinh tế tối thiểu từ đầu đến cuối)
 
 ```python
 from torch.optim import SGD
@@ -251,11 +251,11 @@ def fine_tune(model, train_loader, val_loader, device, epochs=5, base_lr=1e-3, f
     return model
 ```
 
-Năm thời đại với công thức trên trên trên trên CIFAR-10 mất `ResNet18-IMAGENET1K_V1`từ độ chính xác của thăm dò tuyến tính với độ bắn không 70% đến độ chính xác điều chỉnh tinh tế 93%.
+Trong CIFAR-10 trên theo các phương pháp huấn luyện trên, có thể`ResNet18-IMAGENET1K_V1`Tỷ lệ xác thực tìm kiếm đường dây không mẫu khoảng 70% tăng lên khoảng 93% tỷ lệ xác thực nhỏ. Nếu không chạm vào xương rồng, chỉ tập nhiệm vụ đầu, tỷ lệ xác thực sẽ ở khoảng 86% trong giai đoạn bước vào nền tảng.
 
-### Bước 6: Khử đông dần
+### 第 6 步:逐步解(Bước 6: Khử đông dần)
 
-Một lịch trình làm giảm giá một giai đoạn mỗi thời đại từ cuối đến đầu.
+Từ sau, mỗi vòng giải quyết một giai đoạn phương pháp điều chỉnh.
 
 ```python
 def progressive_unfreeze_schedule(model):
@@ -281,11 +281,11 @@ def progressive_unfreeze_schedule(model):
     return start, unfreeze
 ```
 
-Gọi`start()`Một lần trước thời đại đầu tiên.`unfreeze(epoch)`Khi các parameter được đào tạo thay đổi, nếu không các param đóng băng vẫn giữ kho lưu giữ kho lưu trữ thời điểm gây nhầm lẫn.
+首个轮次前调用一次 `start()`, mỗi lần bắt đầu khi sử dụng`unfreeze(epoch)`                                                                                                                                                                                                                                                              
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Đối với hầu hết các nhiệm vụ thực sự,`torchvision.models`+ ba dòng là đủ. Máy cứng hơn trên quan trọng khi bạn gặp các vấn đề mà thư viện mặc định không thể khắc phục.
+多数 thực tế nhiệm vụ chỉ cần`torchvision.models`加三行代码── gặp vấn đề không thể giải quyết được cài đặt ẩn, các cơ chế phức tạp hơn được nêu trên là quan trọng──
 
 ```python
 from torchvision.models import resnet50, ResNet50_Weights
@@ -295,40 +295,40 @@ model.fc = nn.Linear(model.fc.in_features, num_classes)
 optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-4)
 ```
 
-Hai trường hợp khác không thành công về cấp sản xuất:
+Hai loại sản xuất khác được chọn:
 
-- `timm`tàu ~ 800 xương sống thị giác được huấn luyện trước với một API nhất quán (`timm.create_model("resnet50", pretrained=True, num_classes=10)`Đối với bất kỳ âm thanh tinh tế nào ngoài vườn thú, đó là tiêu chuẩn.
-- Đối với các bộ biến đổi, `transformers.AutoModelForImageClassification.from_pretrained(name, num_labels=N)`cho bạn ViT / BEiT / DeiT với các định nghĩa tải tương tự như các mô hình văn bản.
+- `timm`提供约800 预训视觉骨干,采用一致 API(`timm.create_model("resnet50", pretrained=True, num_classes=10)`(■) 超出火视 模型库范围的微调,通常都使用它■
+- Đối với Transformer,`transformers.AutoModelForImageClassification.from_pretrained(name, num_labels=N)`提供 ViT / BEiT / DeiT,加载语义与文本模型相同──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-fine-tune-planner.md` một lời nhắc chọn tính năng khai thác vs tiến bộ vs kết thúc đến kết thúc tinh chỉnh dựa trên kích thước tập dữ liệu, khoảng cách miền, và ngân sách tính toán.
-- `outputs/skill-freeze-inspector.md` một kỹ năng, khi xem xét mô hình PyTorch, báo cáo các tham số nào có thể được đào tạo, các lớp BatchNorm nào đang trong chế độ đánh giá, và liệu tối ưu hóa thực sự đang được cung cấp các tham số có thể được đào tạo.
+- `outputs/prompt-fine-tune-planner.md`Theo quy mô tập hợp dữ liệu, khoảng cách lĩnh vực và ngân sách tính toán, các từ trong các đặc điểm được chọn từ từ từ từ từ từ từ từ từ từ từ từ từ từ đến từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ.
+- `outputs/skill-freeze-inspector.md`Đặt mô hình PyTorch, báo cáo các tham số có thể đào tạo, những cấp độ BatchNorm đang trong mô hình đánh giá, cũng như kỹ năng liệu thiết bị tối ưu hóa có thực sự nhận được các tham số có thể đào tạo hay không.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Đào một `ResNet18`như một thăm dò tuyến tính (cột sống đóng băng) và như một sự tinh chỉnh hoàn chỉnh trên cùng một tập dữ liệu tổng hợp CIFAR. báo cáo cả hai độ chính xác bên cạnh. Giải thích khoảng cách nào cho bạn biết các tính năng chuyển giao tốt và không cho bạn biết họ không.
-2. **(Medium)**Đưa ra một lỗi cố ý: set `base_lr = 1e-1`cho thấy sự mất tập nổ, sau đó phục hồi bằng cách áp dụng `discriminative_param_groups`ghi lại LR khi mỗi giai đoạn bắt đầu đi ngược.
-3. **(Hard)**Hãy lấy một bộ dữ liệu hình ảnh y tế (ví dụ CheXpert-small, PatchCamelyon hoặc HAM10000) và so sánh ba chế độ: (a) xương sống đông lạnh + đầu tuyến tính được đào tạo trước ImageNet; (b) đào tạo tinh tế từ đầu đến cuối được đào tạo trước ImageNet; (c) đào tạo cào. Báo cáo chính xác và chi phí tính toán cho mỗi tập dữ liệu.
+1. **（简单）**Trong cùng một tập hợp dữ liệu CIFAR, sẽ`ResNet18`分别作为线性探测器 (结骨干) 和完整微调模型训练――并列报告两种准确率――解释什么样的差距说明特征迁移良好,什么样的差距说明迁移不好――
+2. **（中等）**Vì vậy, tôi muốn đưa ra một sai lầm.`base_lr = 1e-1`设在骨干阶段,而不是任务头――展示训练损失爆炸,再通过 `discriminative_param_groups`辅助函数恢复──记录每个阶段开始发散的学习率──
+3. **（困难）**选择医学成像数据集, ví dụ CheXpert-small、PatchCamelyon hoặc HAM10000, so sánh: a) ImageNet 预训结骨干加线性头; b) ImageNet 预训后端到微调; c) Từ zero训―― báo cáo tỷ lệ chính xác và chi phí tính toán riêng rẽ── dữ liệu tập đạt bao nhiêu thời gian, từ zero训开始具有竞争力?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Feature extraction | "Freeze and train head" | Backbone parameters frozen, only the new classifier head receives gradient |
-| Fine-tuning | "Retrain end-to-end" | All parameters trainable, usually with much smaller LR than scratch training |
-| Discriminative LR | "Smaller LR for early layers" | Optimizer parameter groups where early-stage LR is a fraction of late-stage LR |
-| Layer-wise LR decay | "Smooth LR gradient" | Per-layer LR multiplied by decay^(L - k); common in transformer fine-tunes |
-| Catastrophic forgetting | "The model lost ImageNet" | A too-high LR overwrites pretrained features before the new task signal is learnt |
-| BN statistics drift | "Running mean is wrong" | BatchNorm running_mean/var computed on a different distribution than the current task, silently hurting accuracy |
-| Linear probe | "Frozen backbone + linear head" | Evaluation of pretrained features — accuracy of the best linear classifier on top of the frozen representation |
-| Catastrophic collapse | "Everything predicts one class" | Happens when fine-tuning with an LR high enough to destroy features before gradients from the head can stabilise |
+| 特征提取（Feature extraction） | “冻结骨干，训练任务头” | 骨干参数冻结，只有新的分类头接收梯度 |
+| 微调（Fine-tuning） | “端到端重训” | 全部参数可训练，学习率通常远低于从零训练 |
+| 差异化学习率（Discriminative LR） | “早期层用小学习率” | 优化器参数组中，早期阶段学习率是后期阶段的一部分 |
+| 逐层学习率衰减（Layer-wise LR decay） | “平滑的学习率梯度” | 各层学习率乘以 decay^(L - k)，常用于 Transformer 微调 |
+| 灾难性遗忘（Catastrophic forgetting） | “模型忘了 ImageNet” | 学习率过高，在学到新任务信号之前就覆盖预训练特征 |
+| BN 统计量漂移（BN statistics drift） | “运行均值错了” | BatchNorm 的 running_mean/var 在不同于当前任务的分布上计算，悄悄损害准确率 |
+| 线性探测（Linear probe） | “冻结骨干加线性头” | 对预训练特征的评估，即冻结表征之上最佳线性分类器的准确率 |
+| 灾难性崩溃（Catastrophic collapse） | “所有输入都预测成同一类” | 微调学习率高到在任务头梯度稳定前就破坏特征时发生 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [How transferable are features in deep neural networks? (Yosinski et al., 2014)](https://arxiv.org/abs/1411.1792) giấy xác định số tính năng chuyển giao qua các lớp
-- [Universal Language Model Fine-tuning (ULMFiT, Howard & Ruder, 2018)](https://arxiv.org/abs/1801.06146) công thức phân biệt đối xử LR / giải khấu tiến bộ ban đầu; các ý tưởng chuyển trực tiếp đến tầm nhìn
-- [timm documentation](https://huggingface.co/docs/timm) tham chiếu cho xương sống thị giác hiện đại và các mặc định chính xác của các điều chỉnh tinh tế họ đã được đào tạo với
-- [A Simple Framework for Linear-Probe Evaluation (Kornblith et al., 2019)](https://arxiv.org/abs/1805.08974) tại sao độ chính xác của thăm dò tuyến tính quan trọng và cách báo cáo chính xác
+- [深度神经网络特征的可迁移性如何？（Yosinski 等，2014）](https://arxiv.org/abs/1411.1792): Phân tích các đặc điểm di chuyển khác nhau
+- [通用语言模型微调（ULMFiT，Howard 与 Ruder，2018）](https://arxiv.org/abs/1801.06146)Sự khác biệt về tỷ lệ học hóa học và sự giải thích từng bước, ý tưởng có thể chuyển trực tiếp sang hình ảnh
+- [timm 文档](https://huggingface.co/docs/timm): 现代视觉骨干及其训练时精确微调默认配置的参考
+- [线性探测评估的简易框架（Kornblith 等，2019）](https://arxiv.org/abs/1805.08974):Tỷ lệ xác thực tìm kiếm trực tuyến là gì quan trọng, và làm thế nào để báo cáo chính xác

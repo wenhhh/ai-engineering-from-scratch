@@ -1,38 +1,38 @@
-# Video Nghĩ  Tiêu mẫu thời gian
+# 视频理解:时序建模(Video hiểu  Temporal Modeling)
 
-> Một video là một chuỗi hình ảnh cộng với vật lý kết nối chúng. Mỗi mô hình video hoặc xử lý thời gian như một trục bổ sung (3D conv), một chuỗi để tham dự (giới chuyển đổi), hoặc một tính năng để trích xuất một lần và bể (2D + bể).
+> Video là một loạt các hình ảnh, cộng với các quy tắc vật lý của chúng. Mỗi loại video mô hình sẽ xem thời gian như một trục phụ (xích) để thực hiện một chuỗi tính toán chú ý (xích) để chuyển đổi, hoặc tạo ra các đặc điểm của việc tái tập hóa (xích) để tăng thêm.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** 约 45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hóa ra sự khác biệt giữa ba phương pháp mô hình hóa video chính (2D+pool, 3D conv, space-temporal transformer) và dự đoán các sự thỏa hiệp về chi phí và độ chính xác của chúng
-- Thực hiện lấy mẫu khung, hợp nhất thời gian và phân loại cơ sở 2D + pool trong PyTorch
-- Giải thích tại sao các hạt nhân 3D "bùng phát" của I3D chuyển tốt từ trọng lượng ImageNet và một conv (2+1) D nhân tố làm gì khác nhau
-- Đọc các bộ dữ liệu và số liệu nhận dạng hành động tiêu chuẩn: Kinetics-400/600, UCF101, Something-Something V2; độ chính xác hàng đầu ở cấp độ clip và video
+- 区分三类主要视频建模方法(二维网络加池化、三维卷积、时空变压器),并 dự đoán cân bằng chi phí và tỷ lệ chính xác của nó
+- Trong PyTorch thực hiện 采采采,时序池化和二维网络加池化基线分类器
+- 解释 tại sao I3D 膨胀三维卷积核能有效迁移 ImageNet 权重,以及分解式 (2+1)D 卷积有何不同
+- Nghĩ chuẩn động tác nhận dạng tập dữ liệu và chỉ số:Kinetics-400/600、UCF101、Something-Something V2, cũng như tỷ lệ chính xác top-1 của đoạn phim và video
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một video 30 giây ở tốc độ 30 fps là 900 hình ảnh. Thần túy, phân loại video là phân loại hình ảnh chạy 900 lần sau đó là một số loại tổng hợp. Điều đó hoạt động khi hành động được nhìn thấy trong hầu hết mọi khung hình (cách thể thao, nấu ăn, video tập thể dục) và thất bại nặng khi hành động được xác định bởi chuyển động chính nó: "đẩy một cái gì đó từ trái sang phải" trông giống như hai đối tượng tĩnh trong mỗi khung hình.
+Một đoạn 30 giây, mỗi giây 30  video có chứa 900张图像. Phương pháp phân loại video trực tiếp nhất là chạy 900 lần phân loại hình ảnh, sau đó theo một cách nào đó tập hợp kết quả. Khi hầu như mọi người có thể xem động tác, ví dụ thể dục, 、 thể dục video, phương pháp này hiệu quả; nhưng khi động tác được xác định bởi động tác, nó sẽ thất bại nghiêm trọng:
 
-Câu hỏi cốt lõi cho mọi kiến trúc video là: khi nào cấu trúc thời gian được mô hình hóa, và làm thế nào? Câu trả lời thúc đẩy mọi thứ khác  tính toán chi phí, chiến lược trước khi tập luyện, liệu bạn có thể tái sử dụng trọng lượng ImageNet, tập hợp dữ liệu nào mô hình được đào tạo.
+Các vấn đề cốt lõi của mỗi video là: Khi nào để xây dựng cấu trúc thời gian, làm thế nào để xây dựng?
 
-Bài học này cố ý ngắn hơn các bài học hình ảnh tĩnh. Máy cơ bản hình ảnh đã được thiết lập, và hiểu biết video chủ yếu là về câu chuyện thời gian: lấy mẫu, mô hình hóa và tổng hợp.
+Bài học này có ý nghĩa hơn các bài học hình ảnh tĩnh ngắn hơn. Cơ chế xử lý hình ảnh cốt lõi đã được thiết kế, hiểu video chủ yếu tập trung vào các mô hình thời gian.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ba gia đình kiến trúc
+### 三大架构家族 (Tri gia đình kiến trúc)
 
 ```mermaid
 flowchart LR
-    V["Video clip<br/>(T frames)"] --> A1["2D + pool<br/>run 2D CNN per frame,<br/>average over time"]
-    V --> A2["3D conv<br/>convolve over<br/>T x H x W"]
-    V --> A3["Spatio-temporal<br/>transformer<br/>attention over<br/>(t, h, w) tokens"]
+    V["视频片段<br/>（T 帧）"] --> A1["二维网络加池化<br/>逐帧运行二维 CNN，<br/>沿时间取平均"]
+    V --> A2["三维卷积<br/>沿以下维度卷积<br/>T x H x W"]
+    V --> A3["时空<br/>Transformer<br/>在 (t, h, w)<br/>词元间计算注意力"]
 
-    A1 --> C["Logits"]
+    A1 --> C["未归一化得分（Logits）"]
     A2 --> C
     A3 --> C
 
@@ -41,91 +41,91 @@ flowchart LR
     style A3 fill:#dcfce7,stroke:#16a34a
 ```
 
-### 2D + hồ bơi
+### 二维网络加池化(2D + bể bơi)
 
-Hãy lấy một 2D CNN (ResNet, EfficientNet, ViT). Đưa nó độc lập trên mỗi khung hình được lấy mẫu. Tỷ lệ trung bình (hoặc tập trung tối đa, hoặc tập trung sự chú ý) các nhúng per khung. Đưa các vector tập hợp đến một phân loại.
+选择一个二维卷积神经网络 (Convolutional Neural Network,CNN), ví dụ như ResNet,EfficientNet,ViT, đối với mỗi mẫu mạng hoạt động độc lập, đối với từng mẫu 嵌入取平均, hoặc最大池化,注意力池化), tái sẽ gửi khối lượng sau khi池化 vào phân loại.
 
-Lợi thế:
-- ImageNet chuyển giao trực tiếp trước khi đào tạo.
-- Tốt nhất để thực hiện.
-- Giá rẻ: T khung * chi phí suy luận hình ảnh đơn.
+优点:
+- 可直接迁移 ImageNet 预训练结果──
+- 实现最简单――
+- 成本低:T  * 单张图像推理成本──
 
-Khối tác:
-- Không thể mô hình chuyển động.
-- Sự hợp nhất thời gian không thay đổi theo thứ tự; "cửa mở" và "cửa đóng" trông giống nhau.
+缺点:
+- Không thể đối phó với động thái.
+- Thời gian trôi qua không liên quan đến trật tự;  mở cửa và  đóng cửa trông giống nhau.
 
-Khi nào sử dụng: các nhiệm vụ có vẻ nặng, chuyển giao học tập trên các tập dữ liệu video nhỏ, đường cơ sở ban đầu.
+适用场景: ngoài quan sát chủ yếu nhiệm vụ, 小视频数据集迁移学习,以及初始基线.
 
-### Chuyển chuyển 3D
+### 三维卷积(3D biến dạng)
 
-Thay thế hạt nhân 2D (H, W) bằng hạt nhân 3D (T, H, W).
+将二维 (H, W) 卷积核替换为三维 (T, H, W) 卷积核──网络同时沿空间和时间做卷积──早期代表包括C3D、I3D、SlowFast──
 
-Trùi I3D: lấy một mô hình 2D ImageNet được đào tạo trước, "tăng" mỗi hạt nhân 2D bằng cách sao chép nó dọc theo một trục thời gian mới. Một conv 3x3 2D trở thành một conv 3x3 3D. Điều này cho mô hình 3D trọng lượng trước được đào tạo mạnh mẽ thay vì đào tạo từ đầu.
+Kỹ năng của I3D: Chọn tập luyện hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh hình ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh
 
-Lợi thế:
-- Cần mô hình chuyển động trực tiếp.
-- Tăng lạm phát I3D mang lại việc học tập chuyển đổi miễn phí.
+优点:
+- 直接对运动建模──
+- I3D  phát triển miễn phí mang đến khả năng học tập di chuyển
 
-Khối tác:
-- T/8 nhiều FLOP hơn đối tác 2D (cho hạt nhân thời gian 3 xếp chồng lên 3 lần).
-- Các hạt nhân thời gian nhỏ; chuyển động tầm xa cần một cách tiếp cận kim tự tháp hoặc dòng chảy kép.
+缺点:
+- 浮点运算量 (FLOPs) là khoảng 3 lần so với các mạng lưới 2 chiều, vì mỗi 3x3 卷积核 đã trở thành 3x3x3──
+- Thời gian: 积核较小; 长程运动需要金字塔或双流方法──
 
-Khi sử dụng: nhận dạng hành động khi chuyển động là tín hiệu (Something-Something V2, Kinetics với các lớp chuyển động nặng).
+适用场景:以运动为信号的动作识别, ví dụ Something-Something V2, cũng như các đặc điểm运动占主导类别在运动中.
 
-### Máy biến đổi không gian-thời gian
+### 时空 Transformer(Tình biến không gian-thời gian)
 
-Đánh dấu video vào một lưới các bản vá không-thời gian và tham gia tất cả chúng.
+将视频转为时空图像块网格中的词元, và tính toán chú ý giữa tất cả các từ.
 
-Các mô hình chú ý quan trọng:
-- **Joint** một sự chú ý lớn trên (t, h, w).`T*H*W`- Đắt lắm.
-- **Divided** hai sự chú ý mỗi khối: một trong thời gian, một trong không gian.
-- **Factorised** Sự chú ý thời gian thay thế với sự chú ý không gian trên các khối.
+需要关注的注意模式:
+- **联合注意力（Joint）**:在 (t, h, w) 上统一计算大规模注意力──成本随 `T*H*W`呈平方增长,开销 rất lớn.
+- **分离注意力（Divided）**Mỗi mô-đun có hai lần tính toán chú ý, một lần theo thời gian, một lần theo không gian, mở rộng chi phí gần như là tính chất.
+- **分解注意力（Factorised）**:不同模块交替使用时间注意力与空间注意力──
 
-Lợi thế:
-- Độ chính xác SOTA trên mọi chỉ số chuẩn chính.
-- Chuyển từ các bộ biến hình ảnh (ViT) thông qua lạm phát các vá.
-- Hỗ trợ video ngữ cảnh dài thông qua sự chú ý ít.
+优点:
+- Trong các cơ sở chính đạt được hiện tại tốt nhất (State of the Art, SOTA) tỷ lệ xác thực.
+- 通过图像块膨胀, từ图像 Transformer (ViT)迁移――
+- 通过稀疏注意力支持长上下文视频──
 
-Khối tác:
-- Đói máy tính.
-- Cần sự lựa chọn cẩn thận về mô hình hoặc bóng chạy.
+缺点:
+- 计算需求大――
+- 必须谨慎选择注意力模式,否则运行时间会急剧增加――
 
-Khi nào sử dụng: tập hợp dữ liệu lớn, hiểu video độ trung thực cao, các nhiệm vụ video + văn bản đa phương thức.
+适用场景: tập hợp dữ liệu lớn, hiểu video, cũng như video thêm văn bản của nhiều mô hình nhiệm vụ.
 
-### Phân mẫu khung
+### 采样(Phác mẫu khung)
 
-Một clip 10 giây ở tốc độ 30 fps là 300 khung hình; cung cấp tất cả 300 cho bất kỳ mô hình nào là lãng phí.
+Một đoạn 10 giây, mỗi giây 30 đoạn có 300 đoạn; đưa tất cả 300 đoạn vào bất kỳ mô hình nào là rất lãng phí.
 
-- **Uniform sampling** chọn khung T ngang trên clip.
-- **Dense sampling** cửa sổ khung T liền kề ngẫu nhiên. phổ biến cho các conv 3D vì chuyển động đòi hỏi khung lân cận.
-- **Multi-clip** lấy mẫu nhiều cửa sổ khung T từ cùng một video, phân loại từng cửa sổ, dự đoán trung bình tại thời điểm thử nghiệm.
+- **均匀采样（Uniform sampling）**Trong suốt đoạn phim, trung bình chọn T , là phương pháp cố định của việc tăng cường mạng lưới hai chiều.
+- **密集采样（Dense sampling）**:随机选取连续 T 窗口──三维卷积常用这种方法,因为运动需要相邻──
+- **多片段采样（Multi-clip）**Từ: Từ cùng một video 采样多个 T 窗口,分别分类, 在测试时平均预测──
 
-T thường là 8, 16, 32, hoặc 64. T cao hơn = tín hiệu thời gian nhiều hơn với tính toán nhiều hơn.
+T thường là 8、16、32 hoặc 64。T 越大,时序信号越丰富,计算成本也越高。
 
-### Đánh giá
+### 评估(Học xét)
 
-Hai cấp độ:
-- **Clip-level accuracy** mô hình thấy một clip khung T, báo cáo top-k.
-- **Video-level accuracy** dự đoán cấp độ clip trung bình trên nhiều clip mỗi video; cao hơn và ổn định hơn.
+Được chia thành hai cấp độ:
+- **片段级准确率（Clip-level accuracy）**Mô hình chỉ xem một đoạn phim, báo cáo top-k。
+- **视频级准确率（Video-level accuracy）**: cho mỗi video có nhiều đoạn dự đoán trung bình; tỷ lệ xác thực cao hơn, cũng ổn định hơn.
 
-Luôn báo cáo cả hai. Một mô hình ghi điểm 78% clip / 82% video phụ thuộc rất nhiều vào thời gian thử nghiệm trung bình; một mô hình ghi điểm 80% / 81% mạnh hơn cho mỗi clip.
+始终同时报告两者──片段级 78%、视频级 82% 模型高度依赖测试时平均;80% / 81% 模型则具有更稳固的单段表现──
 
-### Các bộ dữ liệu bạn sẽ gặp
+### 常见数据集(Datosets bạn sẽ gặp)
 
-- **Kinetics-400 / 600 / 700** bộ dữ liệu hành động mục đích chung. 400k clip; URL YouTube (nhiều người đã chết).
-- **Something-Something V2** Các hành động được định nghĩa bởi chuyển động ("quyển X từ trái sang phải"). Không thể được giải quyết bằng 2D + pool.
-- **UCF-101**- **HMDB-51** lớn tuổi, nhỏ hơn, vẫn được báo cáo.
-- **AVA** hành động *định vị* trong không gian và thời gian; khó hơn so với phân loại.
+- **Kinetics-400 / 600 / 700**:: tập dữ liệu động tác chung: bao gồm 400k đoạn, được cung cấp trên URL YouTube, nhiều liên kết đã bị mất hiệu lực:
+- **Something-Something V2**: bởi động tác được định nghĩa bởi động tác, ví dụ: X chuyển từ trái sang phải.
+- **UCF-101****HMDB-51**:年代较早,规模较小, nhưng vẫn sẽ báo cáo kết quả.
+- **AVA**: trong không gian và thời gian thực hiện động tác* định vị*, tỷ lệ phân loại khó hơn。
 
 ```figure
 v4-video-temporal
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Chụp mẫu khung
+### 第 1 步:采样器(Bước 1: Chụp mẫu)
 
-Các mẫu đơn vị và dày đặc hoạt động trên một danh sách khung (hoặc một tensor video).
+Đối với các máy lấy mẫu trung bình và các máy lấy mẫu mật thiết sử dụng trong danh sách hoặc video.
 
 ```python
 import numpy as np
@@ -145,11 +145,11 @@ def sample_dense(num_frames_total, T, rng=None):
     return list(range(start, start + T))
 ```
 
-Cả hai đều quay lại`T`chỉ số mà bạn sử dụng để cắt các tensor video.
+两者都回归 `T`个索引, dùng để cắt片视频张量──
 
-### Bước 2: Một đường cơ sở 2D + pool
+### 第 2 步:二维网络加池化基线(Bước 2: Một 2D + pool cơ sở)
 
-Lấy ResNet-18 2D trên mỗi khung hình, tính năng trung bình, phân loại.
+Đối với mỗi hoạt động 2D ResNet-18, đối với các đặc điểm được trung bình phân tích, phân loại lại.
 
 ```python
 import torch
@@ -178,11 +178,11 @@ print(f"output: {model(x).shape}")
 print(f"params: {sum(p.numel() for p in model.parameters()):,}")
 ```
 
-Một mươi triệu tham số, ImageNet đã được đào tạo trước, chạy theo mỗi khung, trung bình, phân loại. Hình cơ sở này thường nằm trong vòng 5-10 điểm của các mô hình 3D thích hợp cho các nhiệm vụ có vẻ nặng  đôi khi tốt hơn, bởi vì nó sử dụng lại xương sống ImageNet mạnh hơn.
+Đối với các nhiệm vụ khác với mô hình 3 chiều thực sự, sự khác biệt này thường nằm trong 5-10 điểm phần trăm; đôi khi còn tốt hơn, vì nó đã sử dụng mạng lưới ImageNet chủ yếu mạnh hơn (Backbone).
 
-### Bước 3: Một con thùng 3D phong cách I3D
+### 第 3 步:I3D 风格的膨胀三维卷积(Bước 3: Một con thùng 3D phong cách I3D)
 
-Chuyển một con 2D duy nhất thành con 3D bằng cách lặp lại trọng lượng dọc theo một trục thời gian mới.
+沿新增时间轴重重权重,将单个二维卷积转为三维卷积──
 
 ```python
 def inflate_2d_to_3d(conv2d, time_kernel=3):
@@ -204,11 +204,11 @@ x = torch.randn(1, 3, 8, 56, 56)
 print(f"3D output shape:  {tuple(conv3d(x).shape)}")
 ```
 
-Sự phân chia của `time_kernel`giữ cường độ kích hoạt gần như không đổi  quan trọng để không phá vỡ thống kê chuẩn hàng loạt trên lần qua đầu tiên.
+Ngoài ra`time_kernel`能使 kích hoạt độ lớn để giữ không thay đổi, điều này là rất quan trọng để tránh lần đầu tiên trước tiên để tính toán phá hủy tập hợp lại.
 
-### Bước 4: Tỷ lệ nhân tố (2+1) D con
+### 第 4 步:分解式 (2+1)D卷积(Stage 4: Tỷ lệ nhân tố (2+1)D conv)
 
-Chia một con 3D thành 2D (không gian) và 1D (khiệt thời gian). cùng một lĩnh vực nhận thức, ít tham số hơn, độ chính xác tốt hơn trên một số điểm chuẩn.
+Để phân chia 3 chiều về 2 chiều về không gian và 1 chiều về thời gian, có cùng cảm giác, ít hơn các tham số, có tỷ lệ chính xác cao hơn ở một số cơ sở.
 
 ```python
 class Conv2Plus1D(nn.Module):
@@ -231,46 +231,46 @@ x = torch.randn(1, 3, 8, 56, 56)
 print(f"(2+1)D output: {tuple(c(x).shape)}")
 ```
 
-Một mạng R(2+1)D đầy đủ giống như ResNet-18 với mỗi 3x3 conv được thay thế bởi `Conv2Plus1D`- Tôi không biết.
+完整的 R(2+1) D 网络相当于把ResNet-18 trong mỗi 3x3 卷积替换为 `Conv2Plus1D`
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-Hai thư viện bao gồm các video sản xuất:
+两个库覆盖生产环境中的视频工作:
 
-- `torchvision.models.video` R(2+1)D, MViT, Swin3D với trọng lượng Kinetics được đào tạo trước.
-- `pytorchvideo`(Meta)  mẫu vườn thú, bộ tải dữ liệu cho Kinetics / SSv2 / AVA, biến đổi tiêu chuẩn.
+- `torchvision.models.video`:提供带 Kinetics 预训权重的 R(2+1) D、MViT、Swin3D,API 与图像模型相同──
+- `pytorchvideo`(Meta): cung cấp mô hình库、Kinetics / SSv2 / AVA 数据加载器和标准变换──
 
-Đối với mô hình video ngôn ngữ thị giác (video captioning, video QA), sử dụng `transformers`(`VideoMAE`- `VideoLLaMA`- `InternVideo`().
+Đối với mô hình video, ví dụ: video mô tả, video câu hỏi, sử dụng`transformers`(`VideoMAE``VideoLLaMA``InternVideo`(■)
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-video-architecture-picker.md` một lời nhắc chọn 2D + pool / I3D / (2+1) D / biến đổi dựa trên ngoại hình đối với chuyển động, kích thước bộ dữ liệu và ngân sách tính toán.
-- `outputs/skill-frame-sampler-auditor.md` một kỹ năng kiểm tra mẫu của một đường ống video và đánh dấu các lỗi phổ biến: chỉ số không bằng một, lấy mẫu không đồng đều khi `num_frames < T`, thiếu cây trồng bảo tồn hình dạng, vv
+- `outputs/prompt-video-architecture-picker.md`Theo tầm quan trọng của hình ảnh và vận động, quy mô tập hợp dữ liệu và ngân sách tính toán, chọn hai chiều mạng tích lũy / I3D / (2+1)D / Transformer's Tip Words。
+- `outputs/skill-frame-sampler-auditor.md`: kiểm tra kỹ năng của máy lấy mẫu video, đánh dấu chỉ số差一错,`num_frames < T`时采样不均、缺少保持宽高比的裁剪等常见问题──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Xét FLOPs (khoảng) cho FramePool với T=8 so với ResNet 3D kiểu I3D với T=8.
-2. **(Medium)**Tạo một bộ dữ liệu video tổng hợp: các quả bóng ngẫu nhiên di chuyển theo hướng ngẫu nhiên, được dán nhãn theo hướng chuyển động ("người trái sang phải", "người phải sang trái", "người châm ngang lên"). Đào FramePool trên nó.
-3. **(Hard)**Xây dựng một R(2+1) D-18 bằng cách thay thế mọi Conv2d trong ResNet-18 với `Conv2Plus1D`- Thổi trọng lượng của con đầu tiên từ ResNet-18 được đào tạo trước ImageNet.
+1. **（简单）**Ước tính T=8 của FramePool với T=8 của I3D 风格三维 ResNet của浮点运算量──论证为什么二维网络加池化成本低 3-5 倍──
+2. **（中等）**生成合成视频数据集:随机小球沿随机方向移动,按运动方向标注(从左到右从右到左斜向上)                                                                                                                                                                                                                                           
+3. **（困难）**将 ResNet-18 trong mỗi Conv2d  thay đổi thành `Conv2Plus1D`, xây dựng R(2+1) D-18── từ ImageNet 预训的 ResNet-18 膨胀第一个卷积的权重──在练习2的运动数据集上训练,并超过 FramePool──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| 2D + pool | "Per-frame classifier" | Run a 2D CNN on every sampled frame, average-pool features across time, classify |
-| 3D convolution | "Spatio-temporal kernel" | Kernel that convolves over (T, H, W); can model motion natively |
-| Inflation | "Lift 2D weights to 3D" | Initialise 3D conv weights by repeating a 2D conv's weights along the new time axis, then divide by kernel_T to preserve activation scale |
-| (2+1)D | "Factorised conv" | Split 3D into 2D spatial + 1D temporal; fewer parameters, extra non-linearity between |
-| Divided attention | "Time then space" | Transformer block with two attentions per layer: one over tokens at the same frame, one over tokens at the same position |
-| Clip | "T-frame window" | A sampled subsequence of T frames; the unit a video model consumes |
-| Clip vs video accuracy | "Two eval settings" | Clip = one sample per video, video = average across multiple sampled clips |
-| Kinetics | "The ImageNet of video" | 400-700 action classes, 300k+ YouTube clips, the standard video pretraining corpus |
+| 二维网络加池化（2D + pool） | “逐帧分类器” | 对每个采样帧运行二维 CNN，沿时间对特征平均池化，再分类 |
+| 三维卷积（3D convolution） | “时空卷积核” | 沿 (T, H, W) 做卷积的核，可原生建模运动 |
+| 膨胀（Inflation） | “将二维权重提升到三维” | 沿新增时间轴重复二维卷积权重以初始化三维卷积，再除以 kernel_T，保持激活尺度 |
+| (2+1)D | “分解式卷积” | 将三维拆成二维空间加一维时间；参数更少，中间增加非线性 |
+| 分离注意力（Divided attention） | “先时间后空间” | 每层有两次注意力计算的 Transformer 模块：一次针对同帧词元，一次针对同位置词元 |
+| 片段（Clip） | “T 帧窗口” | 采样得到的 T 帧子序列，是视频模型的输入单位 |
+| 片段与视频准确率（Clip vs video accuracy） | “两种评估设置” | 片段：每个视频采样一次；视频：对多个采样片段求平均 |
+| Kinetics | “视频领域的 ImageNet” | 400-700 个动作类别，300k 以上 YouTube 片段，是标准视频预训练语料 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [I3D: Quo Vadis, Action Recognition (Carreira & Zisserman, 2017)](https://arxiv.org/abs/1705.07750) giới thiệu lạm phát và bộ dữ liệu Kinetics
-- [R(2+1)D: A Closer Look at Spatiotemporal Convolutions (Tran et al., 2018)](https://arxiv.org/abs/1711.11248) con số được phân tích theo yếu tố, vẫn là một đường cơ sở mạnh mẽ
-- [TimeSformer: Is Space-Time Attention All You Need? (Bertasius et al., 2021)](https://arxiv.org/abs/2102.05095) máy biến hình video mạnh đầu tiên
-- [VideoMAE (Tong et al., 2022)](https://arxiv.org/abs/2203.12602) tự động mã hóa che giấu dự thi cho video; công thức dự thi hiện nay thống trị
+- [I3D：动作识别将走向何方（Carreira 与 Zisserman，2017）](https://arxiv.org/abs/1705.07750):介绍膨胀方法和动力学 数据集
+- [R(2+1)D：深入审视时空卷积（Tran 等，2018）](https://arxiv.org/abs/1711.11248): phân chia như khối lượng, cho đến nay vẫn là lực基线
+- [TimeSformer：只需时空注意力吗？（Bertasius 等，2021）](https://arxiv.org/abs/2102.05095):首个性能强的视频变压器
+- [VideoMAE（Tong 等，2022）](https://arxiv.org/abs/2203.12602)Video:                                                                                                                                                                                                                                                              

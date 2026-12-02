@@ -1,32 +1,32 @@
-# 3D Vision  Point Clouds & NeRFs
+# 三维视觉:点云与神经辐射场(3D Vision  Point Clouds & NeRFs)
 
-> 3D Vision có hai hương vị. đám mây điểm là sản lượng thô của cảm biến. NeRF là lĩnh vực khối lượng được học. Cả hai đều trả lời "nhiều gì là nơi trong không gian".
+> Trí hình ảnh có hai dạng: điểm mây là đầu ra ban đầu của cảm biến; trường bức xạ thần kinh là trường học được học tập.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 1 Lesson 12 (Tensor Operations)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 1 第 12 课（张量运算）
+**Time:** 约 45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Sự phân biệt giữa các biểu hiện 3D rõ ràng (màu điểm, lưới, voxel) và ngầm (trang khoảng cách ký kết, NeRF) và khi mỗi biểu hiện được sử dụng
-- Hiểu thủ thuật chức năng đối xứng của PointNet làm cho một mạng lưới thần kinh biến đổi không thay đổi trên một tập hợp các điểm không sắp xếp
-- Theo dõi một bước đi về phía trước của NeRF: đúc tia, hình ảnh quy mô, mã hóa vị trí, mật độ MLP + đầu màu
-- Sử dụng `nerfstudio`hoặc `instant-ngp`cho việc tái tạo 3D được đào tạo trước từ một bộ hình ảnh nhỏ được đặt
+- 区分显式三维表示 (点云、网格、体素) với隐式三维表示 (有符号距离场、神经辐射场), hiểu các tình huống thích hợp của riêng mình
+- Nghĩ kỹ thuật đối tượng hàm của PointNet, giải thích làm thế nào nó làm cho mạng thần kinh đối với các tập hợp điểm không có trật tự có tính không thay đổi
+- Theo dõi quá trình tiến về phía trước của trường phát xạ thần kinh: ánh sáng chiếu, nhiễm sắc thể, định vị mã hóa, mật độ và màu sắc đầu ra của nhiều tầng cảm nhận
+- Sử dụng `nerfstudio`Hoặc`instant-ngp`, từ một số hình ảnh hình ảnh nhỏ để thực hiện dựa trên mô hình huấn luyện trước
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một máy ảnh tạo ra một hình ảnh 2D. Một LIDAR tạo ra một bộ các điểm 3D mà không có thứ tự. Một đường ống dẫn cấu trúc từ chuyển động tạo ra một đám mây ít điểm khóa 3D. Một NeRF tái tạo một cảnh 3D toàn bộ từ một số hình ảnh được đặt. Tất cả những điều này là "bản cảnh" nhưng không có một trong số đó trông giống như tensor dày đặc mà một CNN muốn.
+相机产生二维图像──激光雷达(Light Detection and Ranging,LIDAR)产生一组无序三维点──运动恢复结构(Struktur from Motion)流水线产生稀疏三维关键点云──神经辐射场(Neural Radiance Field,NeRF) từ少量带位姿图像重建完整三维场景──这些都属于视觉,却都不需要像卷积神经网络(Convolutional Neural Network,CNN) 所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所
 
-Tầm nhìn 3D quan trọng bởi vì hầu hết các nhiệm vụ robot có giá trị cao đều chạy trong 3D: nắm bắt, tránh trở ngại, điều hướng, ẩn trí AR, chụp nội dung 3D. Một kỹ sư tầm nhìn chỉ hiểu hình ảnh 2D bị khóa ra khỏi phần phát triển nhanh nhất của lĩnh vực (tầm nhìn AR / VR, robot, xe tự lái, tái thiết 3D dựa trên NeRF cho bất động sản hoặc xây dựng).
+Vì vậy, hình ảnh 3 chiều rất quan trọng, bởi vì hầu hết các nhiệm vụ của máy tính có giá trị cao đều hoạt động trong 3 không gian: nắm bắt, tránh, dẫn đường, tăng cường thực tế, và các kỹ sư hình ảnh 2 chiều chỉ hiểu được những lĩnh vực phát triển nhanh nhất, bao gồm AR / thực tế ảo, VR, nội dung, máy tính, công nghệ tự lái, cũng như NeRF trong bất động sản hoặc xây dựng.
 
-Hai đại diện thống trị vì lý do khác nhau. đám mây điểm là những gì các cảm biến cung cấp cho bạn miễn phí. NeRF và những người kế nhiệm của họ (3D Gaussian splatting, SDF thần kinh) là những gì bạn nhận được khi bạn yêu cầu một mạng thần kinh để tìm hiểu một cảnh.
+两类表示因不同原因占主导地位──点云是传感器直接提供的数据;NeRF 及其后续方法(三维高斯、神经有符号距离场) 则是让神经网络学习场景后得到的表示──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Những đám mây điểm
+### 点云(Thủy điểm)
 
-Một đám mây điểm là một tập hợp không sắp xếp của N điểm trong R^3, tùy chọn mỗi điểm có các tính năng (màu, cường độ, bình thường).
+Đúng là $\mathbb{R}^3$Trung $N$个点构成的无序集合, mỗi điểm cũng có thể có đặc điểm, ví dụ như màu, cường độ, quy mô.
 
 ```
 cloud = [
@@ -37,100 +37,101 @@ cloud = [
 ]
 ```
 
-Không lưới điện, không kết nối, hai tính chất làm cho việc này khó khăn cho các mạng thần kinh:
+Không có mạng lưới, cũng không có mối quan hệ kết nối.
 
-- **Permutation invariance** đầu ra không được phụ thuộc vào thứ tự điểm.
-- **Variable N** một mô hình duy nhất phải xử lý đám mây có kích thước khác nhau.
+- **置换不变性（Permutation invariance）**: Output không thể phụ thuộc vào thứ tự.
+- **可变点数 N（Variable N）**Một mô hình phải xử lý các điểm khác nhau.
 
-PointNet (Qi et al., 2017) giải quyết cả hai với một ý tưởng: áp dụng một MLP chia sẻ cho mọi điểm, sau đó tổng hợp với một hàm đối xứng (tầm tối đa). Kết quả là một vector kích thước cố định không phụ thuộc vào thứ tự.
+PointNet ((Qi 等,2017) đã giải quyết hai vấn đề bằng một cách suy nghĩ: đối với mỗi điểm ứng dụng chia sẻ các bộ cảm nhận đa tầng của Perceptron, MLP), sử dụng lại đối với hàm hàm (最大池化) tập hợp. Kết quả là một khối lượng xích thước cố định không liên quan đến thứ tự.
 
+```math
+f(P) = \max_{p \in P} \mathop{\mathrm{MLP}}(p)
 ```
-f(P) = max_{p in P} MLP(p)
-```
 
-Đây là toàn bộ lõi của PointNet. Các biến thể sâu hơn (PointNet++, Point Transformer) thêm mẫu phân cấp và tổng hợp địa phương nhưng thủ thuật chức năng đối xứng không thay đổi.
+Đây là toàn bộ lõi của PointNet. Các biến thể sâu hơn, chẳng hạn như PointNet++、Point Transformer, đã tăng sự phân loại và tập hợp địa phương, nhưng các kỹ thuật hàm đối với vẫn không thay đổi.
 
-### Kiến trúc PointNet
+### PointNet 架构(Khảo trình kiến trúc PointNet)
 
 ```mermaid
 flowchart LR
-    PTS["N points<br/>(x, y, z)"] --> MLP1["shared MLP<br/>(64, 64)"]
-    MLP1 --> MLP2["shared MLP<br/>(64, 128, 1024)"]
-    MLP2 --> MAX["max pool<br/>(symmetric)"]
-    MAX --> FEAT["global feature<br/>(1024,)"]
-    FEAT --> FC["MLP classifier"]
-    FC --> CLS["class logits"]
+    PTS["N 个点<br/>(x, y, z)"] --> MLP1["共享 MLP<br/>(64, 64)"]
+    MLP1 --> MLP2["共享 MLP<br/>(64, 128, 1024)"]
+    MLP2 --> MAX["最大池化<br/>（对称）"]
+    MAX --> FEAT["全局特征<br/>(1024,)"]
+    FEAT --> FC["MLP 分类器"]
+    FC --> CLS["类别未归一化得分"]
 
     style MLP1 fill:#dbeafe,stroke:#2563eb
     style MAX fill:#fef3c7,stroke:#d97706
     style CLS fill:#dcfce7,stroke:#16a34a
 ```
 
-"MLP chia sẻ" có nghĩa là MLP tương tự chạy trên mọi điểm độc lập.
+ chia sẻ MLP biểu hiện cùng một MLP  độc lập xử lý mỗi điểm。 để tăng hiệu quả, có thể thực hiện 1x1 卷积 dọc theo kích thước điểm。
 
-### Các trường phát xạ thần kinh (Neural Radiance Fields - NeRF)
+### 神经辐射场(Nơ-ron X quang trường, NeRFs)
 
-NeRFs (Mildenhall et al., 2020) đã đưa ra câu hỏi "chúng ta có thể tái tạo một cảnh 3D từ N ảnh không?" và trả lời bằng một mạng thần kinh là cảnh.`(x, y, z, viewing_direction)`đến`(density, colour)`Đưa ra một cái nhìn mới là một vòng phóng xạ trên mạng này.
+NeRF(Mildenhall 等,2020) đề xuất 能否 từ N 张照片重建三维场景,并使用一个本身就是场景的神经网络回答──网络将`(x, y, z, viewing_direction)`映射为`(density, colour)`染新视角 là một vòng tròn chiếu ánh sáng của mạng.
 
 ```
 NeRF MLP:  (x, y, z, theta, phi) -> (sigma, r, g, b)
 
-To render a pixel (u, v) of a new view:
-  1. Cast a ray from the camera through pixel (u, v)
-  2. Sample points along the ray at distances t_1, t_2, ..., t_N
-  3. Query the MLP at each point
-  4. Composite the colours weighted by (1 - exp(-sigma * dt))
-  5. The sum is the rendered pixel colour
+渲染新视角的像素 (u, v)：
+  1. 从相机经过像素 (u, v) 投射一条光线
+  2. 沿光线在距离 t_1, t_2, ..., t_N 处采样
+  3. 在每个点查询 MLP
+  4. 按 (1 - exp(-sigma * dt)) 加权合成颜色
+  5. 总和即渲染像素的颜色
 ```
 
-Một mất mát so sánh pixel được hiển thị với pixel thực tại mặt đất trong hình ảnh đào tạo. Backprop thông qua bước hiển thị cập nhật MLP. Không thực tại mặt đất 3D, không có hình học rõ ràng  cảnh được lưu trữ trong trọng lượng MLP.
+损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损失函数 损数 损失函数 损数 损失函数 损数 损数 损失函数 损数 损失函数 损数 损数 损数 损数 损数 损数 损数 损数 损数 损数 损数 损数 损数
 
-### Mã hóa vị trí trong NeRF
+### NeRF 中的位置编码(Nhệp mã vị trí trong NeRF)
 
-Một cái vanilla MLP trên `(x, y, z)`Không thể đại diện cho các chi tiết tần số cao vì MLP có thiên vị về mặt quang phổ đối với tần số thấp. NeRF sửa chữa điều này bằng cách mã hóa từng phối hợp thành một vector tính năng Fourier trước MLP:
+直接输入 `(x, y, z)`MLP thông thường không thể biểu thị chi tiết频 cao, vì MLP trên tần số chuyển sang频 thấp. NeRF trong đầu vào MLP trước, sẽ mã hóa mỗi tập hợp thành 里叶特征 (Feature Fourier) để giải quyết vấn đề này:
 
-```
-gamma(p) = (sin(2^0 pi p), cos(2^0 pi p), sin(2^1 pi p), cos(2^1 pi p), ...)
-```
-
-Cho đến mức tần số L = 10. Đây là cùng một trò chơi chuyển đổi sử dụng cho các vị trí, và nó xuất hiện lại trong điều kiện thời gian phân tán (Dạy 10) Không có nó, NeRF trông mờ.
-
-### Phân tích khối lượng
-
-```
-C(r) = sum_i T_i * (1 - exp(-sigma_i * delta_i)) * c_i
-
-T_i  = exp(- sum_{j<i} sigma_j * delta_j)
-delta_i = t_{i+1} - t_i
+```math
+\gamma(p) = \left(\sin(2^0 \pi p), \cos(2^0 \pi p), \sin(2^1 \pi p), \cos(2^1 \pi p), \ldots\right)
 ```
 
-`T_i`là truyền  lượng ánh sáng tồn tại đến điểm i. `(1 - exp(-sigma_i * delta_i))`là độ không thấm ở điểm i. `c_i`là màu sắc. Pixel cuối cùng là một số lượng cân nặng dọc theo tia.
+最多使用 $L=10$个频率级别―― đây là cùng một kỹ năng xử lý vị trí của Transformer, cũng sẽ xuất hiện một lần nữa trong điều kiện thời gian của mô hình phổ biến (第十课)―― thiếu nó, kết quả của NeRF sẽ bị mờ.
 
-### Điều gì thay thế NeRF
+### 体染(Vô hình hóa khối lượng)
 
-NeRF tinh khiết chậm đào tạo (giờ) và chậm phát hiện (thứ giây mỗi hình ảnh).
+```math
+\begin{aligned}
+C(r) &= \sum_i T_i \left(1 - \exp(-\sigma_i \delta_i)\right) c_i \\[4pt]
+T_i &= \exp\left(-\sum_{j<i} \sigma_j \delta_j\right) \\
+\delta_i &= t_{i+1} - t_i
+\end{aligned}
+```
 
-- **Instant-NGP**(2022)  mã hóa lưới hash thay thế đầu vào vị trí của MLP; tàu trong giây.
-- **Mip-NeRF 360** xử lý các cảnh không giới hạn và chống liềm.
-- **3D Gaussian Splatting**(2023)  thay thế lĩnh vực khối lượng bằng hàng triệu Gaussians 3D; tàu trong vài phút, render trong thời gian thực.
+`T_i`là tỷ lệ thông qua của truyền), cho thấy có nhiều ánh sáng đến điểm $i$`(1 - exp(-sigma_i * delta_i))`Ừ $i$ng không minh bạch.`c_i`Đơn màu. Cuối cùng, hình ảnh là sự gia tăng của ánh sáng.
 
-Hầu như mọi sản phẩm NeRF thực sự vào năm 2026 thực sự là 3D Gaussian splatting. mô hình tâm lý vẫn là NeRF.
+### Phương pháp tiếp theo của NeRF (NefRF)
 
-### Các bộ dữ liệu và các chỉ số tham chiếu
+纯 NeRF 训练缓慢,需要几小时; 染染也慢,每张图像需要几秒――后续演进如下:
 
-- **ShapeNet** phân loại và phân đoạn các mô hình CAD 3D như đám mây điểm.
-- **ScanNet** Quét trong nhà thực sự để phân đoạn.
-- **KITTI** LIDAR point cloud ngoài trời cho lái xe tự động.
-- **NeRF Synthetic**- **Blended MVS** Set dữ liệu hình ảnh được đặt để tổng hợp xem.
-- **Mip-NeRF 360**bộ dữ liệu  không giới hạn cảnh thực.
+- **Instant-NGP**(2022): dùng Hash-grid Encoding để thay thế MLP's position input,数秒内训练完成──
+- **Mip-NeRF 360**: xử lý không giới hạn cảnh quan và chống ︎
+- **三维高斯泼溅（3D Gaussian Splatting）**(2023): dùng hàng triệu 3D thay thế khối lượng, vài phút trong tập luyện, thực thời gian, là hiện tại sản xuất tiêu chuẩn.
+
+Năm 2026 hầu hết các sản phẩm NeRF thực tế được sử dụng thực tế là 3D, nhưng khung hiểu vẫn là NeRF.
+
+### 数据集与基准(Dữ liệu và tiêu chuẩn)
+
+- **ShapeNet**:将三维计算机辅助设计 (CAD) mô hình
+- **ScanNet**: dùng để phân chia thực tế trong phòng quét
+- **KITTI**: dùng cho tự lái trong phòng ngoài
+- **NeRF Synthetic**- **Blended MVS**: được sử dụng trong việc tạo hình ảnh
+- **Mip-NeRF 360**Số liệu: 无界真实场景──
 
 ```figure
 nerf-rays
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Cân loại PointNet
+### 第 1 步:PointNet 分类器(Step 1: PointNet phân loại)
 
 ```python
 import torch
@@ -168,9 +169,9 @@ print(f"output: {net(pts).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Khoảng 1,6 triệu tham số, chạy với 1.024 điểm mỗi đám mây.
+Khoảng 1.6M tham số, mỗi điểm xử lý 1.024 điểm.
 
-### Bước 2: Mã hóa vị trí
+### 第 2 步:位置编码(Step 2: Mã hóa vị trí)
 
 ```python
 def positional_encoding(x, L=10):
@@ -188,9 +189,9 @@ print(f"input:  {x.shape}")
 print(f"encoded: {y.shape}     # (5, 60)")
 ```
 
-Tăng bằng `2^l * pi`cho tần số cao hơn dần.
+- Đúng rồi.`2^l * pi`, dần dần tăng tần suất.
 
-### Bước 3: NLP NeRF nhỏ
+### 第 3 步:微型 NeRF MLP(Step 3: Tiny NeRF MLP)
 
 ```python
 class TinyNeRF(nn.Module):
@@ -227,9 +228,9 @@ s, c = nerf(x, d)
 print(f"sigma: {s.shape}   rgb: {c.shape}")
 ```
 
-Giảm nhỏ so với NeRF ban đầu (có 2 thân MLP độ sâu 8).
+So với NeRF ban đầu, nó có hai MLP có độ sâu 8), mô hình này rất nhỏ, nhưng đủ để thể hiện cấu trúc.
 
-### Bước 4: Tạo hình khối lượng dọc theo một tia
+### 第 4 步:沿光线进行体染(Bước 4: Phân tích quy mô dọc theo một tia)
 
 ```python
 def volumetric_render(sigma, rgb, t_vals):
@@ -256,47 +257,47 @@ print(f"rendered colour: {rendered.tolist()}")
 print(f"depth:           {depth.item():.2f}")
 ```
 
-Một tia, 64 mẫu, tổng hợp với một pixel RGB và độ sâu.
+Một ánh sáng ∼ 64 điểm chụp, cùng trở thành một hình ảnh RGB và một giá trị độ sâu.
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-Để làm việc thực sự:
+实际工作可使用:
 
-- `nerfstudio`(Tancik et al.)  thư viện tham chiếu hiện tại cho NeRF / Instant-NGP / Gaussian Splatting.
-- `pytorch3d`(Meta)  phân biệt rendering, tiện ích point-cloud, mesh ops.
-- `open3d` xử lý đám mây điểm, đăng ký, hình ảnh hóa.
+- `nerfstudio`(Tancik 等): 当前 NeRF / Instant-NGP / 高斯 的参考库,提供命令行与网页查看器──
+- `pytorch3d`(Meta): 可微染、点云工具和网格操作。
+- `open3d`:点云处理、配准和可视化。
 
-Đối với việc triển khai, 3D Gaussian splating đã thay thế phần lớn các NeRF tinh khiết vì nó làm cho nhanh hơn 100 lần.
+Trong khi đó, NRF đã thay thế hoàn toàn bởi vì nó phát triển nhanh hơn 100 lần, và chất lượng xây dựng lại tương đương.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-3d-task-router.md` một lời nhắc hướng đến đại diện 3D đúng (hám mây điểm, lưới, voxel, NeRF, Gaussian splat) dựa trên các dữ liệu nhập và nhiệm vụ.
-- `outputs/skill-point-cloud-loader.md` một kỹ năng viết PyTorch `Dataset`cho các tệp .ply / .pcd / .xyz với chuẩn hóa, tập trung và lấy mẫu điểm đúng.
+- `outputs/prompt-3d-task-router.md`Theo nhiệm vụ và nhập dữ liệu chọn thích hợp (từ:
+- `outputs/skill-point-cloud-loader.md`:为 .ply / .pcd / .xyz 文件编写 PyTorch `Dataset`Các kỹ năng, thực hiện đúng sự tập trung và lấy điểm
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Cho thấy PointNet là không thay đổi thay đổi: chạy cùng một đám mây hai lần, một lần với các điểm trộn.
-2. **(Medium)**Thực hiện một chức năng tạo ra tia tối thiểu, với tính chất và hình ảnh của máy ảnh, tạo ra nguồn gốc và hướng tia cho mỗi pixel của hình ảnh H x W.
-3. **(Hard)**Đào tạo một TinyNeRF trên một bộ dữ liệu tổng hợp của các hình ảnh rendered của một khối màu (được tạo ra thông qua rendering phân biệt hoặc một tracer tia đơn giản). báo cáo mất rendering tại thời kỳ 1, 10, và 100.
+1. **（简单）**展示 PointNet 的置换不变性:将同一点云运行两次,其中一次打乱点的顺序――验证除浮点误差外,输出完全相同――
+2. **（中等）**Thực hiện hàm tạo ánh sáng tối thiểu, được cho một vị trí tham gia trong một máy ảnh, cho mỗi hình ảnh tạo ra ánh sáng tại điểm và hướng của H x W hình ảnh.
+3. **（困难）**Sử dụng hình ảnh màu sắc hình chữ cái 染                                                                                                                                                                                                                                                         
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Point cloud | "3D points from LIDAR" | Unordered set of (x, y, z) + optional features per point |
-| PointNet | "First neural net on point clouds" | Shared MLP per point + symmetric (max) pool; permutation-invariant by construction |
-| NeRF | "MLP that is the scene" | Network mapping (x, y, z, dir) to (density, colour); rendered by ray casting |
-| Positional encoding | "Fourier features" | Encode each coordinate into sin/cos at multiple frequencies to overcome MLP low-frequency bias |
-| Volumetric rendering | "Ray integration" | Composite samples along a ray into a single pixel using transmittance and alpha |
-| Instant-NGP | "Hash-grid NeRF" | Replaces NeRF's coordinate MLP with a multi-resolution hash grid; 100-1000x faster |
-| 3D Gaussian splatting | "Millions of Gaussians" | Scene = collection of 3D Gaussians; renders in real time, trains in minutes |
-| SDF | "Signed distance field" | Function returning signed distance to the nearest surface; another implicit representation |
+| 点云（Point cloud） | “激光雷达的三维点” | 无序的 (x, y, z) 集合，每点可附带特征 |
+| PointNet | “首个处理点云的神经网络” | 逐点共享 MLP 加对称的最大池化，结构上保证置换不变性 |
+| 神经辐射场（NeRF） | “MLP 就是场景” | 将 (x, y, z, dir) 映射到 (density, colour) 的网络，通过光线投射渲染 |
+| 位置编码（Positional encoding） | “傅里叶特征” | 将每个坐标编码为多个频率的 sin/cos，克服 MLP 的低频偏置 |
+| 体渲染（Volumetric rendering） | “光线积分” | 使用透射率与 alpha，将沿光线的样本合成为单个像素 |
+| Instant-NGP | “哈希网格 NeRF” | 用多分辨率哈希网格替换 NeRF 的坐标 MLP，速度快 100-1000 倍 |
+| 三维高斯泼溅（3D Gaussian splatting） | “数百万个高斯” | 场景等于三维高斯集合，实时渲染、数分钟训练 |
+| 有符号距离场（Signed Distance Field，SDF） | “带符号的距离场” | 返回到最近表面有符号距离的函数，是另一类隐式表示 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [PointNet (Qi et al., 2017)](https://arxiv.org/abs/1612.00593) trình phân loại biến đổi thay đổi
-- [NeRF (Mildenhall et al., 2020)](https://arxiv.org/abs/2003.08934) tờ báo đã làm cho việc tái tạo 3D từ hình ảnh trở thành vấn đề mạng thần kinh
-- [Instant-NGP (Müller et al., 2022)](https://arxiv.org/abs/2201.05989) lưới hash, tăng tốc 1000 lần
-- [3D Gaussian Splatting (Kerbl et al., 2023)](https://arxiv.org/abs/2308.04079) kiến trúc thay thế NeRF trong sản xuất
+- [PointNet（Qi 等，2017）](https://arxiv.org/abs/1612.00593): có phân loại không thay đổi tình dục
+- [NeRF（Mildenhall 等，2020）](https://arxiv.org/abs/2003.08934):将照片三维重建转化为 神经网络问题论文
+- [Instant-NGP（Müller 等，2022）](https://arxiv.org/abs/2201.05989):哈希网格,1000 倍加速
+- [三维高斯泼溅（Kerbl 等，2023）](https://arxiv.org/abs/2308.04079): thay thế NeRF trong môi trường sản xuất

@@ -1,136 +1,138 @@
-# CNNs  LeNet đến ResNet
+# 卷积神经网络: từ LeNet đến ResNet(CNN  LeNet đến ResNet)
 
-> Mỗi CNN lớn trong 30 năm qua đều là một công thức không tuyến tính với một ý tưởng mới.
+> Trong ba thập kỷ qua, mỗi CNN chính đều đã thêm một ý tưởng mới trên cùng một cách thức 卷积、非线性、下采样── theo thứ tự học những ý tưởng này──
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 3 Lesson 11 (PyTorch), Phase 4 Lesson 01 (Image Fundamentals), Phase 4 Lesson 02 (Convolutions from Scratch)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 3 第 11 课（PyTorch），阶段 4 第 01 课（图像基础），阶段 4 第 02 课（从零实现卷积）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Theo dõi dòng dõi kiến trúc LeNet-5 -> AlexNet -> VGG -> Inception -> ResNet và nêu ra ý tưởng mới duy nhất mỗi gia đình đã đóng góp
-- Thực hiện LeNet-5, một khối kiểu VGG, và ResNet BasicBlock trong PyTorch, mỗi dòng dưới 40 dòng
-- Giải thích tại sao các kết nối còn lại biến một mạng lưới 1.000 tầng từ không thể đào tạo thành hiện đại nhất
-- Đọc một xương sống hiện đại (ResNet-18, ResNet-50) và dự đoán hình dạng đầu ra, trường thụ nhận và số parameter trước khi xem nguồn
+- 理 LeNet-5 -> AlexNet -> VGG -> Inception -> Lưu ý cấu trúc của ResNet, nói ra mỗi gia đình đóng góp
+- Trong PyTorch thực hiện LeNet-5、VGG 风格模块 và ResNet BasicBlock, mỗi thực hiện không quá 40 行
+- Giải thích kết nối rác rác tại sao một mạng 1.000 tầng không thể đào tạo sẽ trở thành mạng đạt được mức độ tốt nhất
+- 阅读现代骨干网络(ResNet-18、ResNet-50), trước khi xem nguồn trước tiên dự đoán xuất dạng、 cảm giác野和参数
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Năm 2011, trình phân loại ImageNet tốt nhất đạt độ chính xác top-5 khoảng 74%. Năm 2012, AlexNet đạt 85%. Năm 2015, ResNet đạt điểm số 96%. Không có dữ liệu mới. Không có thế hệ GPU mới. Những lợi ích đến từ ý tưởng kiến trúc. Một kỹ sư tầm nhìn làm việc phải biết ý tưởng nào đến từ giấy nào bởi vì mỗi xương sống sản xuất bạn gửi vào năm 2026 là một sự kết hợp lại của những mảnh cùng đó và bởi vì các ý tưởng tiếp tục chuyển tiếp: các conv tập hợp đã đi từ CNNs đến biến đổi, kết nối dư thừa đã đi từ ResNet đến mỗi LLM hiện có, bình thường hóa lô sống trong mô hình phân phối.
+Năm 2011, tốt nhất ImageNet phân loại máy tính trước 5 tỷ lệ chính xác) khoảng 74%。 Năm 2012, AlexNet đạt 85%。 Năm 2015, ResNet đạt 96%。 không có dữ liệu mới, cũng không có thế hệ GPU mới, những tiến bộ này đến từ kiến trúc tư tưởng。 kỹ sư hình ảnh phải biết mỗi ý tưởng xuất phát từ bài luận nào, bởi vì bạn trong năm 2026 giao hàng mỗi hệ thống sản xuất, là sự tái hợp của các bộ phận này, và những ý tưởng này vẫn đang di chuyển: phân tích khối lượng từ CNN  hướng tới Transformer,残差 từ ResNet  hướng đến tất cả các mô hình ngôn ngữ lớn(Large Language Model,LLM), phân tích cũng xuất hiện trong mô hình phổ biến.
 
-Nghiên cứu các mạng này để cũng miễn dịch bạn chống lại một sai lầm phổ biến: tìm kiếm mô hình lớn nhất có sẵn khi một mạng có kích thước LeNet sẽ giải quyết vấn đề. MNIST không cần ResNet. Biết đường cong quy mô của mỗi gia đình cho bạn biết nơi ngồi trên nó.
+Theo quy trình nghiên cứu các mạng này cũng có thể tránh một sai lầm phổ biến: xác định các mạng có quy mô LeNet có thể giải quyết vấn đề, nhưng trực tiếp chọn các mô hình lớn nhất. MNIST không cần ResNet.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Bốn ý tưởng đã thay đổi tầm nhìn
+### 改变视觉的四个想法(Những ý tưởng thay đổi tầm nhìn)
 
 ```mermaid
 timeline
-    title Four ideas, four families
-    1998 : LeNet-5 : Conv + pool + FC for digits, trained on CPU, 60k params
-    2012 : AlexNet : Deeper + ReLU + dropout + two GPUs, won ImageNet by 10 points
-    2014 : VGG / Inception : 3x3 stacks (VGG), parallel filter sizes (Inception)
-    2015 : ResNet : Identity skip connections unlock 100+ layer training
+    title 四个想法，四个家族
+    1998 : LeNet-5 : 卷积 + 池化 + 全连接识别数字，CPU 训练，6 万参数
+    2012 : AlexNet : 更深网络 + ReLU + 随机失活 + 双 GPU，领先 10 个百分点赢得 ImageNet
+    2014 : VGG / Inception : 3x3 堆叠（VGG），并行的多尺寸滤波器（Inception）
+    2015 : ResNet : 恒等跳跃连接使 100 多层网络得以训练
 ```
 
-Không có gì khác trong tầm nhìn cổ điển quan trọng như bốn bước nhảy này.
+Trong lĩnh vực hình ảnh cổ điển, không có tiến bộ nào khác có thể so sánh với bốn bước này.
 
-### LeNet-5 (1998)
+### LeNet-5(1998)
 
-Yann LeCun's digit recognition. 60,000 parameter. 2 conve-pool block, 2 layer được kết nối hoàn toàn, tanh activations.
-
-```
-input (1, 32, 32)
-  conv 5x5 -> (6, 28, 28)
-  avg pool 2x2 -> (6, 14, 14)
-  conv 5x5 -> (16, 10, 10)
-  avg pool 2x2 -> (16, 5, 5)
-  flatten -> 400
-  dense -> 120
-  dense -> 84
-  dense -> 10
-```
-
-Mọi thứ mà thế giới hiện đại gọi là một CNN  biến đổi thay thế và giảm mẫu cung cấp cho một đầu phân loại nhỏ  là LeNet với nhiều lớp hơn, các kênh lớn hơn và kích hoạt tốt hơn.
-
-### AlexNet (2012)
-
-Ba thay đổi đã phá vỡ ImageNet:
-
-1. **ReLU**thay vì tanh. các gradient ngừng biến mất. đào tạo tăng tốc gấp 6 lần.
-2. **Dropout**Điều chỉnh trở thành một lớp, không phải là một thủ thuật.
-3. **Depth and width**5 lớp conve, 3 lớp dày đặc, 60M tham số, được đào tạo trên hai GPU với mô hình chia trên chúng.
-
-Hình 2 của bài báo vẫn cho thấy GPU chia thành hai dòng song song. Sự song song đó là một giải pháp phần cứng, không phải là một cái nhìn sâu sắc về kiến trúc  nhưng ba ý tưởng trên vẫn còn trong mọi mô hình bạn sử dụng.
-
-### VGG (2014)
-
-VGG hỏi: nếu bạn chỉ sử dụng 3x3 xoắn và bạn đi sâu thì sẽ xảy ra gì?
+Máy nhận dạng số của Yann LeCun, khoảng 60.000 个参数── hai khối tích hợp mô-đun、 hai tầng kết nối toàn bộ, cũng như tanh 激活── nó đã thiết lập tất cả các mô-đun kế thừa của CNN:
 
 ```
-stack:   conv 3x3 -> conv 3x3 -> pool 2x2
-repeat:  16 or 19 conv layers
+输入 (1, 32, 32)
+  卷积 5x5 -> (6, 28, 28)
+  平均池化 2x2 -> (6, 14, 14)
+  卷积 5x5 -> (16, 10, 10)
+  平均池化 2x2 -> (16, 5, 5)
+  展平 -> 400
+  全连接 -> 120
+  全连接 -> 84
+  全连接 -> 10
 ```
 
-Hai conv 3x3 thấy cùng một diện tích đầu vào 5x5 như một conv 5x5 nhưng với ít tham số hơn (2 * 9 * C^2 = 18C^2 vs 25 * C^2) và một ReLU bổ sung giữa. VGG biến quan sát này thành một kiến trúc toàn bộ. Sự đơn giản  một loại khối, lặp lại  làm cho nó trở thành điểm tham chiếu cho tất cả những gì đã đến sau đó.
+Ngày nay được gọi là cấu trúc của CNN, tức là khối lượng và các mô hình thay đổi, cuối cùng là một phân loại nhỏ tiếp theo, bản chất là tăng số tầng, mở rộng đường dẫn và cải thiện chức năng kích hoạt sau đó của LeNet.
 
-Chi phí: 138M tham số, chậm để đào tạo, đắt tiền để suy luận.
+### AlexNet(2012)
 
-### Sự khởi đầu (2014, cùng năm)
+Ba thay đổi đã cùng nhau mang lại đột phá của ImageNet:
 
-Câu trả lời của Google cho "Tôi nên sử dụng kích thước hạt nhân nào?" là: tất cả chúng, song song.
+1. 用**修正线性单元（Rectified Linear Unit，ReLU）**替代 tanh──梯度不再消失,训练加速六倍──
+2. Trong toàn kết nối sử dụng**随机失活（Dropout）**                                                                                                                                                                                                                                                              
+3. **深度和宽度**❖ 5 lớp liên kết 3 lớp liên kết 6 triệu tham số mô hình chia thành 2 GPU
+
+论文图 2 仍将 GPU 拆分成两条并行流――这种并行是硬件限制下的应对措施,而不是架构洞见,但上述三种想法仍然存在于你使用的每个模型中――
+
+### VGG(2014)
+
+VGG đặt ra câu hỏi: Nếu chỉ sử dụng 3x3 卷积,并 liên tục tăng cường mạng, sẽ xảy ra gì?
+
+```
+堆叠：   卷积 3x3 -> 卷积 3x3 -> 池化 2x2
+重复：   16 或 19 个卷积层
+```
+
+2 3x3 卷积 với 1 5x5 卷积观察 tương tự 5x5 输入区域, nhưng số参数 nhỏ hơn$2 \cdot 9 \cdot C^2 = 18C^2$Đối với$25 \cdot C^2$Trong khi đó, còn một ReLU.VGG sẽ phát triển quan sát này thành một cấu trúc hoàn chỉnh.
+
+Giá cả là 1,38 tỷ đô la, tập luyện chậm, tăng giá cao.
+
+### Tiến hành, cùng năm)
+
+Đối với  nên sử dụng nhiều khối lượng, Google trả lời là: tất cả các loại  dùng,并行运行.
 
 ```mermaid
 flowchart LR
-    IN["Input feature map"] --> A["1x1 conv"]
-    IN --> B["3x3 conv"]
-    IN --> C["5x5 conv"]
-    IN --> D["3x3 max pool"]
-    A --> CAT["Concatenate<br/>along channel axis"]
+    IN["输入特征图"] --> A["1x1 卷积"]
+    IN --> B["3x3 卷积"]
+    IN --> C["5x5 卷积"]
+    IN --> D["3x3 最大池化"]
+    A --> CAT["沿通道轴<br/>拼接"]
     B --> CAT
     C --> CAT
     D --> CAT
-    CAT --> OUT["Next block"]
+    CAT --> OUT["下一模块"]
 
     style IN fill:#dbeafe,stroke:#2563eb
     style CAT fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Mỗi nhánh chuyên về 1x1 cho việc trộn kênh, 3x3 cho kết cấu địa phương, 5x5 cho các mẫu lớn hơn, tập hợp cho các tính năng thay đổi thay đổi và concat cho phép lớp tiếp theo chọn bất kỳ nhánh nào hữu ích.
+Các phân đoạn có chiều dài: 1x1  đường hỗn hợp, 3x3  nắm bắt cấu trúc cơ sở, 5x5  nắm bắt mô hình lớn hơn, 池化提取平移不变特征──拼接让下层选择有用的分支──Inception v1 在每个分支内部使用 1x1卷积作为瓶,将参数控制在合理范围──
 
-### Vấn đề phân rã
+### 退化问题 (vấn đề phân rã)
 
-Vào năm 2015, VGG-19 đã hoạt động và VGG-32 không. Độ sâu được cho là giúp đỡ, nhưng sau ~ 20 lớp cả huấn luyện và mất kiểm tra trở nên tồi tệ hơn.
+Đến năm 2015, VGG-19 có thể làm việc, VGG-32 không làm việc. Độ sâu nguyên thủy nên có ích, nhưng sau khoảng 20 tầng, việc đào tạo và thử nghiệm mất mát đều thay đổi.
 
 ```
-Plain deep network:
+普通深层网络：
   y = f_L( f_{L-1}( ... f_1(x) ... ) )
 
-Gradient wrt early layer:
+相对于早期层的梯度：
   dL/dW_1 = dL/dy * df_L/df_{L-1} * ... * df_2/df_1 * df_1/dW_1
 
-Each multiplicative term has magnitude roughly (weight magnitude) * (activation gain).
-Stack 100 of them with gains < 1 and the gradient is effectively zero.
+每个相乘项的量级大致为（权重量级）*（激活增益）。
+当增益 < 1 时，堆叠 100 项后，梯度实际上就变为零。
 ```
 
-VGG hoạt động ở 19 lớp vì chuẩn hàng loạt (được xuất bản cùng lúc) giữ hoạt động được quy mô tốt.
+VGG có thể hoạt động trong 19 tầng, vì các khối được xuất bản trong cùng kỳ này đã được bình thường hóa, để giá trị hoạt động duy trì một mức độ hợp lý.
 
-### ResNet (2015)
+### ResNet(2015)
 
-Anh ấy, Zhang, Ren, Sun đề xuất một thay đổi sửa chữa mọi thứ:
+Anh Zhang Ren Sun đề xuất một thay đổi, giải quyết những vấn đề này:
 
+```math
+\begin{aligned}
+\text{standard block:} \quad & y = F(x) \\
+\text{residual block:} \quad & y = F(x) + x
+\end{aligned}
 ```
-standard block:   y = F(x)
-residual block:   y = F(x) + x
-```
 
-- `+ x`nghĩa là lớp luôn có thể chọn không làm gì khi lái xe `F(x)`Một ResNet 1000 lớp bây giờ là tối đa như một mạng 1 lớp, bởi vì mỗi khối bổ sung có một cửa ngõ thoát tầm thường. Với sự đảm bảo đó, người tối ưu sẵn sàng để làm cho mỗi khối * một chút * hữu ích  và một chút hữu ích, xếp chồng lên 100 lần, là hiện đại nhất.
+`+ x`Ý nghĩa là lớp này luôn có thể được thông qua.`F(x)`变为零来选择什么都不做――现在,1000层 ResNet 最差也不会比单层网络差,因为 mỗi khối bổ sung có một con đường thoát đơn giản. Với sự đảm bảo này, trình tối ưu hóa sẽ có thể làm cho mỗi khối chơi* một điểm* tác dụng; tác dụng này được chồng lên 100 lần, đạt được mức tốt nhất.
 
 ```mermaid
 flowchart LR
-    X["Input x"] --> F["F(x)<br/>conv + BN + ReLU<br/>conv + BN"]
-    X -.->|identity skip| PLUS(["+"])
+    X["输入 x"] --> F["F(x)<br/>卷积 + BN + ReLU<br/>卷积 + BN"]
+    X -.->|恒等跳跃连接| PLUS(["+"])
     F --> PLUS
     PLUS --> RELU["ReLU"]
     RELU --> OUT["y"]
@@ -140,26 +142,26 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Hai biến thể của khối xuất hiện khắp nơi:
+两种模块变体随处可见:
 
-- **BasicBlock**(ResNet-18, ResNet-34): hai con 3x3 con, bỏ qua cả hai.
-- **Bottleneck**(ResNet-50, -101, -152): 1x1 xuống, 3x3 trung, 1x1 lên, bỏ qua ba.
+- **基本模块（BasicBlock）**(ResNet-18、ResNet-34): 2 3x3 卷积, nhảy 连接跨越二者──
+- **瓶颈模块（Bottleneck）**(ResNet-50、-101、-152)::1x1 降维、3x3 中间处理、1x1 升维, nhảy nối跨越三者──通道数高时成本更低──
 
-Khi skip phải vượt qua một mẫu xuống (trước =2), con đường nhận dạng được thay thế bằng một con đường 1x1 bước = 2 để phù hợp với hình dạng.
+Khi nhảy nối cần phải跨越下采样 (stride=2) thì,恒等路径 được thay thế bằng 1x1 卷积 của step=2,以匹配形状──
 
-### Tại sao các chất còn lại quan trọng hơn tầm nhìn
+### 残差为何不仅影响视觉 (Tại sao các dư thừa quan trọng hơn tầm nhìn)
 
-Ý tưởng không thực sự là về phân loại hình ảnh. Nó là về việc biến các mạng lưới sâu từ "các ngón tay của bạn và hy vọng gradient sống sót" thành một công cụ kỹ thuật đáng tin cậy, có thể mở rộng. Mỗi biến thể bạn sẽ đọc về giai đoạn tiếp theo có kết nối skip chính xác giống nhau trong mỗi khối.
+Ý tưởng này thực sự không chỉ về phân loại hình ảnh, mà là chuyển mạng hầm từ  chỉ có thể cầu nguyện để tồn tại  thành công cụ kỹ thuật đáng tin cậy  có thể mở rộng .
 
 ```figure
 pooling
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: LeNet-5
+### 第 1 步:LeNet-5(Bước 1: LeNet-5)
 
-Một mạng LeNet trung thành, hoạt động Tanh, hợp tác trung bình.`nn.CrossEntropyLoss`xuống dòng nước thay vì các kết nối Gaussian ban đầu.
+Một điều chỉnh hiện đại đơn giản và trung thực với thiết kế ban đầu của LeNet:tanh 激活、平均池化──唯一的现代化调整,正在下游使用`nn.CrossEntropyLoss`, chứ không phải là kết nối cao nguyên.
 
 ```python
 import torch
@@ -190,11 +192,11 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Tạo sản lượng dự kiến: `output: torch.Size([1, 10])`- `params: 61,706`Đó là toàn bộ bộ phân loại chữ số bắt đầu tầm nhìn hiện đại.
+预期输出:`output: torch.Size([1, 10])``params: 61,706`Đó là khởi đầu của bộ phân loại số hoàn chỉnh của hiện đại.
 
-### Bước 2: Một khối VGG
+### 第 2 步:VGG 模块(Bước 2: Một khối VGG)
 
-Một khối tái sử dụng: hai con 3x3, ReLU, batch chuẩn, tối đa hồ bơi.
+Một mô-đun có thể sử dụng được: hai 3x3 卷积、ReLU、批归归归归归归归归归归最大池归归归──
 
 ```python
 class VGGBlock(nn.Module):
@@ -234,11 +236,11 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Ba khối VGG trên CIFAR, một hồ bơi thích ứng, một lớp tuyến tính. ~ 290k tham số.
+Đối với các bước nhập kích thước CIFAR sử dụng ba mô-đun VGG, tái nối tự thích ứng và một lớp tính, khoảng 290.000 tham số, đủ để xử lý CIFAR-10:
 
-### Bước 3: Một ResNet BasicBlock
+### 第 3 步:ResNet 基本模块(Bước 3: Một ResNet BasicBlock)
 
-Các khối xây dựng cốt lõi của ResNet-18 và ResNet-34.
+Các mô-đun cấu trúc cốt lõi của ResNet-18 và ResNet-34:
 
 ```python
 class BasicBlock(nn.Module):
@@ -263,11 +265,11 @@ class BasicBlock(nn.Module):
         return F.relu(out)
 ```
 
-`bias=False`trên các lớp conv là một quy ước chuẩn hàng loạt  Bias của BN đã xử lý sự thiên vị, vì vậy mang theo sự thiên vị conv cũng là một sự lãng phí.`shortcut`Chỉ cần một con conv thực khi bước hoặc số lượng kênh thay đổi; nếu không nó là một danh tính không hoạt động.
+卷积层 cài đặt `bias=False`Có một số phần tử beta của BN đã được xử lý, phần tử phụ còn lại sẽ bị lãng phí.`shortcut`Chỉ cần có một khối lượng thực sự khi thay đổi bước hoặc số đường dẫn, nếu không thì không làm bất kỳ thay đổi nào trong các bản đồ như vậy.
 
-### Bước 4: Một ResNet nhỏ
+### 第 4 步:小型 ResNet(Bước 4: Một ResNet nhỏ)
 
-Lắp bốn nhóm BasicBlocks để có được ResNet hoạt động cho các đầu vào kích thước CIFAR.
+堆叠四组 BasicBlock, được能处理 CIFAR 尺寸输入的ResNet
 
 ```python
 class TinyResNet(nn.Module):
@@ -308,11 +310,11 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-4 nhóm gồm 2 khối mỗi nhóm. bước 2 ở đầu nhóm 2, 3, 4. số lượng kênh tăng gấp đôi ở mỗi mẫu xuống. khoảng 2,8M tham số. Đó là công thức tiêu chuẩn để cân bằng sạch lên ResNet-152.
+Bốn nhóm, mỗi nhóm hai mô-đun.
 
-### Bước 5: So sánh hiệu quả từ tham số đến tính năng
+### 第 5 步: So sánh các参数 với hiệu quả đặc điểm (Phase 5: So sánh hiệu quả từ tham số đến tính năng)
 
-Lấy cùng một đầu vào qua cả ba mạng và so sánh số lượng tham số.
+让同样输入通过三个网络, so sánh số lượng.
 
 ```python
 def summary(name, net, x):
@@ -326,11 +328,11 @@ summary("MiniVGG",    MiniVGG(),      x)
 summary("TinyResNet", TinyResNet(),   x)
 ```
 
-Ba mô hình, ba thời đại, ba thứ tự lớn trong số lượng tham số. để chính xác CIFAR-10, bạn cần khoảng: LeNet 60%, MiniVGG 89%, TinyResNet 93% sau một vài thời gian đào tạo.
+Ba mô hình, ba thời đại, ba số lượng các tham số. Sau vài vòng đào tạo, CIFAR-10 tỷ lệ xác thực lớn:
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`torchvision.models`cho bạn các phiên bản được đào tạo trước tất cả các điều trên. chữ ký cuộc gọi là giống nhau trên tất cả các gia đình, đó chính là điểm của trừu tượng xương sống.
+`torchvision.models`提供上述所有模型的预训练版本──不同家族使用相同调用签名, đây chính là ý nghĩa của 骨干网络抽象──
 
 ```python
 from torchvision.models import resnet18, ResNet18_Weights, vgg16, VGG16_Weights
@@ -347,9 +349,9 @@ v16.eval()
 print(f"VGG-16   params: {sum(p.numel() for p in v16.parameters()):,}")
 ```
 
-ResNet-18 có 11,7M tham số. VGG-16 có 138M. Độ chính xác tương tự như ImageNet top-1 (69,8% so với 71,6%). Kết nối dư thừa mua bạn một chiến thắng hiệu quả tham số 12x. Đó là lý do tại sao các biến thể ResNet thống trị từ năm 2016 cho đến khi ViT đến năm 2021 và vẫn thống trị triển khai trong thế giới thực nơi tính toán là hạn chế.
+ResNet-18 có 1.170 triệu tham số, VGG-16 có 1.38 tỷ, cả hai của ImageNet 首选准确率 (Top-1 chính xác) gần nhau, tương đương là 69.8% và 71.6%──残差连接带来12 lần tăng hiệu quả tham số. Do đó, các biến thể ResNet từ năm 2016 đã thống trị đến năm 2021 ViT xuất hiện, và vẫn chiếm ưu thế trong việc thực hiện triển khai hạn chế trong tính toán.
 
-Đối với việc học chuyển, công thức luôn giống nhau: tải trước khi được huấn luyện, đóng băng xương sống, thay thế đầu phân loại.
+迁移学习 (tiến đổi học tập) 配方始终相同:加载预训模型、结骨干网络、替换分类头──
 
 ```python
 for p in r18.parameters():
@@ -357,37 +359,37 @@ for p in r18.parameters():
 r18.fc = nn.Linear(r18.fc.in_features, 10)
 ```
 
-Bây giờ bạn có một phân loại CIFAR lớp 10 thừa hưởng các đại diện ImageNet trả tiền.
+Chỉ cần 3 bước, bạn sẽ có được một lớp CIFAR phân loại, kế thừa ImageNet  đào tạo vào các biểu tượng thay đổi.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-backbone-selector.md` một lời nhắc chọn đúng gia đình CNN (LeNet/VGG/ResNet/MobileNet/ConvNeXt) cho một nhiệm vụ, kích thước bộ dữ liệu và ngân sách tính toán.
-- `outputs/skill-residual-block-reviewer.md` một kỹ năng đọc một mô-đun PyTorch và đánh dấu sai lầm skip-connection (không có đường tắt khi thay đổi bước, lệnh kích hoạt đường tắt, vị trí BN tương đối với việc bổ sung).
+- `outputs/prompt-backbone-selector.md`Theo nhiệm vụ, quy mô tập dữ liệu và ngân sách tính toán chọn lựa phù hợp CNN Gia đình (LeNet/VGG/ResNet/MobileNet/ConvNeXt)
+- `outputs/skill-residual-block-reviewer.md`Đọc: 模块, đánh dấu nhảy kết nối sai lầm kỹ năng, bao gồm bước thay đổi khi thiếu đường lối chia rẽ, đường lối kích hoạt thứ tự, cũng như BN đối với vị trí của thêm.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Đếm tham số bằng tay cho `TinyResNet`Lớp theo lớp. So sánh với `sum(p.numel() for p in net.parameters())`Phần lớn ngân sách các tham số đi đâu  convs, BN, hoặc đầu phân loại?
-2. **(Medium)**Thực hiện khối nút thắt chai (1x1 -> 3x3 -> 1x1 với skip) và sử dụng nó để xây dựng một mạng ResNet-50 kiểu cho CIFAR. So sánh các tham số so với `TinyResNet`- Tôi không biết.
-3. **(Hard)**Tắt kết nối skip khỏi `BasicBlock`, đào tạo một mạng "đơn" 34 khối và một ResNet 34 khối trên CIFAR-10 trong 10 thời kỳ mỗi. Lãng mất tập vs thời kỳ cho cả hai. Tái tạo kết quả He et al. Hình 1 nơi mạng sâu đơn giản hội tụ với tổn thất cao hơn so với đôi hèn hơn của nó.
+1. **（简单）**手工 từng tầng计算`TinyResNet`               `sum(p.numel() for p in net.parameters())`So sánh: Phần lớn ngân sách các tham số được chi tiêu trên khối lượng, BN hay phân loại?
+2. **（中等）**实现瓶模块(1x1 -> 3x3 -> 1x1,带跳连接), sử dụng nó xây dựng cho CIFAR's ResNet-50 风格网络──与`TinyResNet`So sánh số lượng:
+3. **（困难）**Từ `BasicBlock`Trung chuyển nhảy kết nối, trên CIFAR-10 trên phân biệt đào tạo 34 模块 của普通网络 và 34 模块 của ResNet, mỗi đào tạo 10 个轮次―― vẽ hai training mất mát轮次随着变化的曲线――复现 He 等人图 1 kết quả: 普通深层网络收收到的损失高于对应的浅层网络――
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Backbone | "The model" | The stack of convolutional blocks that produces the feature map fed to the task head |
-| Residual connection | "Skip connection" | `y = F(x) + x`; lets the optimiser learn identity by setting F to zero, which makes arbitrary depth trainable |
-| BasicBlock | "Two 3x3 convs with a skip" | The ResNet-18/34 building block: conv-BN-ReLU-conv-BN-add-ReLU |
-| Bottleneck | "1x1 down, 3x3, 1x1 up" | The ResNet-50/101/152 block; cheap at high channel counts because the 3x3 runs on a reduced width |
-| Degradation problem | "Deeper is worse" | Past ~20 plain conv layers, both training and test error increase; solved by residual connections, not by more data |
-| Stem | "The first layer" | The initial conv that converts 3-channel input into the base feature width; usually 7x7 stride 2 for ImageNet, 3x3 stride 1 for CIFAR |
-| Head | "The classifier" | The layers after the final backbone block: adaptive pool, flatten, linear(s) |
-| Transfer learning | "Pretrained weights" | Loading a backbone trained on ImageNet and fine-tuning only the head on your task |
+| 骨干网络（Backbone） | “模型” | 产生特征图并将其送入任务头的卷积模块堆叠 |
+| 残差连接（Residual connection） | “跳跃连接” | `y = F(x) + x`；让优化器通过将 F 设为零学到恒等映射，使任意深度可以训练 |
+| 基本模块（BasicBlock） | “两个 3x3 卷积加跳跃连接” | ResNet-18/34 的模块：卷积、BN、ReLU、卷积、BN、相加、ReLU |
+| 瓶颈模块（Bottleneck） | “1x1 降维、3x3、1x1 升维” | ResNet-50/101/152 的模块；3x3 在较窄通道上运行，因此通道数高时成本低 |
+| 退化问题（Degradation problem） | “越深越差” | 超过约 20 个普通卷积层后，训练与测试误差都增大；靠残差连接而非更多数据解决 |
+| 输入干层（Stem） | “第一层” | 将三通道输入转换为基础特征宽度的初始卷积；ImageNet 通常用 7x7、步幅 2，CIFAR 用 3x3、步幅 1 |
+| 任务头（Head） | “分类器” | 最后一个骨干模块之后的层：自适应池化、展平、一个或多个线性层 |
+| 迁移学习（Transfer learning） | “预训练权重” | 加载在 ImageNet 上训练的骨干网络，只针对当前任务微调任务头 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Deep Residual Learning for Image Recognition (He et al., 2015)](https://arxiv.org/abs/1512.03385) bài báo ResNet; mỗi con số là đáng để nghiên cứu
-- [Very Deep Convolutional Networks (Simonyan & Zisserman, 2014)](https://arxiv.org/abs/1409.1556) giấy VGG; vẫn là tài liệu tham khảo tốt nhất cho "tại sao 3x3"
-- [ImageNet Classification with Deep CNNs (Krizhevsky et al., 2012)](https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html) AlexNet; tờ báo kết thúc thời đại sản xuất tính năng bằng tay
-- [Going Deeper with Convolutions (Szegedy et al., 2014)](https://arxiv.org/abs/1409.4842) Sự khởi đầu v1; ý tưởng lọc song song vẫn xuất hiện trong các bộ biến đổi tầm nhìn
+- [用于图像识别的深度残差学习（He 等，2015）](https://arxiv.org/abs/1512.03385): ResNet 论文, mỗi张图都值得研究
+- [极深卷积网络（Simonyan 与 Zisserman，2014）](https://arxiv.org/abs/1409.1556):VGG 论文, vẫn còn hiểu tại sao sử dụng 3x3 là tài liệu tốt nhất
+- [使用深度 CNN 进行 ImageNet 分类（Krizhevsky 等，2012）](https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html)AlexNet,终结手工特征时代的论文
+- [用卷积走向更深网络（Szegedy 等，2014）](https://arxiv.org/abs/1409.4842):Inception v1, trong đó các ý tưởng của 波器 vẫn xuất hiện trong 视觉变压器 中

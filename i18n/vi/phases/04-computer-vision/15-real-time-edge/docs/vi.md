@@ -1,38 +1,38 @@
-# Khán giả thời gian thực  Lập khẩu cạnh
+# 实时视觉:边缘部署(Tầm nhìn thời gian thực  Việc triển khai cạnh)
 
-> Kết luận cạnh là kỷ luật để có được một mô hình 90 độ chính xác chạy với tốc độ 30 fps trên một thiết bị có 2 GB RAM.
+> 边缘推理研究如何让准确率为90%模型,运行在只有2GB内存设备上每秒30.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 04 (Image Classification), Phase 10 Lesson 11 (Quantization)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 04 课（图像分类），阶段 10 第 11 课（量化）
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đo độ trễ suy luận, bộ nhớ đỉnh và dung lượng cho bất kỳ mô hình PyTorch nào, và đọc FLOPs / params / trade-off độ trễ
-- Phân tích mô hình thị giác đến INT8 bằng cách sử dụng định lượng sau khi đào tạo của PyTorch và xác minh sự mất độ chính xác < 1%
-- Xuất khẩu sang ONNX và biên soạn bằng ONNX Runtime hoặc TensorRT; nêu tên ba lỗi xuất khẩu phổ biến nhất và sửa chữa chúng
-- Giải thích khi nào nên chọn MobileNetV3, EfficientNet-Lite, ConvNeXt-Tiny, hoặc MobileViT cho hạn chế cạnh
+-  đo bất kỳ PyTorch  mô hình của suy luận trì hoãn 峰值内存和吞吐量,并理解浮点运算量、参数与延迟的权衡
+- Sử dụng PyTorch  luyện tập sau khi định lượng sẽ mô hình hình ảnh định lượng là INT8,并验证准确率损失 < 1%
+- 导出为 ONNX, sử dụng ONNX Runtime hoặc TensorRT 编译;列举三类最常见的导出失败及修复方法
+- 解释在何种边缘约束下选择 MobileNetV3、EfficientNet-Lite、ConvNeXt-Tiny hoặc MobileViT
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mô hình tầm nhìn thời gian đào tạo là một con quái vật điểm nổi. 100M tham số, 10 GFLOP mỗi lần đi trước, 2 GB VRAM. Không có điều gì trong đó phù hợp với điện thoại, đơn vị thông tin giải trí của xe hơi, máy ảnh công nghiệp hoặc máy bay không người lái. Việc vận chuyển một hệ thống tầm nhìn có nghĩa là phù hợp với các dự đoán tương tự vào ngân sách nhỏ hơn 100 lần.
+Mô hình hình học tập là: 1M: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m: 1m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m:m
 
-Ba nút làm hầu hết công việc: lựa chọn mô hình (một kiến trúc nhỏ hơn với cùng một công thức), định lượng (INT8 thay vì FP32) và thời gian chạy suy luận (ONNX Runtime, TensorRT, Core ML, TFLite).
+Ba điều chỉnh dự án chịu trách nhiệm phần lớn công việc: mô hình chọn, tức là cùng một chương trình đào tạo với cấu trúc nhỏ hơn; định lượng, tức là sử dụng INT8 thay thế FP32; suy nghĩ khi chạy, bao gồm ONNX Runtime、TensorRT、Core ML、TFLite;; đưa chúng vào lựa chọn, quyết định kết quả là trình bày trên trạm làm việc, hoặc có thể được giao trên một mô hình máy tính 30 USD.
 
-Bài học này đặt kỷ luật đo trước (bạn không thể tối ưu hóa những gì bạn không thể đo), sau đó đi bộ ba nút. Mục tiêu không phải là học mọi thời gian chạy cạnh mà là biết những đòn bẩy nào tồn tại và làm thế nào để xác minh mỗi đòn bẩy làm theo ý tưởng của bạn.
+Bài học này bắt đầu xây dựng quy tắc đo lường, vì không thể đo lường được không thể tối ưu hóa, tiếp tục giới thiệu ba quy tắc này một cách tiến bộ. Mục tiêu không phải là học được tất cả các hoạt động bên lề, mà là biết có những phương tiện, và làm thế nào để xác minh hiệu quả thực tế của mỗi phương tiện.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ba ngân sách
+### 三项预算 (Tri ngân sách)
 
 ```mermaid
 flowchart LR
-    M["Model"] --> LAT["Latency<br/>ms per image"]
-    M --> MEM["Memory<br/>peak MB"]
-    M --> PWR["Power<br/>mJ per inference"]
+    M["模型"] --> LAT["延迟<br/>每张图像的毫秒数"]
+    M --> MEM["内存<br/>峰值 MB"]
+    M --> PWR["能耗<br/>每次推理的毫焦耳数"]
 
-    LAT --> SHIP["Ship / no-ship<br/>decision"]
+    LAT --> SHIP["交付 / 不交付<br/>决策"]
     MEM --> SHIP
     PWR --> SHIP
 
@@ -41,74 +41,74 @@ flowchart LR
     style PWR fill:#dbeafe,stroke:#2563eb
 ```
 
-- **Latency**: p50, p95, p99. Chỉ trung bình p50 che giấu hành vi đuôi quan trọng cho hệ thống thời gian thực.
-- **Peak memory**: mức tối đa mà thiết bị nhìn thấy, không phải là mức trung bình ổn định.
-- **Power / energy**: hàng triệu giọt mỗi suy luận trên một thiết bị chạy pin.
+- **延迟（Latency）**:p50、p95、p99── chỉ báo p50(hoặc giá trị trung bình) sẽ che giấu các hành vi cuối cùng quan trọng của hệ thống thực tế──
+- **峰值内存（Peak memory）**: giá trị lớn nhất xuất hiện trong vận hành thiết bị, thay vì giá trị trung bình ổn định.
+- **功率与能耗（Power / energy）**Số lượng điện tử sử dụng mỗi lần sử dụng:
 
-Một bảng của (chương tự, độ trễ, bộ nhớ, độ chính xác) là những gì mà một quyết định cạnh được thực hiện.
+边缘部署 dựa trên các quyết định của mô hình, độ trì hoãn, bộ nhớ, tỷ lệ tương đương chính xác.
 
-### Thiết kế đo lường
+### 测量规范(Phân tích đo lường)
 
-Ba quy tắc mà mọi hồ sơ cạnh phải tuân thủ:
+Mỗi phân tích hiệu suất cạnh tranh đều phải tuân thủ ba quy tắc:
 
-1. **Warm up**mô hình với 5-10 con đốm đi trước trước khi đo lường. kho lưu trữ lạnh và biên soạn JIT tạo ra số đầu tiên không đại diện.
-2. **Synchronise**Lượng tải GPU với `torch.cuda.synchronize()`Nếu không có nó bạn đo lường phát phát hạt nhân, không phải thực hiện hạt nhân.
-3. **Fix input sizes**độ trễ ở 224x224 không phải là độ trễ ở 512x512.
+1. 测量前, dùng 5-10 lần ảo nhập trước**预热（Warm up）**模型──冷缓存与即时编译(Just-in-Time Compilation,JIT) sẽ dẫn đến số không có đại diện chính thức──
+2. Trong thời gian sử dụng`torch.cuda.synchronize()` **同步（Synchronise）**GPU 工作负载──否则测到 là内核分发, chứ không phải là内核执行──
+3. sẽ**输入尺寸固定（Fix input sizes）**Để sản xuất phân giải: 224x224 của độ chậm không bằng với 512x512 của độ chậm.
 
-### FLOPs như một đại diện
+### Użu浮点运算量作近似指标(FLOPs như là một đại diện)
 
-FLOPs (phản ứng điểm nổi theo suy luận) là một proxy rẻ tiền, độc lập với thiết bị cho độ trễ. hữu ích cho so sánh kiến trúc, gây hiểu lầm như đồng hồ tường tuyệt đối. Một mô hình với 10% FLOPs nhiều hơn có thể nhanh hơn 2 lần trong thực tế vì nó sử dụng các ops thân thiện với phần cứng (các conv sâu biên soạn tốt, conv lớn 7x7 không).
+Phân tích vận hành điểm nổi (FLOPs) chỉ số vận hành điểm nổi mỗi lần được suy đoán, là chi phí thấp và không liên quan đến thiết bị chậm trễ gần như chỉ số. Nó phù hợp với so sánh cấu trúc, nhưng được coi là một sai lầm thực tế.
 
-Quy tắc: sử dụng FLOP để tìm kiếm kiến trúc, sử dụng độ trễ trên thiết bị để đưa ra quyết định triển khai.
+原则: cấu trúc tìm kiếm sử dụng FLOP,部署决策使用设备实测延迟──
 
-### Số lượng trong một đoạn
+### 一段话理解量化(Quantization trong một đoạn)
 
-Thay thế trọng lượng và kích hoạt FP32 bằng INT8. kích thước mô hình giảm 4x, băng thông bộ nhớ giảm 4x, tính toán giảm 2-4x trên phần cứng có lõi INT8 (mỗi SoC di động hiện đại, mọi GPU NVIDIA với Tensor Cores).
+将 32 位浮点(FP32) trọng lượng và kích hoạt thay thế thành 8 位整数(INT8);; mô hình kích thước giảm 4 lần, nhu cầu lưu trữ giảm 4 lần, trong hỗ trợ phần cứng trong lõi của INT8 tính toán giảm 2-4 lần, bao gồm tất cả các hệ thống di động hiện đại trên Chip,SoC) và GPU NVIDIA của带 Tensor Core;;
 
-Các loại:
+类型:
 
-- **Dynamic** trọng lượng lượng tử đến INT8, kích hoạt tính toán bằng FP.
-- **Static (post-training)** trọng lượng lượng + kích hoạt hiệu chuẩn trong một bộ hiệu chuẩn nhỏ.
-- **Quantisation-aware training (QAT)** mô phỏng số lượng trong quá trình đào tạo để mô hình học tập xung quanh nó.
+- **动态量化（Dynamic）**: quyền trọng lượng hóa cho INT8, kích hoạt sử dụng浮点计算―― đơn giản, nhưng tăng tốc hạn chế――
+- **静态量化，训练后（Static, post-training）**: định lượng trọng lượng,并 sử dụng các tập hợp định lượng nhỏ.
+- **量化感知训练（Quantisation-Aware Training，QAT）**: training time模拟量化,让模型学会适应量化──准确率最好,但需要有标签数据──
 
-Đối với thị lực, định lượng tĩnh sau khi đào tạo mang lại 95% lợi ích với 5% nỗ lực.
+Đối với hình ảnh, tập luyện sau tĩnh lượng hóa với 5% lượng công việc nhận được 95% lợi ích. Chỉ có tập luyện sau lượng hóa (PTQ) chỉ có thể sử dụng QAT khi mất tích tỷ lệ xác thực của Post-Training Quantization (PTQ) không thể chấp nhận được.
 
-### Phân cắt và chưng cất
+### 剪枝与蒸(Tạo và chưng cất)
 
-- **Pruning** loại bỏ các trọng lượng không quan trọng (dựa trên độ lớn) hoặc kênh (dự cấu trúc).
-- **Distillation** đào tạo một học sinh nhỏ để bắt chước các logit của một giáo viên lớn.
+- **剪枝（Pruning）**Đánh nặng không quan trọng, theo giá trị đánh giá, hoặc chuyển thông, tức là cấu trúc cắt ránh.
+- **蒸馏（Distillation）**: trained小型学生模型模仿大型教师模型的未归化分分 (Logits) :trenning小型学生模型模仿大型教师模型的未归化分 (未归化分) :trenning小型学生模型模仿大型教师模型的未归化分 (未归化分) :trenning小型学生模型模型模仿大型教师模型的未归化分 (未归化分) :trenning小型学生模型模仿大型教师模型的未归化分 (未归化分) :Logits) :通常能恢复缩小模型损失的大部分准确率,是生产边缘模型的标准方法:
 
-### Thời gian chạy suy luận
+### 推理运行时(Các thời gian chạy suy luận)
 
-- **PyTorch eager** chậm, không dùng để triển khai.
-- **TorchScript** di sản.`torch.compile`và xuất khẩu ONNX.
-- **ONNX Runtime**CPU, CUDA, CoreML, TensorRT, OpenVINO đều có các nhà cung cấp ONNX.
-- **TensorRT** NVIDIA's compiler. độ trễ tốt nhất trên các GPU NVIDIA (workstation và Jetson).
-- **Core ML** Thời gian chạy của Apple cho iOS/macOS.`.mlmodel`hoặc `.mlpackage`- Tôi không biết.
-- **TFLite** Thời gian chạy của Google cho Android/ARM.`.tflite`- Tôi không biết.
-- **OpenVINO** Thời gian chạy của Intel cho CPU/VPU.`.xml`+ `.bin`- Tôi không biết.
+- **PyTorch 即时执行（Eager）**:慢,不适合部署, chỉ dùng để phát triển.
+- **TorchScript**: Old方案, đã được `torch.compile`Với ONNX 导出取代:
+- **ONNX Runtime**:中立运行时──CPU、CUDA、CoreML、TensorRT、OpenVINO 都有ONNX 执行提供程序(Provider)──从这里开始──
+- **TensorRT**NVIDIA 编译器, trong NVIDIA GPU, bao gồm工作站与 Jetson 上延迟最佳──可与 ONNX Runtime 集成,也可独立使用──
+- **Core ML**: Apple của iOS / macOS 运行时, cần `.mlmodel`Hoặc`.mlpackage`
+- **TFLite**Google Android/ARM 运行时, cần `.tflite`
+- **OpenVINO**:Intel 面向 CPU / 视觉处理单元(Vision Processing Unit,VPU) 的运行时,需要 `.xml`+ `.bin`
 
-Trong thực tế: xuất PyTorch -> ONNX -> chọn thời gian chạy cho mục tiêu. ONNX là ngôn ngữ ngoại ngữ.
+实际路径:从 PyTorch 导出 -> ONNX -> 为目标选择运行时――ONNX 是通用交换语言――
 
-### Bộ chọn kiến trúc cạnh
+### 边缘架构选择(Picker kiến trúc cạnh)
 
-| Budget | Model | Why |
+| 预算 | 模型 | 原因 |
 |--------|-------|-----|
-| < 3M params | MobileNetV3-Small | Compiles everywhere, good baseline |
-| 3-10M | EfficientNet-Lite-B0 | Best accuracy per param on TFLite |
-| 10-20M | ConvNeXt-Tiny | Best accuracy-per-param, CPU-friendly |
-| 20-30M | MobileViT-S or EfficientViT | Transformer with ImageNet accuracy |
-| 30-80M | Swin-V2-Tiny | If stack supports window attention |
+| < 3M 参数 | MobileNetV3-Small | 可编译到各类平台，是良好基线 |
+| 3-10M | EfficientNet-Lite-B0 | TFLite 上单位参数准确率最高 |
+| 10-20M | ConvNeXt-Tiny | 单位参数准确率最高，CPU 友好 |
+| 20-30M | MobileViT-S 或 EfficientViT | 具有 ImageNet 准确率表现的 Transformer |
+| 30-80M | Swin-V2-Tiny | 技术栈支持窗口注意力时使用 |
 
-Quantize tất cả các điều này đến INT8 trừ khi bạn có một lý do cụ thể để không.
+Trừ khi có lý do rõ ràng, nếu không toàn bộ số lượng là INT8
 
 ```figure
 cnn-param-count
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Đánh giá độ trễ đúng
+### 第 1 步:正确测量延迟(Bước 1: đo độ trễ đúng)
 
 ```python
 import time
@@ -140,9 +140,9 @@ def measure_latency(model, input_shape, device="cpu", warmup=10, iters=50):
     }
 ```
 
-Sưởi ấm, đồng bộ hóa, sử dụng `time.perf_counter()`- Báo cáo phần trăm, không chỉ là xấu.
+预热、同步,并使用 `time.perf_counter()` báo cáo tỷ lệ, không chỉ là giá trị trung bình
 
-### Bước 2: Parameter và FLOP đếm
+### 第 2 步:参数量与浮点运算量(Bước 2: Parameter và FLOP count)
 
 ```python
 def parameter_count(model):
@@ -175,9 +175,9 @@ def flops_estimate(model, input_shape):
     return total
 ```
 
-Đối với các dự án thực sự sử dụng `fvcore.nn.FlopCountAnalysis`hoặc `ptflops`; họ xử lý mỗi loại mô-đun đúng cách.
+ thực tế sử dụng`fvcore.nn.FlopCountAnalysis`Hoặc`ptflops`, chúng có thể xử lý đúng các loại mô-đun.
 
-### Bước 3: Quantization tĩnh sau khi đào tạo
+### 第 3 步: training后静态量化(Bước 3: Quantization tĩnh sau khi đào tạo)
 
 ```python
 def quantise_ptq(model, calibration_loader, backend="x86"):
@@ -192,9 +192,9 @@ def quantise_ptq(model, calibration_loader, backend="x86"):
     return model
 ```
 
-Ba bước: cấu hình, chuẩn bị (đã thêm các nhà quan sát), chuẩn bị với dữ liệu thực, chuyển đổi (fuse + quantize).`Conv -> BN -> ReLU`-> `ConvBnReLU`), trong đó `torch.ao.quantization.fuse_modules`tay cầm.
+三个步骤:配置、准备(插入观察器) 、用真实数据校准、转换(融合与量化) ⋅ yêu cầu trước tiên融合模型, tức là`Conv -> BN -> ReLU`-> `ConvBnReLU`, từ`torch.ao.quantization.fuse_modules`处理──
 
-### Bước 4: Xuất khẩu sang ONNX
+### 第 4 步:导出为 ONNX(Bước 4: Xuất khẩu sang ONNX)
 
 ```python
 def export_onnx(model, sample_input, path="model.onnx"):
@@ -211,9 +211,9 @@ def export_onnx(model, sample_input, path="model.onnx"):
     return path
 ```
 
-`opset_version=17`là sự cố định an toàn vào năm 2026.`dynamic_axes`cho phép bạn chạy mô hình ONNX với kích thước lô tùy ý.
+`opset_version=17`là giá trị dự định ổn định năm 2026`dynamic_axes`允许以任意批量大小运行 ONNX 模型──
 
-### Bước 5: Đánh giá và so sánh chế độ
+### 第5 步:基准测试与方案比较 (Phase 5: Đánh giá và so sánh chế độ)
 
 ```python
 import torch.nn as nn
@@ -228,47 +228,47 @@ def compare_regimes():
           f"p50={lat_fp32['p50_ms']:.2f}ms  p95={lat_fp32['p95_ms']:.2f}ms")
 ```
 
-Chạy cùng một chức năng cho `resnet50`- `efficientnet_v2_s`, và`convnext_tiny`và bạn có bảng so sánh bạn cần cho một quyết định triển khai.
+Đối với`resnet50``efficientnet_v2_s``convnext_tiny`运行 cùng một hàm, tức có thể đạt được tỷ lệ cần thiết cho việc triển khai quyết định.
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-Các khối sản xuất hội tụ theo một trong ba con đường:
+生产技术 thường kết luận thành một trong ba đường:
 
-- **Web / serverless**: PyTorch -> ONNX -> ONNX Runtime (cơ sở cung cấp CPU hoặc CUDA).
-- **NVIDIA edge (Jetson, GPU server)**PyTorch -> ONNX -> TensorRT.
-- **Mobile**: PyTorch -> ONNX -> Core ML (iOS) hoặc TFLite (Android).
+- **网页 / 无服务器（Web / serverless）**:PyTorch -> ONNX -> ONNX Runtime, sử dụng CPU hoặc CUDA 执行提供程序──最简单, đối với hầu hết các tình huống đã đủ──
+- **NVIDIA 边缘端（Jetson、GPU 服务器）**:PyTorch -> ONNX -> TensorRT──延迟最佳,工程投入最大──
+- **移动端（Mobile）**:PyTorch -> ONNX -> Core ML(iOS) hoặc TFLite(Android)。导出前量化。
 
-Để đo lường, `torch-tb-profiler`- `nvprof`- `nsys`, và các công cụ trên macOS cho ra các phân tích lớp theo lớp. `benchmark_app`(OpenVINO) và `trtexec`(TensorRT) cho số CLI độc lập.
+测量时,`torch-tb-profiler``nvprof`- `nsys`和 macOS Instruments  cung cấp từng cấp độ chi tiết`benchmark_app`(OpenVINO) với`trtexec`(TensorRT) cung cấp các kết quả đo lường độc lập.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-edge-deployment-planner.md` một lời nhắc chọn xương sống, chiến lược định lượng, và thời gian chạy cho thiết bị mục tiêu và độ trễ SLA.
-- `outputs/skill-latency-profiler.md` một kỹ năng viết một kịch bản đánh giá độ trễ hoàn chỉnh với sự nóng lên, đồng bộ hóa, phân phần trăm và theo dõi bộ nhớ.
+- `outputs/prompt-edge-deployment-planner.md`Theo mục tiêu thiết bị và độ trì hoãn dịch vụ cấp độ thỏa thuận (SLA), chọn chủ yếu làm việc, định lượng chiến lược và vận hành lời khuyên từ các từ ngữ.
+- `outputs/skill-latency-profiler.md`: viết kỹ năng viết kịch bản delay 基准, bao gồm dự kiến, đồng bộ, tỷ lệ phần trăm và ghi nhớ theo dõi.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**đo độ trễ p50 cho `resnet18`- `mobilenet_v3_small`- `efficientnet_v2_s`, và`convnext_tiny`báo cáo bảng và xác định kiến trúc nào có độ chính xác tốt nhất trên mỗi ms.
-2. **(Medium)**Sử dụng định lượng tĩnh sau khi đào tạo cho `mobilenet_v3_small`. báo cáo mất độ trễ và độ chính xác FP32 so với INT8 trên một bộ phận CIFAR-10 hoặc tương tự.
-3. **(Hard)**Xuất khẩu`convnext_tiny`đến ONNX, chạy qua nó `onnxruntime`với `CPUExecutionProvider`, và so sánh độ trễ với đường cơ sở PyTorch thèm. xác định lớp đầu tiên nơi ONNX Runtime nhanh hơn và giải thích tại sao.
+1. **（简单）**Trong CPU trên với 224x224  đo `resnet18``mobilenet_v3_small``efficientnet_v2_s``convnext_tiny`Phân tích của các nhà nghiên cứu về các hoạt động của các nhà nghiên cứu về các công nghệ và công nghệ
+2. **（中等）**Đối với`mobilenet_v3_small`应用训练后静态量化―― báo cáo FP32 với INT8 延迟, và CIFAR-10 hoặc các tập hợp dữ liệu tương tự báo cáo tỷ lệ xác định mất
+3. **（困难）**sẽ`convnext_tiny`导出为 ONNX,使用 `onnxruntime`Với`CPUExecutionProvider`运行, so sánh sự chậm trễ của nó với PyTorch 即时执行基线── tìm ra ONNX Runtime 首次更快的层,并解释原因──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Latency | "How fast" | Time from input to output; p50/p95/p99 percentiles, not mean |
-| FLOPs | "Model size" | Floating-point ops per forward pass; rough proxy for compute cost |
-| INT8 quantisation | "8-bit" | Replace FP32 weights/activations with 8-bit integers; ~4x smaller, 2-4x faster |
-| PTQ | "Post-training quantisation" | Quantise a trained model without retraining; easy, usually enough |
-| QAT | "Quantisation-aware training" | Simulate quantisation during training; best accuracy, requires labelled data |
-| ONNX | "The neutral format" | Model exchange format supported by every mainstream inference runtime |
-| TensorRT | "NVIDIA compiler" | Compiles ONNX into an optimised engine for NVIDIA GPUs |
-| Distillation | "Teacher -> student" | Train a small model to mimic a big model's logits; recovers most lost accuracy |
+| 延迟（Latency） | “有多快” | 从输入到输出的时间，用 p50/p95/p99 百分位数而非均值表示 |
+| 浮点运算量（FLOPs） | “模型大小” | 每次前向传播的浮点操作数，粗略反映计算成本 |
+| INT8 量化（INT8 quantisation） | “8 位” | 用 8 位整数替换 FP32 权重与激活，约缩小 4 倍、加速 2-4 倍 |
+| 训练后量化（Post-Training Quantisation，PTQ） | “训练完再量化” | 不重新训练，直接量化已训练模型，简单且通常足够 |
+| 量化感知训练（Quantisation-Aware Training，QAT） | “训练时考虑量化” | 训练时模拟量化，准确率最佳，需要有标签数据 |
+| 开放神经网络交换格式（Open Neural Network Exchange，ONNX） | “中立格式” | 所有主流推理运行时支持的模型交换格式 |
+| TensorRT | “NVIDIA 编译器” | 将 ONNX 编译为针对 NVIDIA GPU 优化的引擎 |
+| 蒸馏（Distillation） | “教师 -> 学生” | 训练小模型模仿大模型的未归一化得分，恢复大部分损失的准确率 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [EfficientNet (Tan & Le, 2019)](https://arxiv.org/abs/1905.11946) quy mô hợp chất cho các kiến trúc hiệu quả
-- [MobileNetV3 (Howard et al., 2019)](https://arxiv.org/abs/1905.02244) kiến trúc di động đầu tiên với h-swish và squeeze-excite
-- [A Practical Guide to TensorRT Optimization (NVIDIA)](https://developer.nvidia.com/blog/accelerating-model-inference-with-tensorrt-tips-and-best-practices-for-pytorch-users/) làm thế nào để thực sự có được các số thông qua trong giấy
-- [ONNX Runtime docs](https://onnxruntime.ai/docs/) định lượng, tối ưu hóa biểu đồ, lựa chọn nhà cung cấp
+- [EfficientNet（Tan 与 Le，2019）](https://arxiv.org/abs/1905.11946):高效架构的复合缩放(Compound Scaling)
+- [MobileNetV3（Howard 等，2019）](https://arxiv.org/abs/1905.02244): Lấy h-swish và kích thích挤压 (Squeeze-and-Excitation)
+- [NVIDIA：使用 Torch-TensorRT 将 PyTorch 推理最高加速 6 倍（Accelerating Inference Up to 6x Faster in PyTorch with Torch-TensorRT）](https://developer.nvidia.com/blog/accelerating-inference-up-to-6x-faster-in-pytorch-with-torch-tensorrt/) 如何在实际运行中达到论文所报告的吞吐量──
+- [ONNX Runtime 文档](https://onnxruntime.ai/docs/): định lượng, hình ảnh tối ưu hóa, thực hiện cung cấp các lựa chọn quy trình

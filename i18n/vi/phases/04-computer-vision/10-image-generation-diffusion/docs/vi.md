@@ -1,72 +1,69 @@
-# Tạo hình ảnh  Mô hình phân tán
+# 图像生成:扩散模型(Tình ảnh Tạo  Mô hình phân tán)
 
-> Một mô hình phân tán học cách phủ định, huấn luyện nó để loại bỏ một chút tiếng ồn nhỏ từ một hình ảnh ồn ào, lặp lại một ngàn lần ngược lại, và bạn có một máy tạo hình ảnh.
+> 扩散模型学习去噪音――训练它 loại bỏ ít tiếng ồn trong hình ảnh带噪音, quay ngược lại lặp lại 1000 lần, bạn có được máy tạo hình ảnh――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 07 (U-Net), Phase 1 Lesson 06 (Probability), Phase 3 Lesson 06 (Optimizers)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 07 课（U-Net），阶段 1 第 06 课（概率），阶段 3 第 06 课（优化器）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thuộc dẫn quá trình âm thanh về phía trước `x_0 -> x_1 -> ... -> x_T`và giải thích tại sao hình thức đóng`q(x_t | x_0)`giữ cho bất kỳ t
-- Thực hiện một mục tiêu đào tạo theo kiểu DDPM để giảm tiếng ồn được thêm vào mỗi bước, và một mẫu người đi lại từ tiếng ồn thuần túy sang hình ảnh
-- Xây dựng một U-Net có điều kiện thời gian (số nhỏ đủ để đào tạo trên CPU) dự đoán tiếng ồn cho bất kỳ bước thời gian nào
-- Giải thích sự khác biệt giữa lấy mẫu DDPM và DDIM, và khi nào mỗi mẫu phù hợp (Sự học 23 bao gồm sự phù hợp dòng chảy và dòng chảy chỉnh sâu)
+- 推导前向加噪过程 `x_0 -> x_1 -> ... -> x_T`, giải thích kết luận`q(x_t | x_0)`Tại sao cho bất cứ t 成立
+- 实现 DDPM 风格训练目标, quay trở lại từng bước vào tiếng ồn, và đạt được từ thanh ồn tinh khiết từng bước quay trở lại hình ảnh của máy lấy
+- Xây dựng U-Net với điều kiện thời gian, đủ nhỏ để tập luyện trên CPU, có thể dự đoán bất kỳ bước thời gian nào của tiếng ồn
+- Giải thích DDPM và DDIM 采用区别和适用场景,第23 课将深入介绍流匹配与整流
 
-## Vấn đề
+## 问题(Vấn đề)
 
-GAN tạo ra một cú bắn: tiếng ồn vào, hình ảnh ra, một lần đi trước. Chúng nhanh và khó huấn luyện. Các mô hình phân tán tạo ra lặp đi lặp lại: bắt đầu từ tiếng ồn thuần khiết, chỉ định bằng các bước nhỏ, hình ảnh xuất hiện. Chúng chậm và dễ huấn luyện. Trong năm năm qua, đặc tính sau đây đã thống trị: bất kỳ đội nhỏ nào có thể đào tạo mô hình phân tán và nhận được các mẫu hợp lý; đào tạo GAN là một nghề bạn học được qua nhiều năm chạy thất bại.
+GAN một lần tạo: nhập âm thanh, xuất hình ảnh, chỉ cần một lần trước để truyền tải. Nó nhanh chóng, nhưng khó đào tạo. Mô hình phổ biến.
 
-Ngoài sự ổn định đào tạo, cấu trúc lặp lại của sự phân tán là điều mở khóa tất cả những gì mà thế hệ hình ảnh hiện đại làm: điều kiện văn bản, vẽ, chỉnh sửa hình ảnh, độ phân giải siêu, phong cách có thể kiểm soát. Mỗi bước trong vòng lấy mẫu là một nơi để tiêm một hạn chế mới. Đó là lý do tại sao Stable Diffusion, Imagen, DALL-E 3, Midjourney, và mọi mô hình hình ảnh có thể điều khiển mà bạn sẽ sử dụng đều dựa trên sự pha trộn.
+Ngoài việc đào tạo ổn định, cấu trúc phổ biến của thế hệ cũng cho phép các khả năng tạo hình ảnh hiện đại trở nên có thể: văn bản điều kiện, sửa chữa hình ảnh, chỉnh sửa, siêu phân giải và phong cách có thể kiểm soát.
 
-Bài học này xây dựng DDPM tối thiểu: tiếng ồn về phía trước, tiếng ồn về phía sau, vòng đào tạo. Bài học tiếp theo (Stable Diffusion) dây nó vào một hệ thống sản xuất với một VAE, một mã hóa văn bản và hướng dẫn không có phân loại.
+本课构建最小废噪扩散概率模型 (DDPM): 前向加噪、反向废噪和训练循环―― 下课 稳定散播将它与变分自编码器 (Variational Autoencoder,VAE) 、文本编码器和无分类器引导连接到生产系统――
 
-## Khái niệm
+## 概念(The Concept)
 
-### Quá trình tiến bộ
+### 前向过程 (Phương trình tiến về phía trước)
 
-Hãy chụp ảnh`x_0`Thêm một lượng nhỏ tiếng ồn Gaussian để có được`x_1`Thêm thêm một lượng nhỏ để lấy được`x_2`Cứ tiếp tục bước đi cho đến khi`x_T`gần như không thể phân biệt được với tiếng ồn Gaussian thuần túy.
+取图像 `x_0`, gia nhập ít tiếng ồn cao`x_1`, thêm một chút nữa .`x_2`❖ liên tục $T$步, đến `x_T` gần như không thể phân biệt với âm thanh cao âm.
 
-```
-q(x_t | x_{t-1}) = N(x_t; sqrt(1 - beta_t) * x_{t-1},  beta_t * I)
-```
-
-`beta_t`là một lịch trình biến động nhỏ, thường tuyến tính từ 0.0001 đến 0.02 trên T = 1000 bước.
-
-### Chuyến nhảy hình thức đóng
-
-Thêm tiếng ồn một bước một lần là một chuỗi Markov, nhưng toán học gấp: bạn có thể lấy mẫu`x_t`trực tiếp từ `x_0`chỉ một bước thôi.
-
-```
-Define alpha_t = 1 - beta_t
-Define alpha_bar_t = prod_{s=1..t} alpha_s
-
-Then:
-  q(x_t | x_0) = N(x_t; sqrt(alpha_bar_t) * x_0,  (1 - alpha_bar_t) * I)
-
-Equivalently:
-  x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon
-  where epsilon ~ N(0, I)
+```math
+q(x_t \mid x_{t-1}) = \mathcal{N}\left(x_t; \sqrt{1 - \beta_t} \, x_{t-1}, \; \beta_t I\right)
 ```
 
-Sự phân tán này là lý do thực tế.`t`, mẫu `x_t`trực tiếp từ `x_0`, và đào tạo trong một bước không cần mô phỏng toàn bộ chuỗi Markov.
+`beta_t`là một nhóm các điều chỉnh nhỏ hơn, thường là$T=1000$步内 từ 0.0001 线性 tăng lên 0.02── mỗi bước nhỏ rút ngắn tín hiệu,并注入新的噪音──
 
-### Quá trình ngược
+### 闭式跳转 (Là nhảy theo hình thức đóng)
 
-Quá trình tiến lên là cố định.`p(x_{t-1} | x_t)`là những gì mạng thần kinh học được.`x_{t-1}`trực tiếp; họ dự đoán tiếng ồn`epsilon`thêm vào bước t, và toán học dẫn đến `x_{t-1}`từ nó.
+n từng bước tạo ra chuỗi Markov, nhưng về toán học có thể kết hợp: chỉ cần một bước để có thể trực tiếp từ `x_0`采样 `x_t`
+
+```math
+\begin{aligned}
+&\text{Define } \alpha_t = 1 - \beta_t \\
+&\text{Define } \bar{\alpha}_t = \prod_{s=1}^{t} \alpha_s \\[6pt]
+&\text{Then: } q(x_t \mid x_0) = \mathcal{N}\left(x_t; \sqrt{\bar{\alpha}_t} \, x_0, \; (1 - \bar{\alpha}_t) I\right) \\[6pt]
+&\text{Equivalently: } x_t = \sqrt{\bar{\alpha}_t} \, x_0 + \sqrt{1 - \bar{\alpha}_t} \, \epsilon \quad \text{where } \epsilon \sim \mathcal{N}(0, I)
+\end{aligned}
+```
+
+Cách này chính là lý do sử dụng thực tế có thể lan rộng.`t`, trực tiếp từ`x_0`采样 `x_t`, bước hoàn thành huấn luyện, không cần phải mô phỏng toàn bộ chuỗi Markov.
+
+### 反向过程 (phương pháp ngược lại)
+
+Trước hướng quá trình cố định, học tập trong mạng lưới thần kinh là ngược hướng quá trình.`p(x_{t-1} | x_t)`◊扩散模型不直接预测 `x_{t-1}`, và dự đoán thứ$t$步加入的噪音 `epsilon`, qua các công thức toán học bởi nó được đưa ra .`x_{t-1}`
 
 ```mermaid
 flowchart LR
-    X0["x_0<br/>(clean image)"] --> Q1["q(x_t|x_0)<br/>add noise"]
-    Q1 --> XT["x_t<br/>(noisy)"]
+    X0["x_0<br/>（干净图像）"] --> Q1["q(x_t|x_0)<br/>加噪"]
+    Q1 --> XT["x_t<br/>（带噪）"]
     XT --> MODEL["model(x_t, t)"]
-    MODEL --> EPS["predicted epsilon"]
-    EPS --> LOSS["MSE against<br/>true epsilon"]
+    MODEL --> EPS["预测的 epsilon"]
+    EPS --> LOSS["与真实 epsilon<br/>计算 MSE"]
 
-    XT -.->|sampling| STEP["p(x_{t-1}|x_t)"]
+    XT -.->|采样| STEP["p(x_{t-1}|x_t)"]
     STEP -.-> XT1["x_{t-1}"]
-    XT1 -.->|repeat 1000x| X0S["x_0 (sampled)"]
+    XT1 -.->|重复 1000 次| X0S["x_0（采样结果）"]
 
     style X0 fill:#dcfce7,stroke:#16a34a
     style MODEL fill:#fef3c7,stroke:#d97706
@@ -74,22 +71,22 @@ flowchart LR
     style X0S fill:#dbeafe,stroke:#2563eb
 ```
 
-### Sự mất tập
+### 训练损失 (trung mất tập luyện)
 
-Đối với mỗi bước đào tạo:
+Mỗi bước tập luyện:
 
-1. lấy mẫu hình ảnh thực sự`x_0`- Tôi không biết.
-2. Mô tả bước thời gian `t`một cách đồng nhất từ [1, T].
-3. Phản ứng tiếng ồn`epsilon ~ N(0, I)`- Tôi không biết.
-4. Lưu ý`x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon`- Tôi không biết.
-5. Dự đoán`epsilon_theta(x_t, t)`với mạng lưới.
-6. Giảm thiểu `|| epsilon - epsilon_theta(x_t, t) ||^2`- Tôi không biết.
+1. 采样真实图像   hình ảnh thực tế`x_0`
+2. Từ $[1, T]$均采样时间步 `t`
+3. 采样噪音 `epsilon ~ N(0, I)`
+4. 计算 `x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon`
+5. 用网络预测 `epsilon_theta(x_t, t)`
+6. Tối thiểu`|| epsilon - epsilon_theta(x_t, t) ||^2`
 
-Đó là nó. mạng thần kinh học được dự đoán tiếng ồn ở bất kỳ bước nào. mất mát là MSE. Không có trò chơi đối kháng, không có sụp đổ, không có dao động.
+仅此而已──神经网络学会预测任意时间步的噪音,损失是平均差差MSE), không có đối kháng với ,崩或振荡──
 
-### Bộ lấy mẫu (DDPM)
+### DDPM 采样器 (DDPM)
 
-Để tạo ra: bắt đầu từ `x_T ~ N(0, I)`và đi lại một bước một lần.
+生成时, từ `x_T ~ N(0, I)`出发, từng bước ngược tiến tiến
 
 ```
 for t = T, T-1, ..., 1:
@@ -99,34 +96,34 @@ for t = T, T-1, ..., 1:
 return x_0
 ```
 
-Điều quan trọng là mặc dù điều kiện ngược không được biết trong hình thức đóng chung, cho quá trình tiến của Gaussian cụ thể này nó là.
+Điều quan trọng là: trong trường hợp chung, phân bố ngược chiều không có hình thức đóng kín được biết đến, nhưng đối với quá trình tiến về chiều cao cụ thể này có một số hình thức phức tạp xuất phát từ luật Bayes.
 
-### Tại sao 1000 bước
+### Tại sao là 1000 bước (( Tại sao là 1000 bước))
 
-Lịch trình âm thanh phía trước được chọn để mỗi bước thêm đủ tiếng ồn để bước ngược gần như là Gaussian.
+Chuẩn độ tiếng ồn hướng trước để mỗi bước được gia nhập có đủ tiếng ồn, khiến các bước ngược lại gần như cao.$T=1000$配线性调度是 DDPM 默认设置──
 
-### DDIM: lấy mẫu nhanh hơn 20 lần
+### DDIM:采样加速 20倍 (DDIM: lấy mẫu nhanh hơn 20 lần)
 
-Việc đào tạo cũng giống nhau. Phân tích thay đổi. DDIM (Song et al., 2020) xác định một quy trình ngược xác định mà bỏ qua các bước thời gian mà không cần đào tạo lại. Phân tích bằng 50 bước với DDIM mang lại chất lượng DDPM gần 1000 bước. Mỗi hệ thống sản xuất sử dụng DDIM hoặc một biến thể nhanh hơn (DPM-Solver, tổ tiên của Euler).
+训练相同,采样改变──去噪散隐式模型(Denoising Diffusion Implicit Model,DDIM;Song等,2020) xác định sự xác định ngược chiều quá trình, không cần đào tạo nặng即可跳过时间步──DDIM's 50 步采样接近 DDPM's 1000 步质量──生产系统都使用DDIM或更快的变体,例如DPM-Solver、Euler 祖先采样──
 
-### Điều kiện thời gian
+### 时间条件(Công lý thời gian)
 
-Mạng lưới `epsilon_theta(x_t, t)`cần biết bước thời gian mà nó đang chỉ định.`t`thông qua các bản ghi thời gian hình âm (những ý tưởng tương tự như mã hóa vị trí trong các biến thể) được thêm vào các bản đồ tính năng ở mọi cấp độ U-Net.
+网络 `epsilon_theta(x_t, t)`需要知道正在为什么时间步去噪音. 现代扩散模型通过正弦时间嵌入注入`t`, Thought and Transformer  Location Code giống nhau, sẽ được thêm vào U-Net trong các mô hình đặc điểm cấp độ.
 
 ```
 t_embedding = sinusoidal(t)
 feature_map += MLP(t_embedding)
 ```
 
-Không điều chỉnh thời gian mạng phải đoán mức độ tiếng ồn từ hình ảnh đó, hoạt động nhưng ít hiệu quả hơn nhiều.
+Không có điều kiện thời gian, mạng phải từ hình ảnh tự đoán mức độ tiếng ồn, mặc dù có thể, nhưng hiệu quả mẫu thấp hơn rất nhiều.
 
 ```figure
 cv-diffusion-image
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Chương trình tiếng ồn
+### 第 1 步: noise调度(Step 1: lịch trình tiếng ồn)
 
 ```python
 import torch
@@ -150,9 +147,9 @@ def precompute_schedule(betas):
 schedule = precompute_schedule(linear_beta_schedule(T=1000))
 ```
 
-Lập trước một lần, thu thập theo chỉ số trong quá trình đào tạo và lấy mẫu.
+预计算一次,训练与采样时按索引提取──
 
-### Bước 2: Phân phối về phía trước (q_sample)
+### 第 2 步:前向扩散(Bước 2: Phân phối về phía trước, mẫu)
 
 ```python
 def q_sample(x0, t, noise, schedule):
@@ -161,9 +158,9 @@ def q_sample(x0, t, noise, schedule):
     return sqrt_a * x0 + sqrt_one_minus_a * noise
 ```
 
-Mô hình đóng cửa một dòng. `t`là một loạt các bước thời gian, một trong mỗi hình ảnh trong loạt.
+Một đường biểu diễn kết thúc.`t`Đó là một loạt các bước thời gian, với mỗi bức ảnh trong các loạt các đối ứng.
 
-### Bước 3: Một mạng U-Net nhỏ với điều kiện thời gian
+### 第 3 步:带时间条件的微型 U-Net(Bước 3: Một U-Net nhỏ bé có điều kiện thời gian)
 
 ```python
 import torch.nn as nn
@@ -207,9 +204,9 @@ class TinyUNet(nn.Module):
         return self.dec2(d2)
 ```
 
-U-Net hai cấp với điều kiện thời gian được tiêm vào nút thắt chai.
+双层 U-Net, trong 瓶处注入时间条件―― xử lý hình ảnh thực sự tăng độ sâu và chiều rộng――
 
-### Bước 4: vòng đào tạo
+### 第 4 步: training loop (Phase 4: vòng tròn đào tạo)
 
 ```python
 def train_step(model, x0, schedule, optimizer, device, T=1000):
@@ -227,9 +224,9 @@ def train_step(model, x0, schedule, optimizer, device, T=1000):
     return loss.item()
 ```
 
-Đó là toàn bộ vòng đào tạo, không có trò chơi GAN, không có thua lỗ chuyên môn, một cuộc gọi MSE.
+Đây là vòng tròn tập luyện hoàn chỉnh: không có GAN 博, không có mất tích chuyên dụng, chỉ được sử dụng một lần MSE.
 
-### Bước 5: Nhận mẫu (DDPM)
+### 第 5 步:DDPM 采样器(Bước 5: Sampler, DDPM)
 
 ```python
 @torch.no_grad()
@@ -252,9 +249,9 @@ def sample(model, schedule, shape, T=1000, device="cpu"):
     return x
 ```
 
-1000 đường đi trước để tạo ra một loạt các mẫu. trong mã thực bạn sẽ đổi lấy một mẫu 50 bước DDIM.
+1000 次 前向传播生成一批样本──实际代码中应换为DDIM 50 步采样器──
 
-### Bước 6: Dùng lấy mẫu DDIM (định nghĩa, ~ 20 lần nhanh hơn)
+### 第 6 步:DDIM 采样器,确定性且约快 20 倍(Bước 6: Dimension DDIM, xác định, ~20x nhanh hơn)
 
 ```python
 @torch.no_grad()
@@ -263,7 +260,7 @@ def sample_ddim(model, schedule, shape, steps=50, T=1000, device="cpu", eta=0.0)
     x = torch.randn(shape, device=device)
     alphas_cumprod = schedule["alphas_cumprod"].to(device)
 
-    ts = torch.linspace(T - 1, 0, steps + 1).long()
+    ts = torch.linspace(T - 1, -1, steps + 1).round().long()
     for i in range(steps):
         t = ts[i]
         t_prev = ts[i + 1]
@@ -279,11 +276,11 @@ def sample_ddim(model, schedule, shape, steps=50, T=1000, device="cpu", eta=0.0)
     return x
 ```
 
-`eta=0`là hoàn toàn xác định (những đầu vào âm thanh tương tự luôn tạo ra cùng một đầu ra). `eta=1`phục hồi DDPM.
+调度 trong `t_prev = -1`处结束, vì vậy bước cuối cùng sử dụng `a_prev = 1.0`, quay lại không còn tiếng ồn 干净`x0_pred``eta=0`完全确定, cùng tiếng ồn输入始终产生相同输出──当调度访问每时间步(`steps=T`(c)`eta=1`Khôi phục DDPM:
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Đối với công việc sản xuất, sử dụng `diffusers`- Có thể là:
+生产工作使用 `diffusers`- Có thể là:
 
 ```python
 from diffusers import DDPMScheduler, UNet2DModel
@@ -292,39 +289,39 @@ unet = UNet2DModel(sample_size=32, in_channels=3, out_channels=3, layers_per_blo
 scheduler = DDPMScheduler(num_train_timesteps=1000)
 ```
 
-Thư viện cung cấp các lập trình viên sẵn sàng (DDPM, DDIM, DPM-Solver, Euler, Heun), U-Nets có thể cấu hình, đường ống dẫn cho văn bản-to-image và hình ảnh-to-image, và trợ lý điều chỉnh tinh tế LoRA.
+Ký ử cung cấp hiện tại điều chỉnh máy tính (DDPM、DDIM、DPM-Solver、Euler、Heun) 、 có thể configure U-Net、文生图和图生图流水线, cũng như các ứng dụng thấp xếp hạng (Low-Rank Adaptation, LoRA)
 
-Để nghiên cứu,`k-diffusion`(Katherine Crowson) có các ứng dụng tham chiếu trung thành nhất và các biến thể lấy mẫu tốt nhất.
+Nghiên cứu,Katherine Crowson của `k-diffusion`提供最忠实参考实现和最好的采样变体──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-diffusion-sampler-picker.md` một lời nhắc chọn DDPM / DDIM / DPM-Solver / Euler dựa trên mục tiêu chất lượng, ngân sách độ trễ và loại điều kiện.
-- `outputs/skill-noise-schedule-designer.md` một kỹ năng tạo ra một lịch trình beta tuyến tính, cosine, hoặc sigmoid với mức độ tham nhũng mục tiêu và cộng với các bản đồ chẩn đoán tỷ lệ tín hiệu-xâo động theo thời gian.
+- `outputs/prompt-diffusion-sampler-picker.md`Theo chất lượng mục tiêu, ngân sách và điều kiện:
+- `outputs/skill-noise-schedule-designer.md`: Định nghĩa T với mức độ phá hủy mục tiêu, tạo ra tính tuyến tính, dây đằng sau hoặc điều chỉnh beta sigmoid, cũng như kỹ năng xác định tiếng ồn so với thời gian thay đổi chẩn đoán.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Hình ảnh quá trình tiến lên: chụp một hình ảnh và vẽ `x_t``t in [0, 100, 250, 500, 750, 1000]`- Hãy kiểm tra.`x_1000`trông giống như tiếng ồn Gaussian.
-2. **(Medium)**Đào tạo TinyUNet trên bộ dữ liệu vòng tròn tổng hợp trong 20 thời đại và lấy mẫu 16 vòng tròn. So sánh lấy mẫu DDPM (1000 bước) và DDIM (50 bước)  liệu chúng có tạo ra hình ảnh tương tự từ giống giống tiếng ồn?
-3. **(Hard)**Thực hiện lịch trình tiếng ồn cosine (Nichol & Dhariwal, 2021): `alpha_bar_t = cos^2((t/T + s) / (1 + s) * pi / 2)`- Tập cùng một mô hình với các lịch trình tuyến tính và cosine và cho thấy cosine cung cấp các mẫu tốt hơn với số bước thấp.
+1. **（简单）**可视化前向过程: lấy một张图像, vẽ`t in [0, 100, 250, 500, 750, 1000]`时的 `x_t`,验证 `x_1000`Có vẻ như là tiếng ồn cao.
+2. **（中等）**Trong tập hợp dữ liệu hình tròn tổng hợp, đào tạo TinyUNet 20 lần, lấy 16 hình tròn.
+3. **（困难）**实现余弦噪音调度(Nichol 与 Dhariwal,2021):`alpha_bar_t = cos^2((t/T + s) / (1 + s) * pi / 2)`❖ Sử dụng các mô hình chuẩn và đường dây, chứng minh số lượng đường dây còn lại được tốt hơn.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Forward process | "Add noise over time" | Fixed Markov chain that corrupts an image into Gaussian noise over T steps |
-| Reverse process | "Denoise step by step" | Learned distribution that walks back from noise to image |
-| Epsilon prediction | "Predict the noise" | The training target: `epsilon_theta(x_t, t)` predicts the noise added at step t |
-| Beta schedule | "Noise amounts" | Sequence of T small variances that define how much noise enters per step |
-| alpha_bar_t | "Cumulative retain factor" | Product of (1 - beta_s) up to time t; bigger t means less signal left |
-| DDPM sampler | "Ancestral, stochastic" | Samples each x_{t-1} from its conditional Gaussian; 1000 steps |
-| DDIM sampler | "Deterministic, fast" | Rewrites sampling as a deterministic ODE; 20-100 steps with similar quality |
-| Time conditioning | "Tell the model which t" | Sinusoidal embedding of t injected into the U-Net so it knows the noise level |
+| 前向过程（Forward process） | “逐步加噪” | 在 $T$ 步内将图像破坏成高斯噪声的固定马尔可夫链 |
+| 反向过程（Reverse process） | “逐步去噪” | 从噪声逐步回到图像的学习分布 |
+| 噪声预测（Epsilon prediction） | “预测噪声” | 训练目标：`epsilon_theta(x_t, t)` 预测第 $t$ 步加入的噪声 |
+| Beta 调度（Beta schedule） | “噪声量” | $T$ 个小方差组成的序列，定义每步加入多少噪声 |
+| $\bar{\alpha}_t$ | “累计保留因子” | 到时间 $t$ 为止 $(1 - \beta_s)$ 的乘积，$t$ 越大，剩余信号越少 |
+| DDPM 采样器（DDPM sampler） | “祖先采样、随机” | 从条件高斯分布采样每个 $x_{t-1}$，共 1000 步 |
+| DDIM 采样器（DDIM sampler） | “确定、快速” | 将采样改写为确定性常微分方程（ODE），20–100 步即可获得相近质量 |
+| 时间条件（Time conditioning） | “告诉模型哪个 t” | 将 $t$ 的正弦嵌入注入 U-Net，让它知道噪声水平 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Denoising Diffusion Probabilistic Models (Ho et al., 2020)](https://arxiv.org/abs/2006.11239) báo cáo làm cho việc truyền tải thực tế và đánh bại GAN trên FID
-- [Improved DDPM (Nichol & Dhariwal, 2021)](https://arxiv.org/abs/2102.09672) lịch trình cosine và v-chỉ số hóa
-- [DDIM (Song, Meng, Ermon, 2020)](https://arxiv.org/abs/2010.02502) mẫu xác định làm cho suy luận thời gian thực có thể
-- [Elucidating the Design Space of Diffusion (Karras et al., 2022)](https://arxiv.org/abs/2206.00364) một cái nhìn thống nhất của mỗi lựa chọn thiết kế phân tán; tài liệu tham khảo tốt nhất hiện tại
+- [去噪扩散概率模型（Ho 等，2020）](https://arxiv.org/abs/2006.11239): làm cho việc mở rộng có thể sử dụng và FID lên đánh bại GAN
+- [改进 DDPM（Nichol 与 Dhariwal，2021）](https://arxiv.org/abs/2102.09672):余弦调度与 v 参数化
+- [DDIM（Song、Meng、Ermon，2020）](https://arxiv.org/abs/2010.02502): thực hiện thời gian suy luận trở thành khả năng xác định
+- [阐明扩散模型的设计空间（Karras 等，2022）](https://arxiv.org/abs/2206.00364):统一审视各种扩散设计选择, là điểm tham khảo tốt nhất hiện tại

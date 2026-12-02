@@ -1,46 +1,46 @@
-# Chuyển đổi từ không
+# Từ零实现卷积(Convolution từ Nửa)
 
-> Một convolution là một lớp dày đặc nhỏ mà bạn trượt qua một hình ảnh, chia sẻ cùng một trọng lượng ở mọi vị trí.
+> 卷积 là một lớp liên kết nhỏ của hình ảnh trượt, chia sẻ cùng một nhóm trọng lượng ở mỗi vị trí.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 3 (Deep Learning Core), Phase 4 Lesson 01 (Image Fundamentals)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 3（深度学习核心），阶段 4 第 01 课（图像基础）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện convolution 2D từ đầu chỉ sử dụng NumPy, bao gồm phiên bản vòng tròn tổ và một vectorized `im2col`phiên bản
-- Xét kích thước không gian đầu ra cho bất kỳ kết hợp nào của kích thước đầu vào, kích thước hạt nhân, lấp đầy và bước, và biện minh cho `(H - K + 2P) / S + 1`công thức
-- Các hạt nhân thiết kế bằng tay (đàn, mờ, sắc nét, Sobel) và giải thích tại sao mỗi hạt tạo ra mô hình kích hoạt nó thực hiện
-- Các cúi vây đệm vào một bộ khai thác tính năng và kết nối độ sâu của đệm với kích thước của trường thụ thể
+- Chỉ sử dụng NumPy từ không thực hiện 2 chiều, bao gồm các bản lặp嵌套 và định lượng hóa `im2col`版本
+- 计算任意输入尺寸、卷积核大小、填充和步幅组合下输出空间尺寸,并解释公式 `(H - K + 2P) / S + 1`Dựa trên
+- 手工设计卷积核 (边缘、模糊、化、Sobel), giải thích tại sao mỗi người tạo ra mô hình kích hoạt tương ứng
+- Lập các tập hợp thành bộ sưu tập đặc điểm, mô tả mối quan hệ giữa độ sâu và cảm giác
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một lớp kết nối hoàn toàn trên hình ảnh RGB 224x224 sẽ cần 224 * 224 * 3 = 150.528 trọng lượng đầu vào mỗi tế bào thần kinh. Một lớp ẩn duy nhất với 1.000 đơn vị đã có 150 triệu tham số trước khi bạn đã học được bất cứ điều gì hữu ích. Tệ hơn, lớp đó không có ý tưởng rằng một con chó ở phía trên bên trái và một con chó ở phía dưới bên phải là mô hình tương tự. Nó xử lý mọi vị trí pixel như độc lập, điều này hoàn toàn sai đối với hình ảnh: dịch một con mèo bằng ba pixel không nên buộc mạng lưới học lại khái niệm.
+Đối với 224x224 hình ảnh RGB sử dụng toàn bộ liên kết tầng, mỗi bộ não cần 224 * 224 * 3 = 150,528 trọng lượng nhập. Chỉ có một chứa 1.000 đơn vị ẩn tầng, đã có 1.5 tỷ tham số, trong thời gian này chưa học được bất kỳ nội dung hữu ích nào.
 
-Hai tính chất mà mô hình hình ảnh cần là **translation equivariance**(tức năng xuất phát thay đổi khi input thay đổi) và **parameter sharing**(chính xác tính năng cùng chạy khắp mọi nơi) các lớp dày đặc cho bạn không cho.
+图像模型 cần hai tính chất:**平移等变性（Translation equivariance）**, tức là nhập bình thường khi xuất bình thường; và**参数共享（Parameter sharing）**, đó là các đặc điểm kiểm tra trên tất cả các vị trí hoạt động.
 
-Convolution không được phát minh ra cho việc học sâu. Nó là cùng một hoạt động cung cấp năng lượng cho nén JPEG, mờ Gaussian trong Photoshop, phát hiện cạnh trong tầm nhìn công nghiệp và mọi bộ lọc âm thanh đã từng được xuất khẩu. Lý do CNN thống trị ImageNet từ năm 2012 đến năm 2020 là convolution là tiền lệ chính xác cho dữ liệu nơi các giá trị gần đó có liên quan và mô hình tương tự có thể xuất hiện ở bất cứ đâu.
+卷积并不是为深度学习发明的. JPEG 压缩,高斯模糊,边缘检测,以及所有已交付的音频波器, đều dựa vào cùng một运算. 卷积神经网络 (Convolutional Neural Network, CNN) trong năm 2012 đến 2020 đã thống trị ImageNet, vì đối với các giá trị số gần nhau, mô hình tương tự có thể xuất hiện ở bất kỳ vị trí nào,卷积 đã cung cấp những trải nghiệm phù hợp.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Một hạt nhân, trượt
+### Một hạt nhân, trượt)
 
-Một sự xoay quanh 2D lấy một khối lượng nhỏ được gọi là hạt nhân (hoặc bộ lọc), trượt nó qua đầu vào, và tại mỗi vị trí tính toán tổng số các sản phẩm thông minh về các yếu tố.
+Hai chiều xoay sử dụng một mô hình trọng lượng nhỏ gọi là hạt nhân xoay (Kernel) hoặc 波器 (Filter) để đưa nó vào và chuyển theo từng vị trí và tính toán từng phần tử nhân với nó.
 
 ```mermaid
 flowchart LR
-    subgraph IN["Input (H x W)"]
+    subgraph IN["输入 (H x W)"]
         direction LR
-        I1["5 x 5 image"]
+        I1["5 x 5 图像"]
     end
-    subgraph K["Kernel (3 x 3)"]
-        K1["learned<br/>weights"]
+    subgraph K["卷积核 (3 x 3)"]
+        K1["学习得到的<br/>权重"]
     end
-    subgraph OUT["Output (H-2 x W-2)"]
-        O1["3 x 3 map"]
+    subgraph OUT["输出 (H-2 x W-2)"]
+        O1["3 x 3 特征图"]
     end
-    I1 --> |"slide kernel<br/>compute dot product<br/>at each position"| O1
+    I1 --> |"滑动卷积核<br/>在每个位置<br/>计算点积"| O1
     K1 --> O1
 
     style IN fill:#dbeafe,stroke:#2563eb
@@ -48,10 +48,10 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Ví dụ cụ thể 3x3 trên đầu vào 5x5 (không đệm, bước 1):
+Dưới đây là một ví dụ cụ thể về 5x5 输入上使用 3x3 卷积核:
 
 ```
-Input X (5 x 5):                Kernel W (3 x 3):
+输入 X (5 x 5)：               卷积核 W (3 x 3)：
 
   1  2  0  1  2                   1  0 -1
   0  1  3  1  0                   2  0 -2
@@ -59,136 +59,136 @@ Input X (5 x 5):                Kernel W (3 x 3):
   1  0  2  1  3
   2  1  1  0  1
 
-The kernel slides across every valid 3 x 3 window. Output Y is 3 x 3:
+卷积核遍历每个有效的 3 x 3 窗口。输出 Y 为 3 x 3：
 
  Y[0,0] = sum( W * X[0:3, 0:3] )
  Y[0,1] = sum( W * X[0:3, 1:4] )
  Y[0,2] = sum( W * X[0:3, 2:5] )
  Y[1,0] = sum( W * X[1:4, 0:3] )
- ... and so on
+ ... 依此类推
 ```
 
-Một công thức đó  **shared weights, locality, sliding window** là toàn bộ ý tưởng.
+Trong công thức này**共享权重、局部性和滑动窗口**Đó là tất cả những ý tưởng cốt lõi.
 
-### Công thức kích thước sản xuất
+### 输出尺寸公式 (trình thức kích thước sản xuất)
 
-Với kích thước không gian đầu vào `H`, kích thước hạt nhân `K`, bọc `P`, bước đi`S`- Có thể là:
+给定输入空间尺寸 `H`、卷积核大小 `K`、đã điền `P`和步幅 `S`- Có thể là:
 
+```math
+H_{\text{out}} = \left\lfloor \frac{H - K + 2P}{S} \right\rfloor + 1
 ```
-H_out = floor( (H - K + 2P) / S ) + 1
-```
 
-Hãy nhớ điều này. Bạn sẽ tính toán nó hàng chục lần cho mỗi kiến trúc.
+Hãy nhớ công thức này. Khi thiết kế mỗi cấu trúc, bạn sẽ tính toán vài lần.
 
-| Scenario | H | K | P | S | H_out |
+| 场景 | H | K | P | S | H_out |
 |----------|---|---|---|---|-------|
-| Valid conv, no padding | 32 | 3 | 0 | 1 | 30 |
-| Same conv (preserves size) | 32 | 3 | 1 | 1 | 32 |
-| Downsample by 2 | 32 | 3 | 1 | 2 | 16 |
-| Pool 2x2 | 32 | 2 | 0 | 2 | 16 |
-| Large receptive field | 32 | 7 | 3 | 2 | 16 |
+| 有效卷积，无填充 | 32 | 3 | 0 | 1 | 30 |
+| 同尺寸卷积（保持尺寸） | 32 | 3 | 1 | 1 | 32 |
+| 下采样 2 倍 | 32 | 3 | 1 | 2 | 16 |
+| 2x2 池化 | 32 | 2 | 0 | 2 | 16 |
+| 大感受野 | 32 | 7 | 3 | 2 | 16 |
 
-"Tương tự đệm" có nghĩa là chọn P để H_out == H khi S == 1. Đối với K lẻ, đó là P = (K - 1) / 2. Đó là lý do tại sao các hạt nhân 3x3 thống trị  chúng là hạt nhân lẻ nhỏ nhất vẫn có trung tâm.
+同尺寸填充同填充同填充是指选择$P$,使 $S = 1$时 $H_{\text{out}} = H$ đối với số lạ$K$, có $P = (K - 1) / 2$Đó là lý do tại sao 3x3 khối lượng hạt nhân chiếm ưu thế: nó vẫn có vị trí trung tâm của số lượng nhỏ nhất khối lượng hạt nhân.
 
-### Đánh đệm
+### 填充(Padding)
 
-Nếu không đệm, mỗi vòng quay sẽ thu hẹp bản đồ tính năng. Lưu trữ 20 trong số đó và hình ảnh 224x224 của bạn sẽ trở thành 184x184, làm lãng phí tính toán trên biên giới và làm phức tạp các kết nối còn lại cần hình dạng phù hợp.
+Khi không lấp đầy, mỗi lần cuộn sẽ thu nhỏ các đặc điểm hình ảnh. Sau khi lắp ráp 20 tầng, 224x224 hình ảnh trở thành 184x184, điều này sẽ làm cho việc tính toán biên giới lãng phí, và làm cho việc kết nối các khoảng cách khác nhau phức tạp hơn.
 
 ```
-Zero padding (P = 1) on a 5 x 5 input:
+在 5 x 5 输入周围补零（P = 1）：
 
   0  0  0  0  0  0  0
   0  1  2  0  1  2  0
   0  0  1  3  1  0  0
-  0  2  1  0  2  1  0       Now the kernel can centre on pixel
-  0  1  0  2  1  3  0       (0, 0) and still have three rows and
-  0  2  1  1  0  1  0       three columns of values to multiply.
+  0  2  1  0  2  1  0       现在卷积核可以以像素
+  0  1  0  2  1  3  0       (0, 0) 为中心，仍然有三行
+  0  2  1  1  0  1  0       三列数值可供相乘。
   0  0  0  0  0  0  0
 ```
 
-Các mô hình bạn gặp trong thực tế: `zero`(được phổ biến nhất), `reflect`(nghĩa lường cạnh, tránh ranh giới cứng trong các mô hình tạo ra), `replicate`(tác lại cạnh), `circular`(đóng quanh, được sử dụng trong các vấn đề toroidal).
+Thực tế sẽ gặp phải những mô hình này:`zero`(đối thường thấy)`reflect`(镜像边缘, trong mô hình tạo tránh biên giới cứng)`replicate`(复制边缘)`circular`(环绕, dùng cho các vấn đề xung quanh)
 
-### Động thái
+### 步幅(Sự tiến bộ)
 
-bước là kích thước bước của trượt. `stride=1`là mặc định. `stride=2`làm giảm một nửa kích thước không gian và là cách cổ điển để lấy mẫu bên trong một CNN mà không có một lớp hợp nhất riêng  mọi kiến trúc hiện đại (ResNet, ConvNeXt, MobileNet) sử dụng conv có bước thay vì max-pool ở đâu đó.
-
-```
-Stride 1 on a 5 x 5 input, 3 x 3 kernel:
-
-  starts: (0,0) (0,1) (0,2)        -> output row 0
-          (1,0) (1,1) (1,2)        -> output row 1
-          (2,0) (2,1) (2,2)        -> output row 2
-
-  Output: 3 x 3
-
-Stride 2 on the same input:
-
-  starts: (0,0) (0,2)              -> output row 0
-          (2,0) (2,2)              -> output row 1
-
-  Output: 2 x 2
-```
-
-### Nhiều kênh nhập
-
-Hình ảnh thực có ba kênh. Một convolution 3x3 trên một đầu vào RGB thực sự là một khối lượng 3x3x3: một mảnh 3x3 cho mỗi kênh đầu vào. Tại mỗi vị trí không gian, bạn nhân và cộng trên cả ba mảnh và thêm một thiên vị.
+步幅是滑动的步长.`stride=1``stride=2`Để giảm kích thước không gian một nửa, là không cần phải có một tầng tích tự do trong CNN.
 
 ```
-Input:   (C_in,  H,  W)        3 x 5 x 5
-Kernel:  (C_in,  K,  K)        3 x 3 x 3 (one kernel)
-Output:  (1,     H', W')       2D map
+5 x 5 输入、3 x 3 卷积核，步幅为 1：
 
-For a layer that produces C_out output channels, you stack C_out kernels:
+  起点： (0,0) (0,1) (0,2)        -> 输出行 0
+          (1,0) (1,1) (1,2)        -> 输出行 1
+          (2,0) (2,1) (2,2)        -> 输出行 2
 
-Weight:  (C_out, C_in, K, K)   e.g. 64 x 3 x 3 x 3
-Output:  (C_out, H', W')       64 x 3 x 3
+  输出：3 x 3
 
-Parameter count: C_out * C_in * K * K + C_out   (the + C_out is biases)
+相同输入，步幅为 2：
+
+  起点： (0,0) (0,2)              -> 输出行 0
+          (2,0) (2,2)              -> 输出行 1
+
+  输出：2 x 2
 ```
 
-Dòng cuối cùng là dòng bạn sẽ tính toán khi lập kế hoạch cho một mô hình.`64 * 3 * 3 * 3 + 64 = 1,792`- Thêm vào số liệu.
+### 多输入通道 (Trong nhiều kênh nhập khẩu)
 
-### Trù của Im2col
+Thực tế hình ảnh có ba lối đi. Đối với RGB 输入执行 3x3 卷积, thực tế sử dụng là 3x3 x3 体积: mỗi lối đi nhập đối với một 3x3 切片.
 
-Các vòng tròn đệm dễ đọc nhưng chậm. GPU muốn số nhân tử liệu lớn. Tránh: phẳng mọi cửa sổ trường thụ nhận của đầu vào vào một cột của một tử liệu lớn, phẳng hạt nhân thành một hàng, và toàn bộ sự xoắn trở thành một matmul.
+```
+输入：   (C_in,  H,  W)        3 x 5 x 5
+卷积核： (C_in,  K,  K)        3 x 3 x 3（一个卷积核）
+输出：   (1,     H', W')       二维特征图
+
+对于产生 C_out 个输出通道的层，堆叠 C_out 个卷积核：
+
+权重：   (C_out, C_in, K, K)   例如 64 x 3 x 3 x 3
+输出：   (C_out, H', W')       64 x 3 x 3
+
+参数量：C_out * C_in * K * K + C_out   （+ C_out 表示偏置）
+```
+
+Khi lập trình mô hình, bạn cần tính toán dòng cuối. Đối với 3 đường nhập ứng dụng xuất phát là 64 đường 3x3 卷积, số lượng là `64 * 3 * 3 * 3 + 64 = 1,792`, chi phí rất thấp.
+
+### Im2col 技巧(Mối lừa im2col)
+
+嵌套循环易读,但运行缓慢──GPU 适合大型矩阵乘法──技巧是: sẽ nhập mỗi cảm giác trong cửa sổ 展平成一个大矩阵的列,将卷积核展平成一行,整个卷积就变成一个矩阵乘法──
 
 ```mermaid
 flowchart LR
-    X["Input<br/>(C_in, H, W)"] --> IM2COL["im2col<br/>(extract patches)"]
-    IM2COL --> COLS["Cols matrix<br/>(C_in * K * K, H_out * W_out)"]
-    W["Weight<br/>(C_out, C_in, K, K)"] --> FLAT["Flatten<br/>(C_out, C_in * K * K)"]
-    FLAT --> MM["matmul"]
+    X["输入<br/>(C_in, H, W)"] --> IM2COL["im2col<br/>（提取图像块）"]
+    IM2COL --> COLS["列矩阵<br/>(C_in * K * K, H_out * W_out)"]
+    W["权重<br/>(C_out, C_in, K, K)"] --> FLAT["展平<br/>(C_out, C_in * K * K)"]
+    FLAT --> MM["矩阵乘法"]
     COLS --> MM
-    MM --> OUT["Output<br/>(C_out, H_out * W_out)<br/>reshape to (C_out, H_out, W_out)"]
+    MM --> OUT["输出<br/>(C_out, H_out * W_out)<br/>重塑为 (C_out, H_out, W_out)"]
 
     style X fill:#dbeafe,stroke:#2563eb
     style W fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Mỗi triển khai conv sản xuất là một số biến thể của thủ thuật cache-tiling này (conv trực tiếp, Winograd, FFT conv cho các lõi lớn).
+Sự thực hiện của khối lượng trong môi trường sản xuất là một số biến thể của ý tưởng này, thêm vào các kỹ thuật khối lượng dự trữ, ví dụ như khối lượng trực tiếp, Winograd và được sử dụng trong khối lượng hạt nhân lớn.
 
-### Vùng tiếp nhận
+### 感受野(trang tiếp nhận)
 
-Một con 3x3 đơn lẻ nhìn vào 9 pixel đầu vào. xếp hàng hai con 3x3 và một neuron trong lớp thứ hai nhìn vào 5x5 pixel đầu vào. ba con 3x3 đưa ra 7x7.
+Một 3x3 卷积观察 9 输入像素──堆叠 2 3x3 卷积, các thần kinh ở tầng hai就能观察 5x5 输入像素──三个 3x3 卷积得到 7x7 感受野──一般而言:
 
 ```
-RF after L stacked K x K convs (stride 1) = 1 + L * (K - 1)
+堆叠 L 层 K x K 卷积（步幅 1）后的 RF = 1 + L * (K - 1)
 
-With strides:   RF grows multiplicatively with stride along each layer.
+有步幅时：RF 随各层的步幅呈乘法增长。
 ```
 
-Toàn bộ lý do "3x3 tất cả các cách xuống" hoạt động (VGG, ResNet, ConvNeXt) là hai conv 3x3 thấy cùng một diện tích đầu vào như một conv 5x5 nhưng với ít tham số và một không tuyến tính thêm giữa.
+一路使用3x3在VGG、ResNet和ConvNeXt中奏效的根本原因是两个3x3卷积和一个5x5卷积观察相同的输入区域,但使用更少参数,而且中间多次非线性变化──
 
 ```figure
 convolution-kernel
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Pad một mảng
+### 第 1 步:填充数组(Bước 1: Pad một mảng)
 
-Bắt đầu với nguyên thủy nhỏ nhất: một hàm bao phủ bằng số không xung quanh một mảng H x W.
+Từ tối thiểu hoạt động cơ bản bắt đầu: viết một hàm trong H x W số xung quanh lấp đầy 0.
 
 ```python
 import numpy as np
@@ -207,11 +207,11 @@ print()
 print(pad2d(x, 1))
 ```
 
-Trùi trục trục`x.shape[:-2]`nghĩa là cùng một chức năng hoạt động trên `(H, W)`- `(C, H, W)`, hoặc`(N, C, H, W)`Không có sửa đổi.
+Sử dụng các kỹ thuật cuối cùng`x.shape[:-2]`, cùng một hàm không cần phải sửa đổi được xử lý `(H, W)``(C, H, W)`Hoặc`(N, C, H, W)`
 
-### Bước 2: 2D convolution với vòng tròn đốn
+### 第 2 步: dùng嵌套循环实现二维卷积(Step 2: 2D convolution với vòng tròn tổ)
 
-Việc thực hiện tham chiếu  chậm, nhưng không rõ ràng.`torch.nn.functional.conv2d`- Về nguyên tắc thì có.
+Đó là sự thực hiện, mặc dù chậm, nhưng có nghĩa rõ ràng.`torch.nn.functional.conv2d`Làm gì đó là chuyện này.
 
 ```python
 def conv2d_naive(x, w, b=None, stride=1, padding=0):
@@ -236,11 +236,11 @@ def conv2d_naive(x, w, b=None, stride=1, padding=0):
     return out
 ```
 
-Bốn vòng tròn (cửa dẫn, hàng, cột, cộng với tổng âm trên C_in, kh, kw). Đây là sự thật cơ bản bạn sẽ kiểm tra mỗi thực hiện nhanh hơn.
+Chuyện vòng tròn được đặt bốn tầng:输出通道、行、列, cũng như đối với C_in、kh、kw của sự ẩn dụ và 求和── bạn sẽ sử dụng nó như một cơ sở,核对每个更快实现──
 
-### Bước 3: Kiểm tra bằng một hạt nhân được thiết kế bằng tay
+### 第 3 步:用手工设计的卷积核验证(Bước 3: Kiểm tra bằng một hạt nhân được thiết kế bằng tay)
 
-Xây dựng một hạt nhân Sobel thẳng đứng, áp dụng nó vào một hình ảnh bước tổng hợp, và xem cạnh thẳng đứng chiếu sáng.
+构建垂直 Sobel卷积核, sẽ được áp dụng cho hình ảnh tạo ra, quan sát các phản ứng mạnh mẽ ở cạnh垂直.
 
 ```python
 def synthetic_step_image():
@@ -259,11 +259,11 @@ y = conv2d_naive(x, sobel_x, padding=1)
 print(y[0].round(1))
 ```
 
-Hãy mong đợi các giá trị tích cực lớn trên cột 7 (tăng độ sáng từ trái sang phải) và số 0 ở mọi nơi khác.
+预期第7列出现较大的正值(亮度从左向右增加),其他位置均为零── 这一次打印就是检查数学实现是否正确的基本测试──
 
-### Bước 4: im2col
+### 第 4 步: im2col(Step 4: im2col)
 
-Chuyển đổi mọi cửa sổ kích thước hạt nhân trong đầu vào thành một cột của một matrix.`C_in=3, K=3`, mỗi cột là 27 số.
+sẽ chuyển đổi mỗi khối lượng của cửa sổ trong đầu vào thành một hàng của矩阵.`C_in=3, K=3`时, mỗi hàng có 27 个数值.
 
 ```python
 def im2col(x, kh, kw, stride=1, padding=0):
@@ -284,11 +284,11 @@ def im2col(x, kh, kw, stride=1, padding=0):
     return cols, h_out, w_out
 ```
 
-Nó vẫn là một vòng Python, nhưng bây giờ việc nâng nặng sẽ là một matmul đơn vectorized.
+Trong đó vẫn có một vòng lặp Python, nhưng tính toán chính hiện nay sẽ được hoàn thành bằng phương pháp nhân khối lượng hóa một lần.
 
-### Bước 5: Conv nhanh qua im2col + matmul
+### 第 5 步: qua im2col 和矩阵乘法加速卷积(Bước 5: Fast conv qua im2col + matmul)
 
-Thay thế vòng lặp bốn lần bằng một nhân tử liệu.
+Sử dụng một lần矩阵乘法 thay thế bốn vòng quay.
 
 ```python
 def conv2d_im2col(x, w, b=None, stride=1, padding=0):
@@ -301,7 +301,7 @@ def conv2d_im2col(x, w, b=None, stride=1, padding=0):
     return out.reshape(c_out, h_out, w_out)
 ```
 
-Kiểm tra chính xác: chạy cả hai thực hiện và so sánh.
+Chuyên nghiệm chính xác:运行两种实现并比较.
 
 ```python
 rng = np.random.default_rng(0)
@@ -315,11 +315,11 @@ y_im2col = conv2d_im2col(x, w, b, padding=1)
 print(f"max abs diff: {np.max(np.abs(y_naive - y_im2col)):.2e}")
 ```
 
-`max abs diff`nên ở đó `1e-5` sự khác biệt là thứ tự tích lũy điểm nổi, không phải là lỗi.
+`max abs diff`应在 `1e-5`左右──差异源于浮点累加顺序, chứ không phải là lỗi của quy trình──
 
-### Bước 6: Một ngân hàng hạt nhân được thiết kế bằng tay
+### 第 6 步:一组手工设计的卷积核(Bước 6: Một ngân hàng hạt nhân được thiết kế bằng tay)
 
-Năm bộ lọc cho thấy một lớp conve có thể thể thể hiện trước khi tập luyện.
+Năm bộ máy này cho thấy một lớp tập thể hiện được những gì trước khi tập luyện.
 
 ```python
 KERNELS = {
@@ -336,11 +336,11 @@ def apply_kernel(img2d, kernel):
     return conv2d_im2col(x, w, padding=1)[0]
 ```
 
-Được áp dụng cho bất kỳ hình ảnh thang xám nào, mờ dần, sắc nét lên cạnh, Sobel-x chiếu sáng các cạnh thẳng đứng, Sobel-y chiếu sáng các cạnh ngang. Đây chính xác là các mô hình mà lớp conv được đào tạo đầu tiên trong AlexNet và VGG đã học được vì mô hình hình ảnh tốt cần các máy dò cạnh và điểm bất kể nhiệm vụ nào sau đó.
+  波器 làm cho hình ảnh mềm,化波器 tăng cường cạnh,Sobel-x tạo phản ứng mạnh đối với cạnh thẳng đứng,Sobel-y tạo phản ứng mạnh đối với cạnh ngang.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch's `nn.Conv2d`kết thúc cùng một hoạt động với autograd, hạt nhân CUDA, và tối ưu hóa cuDNN.
+PyTorch của `nn.Conv2d`Vì cùng một hoạt động bao phủ tự động nhỏ phân tử (Autograd) ∞CUDA 内核和 cuDNN 优化──形状语义完全一致──
 
 ```python
 import torch
@@ -358,37 +358,37 @@ print(f"\ninput  shape: {tuple(x.shape)}")
 print(f"output shape: {tuple(y.shape)}")
 ```
 
-Thay đổi `padding=1`cho `padding=0`và đầu ra giảm xuống 222x222. Swap `stride=1`cho `stride=2`và nó giảm xuống 112x112. cùng một công thức mà bạn đã ghi nhớ ở trên.
+- Đưa đi.`padding=1`改为 `padding=0`, Xuất khẩu giảm xuống còn 222x222;`stride=1`改为 `stride=2`,输出降为 112x112── vẫn được sử dụng trên ghi nhớ các công thức──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-cnn-architect.md` một lời nhắc, với kích thước đầu vào, ngân sách tham số và lĩnh vực tiếp nhận mục tiêu, thiết kế một loạt các `Conv2d`các lớp với K/S/P phải ở mỗi bước.
-- `outputs/skill-conv-shape-calculator.md` một kỹ năng đi bộ một lớp tính năng mạng theo lớp và trả lại hình dạng đầu ra, trường thụ nhận và số parameter cho mỗi khối.
+- `outputs/prompt-cnn-architect.md`: Giữ kích thước đầu vào, ngân sách và mục tiêu cảm nhận, thiết kế từng tầng K/S/P  định dạng chính xác `Conv2d`堆叠的提示词──
+- `outputs/skill-conv-shape-calculator.md`: từng tầng xuyên qua các quy định mạng, quay lại các mô-đun của các mô-đun hình dạng xuất, cảm nhận và các kỹ năng số lượng.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Với một số lượng 128x128 lượng dữ liệu trên thang xám và một đống `[Conv3x3(s=1,p=1), Conv3x3(s=2,p=1), Conv3x3(s=1,p=1), Conv3x3(s=2,p=1)]`, tính toán kích thước không gian đầu ra và trường nhận ở mỗi lớp bằng tay.`nn.Sequential`của con tàu giả.
-2. **(Medium)**Tăng `conv2d_naive`và `conv2d_im2col`để chấp nhận một `groups`Hãy cho thấy.`groups=C_in=C_out`tái tạo một sự xoay quanh chiều sâu và số parameter của nó là `C * K * K`thay vì `C * C * K * K`- Tôi không biết.
-3. **(Hard)**Thực hiện chuyển ngược của `conv2d_im2col`bằng tay: với độ nghiêng của sản lượng, tính toán độ nghiêng của `x`và `w`- Kiểm tra chống lại`torch.autograd.grad`Trù: gradient của im2col là`col2im`, và nó phải tích lũy các cửa sổ chồng chéo.
+1. **（简单）**给定 128x128 灰度输入和 `[Conv3x3(s=1,p=1), Conv3x3(s=2,p=1), Conv3x3(s=1,p=1), Conv3x3(s=2,p=1)]`堆叠, bàn tay tính ra mỗi tầng của kích thước không gian và cảm nhận 野──用包含测试卷积层的 PyTorch `nn.Sequential`验证。
+2. **（中等）**扩展 `conv2d_naive`和 `conv2d_im2col`,使其 chấp nhận `groups`参数―― chứng minh `groups=C_in=C_out`能实现 từng đường cong, và参数为 `C * K * K`, chứ không phải `C * C * K * K`
+3. **（困难）**viết tay`conv2d_im2col`                                                                                                                                                                                                                                                              `x`和 `w`                                                                                                                                                                                                                                                              `torch.autograd.grad`Đối với các chứng chỉ.`col2im`, nó phải được thêm thêm cửa sổ.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Convolution | "Sliding a filter" | A learnable dot product applied at every spatial location with shared weights; mathematically a cross-correlation, but everyone calls it convolution |
-| Kernel / filter | "The feature detector" | A small weight tensor of shape (C_in, K, K) whose dot product with a window of input produces one output pixel |
-| Stride | "How far you jump" | The step size between consecutive kernel placements; stride 2 halves each spatial dimension |
-| Padding | "Zeros on the edges" | Extra values added around the input so the kernel can centre on border pixels; `same` padding keeps output size equal to input size |
-| Receptive field | "How much the neuron sees" | The patch of original input that a given output activation depends on, growing with depth and stride |
-| im2col | "The GEMM trick" | Rearranging every receptive window into columns so convolution becomes one big matrix multiply — the core of every fast conv kernel |
-| Depthwise conv | "One kernel per channel" | A conv with `groups == C_in`, computing each output channel from only its matching input channel; the backbone of MobileNet and ConvNeXt |
-| Translation equivariance | "Shift in, shift out" | Property that shifting the input by k pixels shifts the output by k pixels; comes for free with shared weights |
+| 卷积（Convolution） | “滑动滤波器” | 在每个空间位置使用共享权重的可学习点积；数学上是互相关，但通常称为卷积 |
+| 卷积核 / 滤波器（Kernel / filter） | “特征检测器” | 形状为 (C_in, K, K) 的小型权重张量，与输入窗口的点积产生一个输出像素 |
+| 步幅（Stride） | “每次跳多远” | 连续两次放置卷积核之间的步长；步幅 2 将每个空间维度减半 |
+| 填充（Padding） | “边缘补零” | 在输入周围补充数值，使卷积核能够以边界像素为中心；`same` 填充使输出尺寸等于输入尺寸 |
+| 感受野（Receptive field） | “神经元能看到多少” | 给定输出激活所依赖的原始输入区域，随深度和步幅增加而扩大 |
+| im2col | “通用矩阵乘法（GEMM）技巧” | 将每个感受野窗口重排成列，使卷积变成一次大型矩阵乘法，是快速卷积内核的核心 |
+| 逐通道卷积（Depthwise conv） | “每通道一个卷积核” | 满足 `groups == C_in` 的卷积，每个输出通道只由对应输入通道计算，是 MobileNet 和 ConvNeXt 的基础 |
+| 平移等变性（Translation equivariance） | “输入平移，输出也平移” | 输入平移 k 个像素时，输出也平移 k 个像素的性质；共享权重天然带来这一性质 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [A guide to convolution arithmetic for deep learning (Dumoulin & Visin, 2016)](https://arxiv.org/abs/1603.07285) các sơ đồ cuối cùng của đệm / bước / mở rộng mà mỗi khóa học lặng lẽ sao chép
-- [CS231n: Convolutional Neural Networks for Visual Recognition](https://cs231n.github.io/convolutional-networks/) các ghi chú bài giảng kinh điển, bao gồm cả lời giải thích ban đầu của im2col
-- [The Annotated ConvNet (fast.ai)](https://nbviewer.org/github/fastai/fastbook/blob/master/13_convolutions.ipynb) một sổ ghi chép đi từ vòng xoắn thủ công đến bộ phân loại chữ số được đào tạo
-- [Receptive Field Arithmetic for CNNs (Dang Ha The Hien)](https://distill.pub/2019/computing-receptive-fields/) trình giải thích tương tác chất lượng giấy của các tính toán trường thụ hưởng
+- [深度学习卷积算术指南（Dumoulin 与 Visin，2016）](https://arxiv.org/abs/1603.07285)Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn: Đơn vị: Đơn: Đơn vị: Đơn vị: Đơn vị: Đơn: Đơn: Đơn: Đơn vị: Đơn vị: Đơn vị: Đơn vị: Đơn: Đơn: Đơn: Đơn:
+- [CS231n：用于视觉识别的卷积神经网络](https://cs231n.github.io/convolutional-networks/): 经典讲义,包含最初的 im2col 解释
+- [带注释的卷积网络（fast.ai）](https://nbviewer.org/github/fastai/fastbook/blob/master/13_convolutions.ipynb): Từ thủ công vòng积 bước xây dựng bài tập sau bài tập số phân loại máy tính ghi chép
+- [CNN 感受野算术（Dang Ha The Hien）](https://distill.pub/2019/computing-receptive-fields/): 论文质量交互讲解感受野计算

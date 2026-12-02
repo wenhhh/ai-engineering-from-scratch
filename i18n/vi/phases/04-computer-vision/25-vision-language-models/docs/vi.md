@@ -1,119 +1,119 @@
-# Mô hình ngôn ngữ thị giác  Mô hình ViT-MLP-LLM
+# 视觉语言模型:ViT-MLP-LLM 模式(Vision-Language Models  ViT-MLP-LLM Pattern)
 
-> Một bộ mã hóa thị giác chuyển đổi một hình ảnh thành token. Một máy chiếu MLP lập bản đồ các token đó vào không gian nhúng của LLM. Một mô hình ngôn ngữ làm phần còn lại.
+> 视觉编码器将图像转换为词元,多层感知机 (Multilayer Perceptron,MLP)投影器将其映射到大语言模型 (Large Language Model,LLM) 的嵌入空间,语言模型完成其余工作──ViT-MLP-LLM 模式用于 2026 年所有生产级视觉语言模型 (Vision-Language Model,VLM)
 
 **Type:** Learn + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 14 课（ViT）、阶段 4 第 18 课（CLIP）、阶段 7 第 02 课（自注意力）
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Định nghĩa kiến trúc ViT-MLP-LLM và giải thích những gì mỗi trong ba thành phần đóng góp
-- So sánh Qwen3-VL, InternVL3.5, LLaVA-Next và GLM-4.6V về số lượng tham số, chiều dài ngữ cảnh và hiệu suất chuẩn
-- Giải thích DeepStack: tại sao các tính năng ViT đa cấp lại chặt chẽ hơn sự sắp xếp ngôn ngữ thị giác hơn một tính năng cuối cùng duy nhất
-- đo ảo giác VLM trong sản xuất bằng tỷ lệ lỗi chéo-modal (CMER) và hành động theo tín hiệu
+- Mô tả ViT-MLP-LLM 架构, giải thích ba thành phần của tác dụng của riêng mình
+- Từ các số lượng ∞ trên ∞ trên ∞ trên ∞ về độ dài và基准 biểu hiện so sánh Qwen3-VL、InternVL3.5、LLaVA-Next với GLM-4.6V
+-  Giải thích DeepStack: Tại sao nhiều cấp ViT đặc điểm hơn chỉ sử dụng cuối cùng
+- Sử dụng跨模态错误率(Cross-Modal Error Rate,CMER) đo VLM 幻觉 trong sản xuất,并据此采取行动
 
-## Vấn đề
+## 问题(Vấn đề)
 
-CLIP (Phase 4 Bài học 18) cung cấp cho bạn một không gian nhúng chung cho hình ảnh và văn bản, đủ để phân loại và lấy lại không ảnh. Nó không thể trả lời "Có bao nhiêu xe đỏ trong hình ảnh này?" vì CLIP không tạo văn bản  nó chỉ ghi điểm tương đồng.
+CLIP (Chapter 4) Chương 18 课) cung cấp không gian nhúng chung cho hình ảnh và văn bản, đủ để hỗ trợ không có mẫu phân loại và kiểm tra. Nhưng nó không thể trả lời được số lượng xe đỏ trong hình ảnh, vì CLIP không tạo ra văn bản, chỉ tính tính độ tương tự.
 
-Các mô hình ngôn ngữ tầm nhìn (VLM)  Qwen3-VL, InternVL3.5, LLaVA-Next, GLM-4.6V  kéo một mã hóa hình ảnh CLIP-family thành mô hình ngôn ngữ đầy đủ. Mô hình nhìn thấy một hình ảnh cộng với một câu hỏi và tạo ra một câu trả lời. Năm 2026, các VLM nguồn mở cạnh tranh hoặc đánh bại GPT-5 và Gemini-2.5-Pro trên các tiêu chuẩn đa phương thức (MMMU, MMBench, DocVQA, ChartQA, MathVista, OSWorld).
+视觉语言模型 (Vision-Language Models, VLM) như Qwen3-VL、InternVL3.5、LLaVA-Next 和 GLM-4.6V, sẽ tiếp cận các mô hình của CLIP gia đình trên mô hình ngôn ngữ hoàn chỉnh.
 
-Ba bộ phận (ViT, máy chiếu, LLM) là tiêu chuẩn. Sự khác biệt giữa các mô hình là ViT, máy chiếu nào, LLM nào, dữ liệu đào tạo và công thức sắp xếp. Một khi bạn hiểu mô hình, trao đổi bất kỳ thành phần nào là cơ học.
+三组件 (ViT,投影器,LLM) cấu thành mô hình tiêu chuẩn. Sự khác biệt của các mô hình khác nhau nằm ở các mô hình ViT,投影器,LLM, đào tạo dữ liệu và các chương trình.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Kiến trúc ViT-MLP-LLM
+### ViT-MLP-LLM 架构(ViT-MLP-LLM kiến trúc)
 
 ```mermaid
 flowchart LR
-    IMG["Image<br/>(H x W x 3)"] --> ViT["Vision encoder<br/>(ViT, CLIP-L,<br/>SigLIP, DINOv3)"]
-    ViT --> FEATS["Image tokens<br/>(N, d_vit)"]
-    FEATS --> PROJ["Projector<br/>(2-4 layer MLP<br/>or Q-former)"]
-    PROJ --> VTOK["Image tokens<br/>in LLM space<br/>(N, d_llm)"]
-    TXT["Text prompt"] --> TOK["LLM tokenizer"]
-    TOK --> TTOK["Text tokens<br/>(M, d_llm)"]
-    VTOK --> CONCAT["Interleave<br/>or concat"]
+    IMG["图像<br/>(H x W x 3)"] --> ViT["视觉编码器<br/>(ViT, CLIP-L,<br/>SigLIP, DINOv3)"]
+    ViT --> FEATS["图像词元<br/>(N, d_vit)"]
+    FEATS --> PROJ["投影器<br/>（2–4 层 MLP<br/>或 Q-former）"]
+    PROJ --> VTOK["LLM 空间中的<br/>图像词元<br/>(N, d_llm)"]
+    TXT["文本提示"] --> TOK["LLM 词元化器"]
+    TOK --> TTOK["文本词元<br/>(M, d_llm)"]
+    VTOK --> CONCAT["交错排列<br/>或拼接"]
     TTOK --> CONCAT
-    CONCAT --> LLM["Decoder LLM<br/>(Qwen3, LLaMA, etc.)"]
-    LLM --> OUT["Text answer"]
+    CONCAT --> LLM["解码器 LLM<br/>（Qwen3、LLaMA 等）"]
+    LLM --> OUT["文本答案"]
 
     style ViT fill:#dbeafe,stroke:#2563eb
     style PROJ fill:#fef3c7,stroke:#d97706
     style LLM fill:#dcfce7,stroke:#16a34a
 ```
 
-1. **Vision encoder** một ViT được đào tạo trước (CLIP-L/14, SigLIP, DINOv3 hoặc một biến thể được điều chỉnh tốt).
-2. **Projector** một mô-đun nhỏ (2-4 lớp MLP, hoặc một Q-former) mà lập bản đồ các token thị giác vào chiều sâu nhúng của LLM. Đây là nơi mà hầu hết các điều chỉnh tinh tế xảy ra.
-3. **LLM** mô hình ngôn ngữ chỉ có trình giải mã (Qwen3, Llama, Mistral, GLM, InternLM). đọc các mã thông báo thị giác + văn bản theo trình tự, tạo văn bản.
+1. **视觉编码器（Vision Encoder）**:预训练 ViT, ví dụ CLIP-L/14、SigLIP、DINOv3 或微调变体, tạo hình ảnh块词元──
+2. **投影器（Projector）**Các mô-đun nhỏ, thường là 24 tầng MLP hoặc Q-trước đây, sẽ được hiển thị vào các mô hình được đặt trong LLM.
+3. **大语言模型（LLM）**:仅解码器语言模型, ví dụ: Qwen3、Llama、Mistral、GLM、InternLM,按序读取视觉与文本词元,生成文本。
 
-Cả ba bộ đều có thể đào tạo về nguyên tắc. Trong thực tế, bộ mã hóa thị giác và LLM hầu hết vẫn bị đóng băng trong khi máy chiếu đào tạo một vài tỷ tham số tín hiệu cho giá rẻ.
+Trong thực tế, các máy chiếu tập thường giữ bộ viết và phần lớn LLM kết hợp, để sử dụng chi phí thấp hơn thông tin cung cấp hàng tỷ tham số.
 
-### DeepStack
+### Đường sâu
 
-Thiết kế Vanilla chỉ sử dụng lớp ViT cuối cùng. Probe Probe của DeepStack (Qwen3-VL) có tính năng từ nhiều độ sâu ViT và xếp chồng lên. Các lớp sâu hơn mang theo ngữ nghĩa cấp cao; các lớp nông hơn mang theo thông tin không gian và kết cấu hạt mỏng. Việc đưa cả hai vào LLM sẽ đóng lại khoảng cách giữa "đại hình chứa gì" (t ngữ nghĩa) và "được xác định" (tầm không gian).
+Thông thường chiếu chỉ sử dụng ViT 最后一层──DeepStack(Qwen3-VL) từ ViT 多个深度提取并堆叠特征──深层携带高级语义,浅层携带精细空间与纹理信息──将两者都输入 LLM,能弥合图像包含什么语义) 与具体在哪里空间定位) 之间的差距──
 
-### Ba giai đoạn đào tạo
+### 三个训练阶段(Ba giai đoạn đào tạo)
 
-Các VLM hiện đại được đào tạo theo các giai đoạn:
+现代 VLM 分阶段训练:
 
-1. **Alignment** đóng băng ViT và LLM. Trình chỉ tập cho máy chiếu trên cặp hình ảnh-chủ đề.
-2. **Pre-training** giải phóng mọi thứ. đào tạo trên quy mô lớn dữ liệu hình ảnh-môn ngữ (500M + cặp).
-3. **Instruction tuning** tinh chỉnh trên các bộ ba được sắp xếp (hình ảnh, câu hỏi, câu trả lời).
+1. **对齐（Alignment）**ViT và LLM, chỉ dựa trên hình ảnh và mô tả văn bản đối với các máy chiếu tập trên, để học tập của nó sẽ chuyển không gian hình ảnh từ không gian ngôn ngữ.
+2. **预训练（Pre-training）**: giải全部组件, quy mô lớn交错图文数据(超过5亿对) trên đào tạo, xây dựng kiến thức hình ảnh của mô hình.
+3. **指令微调（Instruction Tuning）**Trong các hình ảnh được chọn, các câu hỏi, các câu trả lời, các mô hình ngôn ngữ có cảm giác thị giác sẽ trở thành một trợ lý có thể sử dụng.
 
-Hầu hết các LoRA fine-tune nhắm đến giai đoạn 3 với một tập dữ liệu nhỏ được dán nhãn.
+大部分低秩适配 (Low-rank Adaptation, LoRA) được điều chỉnh nhỏ bằng tập hợp dữ liệu nhỏ, nhằm vào giai đoạn 3.
 
-### So sánh gia đình mô hình (trước năm 2026)
+### 模型家族比较:2026 年初(Tình so sánh gia đình mẫu (trước đầu năm 2026))
 
-| Model | Params | Vision encoder | LLM | Context | Strengths |
+| 模型 | 参数量 | 视觉编码器 | LLM | 上下文 | 优势 |
 |-------|--------|----------------|-----|---------|-----------|
-| Qwen3-VL-235B-A22B (MoE) | 235B (22B active) | custom ViT + DeepStack | Qwen3 | 256K | General SOTA, GUI agent |
-| Qwen3-VL-30B-A3B (MoE) | 30B (3B active) | custom ViT + DeepStack | Qwen3 | 256K | Smaller MoE alternative |
-| Qwen3-VL-8B (dense) | 8B | custom ViT | Qwen3 | 128K | Production dense default |
-| InternVL3.5-38B | 38B | InternViT-6B | Qwen3 + GPT-OSS | 128K | Strong MMBench / MMVet |
-| InternVL3.5-241B-A28B | 241B (28B active) | InternViT-6B | Qwen3 | 128K | Competitive with GPT-4o |
-| LLaVA-Next 72B | 72B | SigLIP | Llama-3 | 32K | Open, easy to fine-tune |
-| GLM-4.6V | ~70B | custom | GLM | 64K | Open-source, strong OCR |
-| MiniCPM-V-2.6 | 8B | SigLIP | MiniCPM | 32K | Edge-friendly |
+| Qwen3-VL-235B-A22B（混合专家（Mixture of Experts，MoE）） | 2350 亿（激活 220 亿） | 自定义 ViT + DeepStack | Qwen3 | 256K | 通用最先进水平（State of the Art，SOTA）、图形用户界面（Graphical User Interface，GUI）智能体 |
+| Qwen3-VL-30B-A3B（MoE） | 300 亿（激活 30 亿） | 自定义 ViT + DeepStack | Qwen3 | 256K | 较小的 MoE 替代方案 |
+| Qwen3-VL-8B（稠密） | 80 亿 | 自定义 ViT | Qwen3 | 128K | 生产默认稠密模型 |
+| InternVL3.5-38B | 380 亿 | InternViT-6B | Qwen3 + GPT-OSS | 128K | MMBench / MMVet 表现强 |
+| InternVL3.5-241B-A28B | 2410 亿（激活 280 亿） | InternViT-6B | Qwen3 | 128K | 可与 GPT-4o 竞争 |
+| LLaVA-Next 72B | 720 亿 | SigLIP | Llama-3 | 32K | 开放、易于微调 |
+| GLM-4.6V | 约 700 亿 | 自定义 | GLM | 64K | 开源、光学字符识别（Optical Character Recognition，OCR）能力强 |
+| MiniCPM-V-2.6 | 80 亿 | SigLIP | MiniCPM | 32K | 适合边缘部署 |
 
-### Các tác nhân hình ảnh
+### 视觉智能体(Visual agents)
 
-Qwen3-VL-235B đạt được hiệu suất hàng đầu trên toàn cầu trên OSWorld  một điểm chuẩn cho **visual agents**Các mô hình này sẽ nhìn thấy một ảnh chụp màn hình, hiểu UI, và phát hành các hành động (thấp chuột, gõ, cuộn).
+Qwen3-VL-235B đạt được hiệu suất hàng đầu trên toàn cầu trên OSWorld.**视觉智能体（Visual Agents）** mô hình quan sát截图、 hiểu giao diện并输出点击、输入、滚动等动作── kết hợp các công cụ, nó có thể đóng kết thúc các nhiệm vụ bàn thường xuyên── đây là cách hoạt động của hầu hết các công cụ AI PC  trình bày năm 2026──
 
-### Khả năng tác nhân + các biến thể RoPE
+### 智能体能力与 RoPE 变体(Khả năng tác nhân + biến thể RoPE)
 
-VLM cần biết**when**Qwen3-VL đã phát triển từ T-RoPE (đồng độ xoay thời gian) thành **text-based time alignment** mã thông báo văn bản dấu thời gian rõ ràng được giao với khung video. Mô hình sẽ thấy "`<timestamp 00:32>`"Thông tin của chúng ta là một sự kết hợp giữa chúng ta và các mối quan hệ thời gian.
+VLM 需要知道视频位于**哪个时间点**△Qwen3-VL Từ thời gian quay vị trí嵌入(Temporal Rotary Position Embeddings,T-RoPE) tiến tới**基于文本的时间对齐（Text-based Time Alignment）**, sắp được xác định thời gian 文文词元与视频交错排列──模型看`<timestamp 00:32>`、提示,就能推理时间关系──
 
-### Vấn đề sắp xếp
+### 对齐问题 (vấn đề sắp xếp)
 
-12% cặp hình ảnh-tinh văn trong một bộ dữ liệu thu thập dữ liệu chứa các mô tả không hoàn toàn dựa trên hình ảnh. Một VLM được đào tạo về điều này lặng lẽ học cách ảo giác, tạo ra các đối tượng, đọc sai số, phát minh ra các mối quan hệ.
+Một tập trung dữ liệu thu thập, 12% của các hình ảnh chứa không hoàn toàn dựa trên mô tả hình ảnh.
 
-Skywork.ai giới thiệu **Cross-Modal Error Rate (CMER)**để theo dõi nó:
+Skywork.ai 引入**跨模态错误率（Cross-Modal Error Rate，CMER）**Để theo dõi vấn đề này:
 
 ```
-CMER = fraction of outputs where the text confidence is high but the image-text similarity (via a CLIP-family checker) is low
+CMER = 文本置信度高但图文相似度低的输出所占比例（相似度由 CLIP 家族检查器计算）
 ```
 
-CMER cao có nghĩa là mô hình tự tin nói những điều không dựa trên hình ảnh. Giám sát CMER và xử lý nó như một KPI sản xuất cắt giảm tỷ lệ ảo giác khoảng 35% trong việc triển khai của họ. Trù không phải là "làm chính mô hình" mà "đưa các kết quả CMER cao đến đánh giá của con người".
+CMER cao hơn cho thấy mô hình tự tin trình bày nội dung hình ảnh không thể hỗ trợ. Trong triển khai của nó, giám sát CMER không coi nó là chỉ số hiệu suất quan trọng trong sản xuất, làm cho tỷ lệ nhận thức giảm khoảng 35%.
 
-### Hoạt động tinh chỉnh với LoRA / QLoRA
+### 使用 LoRA / QLoRA 微调(Tích chỉnh tốt với LoRA / QLoRA)
 
-LoRA (trung 16-64) trên các lớp chú ý + máy chiếu, hoặc QLoRA với trọng lượng cơ sở 4 bit, phù hợp với một A100 / H100. Chi phí: 5.000-50.000 ví dụ,$100-$5000 trong tính toán, 2-10 giờ huấn luyện.
+多数团队无力全量微调 700 亿参数 VLM。 đối với tập trung tầng và máy chiếu sử dụng LoRA( xếp hạng là 1664), hoặc áp dụng 4 位 cơ sở trọng lượng của định lượng thấp xếp hạng thích ứng(Quantized Low-rank Adaptation,QLoRA), có thể hoàn thành trên đơn张 A100 / H100。 chi phí là 5,00050,000 个样本、1005,000 美元计算费用、210 小时训练──
 
-### Lý luận không gian vẫn còn yếu
+### Không gian vẫn yếu (Space is still weak)
 
-VLM hiện tại đạt điểm 50-60% trên các điểm chuẩn lý luận không gian (tối cao-dưới, trái-người, đếm, khoảng cách). Nếu trường hợp sử dụng của bạn phụ thuộc vào "cái vật nào nằm trên đó, " xác nhận mạnh mẽ  hiệu suất VLM chung thấp hơn con người.
+VLM hiện tại trong cơ sở suy luận không gian (space-thinking basis ((上下、左右、计数、距离) có điểm số là 5060%. Nếu sử dụng ví dụ phụ thuộc vào một đối tượng nào trên một đối tượng khác, phải được chứng minh đầy đủ, vì biểu hiện chung của VLM thấp hơn con người.
 
 ```figure
 v4-vlm-projector
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Máy chiếu
+### 第 1 步:投影器(Bước 1: Máy chiếu)
 
-Phần mà bạn sẽ tập thường xuyên nhất. 2-4 lớp MLP với GELU.
+Đây là phần tập luyện thường xuyên nhất: sử dụng các đơn vị đường dẫn cao điểm sai lầm (Gaussian Error Linear Unit, GELU) của 24 tầng MLP.
 
 ```python
 import torch
@@ -133,11 +133,11 @@ class Projector(nn.Module):
         return self.net(x)
 ```
 
-Nhập là một `(N_patches, d_vit)`Tensor biểu tượng.`(N_patches, d_llm)`LLM xử lý mỗi dòng đầu ra như chỉ là một token khác.
+输入为 `(N_patches, d_vit)`词元张量,输出为 `(N_patches, d_llm)`LLM sẽ mỗi output行 như một từ ngữ bình thường
 
-### Bước 2: Lắp ráp ViT-MLP-LLM từ đầu đến cuối
+### 第 2 步:端到端组装 ViT-MLP-LLM(Step 2: Phong hợp ViT-MLP-LLM từ đầu đến cuối)
 
-Hàm xương của đường đi trước cho một VLM tối thiểu. mã thực sử dụng `transformers`; đây là thiết kế khái niệm.
+Dưới đây là cấu trúc VLM ngắn nhất.`transformers`, đây là một biểu diễn về cấu trúc khái niệm.
 
 ```python
 class MinimalVLM(nn.Module):
@@ -175,11 +175,11 @@ class MinimalVLM(nn.Module):
         return out
 ```
 
-- `<image>`Địa chỉ giữ vị trí trong văn bản được thay thế bằng các hình ảnh thực  cùng một mô hình LLaVA, Qwen-VL và InternVL sử dụng.
+文本中 `<image>`占位词元会被真实图像嵌入替换, đây là cùng một mô hình với LLaVA、Qwen-VL 和 InternVL.
 
-### Bước 3: tính toán CMER
+### 第 3 步:计算 CMER(Step 3: tính toán CMER)
 
-Một kiểm tra thời gian chạy nhẹ.
+Một loại vận hành nhẹ
 
 ```python
 import torch.nn.functional as F
@@ -198,11 +198,11 @@ def cross_modal_error_rate(image_emb, text_emb, text_confidence, sim_threshold=0
     return high_conf_low_sim.float().mean().item()
 ```
 
-Hãy coi CMER như một KPI sản xuất. Kiểm tra nó theo từng điểm cuối, mỗi loại prompt, mỗi khách hàng.
+Để làm cho CMER là sản xuất KPI, theo điểm kết thúc, kiểu gợi ý và khách hàng phân biệt giám sát.
 
-### Bước 4: Định dạng VLM đồ chơi (có thể chạy)
+### 第 4 步:可运行的玩具 VLM 分类器(Bước 4: Định dạng VLM đồ chơi (có thể chạy))
 
-Hãy chứng minh các thiết bị chiếu sáng. "ViT" giả xuất hiện; một token kiểu LLM nhỏ tiên đoán một lớp học.
+演示投影器可训练──输入模拟的ViT特征,通过一个微型LLM 风格词元预测类别──
 
 ```python
 class ToyVLM(nn.Module):
@@ -217,15 +217,15 @@ class ToyVLM(nn.Module):
         return self.head(pooled)
 ```
 
-Một người có thể lắp đặt điều này trên cặp tổng hợp (chương tính, lớp) trong dưới 200 bước  đủ để cho thấy mô hình máy chiếu hoạt động.
+Trong các đặc điểm và loại tổng hợp đối với, không đến 200 bước có thể phù hợp, đủ để hiển thị mô hình máy chiếu hiệu quả.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Ba cách mà các nhóm sản xuất sử dụng VLM vào năm 2026:
+Năm 2026 sản xuất đội sử dụng VLM bằng ba cách:
 
-- **Hosted API**OpenAI Vision, Anthropic Claude Vision, Google Gemini Vision.
-- **Open-source self-host** Qwen3-VL hoặc InternVL3.5 qua `transformers`và `vllm`- Kiểm soát đầy đủ, nỗ lực cao hơn.
-- **Fine-tune on domain** tải Qwen2.5-VL-7B hoặc LLaVA-1.6-7B, LoRA trên 5k-50k ví dụ tùy chỉnh, phục vụ với `vllm`hoặc `TGI`- Tôi không biết.
+- **托管 API（Hosted API）**:OpenAI Vision、Anthropic Claude Vision、Google Gemini Vision── không cần cơ sở hạ tầng, nhưng có nguồn cung ứng.
+- **开源自托管（Open-source Self-host）**: qua `transformers`和 `vllm`部署 Qwen3-VL hoặc InternVL3.5── kiểm soát hoàn chỉnh, nhưng dự án đầu tư cao hơn──
+- **领域微调（Domain Fine-tuning）**: tải về Qwen2.5-VL-7B hoặc LLaVA-1.6-7B, trong 5.00050.000 个自定义样本上使用LoRA,通过 `vllm`Hoặc`TGI`提供服务。
 
 ```python
 from transformers import AutoProcessor, AutoModelForVision2Seq
@@ -248,39 +248,39 @@ generated = model.generate(**inputs, max_new_tokens=256)
 answer = processor.decode(generated[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
 ```
 
-`apply_chat_template` `<image>`Tokenisation placeholder; mô hình xử lý sự sáp nhập bên trong.
+`apply_chat_template`                                                                                                                                                                                                                                                              `<image>`占位符的词元化细节,模型在内部处理合并──
 
-## Chuyển nó
+## 交付产物(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-vlm-selector.md` chọn Qwen3-VL / InternVL3.5 / LLaVA-Next / API vì độ chính xác, độ trễ, chiều dài ngữ cảnh và ngân sách.
-- `outputs/skill-cmer-monitor.md` phát hành mã để thiết bị một điểm cuối VLM sản xuất với tỷ lệ lỗi qua phương thức, bảng điều khiển cho mỗi điểm cuối và ngưỡng cảnh báo.
+- `outputs/prompt-vlm-selector.md`Theo tỷ lệ xác định, chậm trễ, theo văn bản dài hạn và ngân sách, chọn Qwen3-VL, InternVL3.5, LLaVA-Next hoặc API.
+- `outputs/skill-cmer-monitor.md`: tạo ra sản xuất VLM 端点的监测代码,包含跨模态错误率、各端点仪表盘和告警值──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Thực hiện ba lời nhắc ("đây là gì?", "đếm các đối tượng", "xác định cảnh") thông qua bất kỳ VLM mở nào trên năm hình ảnh. Đánh điểm mỗi câu trả lời là đúng / một phần chính xác / ảo giác bằng tay. Xét một tỷ lệ giống như CMER vượt qua đầu tiên.
-2. **(Medium)**Định chỉnh Qwen2.5-VL-3B hoặc LLaVA-1.6-7B với LoRA (đứng thứ 16) trên 500 hình ảnh của một miền mục tiêu với tiêu đề. So sánh độ chính xác kiểu MMBench với 0 ảnh và độ chính xác tinh chỉnh.
-3. **(Hard)**Thay thế mã hóa hình ảnh của VLM bằng DINOv3 thay vì SigLIP / CLIP mặc định. Chỉ tập luyện lại máy chiếu (LLM đóng băng + DINOv3 đóng băng).
+1. **（简单）**Trong VLM mở tùy ý, đối với 5 bức ảnh khác nhau vận hành ba lời khuyên:
+2. **（中等）**Sử dụng mục tiêu lĩnh vực 500 张带描述的图像,以 LoRA(排为 16) 微调 Qwen2.5-VL-3B 或 LLaVA-1.6-7B──比较零样本与微调后的MMBench风格准确率──
+3. **（困难）**Để thay thế VLM 默认 SigLIP/CLIP 图像编码器 thành DINOv3──结 LLM với DINOv3, chỉ tập trung vào các máy chiếu, đo lường, không gian suy đoán, v.v.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| ViT-MLP-LLM | "The VLM pattern" | Vision encoder + projector + language model; every 2026 VLM |
-| Projector | "The bridge" | 2-4 layer MLP (or Q-former) that maps vision tokens into LLM embedding space |
-| DeepStack | "Qwen3-VL feature trick" | Multi-level ViT features stacked rather than last-layer only |
-| Image token | "<image> placeholder" | Special token in the text stream replaced by projected vision embeddings |
-| CMER | "Hallucination KPI" | Cross-Modal Error Rate; high when text confidence is high but image-text similarity is low |
-| Visual agent | "VLM that clicks" | VLM operating GUIs (OSWorld, mobile, web) with tool calls |
-| Q-former | "Fixed-count token bridge" | BLIP-2 style projector producing a fixed number of visual query tokens |
-| Alignment / pre-training / instruction tuning | "Three stages" | Standard VLM training pipeline |
+| ViT-MLP-LLM | “VLM 模式” | 视觉编码器、投影器与语言模型，2026 年所有 VLM 的组成 |
+| 投影器（Projector） | “桥梁” | 将视觉词元映射到 LLM 嵌入空间的 2–4 层 MLP 或 Q-former |
+| DeepStack | “Qwen3-VL 特征技巧” | 堆叠多层次 ViT 特征，而非仅使用最后一层 |
+| 图像词元（Image Token） | “<image> 占位符” | 文本流中的特殊词元，由投影后的视觉嵌入替换 |
+| 跨模态错误率（Cross-Modal Error Rate，CMER） | “幻觉 KPI” | 当文本置信度高、图文相似度低时升高 |
+| 视觉智能体（Visual Agent） | “会点击的 VLM” | 通过工具调用操作 GUI 的 VLM，涵盖 OSWorld、移动端与网页 |
+| Q-former | “固定数量词元桥梁” | BLIP-2 风格投影器，生成固定数量的视觉查询词元 |
+| 对齐 / 预训练 / 指令微调（Alignment / Pre-training / Instruction Tuning） | “三个阶段” | 标准 VLM 训练流水线 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Qwen3-VL Technical Report (arXiv 2511.21631)](https://arxiv.org/abs/2511.21631)
-- [InternVL3.5 Advancing Open-Source Multimodal Models (arXiv 2508.18265)](https://arxiv.org/html/2508.18265v1)
-- [LLaVA-Next series](https://llava-vl.github.io/blog/2024-05-10-llava-next-stronger-llms/)
-- [BentoML: Best Open-Source VLMs 2026](https://www.bentoml.com/blog/multimodal-ai-a-guide-to-open-source-vision-language-models)
-- [MMMU: Multi-discipline Multimodal Understanding benchmark](https://mmmu-benchmark.github.io/)
-- [VLMs in manufacturing (Robotics Tomorrow, March 2026)](https://www.roboticstomorrow.com/story/2026/03/when-machines-learn-to-see-like-experts-the-rise-of-vision-language-models-in-manufacturing/26335/)
+- [Qwen3-VL 技术报告（arXiv 2511.21631）](https://arxiv.org/abs/2511.21631)
+- [InternVL3.5：推进开源多模态模型（arXiv 2508.18265）](https://arxiv.org/html/2508.18265v1)
+- [LLaVA-Next 系列](https://llava-vl.github.io/blog/2024-05-10-llava-next-stronger-llms/)
+- [BentoML：2026 年最佳开源 VLM](https://www.bentoml.com/blog/multimodal-ai-a-guide-to-open-source-vision-language-models)
+- [MMMU：多学科多模态理解基准](https://mmmu-benchmark.github.io/)
+- [制造业中的 VLM（Robotics Tomorrow，2026 年 3 月）](https://www.roboticstomorrow.com/story/2026/03/when-machines-learn-to-see-like-experts-the-rise-of-vision-language-models-in-manufacturing/26335/)

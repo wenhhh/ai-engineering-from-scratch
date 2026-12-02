@@ -1,114 +1,114 @@
-# Khám ảnh lấy lại & học métrics
+# 图像检索与度量学习(Tại hình và học métrics)
 
-> Một hệ thống lấy lại xếp hạng ứng cử viên theo khoảng cách trong không gian nhúng. Học métrics là kỷ luật định hình không gian đó để khoảng cách có nghĩa là bạn muốn gì.
+> 检索系统 dựa trên khoảng cách trong không gian được đặt vào trong thứ tự ứng cử viên.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 14 课（视觉 Transformer），阶段 4 第 18 课（CLIP）
+**Time:** 约 45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích lỗ học metric dựa trên tripartite, contrast, và proxy và chọn đúng cho một tập dữ liệu nhất định
-- Thực hiện tiêu chuẩn hóa L2 và tương đồng cosine đúng cách và kiểm tra sự khác biệt giữa "những mục tương tự" và "những lớp tương tự"
-- Xây dựng chỉ mục FAISS, truy vấn theo văn bản và hình ảnh, và báo cáo recall@K cho một bộ truy vấn bị trì hoãn
-- Sử dụng DINOv2, CLIP và SigLIP như các xương sống nhúng ra khỏi kệ và biết khi nào mỗi người thắng
+- 解释 tri-元组、 đối với các cơ sở dựa trên các cơ sở học tập, và chọn phương pháp thích hợp cho một tập dữ liệu nhất định
+- Thực hiện chính xác L2 归结与余弦相似性,审视同一物品和同一类别检索的区别
+-  cấu trúc FAISS 索引, thông qua văn bản và hình ảnh truy vấn, báo cáo để lại tập hợp truy vấn
+- Sử dụng DINOv2、CLIP、SigLIP  như hiện tại tích hợp chủ yếu, hiểu các lợi thế của họ
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Khám phá là ở mọi nơi trong tầm nhìn sản xuất: phát hiện trùng lặp, tìm kiếm hình ảnh ngược, tìm kiếm trực quan ("khám phá sản phẩm tương tự"), xác định lại khuôn mặt, nhận dạng lại người để giám sát, phù hợp cấp trường hợp cho thương mại điện tử. Câu hỏi về sản phẩm luôn giống nhau: "giấy hình ảnh truy vấn này, xếp hạng danh mục của tôi".
+Trong sản phẩm hình ảnh kiểm tra không có: lặp lại kiểm tra, tìm kiếm hình ảnh ngược, tìm kiếm hình ảnh, ví dụ: tìm kiếm hàng hóa tương tự, tìm kiếm người trong ngành kiểm tra, tìm kiếm người trong ngành điện tử.
 
-Hai quyết định thiết kế hình thành toàn bộ hệ thống. Nhập vào  mô hình nào tạo ra các vector. Chỉ số  cách tìm hàng xóm gần nhất ở quy mô. Cả hai đều là hàng hóa vào năm 2026 (DINOv2 cho nhập vào, FAISS cho chỉ số), làm tăng thanh: phần khó khăn là xác định *cái gì được tính là tương tự* cho ứng dụng của bạn, sau đó hình thành không gian nhập để khoảng cách phù hợp.
+Hai quyết định thiết kế quyết định toàn bộ hệ thống. Đơn vị: Đơn vị: Định nghĩa ứng dụng của bạn trong ứng dụng * Điều gì giống nhau*, Định nghĩa lại không gian, Làm cho khoảng cách phù hợp với định nghĩa.
 
-Việc hình thành là học metric. Đó là một kỷ luật nhỏ nhưng có đòn bẩy cao.
+Đây là một phương pháp học tập (METRIC LERNING).
 
-## Khái niệm
+## 概念(The Concept)
 
-### Khám phá một cái nhìn
+### 检索概览(Tại lại một cái nhìn)
 
 ```mermaid
 flowchart LR
-    Q["Query image<br/>or text"] --> ENC["Encoder"]
-    ENC --> EMB["Query embedding"]
-    EMB --> IDX["FAISS index"]
-    CAT["Catalogue images"] --> ENC2["Encoder (same)"] --> IDX_BUILD["Build index"]
+    Q["查询图像<br/>或文本"] --> ENC["编码器"]
+    ENC --> EMB["查询嵌入"]
+    EMB --> IDX["FAISS 索引"]
+    CAT["目录图像"] --> ENC2["相同编码器"] --> IDX_BUILD["构建索引"]
     IDX_BUILD --> IDX
-    IDX --> RANK["Top-k nearest<br/>by cosine / L2"]
-    RANK --> OUT["Ranked results"]
+    IDX --> RANK["按余弦 / L2<br/>选最近的前 k 项"]
+    RANK --> OUT["排序结果"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style IDX fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-### Bốn gia đình mất mát
+### 四类损失 (Những gia đình mất mát)
 
-| Loss | Requires | Pros | Cons |
+| 损失 | 所需数据 | 优点 | 缺点 |
 |------|----------|------|------|
-| **Contrastive** | (anchor, positive) + negatives | Simple, works with any pair label | Slow to converge without many negatives |
-| **Triplet** | (anchor, positive, negative) | Intuitive; direct margin control | Hard-triplet mining is expensive |
-| **NT-Xent / InfoNCE** | Pairs + batch-mined negatives | Scales to large batches | Needs big batch or momentum queue |
-| **Proxy-based (ProxyNCA)** | Class labels only | Fast, stable, no mining | Can overfit to proxies on small datasets |
+| **对比损失（Contrastive）** | 锚点、正样本对，加负样本 | 简单，适用于任意成对标签 | 负样本不足时收敛慢 |
+| **三元组损失（Triplet）** | 锚点、正样本、负样本三元组 | 直观，可直接控制间隔 | 困难三元组挖掘成本高 |
+| **NT-Xent / InfoNCE** | 样本对与批次内挖掘的负样本 | 可扩展到大批量 | 需要大批量或动量队列 |
+| **基于代理的损失（Proxy-based，ProxyNCA）** | 仅类别标签 | 快、稳定、无需挖掘 | 小数据集上可能对代理过拟合 |
 
-Đối với hầu hết các trường hợp sử dụng sản xuất, bắt đầu với một xương sống đã được đào tạo trước và chỉ thêm một metric-làm bài học tinh tế nếu các nhúng off-the-shelf hiệu quả kém trên bộ thử nghiệm của bạn.
+Nhiều trường hợp sản xuất nên bắt đầu từ các nhà đào tạo trước, chỉ khi hiện tại được nhúng vào các tập hợp thử nghiệm khi không có hiệu suất tốt, mới tăng cường số lượng học tập.
 
-### Thiệt hại gấp ba lần chính thức
+### 三元组损失的形式化定义(Triple loss chính thức)
 
-```
-L = max(0, ||f(a) - f(p)||^2 - ||f(a) - f(n)||^2 + margin)
-```
-
-Kéo neo `a`gần như tích cực `p`, đẩy nó ra khỏi âm tính `n`, với một `margin`cấu trúc ba hình ảnh tổng quát cho bất kỳ thứ tự tương tự nào.
-
-Các vấn đề khai thác mỏ: dễ dàng (`n`- Không.`a`(với các hệ thống đào tạo bán cứng (`n`hơn `p`nhưng trong phạm vi biên giới) là công thức của FaceNet năm 2016 và vẫn thống trị.
-
-### Sự tương đồng của cosine so với L2
-
-Hai chỉ số, hai quy ước:
-
-- **Cosine**: góc giữa các vector. yêu cầu các embeddings L2 chuẩn hóa.
-- **L2**: khoảng cách Euclidean. hoạt động trên các nhúng nguyên liệu hoặc chuẩn hóa, nhưng thường được kết hợp với L2- chuẩn hóa + L2 vuông.
-
-Đối với hầu hết các mạng hiện đại, hai mạng này tương đương: `||a - b||^2 = 2 - 2 cos(a, b)`Khi nào `||a|| = ||b|| = 1`Chọn một hội nghị phù hợp với việc tập luyện của bạn; trộn chúng lặng lẽ thay đổi ý nghĩa của "các gần nhất".
-
-### Recall@K
-
-Métric lấy lại tiêu chuẩn:
-
-```
-recall@K = fraction of queries where at least one correct match is in the top K results
+```math
+L = \max\left(0, \lVert f(a) - f(p) \rVert^2 - \lVert f(a) - f(n) \rVert^2 + \text{margin}\right)
 ```
 
-Tờ recall@1, @5, @10 bên cạnh. Một recall@10 trên 0,95 với recall@1 dưới 0,5 có nghĩa là không gian nhúng có cấu trúc đúng nhưng xếp hạng là ồn ào  thử các giai điệu tinh tế dài hơn hoặc một bước xếp hạng lại.
+  `a`拉近正样本 `p`, 推离负样本 `n`,并通过 `margin`保证间隔──三图结构 có thể được quảng bá đến bất kỳ thứ tự tương tự nào──
 
-Đối với phát hiện trùng lặp, độ chính xác @K quan trọng hơn vì mỗi dương tính sai là một lỗi hiển thị của người dùng. Đối với tìm kiếm trực quan, recall@K là tín hiệu sản phẩm.
+挖掘 rất quan trọng:简单三元组中 `n`已远离 `a`,损失为零;只有困难三元组才能教会网络──半困难挖掘(半硬矿业) chọn比 `p`Hơn nữa, nhưng vẫn nằm trong phạm vi khoảng cách.`n`, là chương trình của FaceNet năm 2016, cho đến nay vẫn chiếm ưu thế.
 
-### FAISS trong một đoạn
+### 余弦相似度与 L2 ((Cosine similarity vs L2)
 
-Tìm kiếm tương đồng AI trên Facebook. Thư viện thực tế cho tìm kiếm hàng xóm gần nhất. Ba lựa chọn chỉ mục:
+2 loại đo, 2 loại quy định:
 
-- `IndexFlatIP`- `IndexFlatL2` lực thô, chính xác, không có huấn luyện.
-- `IndexIVFFlat` chia thành các tế bào K, tìm kiếm chỉ những tế bào gần nhất.
-- `IndexHNSW` dựa trên đồ thị, nhanh nhất cho nhiều truy vấn, kích thước chỉ mục lớn.
+- **余弦（Cosine）**:向量间角, yêu cầu L2 归一化嵌入──
+- **L2**:欧氏距离(Euclidean Distance) 可用于原始或归归化嵌入, nhưng thường sử dụng L2 归归化加平方 L2。
 
-Với 100k vector bạn có thể muốn `IndexFlatIP`với sự tương đồng cosine.`IndexIVFFlat`. Đối với 100M+ kết hợp với định lượng sản phẩm (`IndexIVFPQ`().
+Đối với đa số mạng hiện đại, 两者等价:当 `||a|| = ||b|| = 1`时,`||a - b||^2 = 2 - 2 cos(a, b)`                                                                                                                                                                                                                                                              
 
-### Khám phá cấp độ giai đoạn so với cấp độ danh mục
+### 前 K 项召回率(Rekall@K)
 
-Hai vấn đề rất khác nhau với cùng tên:
+标准检索指标:
 
-- **Category-level** "đ tìm mèo trong danh mục của tôi". Sự tương đồng theo các điều kiện lớp học; các nhúng CLIP / DINOv2 không sẵn có hoạt động tốt.
-- **Instance-level** "đ tìm * sản phẩm chính xác này* trong danh mục của tôi". Cần phân biệt tinh vi giữa các đối tượng tương tự về mặt trực quan trong cùng một lớp; các bản nhúng ra khỏi kệ kém hiệu quả; điều chỉnh tinh tế với các vấn đề học tập métric.
+```
+recall@K = 前 K 个结果中至少有一个正确匹配的查询占比
+```
 
-Luôn hỏi bạn đang giải quyết vấn đề nào trước khi chọn một mô hình.
+Và báo cáo recall@1、@5、@10──recall@10 cao hơn 0,95, còn recall@1 thấp hơn 0,5,说明 cấu trúc không gian được đặt đúng, nhưng 排序噪音 lớn hơn, có thể thử更长微调或重排序(Re-ranking)。
+
+重复检测更重视精度@K, vì mỗi giả tích là lỗi người dùng có thể nhìn thấy.
+
+### Một đoạn văn hiểu FAISS(FAISS trong một đoạn)
+
+Facebook 人工智能相似度搜索 (Facebook AI Similarity Search, FAISS) là một trong những công cụ tìm kiếm gần đây nhất.
+
+- `IndexFlatIP`- `IndexFlatL2`:暴力、精确、无需训练,适合约1M 个向量以内
+- `IndexIVFFlat`: chia thành K 个单元, chỉ tìm kiếm vài đơn vị gần đây hơn.
+- `IndexHNSW`: dựa trên hình ảnh, nhiều truy vấn, nhanh nhất, chỉ dẫn lớn hơn.
+
+100k 个向量 thường có thể sử dụng `IndexFlatIP`Làm gì hơn một cách giống nhau.`IndexIVFFlat`❖ 100M 以上结合乘积量化 (Quantization sản phẩm),即 `IndexIVFPQ`
+
+### 实例级与类别级检索(Tại cấp thực hiện so với cấp hạng mục lấy lại)
+
+Có hai vấn đề khác nhau:
+
+- **类别级（Category-level）**: tìm mèo trong danh mục ── dựa trên các loại tương tự, hiện tại CLIP / DINOv2 嵌入表现良好──
+- **实例级（Instance-level）**Trong danh mục tìm thấy* một sản phẩm cụ thể này*── cần phân biệt phân tích nhỏ và các loại vật thể có vẻ ngoài tương tự; hiện tại, việc tích hợp biểu hiện thiếu, quy mô học tập nhỏ rất quan trọng──
+
+选模型前,始终先问清楚解决哪种问题──
 
 ```figure
 metric-embedding
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: mất trí
+### 第 1 步: 三元组损失(Bước 1: mất gấp ba)
 
 ```python
 import torch
@@ -120,11 +120,11 @@ def triplet_loss(anchor, positive, negative, margin=0.2):
     return F.relu(d_ap - d_an + margin).mean()
 ```
 
-Một dòng, hoạt động trên các L2 chuẩn hoặc nhúng nguyên liệu.
+Một行即可, phù hợp cho L2 归一化或原始嵌入.
 
-### Bước 2: khai thác bán cứng
+### 第 2 步:半困难挖掘(Bước 2: Quá trình khai thác bán cứng)
 
-Với một loạt các nhúng và nhãn, tìm âm bán cứng khó nhất cho mỗi neo.
+Đặt một loạt các bản cài đặt và thẻ, để mỗi điểm tìm kiếm các mẫu khó khăn nhất.
 
 ```python
 def semi_hard_negatives(emb, labels, margin=0.2):
@@ -152,9 +152,9 @@ def semi_hard_negatives(emb, labels, margin=0.2):
     return pos_idx, neg_idx
 ```
 
-Mỗi neo nhận được tích cực cứng nhất trong lớp và một âm bán cứng nằm xa hơn tích cực nhưng trong biên giới.
+Mỗi điểm nhận được mẫu thực khó khăn nhất trong cùng lớp, cũng như mẫu thực khó khăn hơn nhưng vẫn nằm trong khoảng cách.
 
-### Bước 3: Recall@K
+### 第 3 步:前 K 项召回率(Stage 3: Recall@K)
 
 ```python
 def recall_at_k(query_emb, gallery_emb, query_labels, gallery_labels, k=1):
@@ -164,9 +164,9 @@ def recall_at_k(query_emb, gallery_emb, query_labels, gallery_labels, k=1):
     return matches.float().mean().item()
 ```
 
-Top-k theo sản phẩm bên trong trên L2 được chuẩn hóa nhúng bằng top-k theo cosine.
+L2 归结嵌入按内积取 top-k,等价按余弦相似度取 top-k.
 
-### Bước 4: Đặt chúng lại
+### 第 4 步:整合(Bước 4: Đặt nó lại)
 
 ```python
 import torch
@@ -204,48 +204,48 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-Sau vài trăm bước các cluster nhúng tạo thành một cluster cho mỗi lớp.
+Sau vài trăm bước, các lớp được hình thành theo từng lớp.
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-Các đống sản xuất vào năm 2026:
+2026 年生产技术:
 
-- **DINOv2 + FAISS** lấy lại hình ảnh mục đích chung.
-- **CLIP + FAISS** khi các truy vấn là văn bản.
-- **Fine-tuned DINOv2 + FAISS** truy xuất cấp trường hợp, face re-ID, thời trang, thương mại điện tử.
-- **Milvus / Weaviate / Qdrant** bao bì DB vector được quản lý xung quanh FAISS hoặc HNSW.
+- **DINOv2 + FAISS**:: ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng
+- **CLIP + FAISS**: 查询为文本时使用──
+- **微调 DINOv2 + FAISS**: ví dụ: kiểm tra, nhận dạng người, thời trang, điện thương mại
+- **Milvus / Weaviate / Qdrant**: bao quanh FAISS hoặc HNSW 封装的托管向量数据库
 
-Đối với SOTA lấy lại trường hợp, công thức là: DINOv2 xương sống, thêm đầu nhúng, tinh chỉnh bằng một bộ ba hoặc mất InfoNCE trên cặp được dán nhãn trường hợp, chỉ số trong FAISS.
+Để thực hiện hiện hiện tại tốt nhất của State of the Art, SOTA) của các thí dụ kiểm tra, chương trình là:DINOv2 主干、增加嵌头, trong các thí dụ标注样本对上用三元组或 InfoNCE 损失微调,再使用 FAISS 建索引。
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-retrieval-loss-picker.md` một lời nhắc chọn triplet / InfoNCE / ProxyNCA cho một vấn đề tìm kiếm nhất định.
-- `outputs/skill-recall-at-k-runner.md` một kỹ năng viết một vòng đánh giá sạch cho recall@K với các phân chia tàu / val / phòng trưng bày và hợp đồng dữ liệu thích hợp.
+- `outputs/prompt-retrieval-loss-picker.md`:为给定检索问题选择三元组 / InfoNCE / ProxyNCA 的提示词──
+- `outputs/skill-recall-at-k-runner.md`: viết kỹ năng trong khuôn khổ đánh giá rõ ràng, bao gồm tập hợp đào tạo, tập hợp chứng nhận, phân chia danh sách ứng cử viên với các hiệp định dữ liệu thích hợp.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Hãy chạy ví dụ đồ chơi ở trên. Chụp các bản ghi với PCA trước và sau khi tập luyện để xem sáu cluster hình thành.
-2. **(Medium)**Thêm một thực hiện mất mát ProxyNCA: một học "bản quyền" cho mỗi lớp, giao hợp chéo tiêu chuẩn trên sự tương đồng cosine. So sánh tốc độ hội tụ so với mất mát ba phần trên dữ liệu đồ chơi.
-3. **(Hard)**Hãy lấy 1.000 hình ảnh xác nhận ImageNet, nhúng vào DINOv2 thông qua HuggingFace, xây dựng chỉ số FAISS phẳng, và báo cáo recall@{1, 5, 10} chống lại cùng một hình ảnh như truy vấn (có thể là 1.0) và chống lại sự chia rẽ với nhãn ImageNet như thực tại căn bản.
+1. **（简单）**运行上述玩具示例──训练前后使用主成分分析(Principal Component Analysis,PCA) vẽ嵌入,观察六个形成──
+2. **（中等）**增加 ProxyNCA 损失实现: mỗi lớp có thể học được 代理, đối với sự tương tự của các dây khác nhau sử dụng các giao thông tiêu chuẩn── trên dữ liệu đồ chơi so sánh nó với tốc độ thu nhập của các bộ phận mất──
+3. **（困难）**取 1,000 张 ImageNet 验证图像,通过 Hugging Face 使用 DINOv2 嵌入,构建 FAISS 平坦索引──分别以相同图像为查询,应为 1.0,以及以留出划分为查询、ImageNet 标签为真值,报告回忆@{1, 5, 10}──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Metric learning | "Shape the space" | Training an encoder so distances in its output space reflect a target similarity |
-| Triplet loss | "Pull and push" | L = max(0, d(a, p) - d(a, n) + margin); the canonical metric-learning loss |
-| Semi-hard mining | "Useful negatives" | Negatives further from the anchor than the positive but within margin; empirically the most informative |
-| Proxy-based loss | "Class prototypes" | One learned proxy per class; cross-entropy over similarity-to-proxies; no pair mining |
-| Recall@K | "Top-K hit rate" | Fraction of queries with at least one correct result in the top K |
-| Instance retrieval | "Find this exact thing" | Fine-grained matching; off-the-shelf features usually underperform |
-| FAISS | "The NN library" | Facebook's nearest-neighbour library; supports exact and approximate indexes |
-| HNSW | "Graph index" | Hierarchical navigable small world; fast approximate NN with small memory overhead |
+| 度量学习（Metric learning） | “塑造空间” | 训练编码器，让输出空间距离反映目标相似性 |
+| 三元组损失（Triplet loss） | “拉近与推远” | $L = \max(0, d(a, p) - d(a, n) + \text{margin})$，经典度量学习损失 |
+| 半困难挖掘（Semi-hard mining） | “有用负样本” | 比正样本离锚点更远、但仍在间隔内的负样本，经验上信息量最大 |
+| 基于代理的损失（Proxy-based loss） | “类别原型” | 每类一个可学习代理，对与代理的相似度做交叉熵，无需样本对挖掘 |
+| 前 K 项召回率（Recall@K） | “前 K 项命中率” | 前 K 项至少含一个正确结果的查询占比 |
+| 实例检索（Instance retrieval） | “找这一个具体对象” | 细粒度匹配，现成特征通常表现不足 |
+| FAISS | “最近邻库” | Facebook 的最近邻（Nearest Neighbour，NN）库，支持精确与近似索引 |
+| 分层可导航小世界图（Hierarchical Navigable Small World，HNSW） | “图索引” | 以较小内存开销实现快速近似最近邻搜索 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [FaceNet: A Unified Embedding for Face Recognition (Schroff et al., 2015)](https://arxiv.org/abs/1503.03832) lỗ ba mảnh / giấy khai thác bán cứng
-- [In Defense of the Triplet Loss for Person Re-Identification (Hermans et al., 2017)](https://arxiv.org/abs/1703.07737) hướng dẫn thực tế về việc chỉnh sửa tinh tế ba bản
-- [FAISS documentation](https://github.com/facebookresearch/faiss/wiki) mọi chỉ số, mọi giao dịch
-- [SMoT: Metric Learning Taxonomy (Kim et al., 2021)](https://arxiv.org/abs/2010.06927) khảo sát về các tổn thất hiện đại và mối liên hệ của chúng
+- [FaceNet：用于人脸识别的统一嵌入（Schroff 等，2015）](https://arxiv.org/abs/1503.03832): 三元组损失与半困难挖掘论文
+- [为行人重识别中的三元组损失辩护（Hermans 等，2017）](https://arxiv.org/abs/1703.07737): 三元组微调实用指南
+- [FAISS 文档](https://github.com/facebookresearch/faiss/wiki): Các loại chỉ số và cân bằng
+- [SMoT：度量学习分类体系（Kim 等，2021）](https://arxiv.org/abs/2010.06927)现代损失及相互联系综述

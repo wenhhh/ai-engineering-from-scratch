@@ -1,43 +1,43 @@
-# Định dạng hình ảnh
+# 图像分类(Tân loại hình ảnh)
 
-> Một phân loại là một hàm từ các pixel đến phân bố xác suất trên các lớp.
+> 分类器 là hàm phân phối tỷ lệ phân bố phân loại để mô tả các hình ảnh. Phần còn lại chịu trách nhiệm kết nối các quy trình.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 2 Lesson 09 (Model Evaluation), Phase 3 Lesson 10 (Mini Framework), Phase 4 Lesson 03 (CNNs)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 2 第 09 课（模型评估），阶段 3 第 10 课（微型框架），阶段 4 第 03 课（卷积神经网络）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một đường ống phân loại hình ảnh từ đầu đến cuối trên CIFAR-10: bộ dữ liệu, tăng cường, mô hình, vòng đào tạo, đánh giá
-- Giải thích vai trò của mỗi thành phần (data loader, mất mát, tối ưu hóa, lập lịch, tăng cường) và dự đoán cách phá vỡ bất kỳ một trong số chúng biểu hiện trong đường cong mất mát
-- Thực hiện trộn lẫn, cắt và làm trơn nhãn từ đầu và biện minh khi nào mỗi loại đáng thêm
-- Đọc một số liệu hỗn loạn và một bảng độ chính xác/tái nhớ cho mỗi lớp để chẩn đoán các lỗi tập hợp dữ liệu và mô hình vượt quá độ chính xác tổng thể
+- Trong CIFAR-10 trên xây dựng đầu đến cuối hình ảnh phân loại dòng chảy: dữ liệu tập hợp, tăng cường, mô hình, tập trung vòng lặp và đánh giá
+- 解释 các thành phần (data loaders, losses, optimizers, adjusters, enhancers) tác dụng, và dự đoán các thành phần sẽ thay đổi như thế nào
+- Từ việc thực hiện hỗn hợp tăng cường, tự nhiên  và nhãn làm trơn, chỉ ra khi nào đáng để gia nhập chúng
+- 阅读混矩阵和分类精确率/召回率表,诊断总准确率无法揭露的数据集和模型问题
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mỗi nhiệm vụ nhìn thấy được chuyển đến phân loại hình ảnh ở một mức độ nào đó. Khám phá phân loại các khu vực. phân loại phân loại các pixel. Khám phục hồi xếp hạng theo sự tương đồng với các lớp trung tâm.
+Mỗi nhiệm vụ trực quan thực tế được giao, ở một mức độ nào đó có thể được kết luận là phân loại hình ảnh. Phân tích phân loại khu vực, phân chia phân loại hình ảnh, phân loại tương tự theo phân loại.
 
-Hầu hết các lỗi phân loại không có trong mô hình. Chúng sống trong đường ống dẫn: một chuẩn hóa bị hỏng, một bộ đào tạo không bị thay đổi, tăng cường làm sai nhãn, một phân chia xác thực bị ô nhiễm bởi dữ liệu đào tạo, tỷ lệ học tập lặng lẽ khác nhau sau thời kỳ 30. Một CNN sẽ đạt 93% trên CIFAR-10 với một thiết lập chính xác thường đạt điểm 70-75% với một bị hỏng, và đường cong thua lỗ trông hợp lý suốt thời gian.
+Phần lớn các loại lỗi không nằm trong mô hình, nhưng trong dòng chảy: kết hợp thành lỗi, tập hợp đào tạo không bị rối loạn, tăng cường phá hủy ý nghĩa nhãn, kiểm tra tập hợp trộn dữ liệu đào tạo, hoặc tỷ lệ học tập sau 30 vòng dẫn đến sự lan truyền.
 
-Bài học này dây cáp toàn bộ đường ống bằng tay để mọi bộ phận đều có thể kiểm tra.`torchvision.datasets`có thể giấu một con bọ.
+Đọc bài này, bạn sẽ không sử dụng.`torchvision.datasets`Trong có thể ẩn các vấn đề thành phần.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Hành trình phân loại
+### 分类流水线(Đường ống phân loại)
 
 ```mermaid
 flowchart LR
-    A["Dataset<br/>(images + labels)"] --> B["Augment<br/>(random transforms)"]
-    B --> C["Normalise<br/>(mean/std)"]
-    C --> D["DataLoader<br/>(batch + shuffle)"]
-    D --> E["Model<br/>(CNN)"]
-    E --> F["Logits<br/>(N, C)"]
-    F --> G["Cross-entropy loss"]
-    F --> H["Argmax<br/>at eval"]
-    G --> I["Backward"]
-    I --> J["Optimizer step"]
-    J --> K["Scheduler step"]
+    A["数据集<br/>（图像 + 标签）"] --> B["增强<br/>（随机变换）"]
+    B --> C["归一化<br/>（均值/标准差）"]
+    C --> D["数据加载器<br/>（分批 + 打乱）"]
+    D --> E["模型<br/>(CNN)"]
+    E --> F["逻辑值<br/>(N, C)"]
+    F --> G["交叉熵损失"]
+    F --> H["评估时<br/>取最大值索引"]
+    G --> I["反向传播"]
+    I --> J["优化器更新"]
+    J --> K["调度器更新"]
     K --> E
 
     style A fill:#dbeafe,stroke:#2563eb
@@ -46,78 +46,80 @@ flowchart LR
     style H fill:#dcfce7,stroke:#16a34a
 ```
 
-Mỗi dòng trong vòng lặp này là nơi mà một lỗi có thể sống. Cross-entropy lấy logits nguyên liệu, không phải đầu ra softmax, vì vậy bất kỳ `model(x).softmax()`trước khi mất mát lặng lẽ tính toán gradient sai. tăng áp dụng cho đầu vào chỉ, không nhãn  ngoại trừ hỗn hợp, kết hợp cả hai. `optimizer.zero_grad()`phải xảy ra một lần mỗi bước; bỏ qua nó tích lũy gradient và trông giống như một tỷ lệ học tập vô cùng không ổn định. Mỗi một trong những lỗi này làm phẳng đường cong học tập mà không ném một lỗi.
+Mỗi dòng trong vòng có thể chứa lỗi.`model(x).softmax()`,都会计算错梯度──增强 chỉ ảnh hưởng đến nhập, không ảnh hưởng đến nhãn,混合增强 (mixup) trừ, nó sẽ đồng thời hỗn hợp hai người── mỗi bước đều phải được调用 một lần`optimizer.zero_grad()`Đánh qua nó sẽ tích lũy thang độ, trông giống như tỷ lệ học tập cực kỳ không ổn định.
 
-### Cross-entropy, logits, và softmax
+### 交叉、逻辑值与软max(Cross-entropy, logits, và softmax)
 
-Một phân loại sản xuất `C`số cho mỗi hình ảnh được gọi là logits. Sử dụng softmax chuyển đổi chúng thành phân phối xác suất:
+分类器 đối với mỗi张图像输出 `C`个数值, được gọi là logic value (Logits) ◦ ứng dụng softmax 后, chúng trở thành tỷ lệ phân phối:
 
-```
-softmax(z)_i = exp(z_i) / sum_j exp(z_j)
-```
-
-Cross-entropy đo khả năng log âm của lớp đúng:
-
-```
-CE(z, y) = -log( softmax(z)_y )
-        = -z_y + log( sum_j exp(z_j) )
+```math
+\mathop{\mathrm{softmax}}(z)_i = \frac{\exp(z_i)}{\sum_j \exp(z_j)}
 ```
 
-Hình dạng bên phải là số ổn định (log-sum-exp).`nn.CrossEntropyLoss`Fuses softmax + NLL trong một op và lấy logits thô trực tiếp.
+交叉(Cross-entropy) đo lường đúng loại tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ số tỷ số tỷ lệ tỷ lệ tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số
 
-### Tại sao tăng cường hiệu quả
-
-Một CNN có thiên hướng inductive cho dịch (từ chia sẻ trọng lượng) nhưng không có bất biến tích hợp vào cây trồng, cúi, màu jitter, hoặc mùi. Cách duy nhất để dạy cho nó những bất biến đó là bằng cách cho nó hiển thị các pixel thực hành chúng.
-
-```
-Original crop:  "dog facing left"
-Flip:           "dog facing right"       <- same label, different pixels
-Rotate(+15):    "dog, slight tilt"
-Colour jitter:  "dog in warmer light"
-RandomErasing:  "dog with patch missing"
+```math
+\begin{aligned}
+\mathrm{CE}(z, y) &= -\log\left( \mathop{\mathrm{softmax}}(z)_y \right) \\
+&= -z_y + \log\left( \sum_j \exp(z_j) \right)
+\end{aligned}
 ```
 
-Quy tắc: tăng cường phải giữ nhãn. Cutout và xoay trên một chữ số có thể xoay "6" vào "9"; cho bộ dữ liệu đó bạn sử dụng phạm vi xoay nhỏ hơn và chọn tăng cường tôn trọng các bất biến cụ thể về chữ số.
+Bên phải hình thức có giá trị số ổn định, tức đối với số chỉ số và(Log-sum-exp)。PyTorch của `nn.CrossEntropyLoss`将 softmax 与负对数似然 (Negative Log-Likelihood,NLL) kết hợp thành một hoạt động, trực tiếp nhận được giá trị logic nguyên thủy.$\log(\mathop{\mathrm{softmax}}(\mathop{\mathrm{softmax}}(z)))$, một lượng không có ý nghĩa.
 
-### Trộn và cắt trộn
+### 数据增强为何有效 (Tại sao tăng cường hoạt động)
 
-Sự tăng cường thông thường biến đổi các pixel nhưng giữ cho các nhãn chỉ nóng. **Mixup**và **cutmix**phá vỡ bằng cách liên kết cả hai.
+CNN vì quyền chia sẻ và có liên quan đến chuyển đổi định vị của hình ảnh, nhưng không có cắt, chuyển đổi, màu sắc chuyển động hoặc phủ định tính không thay đổi. Giáo hội nó những không thay đổi này là cách duy nhất để thể hiện các hình ảnh thay đổi này.
 
 ```
-Mixup:
+原始裁剪：      “朝左的狗”
+翻转：          “朝右的狗”                <- 相同标签，不同像素
+旋转(+15)：     “略微倾斜的狗”
+颜色抖动：      “暖光下的狗”
+随机擦除：      “缺少一块区域的狗”
+```
+
+Quy tắc là: tăng cường phải giữ nhãn không thay đổi. Đối với số được thực hiện bất cứ lúc nào. Cutout) hoặc quay, có thể biến 6 thành 9; do đó, đối với loại tập dữ liệu này nên sử dụng phạm vi quay nhỏ hơn,并 chọn phù hợp với số đặc trưng không thay đổi.
+
+### 混合增强与区域混合(Hỗn hợp và cắt)
+
+Thông thường tăng cường thay đổi hình ảnh, nhưng giữ lại nhãn độc đáo.**混合增强（Mixup）**和**区域混合（Cutmix）**通过同时插值输入和标签,打破这一做法.
+
+```
+混合增强（Mixup）：
   lambda ~ Beta(a, a)
   x = lambda * x_i + (1 - lambda) * x_j
   y = lambda * y_i + (1 - lambda) * y_j
 
-Cutmix:
-  paste a random rectangle of x_j into x_i
-  y = area-weighted mix of y_i and y_j
+区域混合（Cutmix）：
+  将 x_j 的随机矩形区域粘贴到 x_i 中
+  y = 按面积加权混合 y_i 和 y_j
 ```
 
-Tại sao nó giúp ích: mô hình ngừng ghi nhớ các mục tiêu nóng nhất và học cách liên kết giữa các lớp học.
+Nó có tác dụng là: mô hình không còn nhớ mục tiêu độc lập của các loại, mà học tập trong các loại.
 
-### Đơn vị nhãn
+### 标签平滑(Làm mềm nhãn)
 
-Một người anh em của sự nhầm lẫn.`[0, 0, 1, 0, 0]`, tàu chống lại `[eps/C, eps/C, 1-eps, eps/C, eps/C]`cho một người nhỏ `eps`như 0.1. ngăn chặn mô hình từ việc sản xuất logit sắc nét tùy tiện và cải thiện hiệu chuẩn hầu như không chi phí.`nn.CrossEntropyLoss(label_smoothing=0.1)`từ PyTorch 1.10.
+Đó là sự kết hợp gần gũi.`[0, 0, 1, 0, 0]`Mục tiêu, nhưng dùng nhỏ hơn.`eps`(ví dụ 0.1),`[eps/C, eps/C, 1-eps+eps/C, eps/C, eps/C]`Mục tiêu tập luyện sẽ được kết hợp với phân bố trung bình, do đó tổng cộng vẫn là 1) ・ nó ngăn chặn mô hình tạo ra bất kỳ giá trị logic cấp cao, hầu như không tăng chi phí về việc cải thiện sự chuẩn bị.`nn.CrossEntropyLoss(label_smoothing=0.1)`
 
-### Đánh giá vượt quá độ chính xác
+### 准确率之外的评估(Phân tích vượt quá độ chính xác)
 
-Sự chính xác tổng hợp che giấu sự mất cân bằng. Một phân loại nhị phân 90-10 luôn dự đoán điểm số lớp đa số là 90%. Các công cụ thực sự cho bạn biết những gì đang xảy ra:
+Trong các nhiệm vụ phân loại thứ hai với tỷ lệ phân loại 9010, luôn có thể dự đoán đa số các loại cũng có thể đạt 90%──:
 
-- **Per-class accuracy** một số cho mỗi lớp; ngay lập tức xuất hiện các loại có hiệu suất thấp.
-- **Confusion matrix** C x C lưới với hàng i col j = số lượng lớp thực i dự đoán như lớp j; đường vạch là chính xác, các đường vạch ngoài là nơi mô hình của bạn sống.
-- **Top-1 / Top-5** liệu lớp học chính xác có nằm trong dự đoán đầu 1 hoặc đầu 5; Top-5 quan trọng đối với ImageNet vì các lớp học như "Norwich terrier" so với "Norfolk terrier" thực sự không rõ ràng.
-- **Calibration (ECE)** dự đoán độ tin cậy 0,8 có đúng 80% thời gian không?
+- **逐类别准确率（Per-class accuracy）**: Mỗi loại một số giá trị, ngay lập tức phát hiện ra biểu hiện không tốt.
+- **混淆矩阵（Confusion matrix）**- Có thể là:$C \times C$网格,第 $i$行第 $j$列表示真实类别 $i$被预测为类别 $j$số lượng; đối với góc line biểu hiện chính xác dự đoán, không đối với góc line mô hình tiết lộ vấn đề.
+- **首选 / 前五准确率（Top-1 / Top-5）**Định nghĩa: Có phải nằm trong 1 hoặc 5 dự đoán trước; Top-5 đối với ImageNet  rất quan trọng, vì 诺里奇梗和 诺福克梗
+- **校准与期望校准误差（Expected Calibration Error，ECE）**Định nghĩa: Định nghĩa độ 0.8 có 80% đúng không?
 
 ```figure
 receptive-field
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Một bộ dữ liệu tổng hợp xác định
+### 第 1 步:确定性合成数据集(Bước 1: Một bộ dữ liệu tổng hợp xác định)
 
-CIFAR-10 sống trên đĩa. Để làm cho bài học này có thể tái tạo và nhanh chóng chúng tôi xây dựng một tập dữ liệu tổng hợp trông giống như CIFAR  32x32 hình ảnh RGB với cấu trúc cụ thể cho lớp mà mô hình phải học.
+CIFAR-10 được lưu trữ trên đĩa. Để làm cho bài học này có thể thực hiện và chạy nhanh chóng, chúng tôi xây dựng bộ dữ liệu tổng hợp tương tự như CIFAR: 32x32 RGB hình ảnh, chứa mô hình phải học các loại có cấu trúc.
 
 ```python
 import numpy as np
@@ -165,11 +167,11 @@ class ArrayDataset(Dataset):
         return img, int(self.Y[i])
 ```
 
-Mỗi lớp có màu sắc và tần số riêng của nó, cộng với tiếng ồn Gaussian để buộc mô hình học tín hiệu thay vì ghi nhớ pixel.
+Mỗi loại có màu sắc và tần suất của riêng mình, tái gia nhập tiếng ồn cao, bắt buộc mô hình học tập tín hiệu thay vì hình ảnh nhớ.
 
-### Bước 2: Tiêu chuẩn hóa và tăng cường
+### 第 2 步:归一化与增强 (Phase 2: Tiêu chuẩn hóa và tăng cường)
 
-Hai biến đổi mà mọi đường ống thị giác đều có.
+Mỗi dòng truyền hình đều có hai biến đổi này.
 
 ```python
 def standardize(mean, std):
@@ -206,11 +208,11 @@ def compose(*fns):
     return _fn
 ```
 
-Nhấp vào tấm trước khi trồng, không phải là tấm bằng không, bởi vì biên giới đen là một tín hiệu mà mô hình sẽ học cách bỏ qua theo cách không hữu ích.
+剪裁前使用反射填充, chứ không phải补零, vì khung màu đen là một cách để mô hình học vô ích để bỏ qua các tín hiệu của nó.
 
-### Bước 3: Trộn lẫn
+### 第 3 步:混合增强(Bước 3: Mixup)
 
-Trộn hai hình ảnh và hai nhãn bên trong bước đào tạo. được thực hiện như một biến đổi hàng loạt để nó sống bên cạnh các thông qua phía trước thay vì bên trong bộ dữ liệu.
+Trong giai đoạn đào tạo, bên trong trộn hai hình ảnh và hai nhãn.
 
 ```python
 def mixup_batch(x, y, num_classes, alpha=0.2):
@@ -229,11 +231,11 @@ def soft_cross_entropy(logits, soft_targets):
     return -(soft_targets * log_probs).sum(dim=-1).mean()
 ```
 
-`soft_cross_entropy`là sự phân phối giữa các điểm giao hợp với các điểm giao hợp mềm. nó giảm xuống mức một điểm giao hợp khi mục tiêu chính xác là một điểm giao hợp.
+`soft_cross_entropy`Đơn vị này được sử dụng để phân phối các nhãn mềm.
 
-### Bước 4: Chuyển tập
+### 第 4 步: training loop (Phase 4: Chuyển tập vòng)
 
-Công thức hoàn chỉnh: một lần vượt qua dữ liệu, gradient một lần mỗi lô, lập trình viên bước một lần mỗi thời đại.
+完整配方: xuyên qua dữ liệu, mỗi lô tính một lần gradient, mỗi lô cập nhật một lần调度器──
 
 ```python
 import torch
@@ -287,17 +289,17 @@ def evaluate(model, loader, device, num_classes):
     return loss_sum / total, correct / total, cm
 ```
 
-Năm tính bất biến mà bạn kiểm tra mỗi khi bạn viết một vòng tròn huấn luyện:
+Mỗi vòng tập luyện viết, phải kiểm tra 5 điều không thay đổi:
 
-1. `model.train()`trước khi đào tạo,`model.eval()`trước khi đánh giá  biến đổi hành vi bỏ và batchnorm.
-2. `.zero_grad()`trước đây`.backward()`- Tôi không biết.
-3. `.item()`khi tích lũy số liệu để không có gì giữ cho biểu đồ tính toán sống.
-4. `@torch.no_grad()`trong quá trình đánh giá  tiết kiệm trí nhớ và thời gian, ngăn ngừa tai nạn tinh tế.
-5. Argmax so với logits thô, không phải softmax  kết quả tương tự, một lần ít hơn.
+1. 训练前调用 `model.train()`, evaluate前调用 `model.eval()`, thay đổi theo thời gian mất sinh và hành vi tái hợp hàng.
+2. Trong `.backward()`之前调用 `.zero_grad()`
+3. 累计指标时使用 `.item()`, tránh bất kỳ đối tượng nào tiếp tục giữ tính toán.
+4. 评估时使用 `@torch.no_grad()`, tiết kiệm bộ nhớ và thời gian, tránh những tai nạn ẩn
+5. Đối với giá trị logic gốc thay vì softmax 输出取最大值索引, kết quả giống nhau, ít lần hoạt động.
 
-### Bước 5: Đặt nó lại
+### 第 5 步:组装完整流程(Bước 5: Đặt nó lại)
 
-Sử dụng `TinyResNet`từ bài học trước, đào tạo cho một vài thời đại, đánh giá.
+Sử dụng trên một lớp của `TinyResNet`, đào tạo vài vòng sau đánh giá.
 
 ```python
 from main import synthetic_cifar, ArrayDataset
@@ -337,11 +339,11 @@ for epoch in range(10):
           f"train {tr_loss:.3f}/{tr_acc:.3f}  val {va_loss:.3f}/{va_acc:.3f}")
 ```
 
-Trên bộ dữ liệu tổng hợp, điều này đạt đến độ chính xác xác xác thực gần như hoàn hảo trong vòng năm thời đại, đó là điểm: đường ống là chính xác, mô hình có thể học được điều gì. Thay đổi bộ dữ liệu cho CIFAR-10 thực và cùng một vòng lặp tàu đến ~ 90% mà không thay đổi.
+Trong tập dữ liệu tổng hợp, trong 5 vòng, chúng ta có thể đạt được tỷ lệ xác thực xác thực gần như hoàn hảo, đó chính là mục đích: chứng minh dòng chảy đúng, mô hình có thể học được nội dung có thể học được.
 
-### Bước 6: Đọc các mã số nhầm lẫn
+### 第 6 步:阅读混矩阵(Bước 6: Đọc các mã số nhầm lẫn)
 
-Chỉ riêng độ chính xác không bao giờ cho bạn biết mô hình đang thất bại ở đâu.
+Chỉ cần xem tỉ lệ chính xác không bao giờ biết mô hình sai ở đâu, hãy xem xét.
 
 ```python
 def print_confusion(cm, labels=None):
@@ -365,11 +367,11 @@ _, _, cm = evaluate(model, val_loader, device, 10)
 print_confusion(cm)
 ```
 
-Các hàng là các lớp thực, cột là dự đoán. Một nhóm số lượng ngoài đường chọc giữa lớp 3 và 5 có nghĩa là mô hình nhầm lẫn hai thứ đó và cung cấp cho bạn một điểm khởi đầu cho việc thu thập dữ liệu nhắm mục tiêu hoặc tăng cường cụ thể cho lớp.
+行是真类,列是预测类. Các loại 3 và 5 tập hợp giữa các loại 3 và 5 không đối nghịch với các kiểu tính toán, mô hình mô hình kết hợp hai loại này, cung cấp điểm khởi điểm cho việc thu thập dữ liệu cụ thể hoặc tăng cường chuyên dụng của các loại.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`torchvision`cho CIFAR-10 thực sự toàn bộ đường ống là bốn dòng cộng với một vòng lặp huấn luyện.
+`torchvision`Để thực hiện CIFAR-10, dòng nước hoàn chỉnh chỉ cần bốn bước thêm một vòng tập luyện.
 
 ```python
 from torchvision.datasets import CIFAR10
@@ -389,37 +391,37 @@ train_ds = CIFAR10(root="./data", train=True,  download=True, transform=train_tf
 val_ds   = CIFAR10(root="./data", train=False, download=True, transform=eval_tf)
 ```
 
-Hai điều cần lưu ý: trung bình / std là **dataset-specific** được tính trên bộ đào tạo CIFAR-10, không phải ImageNet  và tấm phản xạ là chính sách thu hoạch mặc định của cộng đồng.
+chú ý: giá trị trung bình và tiêu chuẩn khác nhau là**数据集专用的**, trong tập hợp đào tạo CIFAR-10 không phải ImageNet lên tính toán; phản xạ lấp đầy là một chiến lược cắt giảm mặc định của cộng đồng.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-classifier-pipeline-auditor.md` một lời nhắc kiểm tra kịch bản đào tạo cho năm biến số trên và xuất hiện vi phạm đầu tiên.
-- `outputs/skill-classification-diagnostics.md` một kỹ năng, với một số lượng hỗn loạn và một danh sách tên lớp, tóm tắt các thất bại cho từng lớp và đề xuất giải pháp độc đáo có tác động nhất.
+- `outputs/prompt-classifier-pipeline-auditor.md`Theo 5 bài tập trên, và chỉ ra các đề xuất về các quy định vi phạm đầu tiên:
+- `outputs/skill-classification-diagnostics.md`: Đặt các vấn đề về các loại, và đề xuất một kỹ năng có ảnh hưởng lớn nhất.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Cụ thể, các mô hình có thể được sử dụng trong 5 thời gian trên bộ dữ liệu tổng hợp.
-2. **(Medium)**Thực hiện Cutout  0, một hình vuông 8x8 ngẫu nhiên trong mỗi hình ảnh đào tạo  và chạy một sự trừu tượng so với không tăng, hflip+crop, hflip+crop+cutout, hflip+crop+mixup.
-3. **(Hard)**Xây dựng một đường ống CIFAR-100 (100 lớp, cùng kích thước đầu vào) và tái tạo một cuộc tập luyện ResNet-34 chạy trong phạm vi 1% độ chính xác được xuất bản.
+1. **（简单）**Trong tập dữ liệu tổng hợp, phân biệt kích hoạt và tắt Mixup, đào tạo mô hình tương tự năm lần.
+2. **（中等）**实现 Cutout: 在每张训练图像上随机选择一个8x8 方块置零;;进行消融比较:不增强、水平翻转加剪剪、水平翻转加剪 Cut Out、水平翻转加剪 加混合──报告各配置的验证准确率──
+3. **（困难）**Xây dựng CIFAR-100 流水线(100 类, cùng kích thước nhập), tái hiện một lần ResNet-34 训练, sẽ kiểm soát tỷ lệ chính xác và khoảng cách kết quả công khai trong 1% 以内;; mở rộng:扫描三种学习率和两种权重衰减, ghi lại CSV địa phương, tạo ra bảng tổng hợp của các hỗn hợp phổ biến nhất trong矩阵 cuối cùng.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Logits | "Raw outputs" | The pre-softmax vector of C numbers per image; cross-entropy expects these, not softmaxed values |
-| Cross-entropy | "The loss" | Negative log-probability of the correct class; combines log-softmax and NLL in one stable op |
-| DataLoader | "The batcher" | Wraps a dataset with shuffling, batching, and (optional) multi-worker loading; gets blamed for half of training bugs |
-| Augmentation | "Random transforms" | Any pixel-level transform at training time that preserves the label; teaches invariances the CNN does not have natively |
-| Mixup / Cutmix | "Mix two images" | Blend both inputs and labels so the classifier learns smooth interpolations instead of hard boundaries |
-| Label smoothing | "Softer targets" | Replace one-hot with (1-eps, eps/(C-1), ...); improves calibration and slightly boosts accuracy |
-| Top-k accuracy | "Top-5" | The correct class is in the k highest-probability predictions; used on datasets with genuinely ambiguous classes |
-| Confusion matrix | "Where errors live" | C x C table where entry (i, j) counts images of true class i predicted as j; diagonal is right, off-diagonal tells you what to fix |
+| 逻辑值（Logits） | “原始输出” | 每张图像在 softmax 前的 C 维向量；交叉熵需要它，而不是经过 softmax 的值 |
+| 交叉熵（Cross-entropy） | “损失” | 正确类别概率的负对数；将 log-softmax 和 NLL 合并为一次稳定运算 |
+| 数据加载器（DataLoader） | “批次生成器” | 为数据集封装打乱、分批和可选的多进程加载；半数训练错误常被归咎于它 |
+| 数据增强（Augmentation） | “随机变换” | 训练时保持标签不变的任意像素级变换，教会 CNN 本来不具备的不变性 |
+| 混合增强 / 区域混合（Mixup / Cutmix） | “混合两张图像” | 同时混合输入和标签，让分类器学习平滑插值而非硬边界 |
+| 标签平滑（Label smoothing） | “更软的目标” | 用 (1-eps+eps/C, eps/C, ...) 替代独热标签，改善校准并略微提高准确率 |
+| 前 k 准确率（Top-k accuracy） | “Top-5” | 正确类别在概率最高的 k 个预测中；用于存在真正模糊类别的数据集 |
+| 混淆矩阵（Confusion matrix） | “错误所在” | C x C 表，(i, j) 统计真实类别 i 被预测为 j 的图像数；对角线正确，非对角线指出应修复什么 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [CS231n: Training Neural Networks](https://cs231n.github.io/neural-networks-3/) vẫn là chuyến đi rõ ràng nhất của đường ống đào tạo trên một trang
-- [Bag of Tricks for Image Classification (He et al., 2019)](https://arxiv.org/abs/1812.01187) mỗi trò lừa nhỏ cộng lại thêm 3-4% cho độ chính xác ResNet trên ImageNet
-- [mixup: Beyond Empirical Risk Minimization (Zhang et al., 2017)](https://arxiv.org/abs/1710.09412) bài viết hỗn hợp ban đầu; ba trang lý thuyết cộng với các thí nghiệm thuyết phục
-- [Why temperature scaling matters (Guo et al., 2017)](https://arxiv.org/abs/1706.04599) giấy chứng minh các mạng hiện đại là sai cân và sửa nó với một tham số scalar
+- [CS231n：训练神经网络](https://cs231n.github.io/neural-networks-3/): vẫn là một trang giải thích đào tạo dòng nước thông tin rõ ràng nhất
+- [图像分类技巧集（He 等，2019）](https://arxiv.org/abs/1812.01187)Những kỹ thuật nhỏ này có thể giúp ResNet tăng tỷ lệ xác thực trên ImageNet lên 3~4%.
+- [mixup：超越经验风险最小化（Zhang 等，2017）](https://arxiv.org/abs/1710.09412)Trộn Original luận, 3 trang lý thuyết cộng với các thí nghiệm thuyết phục
+- [温度缩放为何重要（Guo 等，2017）](https://arxiv.org/abs/1706.04599)chứng minh: chứng minh现代网络校准不佳,并用标量参数解决问题论文

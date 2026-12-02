@@ -1,44 +1,44 @@
-# Chữ hình ảnh cơ bản  Pixel, kênh, không gian màu
+# 图像基础:像素、通道与颜色空间(Tầm nhìn về hình ảnh  Pixels, Channel, Color Spaces)
 
-> Một hình ảnh là một tensor của các mẫu ánh sáng.
+> Hình ảnh là lượng quang học mà bạn sẽ sử dụng.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 1 Lesson 12 (Tensor Operations), Phase 3 Lesson 11 (Intro to PyTorch)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 1 第 12 课（张量运算），阶段 3 第 11 课（PyTorch 入门）
+**Time:** ~45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích làm thế nào một cảnh liên tục được phân loại thành pixel và tại sao các quyết định lấy mẫu/quantization đặt trần trên mỗi mô hình dòng chảy xuống
-- Đọc, cắt và kiểm tra hình ảnh như các mảng NumPy và chuyển đổi một cách ruột giữa các bố cục HWC và CHW
-- Chuyển đổi giữa RGB, thang xám, HSV và YCbCr và biện minh tại sao mỗi không gian màu tồn tại
-- Sử dụng xử lý trước cấp độ pixel (tự chuẩn hóa, chuẩn hóa, thay đổi kích thước, kênh đầu tiên) chính xác như các mô hình thị giác PyTorch được đào tạo trước mong đợi
+- Giải thích các trường hợp tiếp tục phân tán thành hình ảnh, cũng như lý do tại sao việc lựa chọn và định lượng quyết định quyết định giới hạn trên của mô hình
+- Đặt hình ảnh như số hình số, đọc, cắt và kiểm tra, và làm quen với việc chuyển đổi HWC với CHW 布局
+- Trong chuyển đổi giữa RGB, độ 灰度, HSV và YCbCr, giải thích lý do cho sự tồn tại của các màu không gian
+-  nghiêm ngặt theo dự kiến đào tạo PyTorch  mô hình hình ảnh yêu cầu thực hiện các trình độ dự đoán xử lý:归一化、标准化、调整大小、通道优先
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mỗi bài báo bạn sẽ đọc, mỗi cân nặng trước khi được đào tạo bạn sẽ tải xuống, mỗi API tầm nhìn bạn sẽ gọi giả định một mã hóa cụ thể của đầu vào.`uint8`hình ảnh nơi mô hình muốn `float32`và nó vẫn sẽ chạy  và lặng lẽ sản xuất rác. Đưa BGR vào một mạng được đào tạo trên RGB và độ chính xác sụp đổ mười điểm. Đưa một mô hình kênh - đầu vào cuối khi nó mong đợi kênh - đầu tiên và lớp conv đầu tiên coi chiều cao như một kênh tính năng. Không có điều này ném một lỗi. Nó chỉ làm hỏng métrics của bạn và bạn dành một tuần săn tìm một lỗi sống trong cách bạn tải tập tin.
+Bạn sẽ đọc mỗi bài báo, tải xuống mỗi bài tập dự kiến, tải về mỗi video API, giả định nhập bằng mã cụ thể.`float32`, anh đang truyền tải`uint8`图像, nó vẫn sẽ chạy, nhưng 输出垃圾. 输入网络 RGB 训练的BGR,准确率会下降10%点. 模型需要通道优先, bạn lại đưa vào cuối通道,第一卷积层便把高度视为特征通道.
 
-Một cú xoay không phức tạp khi bạn biết nó đang trượt qua. Phần khó khăn là "một hình ảnh" có nghĩa là những điều khác nhau với một máy ảnh, một máy giải mã JPEG, PIL, OpenCV, torchvision và một hạt nhân CUDA. Mỗi ngăn xếp có trục tựa riêng của nó, phạm vi byte và quy tắc kênh. Một kỹ sư tầm nhìn không thể giữ cho các tàu thẳng này bị vỡ đường ống dẫn.
+知道卷积在什么上滑之后,卷积不复杂──难点是,相机、JPEG 解码器、PIL、OpenCV、torchvision 和 CUDA 内核对图像的理解不同──每个技术都有自己的轴序、字节范围和通道约定──视觉工程师分不清这些,就会交付错流水线──
 
-Bài học này cố định nền tảng để phần còn lại của giai đoạn có thể xây dựng trên nó. Đến cuối bạn sẽ biết một pixel là gì, tại sao có ba số cho mỗi pixel thay vì một, "tự chuẩn hóa với thống kê ImageNet" thực sự làm gì, và làm thế nào để di chuyển giữa hai hoặc ba bố cục mà mọi bài học khác trong giai đoạn này sẽ giả định.
+Trong bài học này, hãy để các bài học khác của giai đoạn này được xây dựng trên nó. Vào cuối, bạn sẽ hiểu được hình ảnh là gì, tại sao mỗi hình ảnh có ba con số thay vì một, sử dụng ImageNet để thống kê thực sự làm gì, và làm thế nào để chuyển đổi các bài học tiếp theo sử dụng mặc định.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Các đường ống quá trình xử lý trước hoàn toàn trong một cái nhìn
+### 完整预处理流程速览(Tổng đường ống xử lý trước khi xử lý một lần)
 
-Mỗi hệ thống thị giác sản xuất đều là một chuỗi biến đổi đảo ngược. Một bước sai và mô hình sẽ thấy một đầu vào khác so với nó được đào tạo.
+Tất cả hệ thống sản xuất hình ảnh đều là một chuỗi thay đổi có thể đảo ngược.
 
 ```mermaid
 flowchart LR
-    A["Image file<br/>(JPEG/PNG)"] --> B["Decode<br/>uint8 HWC"]
-    B --> C["Convert<br/>colorspace<br/>(RGB/BGR/YCbCr)"]
-    C --> D["Resize<br/>shorter side"]
-    D --> E["Center crop<br/>model size"]
-    E --> F["Divide by 255<br/>float32 [0,1]"]
-    F --> G["Subtract mean<br/>Divide by std"]
-    G --> H["Transpose<br/>HWC → CHW"]
-    H --> I["Batch<br/>CHW → NCHW"]
-    I --> J["Model"]
+    A["图像文件<br/>(JPEG/PNG)"] --> B["解码<br/>uint8 HWC"]
+    B --> C["转换<br/>颜色空间<br/>(RGB/BGR/YCbCr)"]
+    C --> D["缩放<br/>短边"]
+    D --> E["中心裁剪<br/>模型尺寸"]
+    E --> F["除以 255<br/>float32 [0,1]"]
+    F --> G["减去均值<br/>除以标准差"]
+    G --> H["转置<br/>HWC → CHW"]
+    H --> I["组成批次<br/>CHW → NCHW"]
+    I --> J["模型"]
 
     style A fill:#fef3c7,stroke:#d97706
     style J fill:#ddd6fe,stroke:#7c3aed
@@ -46,53 +46,53 @@ flowchart LR
     style H fill:#bfdbfe,stroke:#2563eb
 ```
 
-Hai hộp màu đỏ và xanh là nơi 80% các lỗi âm thanh sống: thiếu tiêu chuẩn hóa và bố cục sai.
+2 khung màu đỏ có 80% sự thất bại: thiếu tiêu chuẩn hóa và sai lầm bố cục.
 
-### Một pixel là một mẫu, không phải là một hình vuông
+### 像素是采样值,不是方块(Một pixel là một mẫu, không phải là một hình vuông)
 
-Một cảm biến máy ảnh đếm photon rơi vào một lưới các máy dò nhỏ. Mỗi máy dò tích hợp ánh sáng trong một phần nhỏ của giây và phát ra điện áp tương xứng với số lượng photon chạm vào nó.
+相机传感器统计落到微型探测器网格上的光子―― mỗi探测器 trong một thời gian nhỏ tích lũy ánh sáng,输出 điện áp tương ứng với số lượng quang, tái định điện áp phân tán thành một số nguyên―― một探测器 đối phó với một hình ảnh――
 
 ```
-Continuous scene                 Sensor grid                     Digital image
-(infinite detail)                (H x W detectors)               (H x W integers)
+连续场景                         传感器网格                      数字图像
+（无限细节）                     （H x W 个探测器）              （H x W 个整数）
 
     ~~~~~                        +--+--+--+--+--+                 210 198 180 155 120
-   ♪ ♪ Tôi đã làm gì ♪ ♪ ♪ Tôi đã làm gì ♪
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+   ~   ~   ~                     |  |  |  |  |  |                 205 195 178 152 118
+  ~ 光线  ~      ---->           +--+--+--+--+--+     ---->       200 190 175 150 115
    ~~~~~                         |  |  |  |  |  |                 195 185 170 148 112
                                  +--+--+--+--+--+                 188 180 165 145 108
 ```
 
-Có hai lựa chọn xảy ra ở bước này và họ cố định trần nhà trên mọi thứ dòng chảy xuống:
+Ở đây có hai lựa chọn, chúng quyết định giới hạn trên của mọi thứ:
 
-- **Spatial sampling**cho biết có bao nhiêu máy dò cho mỗi độ của cảnh. quá ít, và các cạnh trở nên đốm (aliasing). quá nhiều, và lưu trữ và tính toán nổ.
-- **Intensity quantization**8 bit cho 256 mức và là tiêu chuẩn cho hiển thị. 10, 12, 16 bit cho gradient mịn hơn và vật chất cho hình ảnh y tế, HDR, và ống dẫn cảm biến nguyên liệu.
+- **空间采样（Spatial sampling）**Quyết định trường hợp mỗi góc nhìn có bao nhiêu máy dò.
+- **强度量化（Intensity quantization）**quyết định điện áp phân chia nhiều hơn nhỏ. 8 比特有 256 级, là hiển thị tiêu chuẩn. 10、12、16 比特提供更平滑渐变, rất quan trọng đối với hình ảnh y tế.
 
-Một pixel không phải là một hình vuông màu với diện tích. Nó là một phép đo duy nhất. Khi bạn thay đổi kích thước hoặc xoay, bạn đang lấy lại mẫu lưới đo đó.
+像素 không phải là một khối màu có diện tích, mà là một phép đo.
 
-### Tại sao ba kênh
+### Tại sao là ba kênh?
 
-Một máy dò đếm photon trên toàn bộ quang phổ có thể nhìn thấy  đó là thang xám. Để có được màu sắc, cảm biến bao phủ lưới với một hình ảnh của các bộ lọc đỏ, xanh lá cây và xanh lá cây. Sau khi làm phân tích, mỗi vị trí không gian có ba số nguyên: phản ứng của máy dò lọc màu đỏ, lọc màu xanh lá cây và lọc màu xanh lá cây gần đó. Ba số nguyên là bộ ba RGB của một pixel.
-
-```
-One pixel in memory:
-
-    (R, G, B) = (210, 140, 30)   <- reddish-orange
-
-An H x W RGB image:
-
-    shape (H, W, 3)     stored as   H rows of W pixels of 3 values
-                                    each in [0, 255] for uint8
-```
-
-Ba không phải là phép thuật. Các máy ảnh độ sâu thêm một kênh Z. Các vệ tinh thêm băng hồng ngoại và cực tím. Quét nghiệm y tế thường có một kênh (X-quang, CT) hoặc nhiều kênh (lớn quang phổ). Số lượng kênh là trục cuối cùng; các lớp conv học để pha trộn qua nó.
-
-### Hai công ước bố trí: HWC và CHW
-
-Tăng-tơ giống nhau, hai thứ tự.
+单探测器统计 toàn bộ quang tử trong quang phổ có thể nhìn thấy, nhận được màu sắc, cảm biến sử dụng màu đỏ绿蓝镜马赛克覆盖网格.
 
 ```
-HWC (height, width, channels)           CHW (channels, height, width)
+内存中的一个像素：
+
+    (R, G, B) = (210, 140, 30)   <- 偏红的橙色
+
+一幅 H x W 的 RGB 图像：
+
+    形状 (H, W, 3)     存储形式：H 行，每行 W 个像素，每像素 3 个值
+                                 uint8 的每个值都在 [0, 255] 内
+```
+
+三不奇怪──深度相机增加 Z通道,卫星增加红外和紫外波段──医学扫描常为单通道(X光、CT) 或多通道(高光谱)──通道数位于最后轴,卷积层学习跨通道混合──
+
+### 两种布局约定:HWC与CHW (Hai quy định quy định:HWC và CHW)
+
+Cùng một lượng, hai thứ tự, mỗi người chọn một cách khác nhau.
+
+```
+HWC（高度、宽度、通道）                CHW（通道、高度、宽度）
 
    W ->                                    H ->
   +-----+-----+-----+                     +-----+-----+
@@ -103,108 +103,107 @@ v |R G B|R G B|R G B|                   v |G G G G G G|
                                           |B B B B B B|
                                           +-----+-----+
 
-   PIL, OpenCV, matplotlib,              PyTorch, most deep learning
-   almost every image file on disk       frameworks, cuDNN kernels
+   PIL、OpenCV、matplotlib、              PyTorch、多数深度学习
+   几乎所有磁盘图像文件                  框架、cuDNN 内核
 ```
 
-CHW tồn tại vì các hạt nhân convolution trượt qua H và W. Giữ trục kênh trước tiên có nghĩa là mỗi hạt nhân thấy một trình độ 2D liền kề mỗi kênh, mà vectorizes sạch sẽ.
+CHW tồn tại vì có một khối lượng hạt nhân dọc theo H、W 滑.
 
-Việc chuyển đổi một dòng bạn sẽ gõ một ngàn lần:
+Bạn sẽ nhập vào 1000 lần chuyển đổi:
 
 ```
 img_chw = img_hwc.transpose(2, 0, 1)      # NumPy
 img_chw = img_hwc.permute(2, 0, 1)        # PyTorch tensor
 ```
 
-Layout bộ nhớ, hình ảnh hóa:
+Nội dung:
 
 ```mermaid
 flowchart TB
-    subgraph HWC["HWC — pixels stored interleaved (PIL, OpenCV, JPEG)"]
-        H1["row 0: R G B | R G B | R G B ..."]
-        H2["row 1: R G B | R G B | R G B ..."]
-        H3["row 2: R G B | R G B | R G B ..."]
+    subgraph HWC["HWC：像素交错存储（PIL、OpenCV、JPEG）"]
+        H1["第 0 行：R G B | R G B | R G B ..."]
+        H2["第 1 行：R G B | R G B | R G B ..."]
+        H3["第 2 行：R G B | R G B | R G B ..."]
     end
-    subgraph CHW["CHW — channels stored as stacked planes (PyTorch, cuDNN)"]
-        C1["plane R: entire H x W of red values"]
-        C2["plane G: entire H x W of green values"]
-        C3["plane B: entire H x W of blue values"]
+    subgraph CHW["CHW：通道以堆叠平面存储（PyTorch、cuDNN）"]
+        C1["R 平面：完整 H x W 的红色值"]
+        C2["G 平面：完整 H x W 的绿色值"]
+        C3["B 平面：完整 H x W 的蓝色值"]
     end
     HWC -->|"transpose(2, 0, 1)"| CHW
     CHW -->|"transpose(1, 2, 0)"| HWC
 ```
 
-### Phạm vi byte và dtype
+### 字节范围与数据类型(khu vực vòng và dtype)
 
-Ba hội nghị chủ yếu:
+3 loại quy định chính:
 
-| Convention | dtype | Range | Where you see it |
+| 约定 | 数据类型 | 范围 | 常见位置 |
 |------------|-------|-------|------------------|
-| Raw | `uint8` | [0, 255] | Files on disk, PIL, OpenCV output |
-| Normalized | `float32` | [0.0, 1.0] | After `img.astype('float32') / 255` |
-| Standardized | `float32` | roughly [-2, +2] | After subtracting mean and dividing by std |
+| 原始值 | `uint8` | [0, 255] | 磁盘文件、PIL、OpenCV 输出 |
+| 归一化 | `float32` | [0.0, 1.0] | `img.astype('float32') / 255` 之后 |
+| 标准化 | `float32` | 大致 [-2, +2] | 减均值、除标准差之后 |
 
-Các mạng convolutional được đào tạo trên các đầu vào tiêu chuẩn hóa.`mean=[0.485, 0.456, 0.406]`- `std=[0.229, 0.224, 0.225]`là trung bình toán học và lệch tiêu chuẩn của ba kênh trên bộ đào tạo ImageNet đầy đủ, được tính trên [0, 1] pixel bình thường.`uint8`trong một mô hình dự kiến lơ lửng tiêu chuẩn là sự thất bại im lặng phổ biến nhất trong tầm nhìn ứng dụng.
+卷积网络在标准化输入上训练――ImageNet 统计量 `mean=[0.485, 0.456, 0.406]``std=[0.229, 0.224, 0.225]`, là toàn bộ tập hợp đào tạo của ImageNet, trong ba kênh, tính toán trung bình và chênh lệch tiêu chuẩn, được tính trên các hình ảnh được phân tích vào [0, 1].`uint8`, là ứng dụng quan điểm thường gặp nhất của sự yên tĩnh thất bại.
 
-### Không gian màu sắc và lý do tại sao chúng tồn tại
+### 颜色空间及其存在理由(không gian màu sắc và tại sao chúng tồn tại)
 
-RGB là định dạng chụp nhưng nó không phải lúc nào cũng là đại diện hữu ích nhất cho một mô hình.
+RGB là một định dạng thu thập, nhưng không phải lúc nào cũng là biểu hiện hữu ích nhất của mô hình.
 
 ```
  RGB               HSV                       YCbCr / YUV
 
- R red             H hue (angle 0-360)       Y luminance (brightness)
- G green           S saturation (0-1)        Cb chroma blue-yellow
- B blue            V value/brightness (0-1)  Cr chroma red-green
+ R 红              H 色相（角度 0-360）     Y 亮度
+ G 绿              S 饱和度（0-1）          Cb 蓝黄色度
+ B 蓝              V 明度（0-1）            Cr 红绿色度
 
- Linear to         Separates color from      Separates brightness from
- sensor output     brightness. Useful for    color. JPEG and most video
-                   color thresholding, UI    codecs compress the chroma
-                   sliders, simple filters   channels harder because the
-                                             human eye is less sensitive
-                                             to chroma detail than to Y.
+ 与传感器输出      将颜色与亮度分离。        将亮度与颜色分离。
+ 呈线性关系        适用于颜色阈值处理、      JPEG 和多数视频编解码器
+                   界面滑块和简单滤镜。      对色度通道进行更强的压缩，
+                                             因为人眼对色度细节的
+                                             敏感度低于对 Y 的敏感度。
 ```
 
-Đối với hầu hết các đài CNN hiện đại, bạn cung cấp RGB. Bạn gặp các không gian khác khi:
+多数现代 CNN 接收 RGB──以下场景会遇到其他空间:
 
-- **HSV** mã CV cổ điển, phân đoạn dựa trên màu sắc, cân bằng trắng.
-- **YCbCr** đọc nội dung JPEG, đường ống video, mô hình siêu độ phân giải chỉ hoạt động trên Y.
-- **Grayscale** OCR, mô hình tài liệu, bất kỳ trường hợp nào màu sắc là biến phiền nhiễu thay vì tín hiệu.
+- **HSV（色相、饱和度、明度，Hue Saturation Value）**: 经典计算机视觉代码、按颜色分分、白平衡──
+- **YCbCr（亮度与色度）**:读取 JPEG 内部、视频流水线、只处理 Y 的超分辨率模型──
+- **灰度（Grayscale）**:光学字符识别(Optical Character Recognition, OCR) 、文档模型,以及颜色是干扰变量而不是信号的场景──
 
-Tỷ lệ xám từ RGB là một tổng số cân nặng, không phải là trung bình, bởi vì mắt con người nhạy cảm hơn với màu xanh lá cây hơn là màu đỏ hoặc xanh dương:
+RGB 转灰度 là tăng cường, không phải trung bình, vì mắt người nhạy cảm hơn với màu xanh lá cây so với màu xanh lá cây:
 
-```
-Y = 0.299 R + 0.587 G + 0.114 B       (ITU-R BT.601, the classic weights)
-```
-
-### Tỷ lệ khía cạnh, quy mô lại và phân cực
-
-Mỗi mô hình đều có kích thước đầu vào cố định (224x224 cho hầu hết các phân loại ImageNet, 384x384 hoặc 512x512 cho các máy dò hiện đại).
-
-- **Resize shorter side, then center crop** công thức tiêu chuẩn của ImageNet. Giữ tỷ lệ hình ảnh, ném đi một dải của các pixel cạnh.
-- **Resize and pad** bảo tồn tỷ lệ hình ảnh và mỗi pixel, thêm thanh đen.
-- **Resize directly to target** kéo dài hình ảnh. rẻ, làm biến dạng hình học, tốt cho nhiều nhiệm vụ phân loại.
-
-Phương pháp phân cực quyết định cách tính các pixel trung gian khi lưới mới không phù hợp với lưới cũ:
-
-```
-Nearest neighbour     fastest, blocky, only choice for masks/labels
-Bilinear              fast, smooth, default for most image resizing
-Bicubic               slower, sharper on upscaling
-Lanczos               slowest, best quality, used for final display
+```math
+Y = 0.299 R + 0.587 G + 0.114 B \qquad \text{(ITU-R BT.601, the classic weights)}
 ```
 
-Quy tắc ngón tay: hàng tỷ đường cho đào tạo, hai khối hoặc lanczos cho tài sản bạn sẽ xem, gần nhất cho bất cứ thứ gì có chứa các thẻ nhận dạng lớp nguyên số.
+### 纵横比、调整大小与插值(Tỷ lệ khía cạnh, quy mô lại, và phân cực)
+
+Mỗi mô hình có kích thước nhập cố định, phần lớn các phân loại là 224x224, các máy kiểm tra hiện đại là 384x384 hoặc 512x512── hình ảnh rất ít phù hợp.
+
+- **缩放短边，再中心裁剪**Định nghĩa: 配方──保持纵横比,丢弃一条边缘像素──
+- **缩放并填充**: giữ qua và tất cả các hình ảnh, thêm bên đen.
+- **直接缩放到目标**:拉伸图像──便宜但扭曲几何, cho nhiều phân loại nhiệm vụ có thể chấp nhận──
+
+Nó không phù hợp với thời gian, phương pháp插值 quyết định làm thế nào để tính toán giữa các hình ảnh:
+
+```
+最近邻（Nearest neighbour）  最快，有块状感，掩码/标签的唯一选择
+双线性（Bilinear）           快速、平滑，多数图像缩放的默认方法
+双三次（Bicubic）            较慢，放大时更清晰
+Lanczos                     最慢，质量最佳，用于最终显示
+```
+
+经验规则: tập luyện bằng hai đường, để người xem các tài liệu bằng hai ba lần hoặc Lanczos, chứa toàn bộ số lượng loại ID nội dung bằng gần đây.
 
 ```figure
 conv-output-size
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Xây dựng một tensor hình ảnh và kiểm tra hình dạng của nó
+### 第 1 步:构建图像张量并检查形状(Bước 1: Xây dựng một tensor hình ảnh và kiểm tra hình dạng của nó)
 
-Bắt đầu với một hình ảnh tổng hợp xác định để phòng thí nghiệm đầu tiên chạy offline chỉ với NumPy. Việc giải mã tập tin là một ranh giới riêng biệt: một khi một máy giải mã JPEG hoặc PNG trả về các byte RGB, mỗi hoạt động tensor dưới đây đều giống nhau.
+Từ xác định tính tạo hình ảnh bắt đầu, để thử nghiệm thứ nhất chỉ phụ thuộc vào NumPy 离线运行――文件解码是独立边界:JPEG或 PNG 解码器
 
 ```python
 import numpy as np
@@ -228,11 +227,11 @@ print(f"max:    {arr.max()}")
 print(f"pixel at (0, 0): {arr[0, 0]}")
 ```
 
-Tạo sản lượng dự kiến: `shape: (H, W, 3)`- `dtype: uint8`, phạm vi`[0, 255]`Đó là biểu diễn được giải mã theo quy luật cho dù các byte đến từ một máy ảnh, một máy giải mã hình ảnh, hoặc một máy phát điện tổng hợp này.
+预期输出:`shape: (H, W, 3)``dtype: uint8`, phạm vi`[0, 255]`不管字节 từ máy tính, máy giải mã hình ảnh hay máy tạo tổng hợp, đây là biểu hiện giải mã điển hình.
 
-### Bước 2: Chia kênh và sắp xếp lại
+### 第 2 步:拆分通道并重排布局(Bước 2: Chia kênh và sắp xếp lại)
 
-Lấy R, G, B riêng biệt, sau đó chuyển đổi từ HWC sang CHW cho PyTorch.
+分別取出 R、G、B,再从 HWC 转变为 PyTorch 的 CHW──
 
 ```python
 R = arr[:, :, 0]
@@ -247,11 +246,11 @@ print(f"\nHWC shape: {arr.shape}")
 print(f"CHW shape: {arr_chw.shape}")
 ```
 
-Ba phẳng thang xám, một trên mỗi kênh. CHW chỉ sắp xếp lại các trục; không cần có bản sao dữ liệu nghiêm ngặt khi bố cục bộ nhớ cho phép.
+Có 3 cỡ độ, mỗi đường dẫn là một. CHW chỉ có một cỡ trọng lượng; trong khi thiết kế trong bộ nhớ cho phép, không nhất thiết cần phải sao chép dữ liệu.
 
-### Bước 3: Chuyển đổi thang xám và HSV
+### 第 3 步:灰度与 HSV 转换(Bước 3: Chuyển đổi thang xám và HSV)
 
-Đánh giá số lượng xám, sau đó là một bản RGB đến HSV.
+Trước tiên làm tăng cường và độ tăm, tái tạo thực hiện RGB đến HSV.
 
 ```python
 def rgb_to_grayscale(rgb):
@@ -289,11 +288,11 @@ print(f"sat range: [{hsv[..., 1].min():.2f}, {hsv[..., 1].max():.2f}]")
 print(f"val range: [{hsv[..., 2].min():.2f}, {hsv[..., 2].max():.2f}]")
 ```
 
-Hue xuất hiện trong độ, bão hòa và giá trị trong [0, 1].`hsv_full`Hội nghị.
+输出色相以度计,和度和明度在 [0, 1]──`hsv_full`约定一致.
 
-### Bước 4: Tự chuẩn hóa, chuẩn hóa và đảo ngược nó
+### 第 4 步:归一化、标准化及其逆变换(Bước 4: Tiêu chuẩn hóa, chuẩn hóa và đảo ngược nó)
 
-Đi từ các byte nguyên liệu đến các tensor chính xác một mô hình ImageNet được đào tạo trước mong đợi, sau đó quay lại.
+Từ phần gốc chuyển thành phần chuẩn ImageNet  mô hình yêu cầu  xác định 张量, tái chuyển trở lại.
 
 ```python
 mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -322,11 +321,11 @@ max_diff = np.abs(roundtrip.astype(int) - arr.astype(int)).max()
 print(f"roundtrip max pixel diff: {max_diff}    # should be 0 or 1")
 ```
 
-Tỷ lệ trung bình mỗi kênh nên gần bằng không, std gần một.`transforms.Normalize`gọi là làm dưới nắp.
+Mỗi đường trung bình nên gần 0, tiêu chuẩn khác nhau gần 1.`transforms.Normalize`调用内部工作──
 
-### Bước 5: Tái kích thước từ đầu
+### 第5 步: Từ零调整图像大小(Bước 5: Tái kích thước từ đầu)
 
-Các vòng hàng xóm gần nhất mỗi liên kết đầu ra đến một pixel nguồn. Sự phân cực hai tuyến tìm thấy bốn pixel xung quanh và pha trộn chúng theo khoảng cách. Cả hai thực hiện dưới đây sử dụng các liên kết liên kết với điểm cuối để pixel nguồn đầu tiên và cuối cùng vẫn được cố định.
+Recent neighbour will each output coordinate into one source image. Bi-linear insertion value find the surrounding four images, according to the distance mixed.
 
 ```python
 def resize_coordinates(source_length, target_length):
@@ -371,11 +370,11 @@ for name, out in [("nearest", nearest), ("bilinear", bilinear)]:
     print(f"{name:>8}  shape={out.shape}  roughness={local_roughness(out):6.2f}")
 ```
 
-Điểm gần nhất cao nhất trên độ thô lỗ vì nó giữ cạnh cứng. Bilinear mịn hơn vì mỗi pixel mới kết hợp hai vị trí trên mỗi trục. Người đồng hành chạy mở rộng ý tưởng phân tách tương tự đến bốn hàng xóm trên mỗi trục với hạt nhân khối Catmull-Rom, sau đó in tất cả ba kết quả mà không cần thư viện hình ảnh.
+gần đây giữ bên cạnh cứng, do đó độ cao nhất. Bi-linearity dễ dàng hơn, vì mỗi hình ảnh mới được pha trộn ở hai vị trí. Có thể vận hành mã bộ dụng với Catmull-Rom.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch thực hiện các hoạt động tương tự trên các tensor có tính năng thiết bị. Mã dưới đây sẽ đổi kích thước bên ngắn hơn, lấy một crop trung tâm, chuẩn hóa mỗi kênh và tạo ra tensor NCHW mà mô hình được đào tạo trước mong đợi.
+PyTorch thực hiện cùng một hoạt động trên khối lượng hỗ trợ và thiết bị.
 
 ```python
 import torch
@@ -410,37 +409,37 @@ print(f"per-channel mean: {batch.mean(dim=(0, 2, 3)).tolist()}")
 print(f"per-channel std:  {batch.std(dim=(0, 2, 3)).tolist()}")
 ```
 
-Bốn bước, theo thứ tự chính xác này: chuyển đổi các byte sang nổi và đổi HWC thành NCHW, thay đổi kích thước bên ngắn hơn thành 256, lấy một vùng trung tâm 224x224, sau đó trừ trung bình ImageNet và chia bằng sự lệch chuẩn của nó.
+Bốn bước phải được thực hiện nghiêm ngặt:字节转浮点并从HWC 转 NCHW,短边缩至256,中心裁剪 224x224,再减 ImageNet 平均值、除标准差──颠倒顺序会改变模型收到的内容──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-vision-preprocessing-audit.md` một lời nhắc biến bất kỳ thẻ mô hình hoặc thẻ tập hợp dữ liệu nào thành danh sách kiểm tra các biến số tiền xử lý chính xác mà một nhóm phải tôn trọng.
-- `outputs/skill-image-tensor-inspector.md` một kỹ năng, nếu xem xét bất kỳ tensor hình ảnh hoặc mảng nào, báo cáo dtype, bố cục, phạm vi, và liệu nó có trông nguyên liệu, bình thường hoặc chuẩn hóa hay không.
+- `outputs/prompt-vision-preprocessing-audit.md`:将模型卡或数据集卡转为团队必须遵守的精确预处理不变量清单的提示词――
+- `outputs/skill-image-tensor-inspector.md`: cho hình ảnh hình dạng, khối lượng hoặc số lượng, báo cáo loại, bố cục, phạm vi và trông giống như là nguyên thủy, tập hợp hoặc tiêu chuẩn hóa dữ liệu kỹ năng.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Tạo một 2x2 RGB `uint8`chuyển đổi HWC thành CHW và trở lại, in cả hai hình dạng, và chứng minh chuyến đi trở lại bảo tồn mọi giá trị.
-2. **(Medium)**Hãy viết`standardize(img, mean, std)`và ngược của nó mà cùng nhau đi qua một `roundtrip_max_diff <= 1`Các chức năng của bạn phải hoạt động trên một hình ảnh duy nhất trong HWC và trên một lô trong NCHW với cùng một cuộc gọi.
-3. **(Hard)**Hãy lấy một tensor tiêu chuẩn ImageNet 3 kênh và chạy nó qua một con số 1x1 mà học được một hỗn hợp trọng lượng của RGB vào một kênh thang xám.`[0.299, 0.587, 0.114]`, đóng băng chúng, và xác minh đầu ra phù hợp với hướng dẫn của bạn `rgb_to_grayscale`Những biến đổi không gian màu cổ điển nào khác có thể được viết là 1x1 xoắn?
+1. **（简单）**Tạo ra 4 màu sắc khác nhau 2x2 RGB `uint8`Số组── từ HWC 转 CHW 再转回, in 2 hình dạng, chứng minh往返保留所有值──
+2. **（中等）**编写 `standardize(img, mean, std)`及逆函数,使任意 uint8 图像通过 `roundtrip_max_diff <= 1`测试──同一调用必须既支持HWC 单图,也支持NCHW 批次──
+3. **（困难）**取三通道 ImageNet 标准化张量, thông qua học RGB 加权混合为单灰度通道的1x1卷积──权重初始化为 `[0.299, 0.587, 0.114]`Kết luận, xác nhận xuất phát trong điểm sai lầm trong kết hợp`rgb_to_grayscale` Có những thay đổi màu không gian cổ điển nào có thể được viết thành 1x1 卷积?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Pixel | "A coloured square" | One sample of light intensity at one grid location — three numbers for colour, one for grayscale |
-| Channel | "The colour" | One of the parallel spatial grids stacked into an image tensor; last axis in HWC, first in CHW |
-| HWC / CHW | "The shape" | Axis orderings for an image tensor; disk and PIL use HWC, PyTorch and cuDNN use CHW |
-| Normalize | "Scale the image" | Divide by 255 so pixels live in [0, 1] — necessary but not sufficient |
-| Standardize | "Zero-center" | Subtract mean and divide by std per channel so the input distribution matches what the model was trained on |
-| Grayscale conversion | "Average the channels" | A weighted sum with coefficients 0.299/0.587/0.114 that matches human luminance perception |
-| Interpolation | "How resize picks pixels" | The rule that decides output values when the new grid does not align with the old one — nearest for labels, bilinear for training, bicubic for display |
-| Aspect ratio | "Width over height" | The ratio that distinguishes "resize and pad" from "resize and stretch" |
+| 像素（Pixel） | “彩色方块” | 网格一个位置的光强采样；彩色三个数，灰度一个数 |
+| 通道（Channel） | “颜色” | 堆叠成图像张量的并行空间网格之一；HWC 最后一轴，CHW 第一轴 |
+| HWC / CHW | “形状” | 图像张量轴顺序：磁盘和 PIL 用 HWC，PyTorch、cuDNN 用 CHW |
+| 归一化（Normalize） | “缩放图像” | 除以 255 让像素位于 [0, 1]，必要但不充分 |
+| 标准化（Standardize） | “零中心化” | 逐通道减均值、除标准差，使输入分布匹配训练分布 |
+| 灰度转换（Grayscale conversion） | “平均通道” | 用 0.299/0.587/0.114 加权求和，匹配人眼亮度感知 |
+| 插值（Interpolation） | “缩放怎样选像素” | 新旧网格不对齐时决定输出值的规则；标签用最近邻，训练用双线性，显示用双三次 |
+| 纵横比（Aspect ratio） | “宽除以高” | 区分“缩放并填充”与“缩放并拉伸”的比例 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Charles Poynton — A Guided Tour of Color Space](https://poynton.ca/PDFs/Guided_tour.pdf) cách xử lý kỹ thuật rõ ràng nhất về lý do tại sao có quá nhiều không gian màu sắc và khi mỗi một trong số đó quan trọng
-- [PyTorch Vision Transforms Docs](https://pytorch.org/vision/stable/transforms.html) toàn bộ đường ống biến đổi bạn thực sự tạo ra trong sản xuất
-- [How JPEG Works (Colt McAnlis)](https://www.youtube.com/watch?v=F1kYBnY6mwg) một tour du lịch trực quan sắc nét của mẫu phụ chroma, DCT, và tại sao JPEG mã hóa YCbCr thay vì RGB
-- [ImageNet Preprocessing Conventions (torchvision models)](https://pytorch.org/vision/stable/models.html) nguồn gốc của sự thật cho `mean=[0.485, 0.456, 0.406]`và tại sao mọi người mẫu trong vườn thú đều mong đợi nó
+- [Charles Poynton：颜色空间导览（A Guided Tour of Color Space）](https://web.archive.org/web/20251220000525/https://poynton.ca/PDFs/Guided_tour.pdf): giải thích rõ ràng tại sao có nhiều không gian màu sắc như vậy, và khi nào chúng quan trọng
+- [PyTorch 视觉变换文档（Vision Transforms Docs）](https://pytorch.org/vision/stable/transforms.html): quá trình thay đổi hoàn chỉnh trong sản xuất thực tế
+- [JPEG 如何工作（How JPEG Works，Colt McAnlis）](https://www.youtube.com/watch?v=F1kYBnY6mwg):直观讲解色度子采样、离散余弦变换(Discret Cosine Transform,DCT), cũng như JPEG vì sao lập trình YCbCr chứ không phải RGB
+- [ImageNet 预处理约定（torchvision models）](https://pytorch.org/vision/stable/models.html)- Có thể là:`mean=[0.485, 0.456, 0.406]`Nguồn quyền lực, cũng như mô hình trong thư viện mô hình vì sao lại yêu cầu nó

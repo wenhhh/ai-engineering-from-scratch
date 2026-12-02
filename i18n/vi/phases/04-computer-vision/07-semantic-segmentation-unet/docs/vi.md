@@ -1,149 +1,151 @@
-# Phân tích ngữ nghĩa  U-Net
+# 语义分割:U-Net(Segmentation ngữ nghĩa  U-Net)
 
-> Căn phân là phân loại ở mỗi pixel. U-Net làm cho nó hoạt động bằng cách kết hợp một bộ mã hóa downsampling với một bộ mã hóa upsampling và dây kết nối skip giữa chúng.
+> Chia sẻ là phân chia cho từng phân loại hình ảnh. U-Net sẽ kết hợp các bộ lập trình mẫu và các bộ giải mã mẫu trên, và kết nối nhảy giữa hai, để thực hiện nhiệm vụ này.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Sự phân biệt phân đoạn ngữ nghĩa, ví dụ và toàn cảnh và chọn nhiệm vụ phù hợp cho một vấn đề nhất định
-- Xây dựng một U-Net từ đầu trong PyTorch với các khối mã hóa, một nút thắt chai, một máy giải mã với các biến chuyển chuyển, và bỏ qua các kết nối
-- Thực hiện pixel-wise cross-entropy, Dice mất, và mất kết hợp là mặc định hiện tại cho phân đoạn y tế và công nghiệp
-- Đọc số liệu IoU và Dice cho mỗi lớp và chẩn đoán liệu điểm số xấu có đến từ việc nhớ lại các đối tượng nhỏ, độ chính xác ranh giới hoặc mất cân bằng lớp
+- 区分语义分割、实例分割和全景分割, cho một vấn đề được xác định chọn đúng nhiệm vụ
+- Sử dụng PyTorch từ không xây dựng U-Net, chứa các mô-đun lập trình viên, hộp đựng, chuyển đặt khối lượng của các giải mã và nhảy kết nối
+- Thực hiện các phân chia phân chia phân tích, cũng như các phân chia y tế và công nghiệp hiện đang sử dụng mặc định
+- 阅读 từng loại IoU và chỉ số Dice, chẩn đoán thấp phân nguồn từ tỷ lệ triệu hồi mục tiêu nhỏ, độ chính xác biên giới hay loại không cân bằng
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Việc phân loại sẽ đưa ra một nhãn cho mỗi hình ảnh. Việc phát hiện sẽ đưa ra một số hộp cho mỗi hình ảnh. Việc phân chia sẽ đưa ra một nhãn cho mỗi pixel. Đối với một lượng nhập kích thước `H x W`, đầu ra là một tensor hình dạng `H x W`(tôn ngữ) hoặc `H x W x N_instances`Đó là hàng triệu dự đoán cho mỗi hình ảnh, không phải một.
+phân loại mỗi hình ảnh xuất một nhãn, kiểm tra mỗi hình ảnh xuất một vài khung, phân chia mỗi hình ảnh xuất một nhãn.`H x W`                                                                                                                                                                                                                                                              `H x W`(语义分割) hoặc `H x W x N_instances`(实例分割) ・ Mỗi hình ảnh cần hàng triệu lần dự đoán, chứ không phải một lần.
 
-Cấu trúc phân đoạn là lý do tại sao nó cung cấp năng lực cho hầu hết các sản phẩm hình ảnh dự đoán dày đặc: hình ảnh y tế (năm nấm), lái xe tự trị (cường, làn đường, trở ngại), vệ tinh (những dấu chân xây dựng, ranh giới cây trồng), phân tích tài liệu (các khu vực bố trí), robot (các khu vực có thể nắm bắt).
+Các cấu trúc này đã hỗ trợ phân chia hầu hết các sản phẩm dự đoán trực quan dày đặc: ẩn náu khối u trong hình ảnh y học, đường bộ và rào cản trong tự lái, đường xây dựng trong hình ảnh vệ tinh và ranh giới nông nghiệp, khu vực bố trí trong phân tích tài liệu, và khu vực có thể nắm bắt trong máy tính.
 
-Vấn đề kiến trúc đơn giản để nói và không đơn giản để giải quyết: bạn cần mạng để xem bối cảnh toàn cầu của một hình ảnh (đây là cảnh gì) và chi tiết pixel địa phương (đúng là pixel nào là đường và đường đạp) cùng một lúc. Một CNN tiêu chuẩn nén không gian để có được bối cảnh, mà ném đi chi tiết. U-Net là thiết kế đã có cả hai.
+Ưu điểm của cấu trúc nói lên đơn giản, giải quyết nó không đơn giản: mạng phải nhìn thấy cùng một lúc toàn cảnh của hình ảnh trên nội dung, tức là những gì là cảnh tượng, cũng như các chi tiết của hình ảnh địa phương, tức là những hình ảnh nào là đường đi, những gì là đường đi.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Semantic vs instance vs panoptic
+### 语义、实例与全景分割(Tầm nghĩa vs. trường hợp vs. toàn cảnh)
 
 ```mermaid
 flowchart LR
-    IN["Input image"] --> SEM["Semantic<br/>(pixel → class)"]
-    IN --> INS["Instance<br/>(pixel → object id,<br/>only foreground classes)"]
-    IN --> PAN["Panoptic<br/>(every pixel → class + id)"]
+    IN["输入图像"] --> SEM["语义分割<br/>（像素 → 类别）"]
+    IN --> INS["实例分割<br/>（像素 → 物体 ID，<br/>仅前景类别）"]
+    IN --> PAN["全景分割<br/>（每个像素 → 类别 + ID）"]
 
     style SEM fill:#dbeafe,stroke:#2563eb
     style INS fill:#fef3c7,stroke:#d97706
     style PAN fill:#dcfce7,stroke:#16a34a
 ```
 
-- **Semantic**"Đây là đường, đó là xe". Hai xe cạnh nhau sụp đổ thành một khối.
-- **Instance**nói "đây là xe #3, đó là xe #5. " Không quan tâm đến các thứ nền ("thông" = bầu trời, đường, cỏ).
-- **Panoptic**kết hợp cả hai: mỗi pixel nhận được một nhãn lớp, mỗi instance nhận được một ID độc đáo, thứ và thứ cả hai được phân đoạn.
+- **语义分割（Semantic segmentation）**Nói rằng, hình ảnh này là đường, hình ảnh đó là xe hơi.
+- **实例分割（Instance segmentation）**Nói  hình ảnh này thuộc về 3 号车, hình ảnh này thuộc về 5 号车── nó bỏ qua bầu trời, đường, cỏ, vỏ cỏ, vỏ cỏ, vỏ cỏ, vỏ cỏ, vỏ cỏ, vỏ cỏ cỏ, vỏ cỏ cỏ, vỏ cỏ cỏ, vỏ cỏ cỏ cỏ cỏ, vỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ cỏ c c c c c c c c cỏ c c c c c cỏ c c c c c cỏ c c c c c c c c c cỏ c c c c c c c c c c c c c c c c c c cỏ c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c
+- **全景分割（Panoptic segmentation）**统一二者: Mỗi hình ảnh có các loại nhãn, mỗi trường hợp có một ID duy nhất, vùng nền và vật thể có thể được phân chia.
 
-Bài học này bao gồm ngữ nghĩa. Bài học tiếp theo (Mask R-CNN) bao gồm trường hợp.
+本课讲语义分割, 下一课 Mask R-CNN 讲实例分割──
 
-### Hình dạng U-Net
+### U-Net 的结构(The U-Net hình dạng)
 
 ```mermaid
 flowchart LR
-    subgraph ENC["Encoder (contracting)"]
+    subgraph ENC["编码器（收缩）"]
         E1["64<br/>H x W"] --> E2["128<br/>H/2 x W/2"]
         E2 --> E3["256<br/>H/4 x W/4"]
         E3 --> E4["512<br/>H/8 x W/8"]
     end
-    subgraph BOT["Bottleneck"]
+    subgraph BOT["瓶颈"]
         B1["1024<br/>H/16 x W/16"]
     end
-    subgraph DEC["Decoder (expanding)"]
+    subgraph DEC["解码器（扩张）"]
         D4["512<br/>H/8 x W/8"] --> D3["256<br/>H/4 x W/4"]
         D3 --> D2["128<br/>H/2 x W/2"]
         D2 --> D1["64<br/>H x W"]
     end
     E4 --> B1 --> D4
-    E1 -. skip .-> D1
-    E2 -. skip .-> D2
-    E3 -. skip .-> D3
-    E4 -. skip .-> D4
-    D1 --> OUT["1x1 conv<br/>classes"]
+    E1 -. 跳跃连接 .-> D1
+    E2 -. 跳跃连接 .-> D2
+    E3 -. 跳跃连接 .-> D3
+    E4 -. 跳跃连接 .-> D4
+    D1 --> OUT["1x1 卷积<br/>类别"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style BOT fill:#fef3c7,stroke:#d97706
     style DEC fill:#dcfce7,stroke:#16a34a
 ```
 
-Các mã hóa giảm phân giải không gian bốn lần và tăng gấp đôi các kênh. Các mã hóa đảo ngược: tăng gấp đôi phân giải không gian bốn lần và giảm nửa các kênh. Các kết nối skip kết nối kết nối các tính năng mã hóa phù hợp với các tính năng mã hóa tại mỗi độ phân giải. Bản đồ cuối cùng 1x1 conv`64 -> num_classes`với độ phân giải đầy đủ.
+编码器四次将空间分辨率减半,并将通道数翻倍――解码器反向操作:四次将空间分辨率翻倍,并将通道数减半――跳连接在每个分辨率上,将应对编码器特征与解码器特征拼拼――最后的1x1卷积在完整分辨率下完成`64 -> num_classes`映射──
 
-Tại sao các kết nối skip là cần thiết: máy giải mã chỉ nhìn thấy các bản đồ tính năng nhỏ khi nó cố gắng đưa ra dự đoán cấp pixel. Không có các skip nó không thể xác định vị trí cạnh chính xác vì thông tin đó đã bị nén trong máy giải mã.
+跳跃连接不可缺, là vì máy giải mã cố gắng xuất trình dự đoán cấp像素, trước đây chỉ thấy rất ít các tính năng hình ảnh. Không có kết nối nhảy, nó không thể xác định rõ vị trí bên cạnh, vì những thông tin này đã bị nén trong máy giải mã.
 
-### Chuyển đổi đối với mẫu tăng hàng tỷ
+### 转置卷积与双线性上采样 (Tầm ngược với mẫu tăng hàng tỷ tuyến)
 
-Máy giải mã phải mở rộng kích thước không gian.
+解码器 phải mở rộng không gian, có hai lựa chọn:
 
-- **Transposed convolution**(`nn.ConvTranspose2d` mẫu học được. Tầm U-Net lịch sử. Có thể tạo ra các đồ tạo của bảng cờ nếu bước và kích thước hạt nhân không chia đều.
-- **Bilinear upsample + 3x3 conv** mẫu hình lên trơn trơn tiếp theo là một convent.
+- **转置卷积（Transposed convolution）**(`nn.ConvTranspose2d`): có thể học được trên mẫu, là các chương trình dự định đầu tiên của U-Net.
+- **双线性上采样加 3x3 卷积（Bilinear upsample + 3x3 conv）**:先平滑上采样,再接卷积──伪影和参数更少, đã trở thành phương pháp tiêu chuẩn hiện đại──
 
-Cả hai đều xuất hiện trong tự nhiên. Đối với một U-Net đầu tiên, bilinear là an toàn hơn.
+Trong thực tế, hai hệ thống này có:
 
-### Cross-entropy trên lưới pixel
+### 像素网格上交叉(Tăng nhập chéo trên lưới pixel)
 
-Đối với phân đoạn ngữ nghĩa với lớp C, đầu ra mô hình là `(N, C, H, W)`Mục tiêu là`(N, H, W)`với các ID lớp nguyên số. Cross-entropy giống như trường hợp phân loại, chỉ áp dụng ở mọi vị trí không gian:
+ Đối với $C$类语义分割,模型输出为 `(N, C, H, W)`, mục tiêu để chứa toàn bộ số loại ID của `(N, H, W)`交叉与分类时相同, chỉ được ứng dụng cho mỗi vị trí không gian:
 
-```
-Loss = mean over (n, h, w) of -log( softmax(logits[n, :, h, w])[target[n, h, w]] )
-```
-
-`F.cross_entropy`PyTorch xử lý hình dạng này một cách tự nhiên.
-
-### Sự mất tích và tại sao bạn cần nó
-
-Cross-entropy đối xử với mọi pixel bằng nhau. Điều đó là sai khi một lớp thống trị khung hình (phản ảnh y tế: 99% nền, 1% khối u). Mạng có thể ghi điểm chính xác 99% bằng cách dự đoán nền ở khắp mọi nơi và vẫn vô dụng.
-
-Thiếu tích Dice giải quyết vấn đề này bằng cách trực tiếp tối ưu hóa sự chồng chéo giữa mặt nạ dự đoán và thực:
-
-```
-Dice(p, y) = 2 * sum(p * y) / (sum(p) + sum(y) + epsilon)
-Dice_loss = 1 - Dice
+```math
+\text{Loss} = \mathop{\mathrm{mean}}\limits_{(n, h, w)} \left[ -\log\left( \mathop{\mathrm{softmax}}(\text{logits}[n, :, h, w])[\text{target}[n, h, w]] \right) \right]
 ```
 
-nơi `p`là bản đồ xác suất sigmoid/softmax cho một lớp và `y`là mặt nạ thực tại cơ bản nhị phân. sự mất mát chỉ là không khi sự chồng chéo hoàn hảo. Bởi vì nó dựa trên tỷ lệ, sự mất cân bằng lớp là không liên quan.
+PyTorch của `F.cross_entropy`Đời sống hỗ trợ hình dạng này, không cần tái tạo.
 
-Trong thực tế, sử dụng **combined loss**- Có thể là:
+### Dice 损失及其必要性(Dice loss và tại sao bạn cần nó)
 
+Trong khi một loại hình chiếm đa số hình ảnh, điều này không phù hợp, ví dụ như 99% trong hình ảnh y tế 背景、1% 瘤── mạng chỉ cần ở trong một bối cảnh dự đoán để đạt được tỷ lệ chính xác 99%, nhưng không có ích gì.
+
+Dice 损失 trực tiếp tối ưu hóa dự đoán ẩn chứa với sự chồng chất của ẩn chứa thực sự, giải quyết vấn đề này:
+
+```math
+\begin{aligned}
+\mathop{\mathrm{Dice}}(p, y) &= \frac{2 \sum (p \cdot y)}{\sum p + \sum y + \epsilon} \\
+\text{Dice}_{\text{loss}} &= 1 - \text{Dice}
+\end{aligned}
 ```
-L = L_cross_entropy + lambda * L_dice       (lambda ~ 1)
+
+Trong số đó `p`là một loại hình hình ảnh 概率`y`Chỉ có sự mất mát hoàn toàn khi chồng lên là 0.
+
+实践中使用**组合损失（Combined loss）**- Có thể là:
+
+```math
+L = L_{\text{cross\_entropy}} + \lambda \cdot L_{\text{dice}} \qquad (\lambda \approx 1)
 ```
 
-Cross-entropy cung cấp gradient ổn định ban đầu trong đào tạo; Dice tập trung đuôi đào tạo vào thực sự phù hợp với hình dạng mặt nạ.
+交叉 trong quá trình đào tạo đầu tiên cung cấp độ ổn định, Dice 让训练后期专注于真正匹配掩码形状――
 
-### Các số liệu đánh giá
+### 评估指标(Các chỉ số đánh giá)
 
-- **Pixel accuracy**% của các pixel được dự đoán đúng. rẻ. Phá vỡ trên dữ liệu không cân bằng vì cùng lý do như chính xác trong phân loại.
-- **IoU per class** giao thông trên liên đoàn cho mỗi lớp mặt nạ; trung bình giữa các lớp = mIoU.
-- **Dice (F1 on pixels)** tương tự như IoU; `Dice = 2 * IoU / (1 + IoU)`Phương pháp hình ảnh y tế thích Dice, cộng đồng lái xe thích IoU; chúng có liên quan một cách đơn giản.
-- **Boundary F1** đo lường ranh giới dự đoán gần như thế nào với ranh giới thực tế mặt đất, trừng phạt ngay cả những thay đổi nhỏ.
+- **像素准确率（Pixel accuracy）**: dự đoán tỷ lệ phân tích chính xác, tính toán dễ dàng. Nhưng trong dữ liệu không cân bằng, nguyên nhân giống như tỷ lệ phân loại chính xác.
+- **逐类别交并比（IoU per class）**Các loại hình ẩn chứa được phân phối, theo loại yêu cầu trung bình được mIoU.
+- **Dice，像素上的 F1**:与IoU 类似,$\text{Dice} = 2 \cdot \text{IoU} / (1 + \text{IoU})$◊医学成像更常用 Dice, tự lái cộng đồng更常用 IoU,二者单调相关──
+- **边界 F1（Boundary F1）**: đo mức độ gần gũi của biên giới dự đoán với biên giới thực, ngay cả khi chuyển động nhỏ cũng sẽ bị phạt.
 
-Tờ báo cáo về một lớp học, không chỉ là một lớp học.
+应报告 từng loại IoU, không chỉ mIoU. Trong 9 loại khác, giá trị trung bình sẽ che giấu một loại chỉ 15% thực tế.
 
-### Trả giá trị giải pháp đầu vào
+### 输入分辨率取舍(transaction phân giải đầu vào)
 
-Bộ mã hóa của U-Net làm giảm phân giải gấp bốn lần, vì vậy đầu vào phải được chia bằng 16. Hình ảnh y tế thường là 512x512 hoặc 1024x1024.`H * W * C_max`, và ở 1024x1024 với 1024 kênh nút chai, đường đi trước đã sử dụng gigabytes VRAM.
+U-Net 编码器 bốn lần sẽ giảm độ phân giải, do đó chỉ khi kích thước nhập được 16 整除, nhảy kết nối才能精确对齐; các kích thước khác cần phải điền hoặc trên mẫu mô hình.`H * W * C_max`增长;1024x1024 输入配 1024 瓶通道时, chỉ trước đến truyền tải đã chiếm số lượng GB 显存──
 
-Hai phương pháp giải quyết tiêu chuẩn:
-1. Đơn gạch nhập  quy trình 256x256 gạch với chồng chéo và đan.
-2. Thay thế nút thắt bằng các vòng xoắn mở rộng giữ độ phân giải không gian cao hơn nhưng mở rộng lĩnh vực thụ thể (gia đình DeepLab).
+两种标准应对方式:
+1. sẽ nhập các khối, xử lý các khối 256x256 chồng lên nhau, tái đính kèm
+2. 用空洞卷积 (Dilated convolution) thay thế chai, trong khi giữ độ phân giải không gian cao hơn, đồng thời mở rộng cảm nhận, ví dụ: DeepLab 家族。
 
-Đối với mô hình đầu tiên, đầu vào 256x256 với U-Net cơ sở 64 kênh được đào tạo thoải mái trên 8 GB VRAM.
+首个模型使用 256x256 输入和基础通道数为64 U-Net, trong 8 GB 显存上即可顺训练──
 
 ```figure
 segmentation-flood
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Block Encoder
+### 第 1 步:编码器模块(Bước 1: Block Encoder)
 
-Hai conv 3x3 với chuẩn hàng và ReLU. conv đầu tiên thay đổi số lượng kênh; conv thứ hai giữ nó.
+2 3x3 卷积配批归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
 ```python
 import torch
@@ -166,9 +168,9 @@ class DoubleConv(nn.Module):
         return self.net(x)
 ```
 
-Phòng này được tái sử dụng trong suốt. `bias=False`vì bản beta của BN xử lý sự thiên vị.
+ toàn bộ mạng tái sử dụng mô-đun này.`bias=False`, vì BN của beta  chịu trách nhiệm
 
-### Bước 2: Các khối xuống và lên
+### 第 2 步:下采样与上采样模块(Bước 2: Bàn xuống và lên)
 
 ```python
 class Down(nn.Module):
@@ -197,9 +199,9 @@ class Up(nn.Module):
         return self.conv(x)
 ```
 
-Kiểm tra hình dạng chỉ dành cho không gian (`shape[-2:]`) xử lý các đầu vào có kích thước không thể chia bằng 16; một kho `F.interpolate`So sánh hình dạng đầy đủ cũng sẽ kích hoạt sự khác biệt về số lượng kênh, đó nên là một lỗi lớn, không phải là một sự liên kết im lặng.
+Chỉ kiểm tra hình dạng không gian`shape[-2:]`), có thể xử lý kích thước không thể được 16 整除的输入;安全调用 `F.interpolate`, trong拼接前对齐张量──若比较完整形状,通道数差异也会触发处理,而通道差异应显然报错,不应插值──
 
-### Bước 3: U-Net
+### 第 3 步:U-Net(Bước 3: U-Net)
 
 ```python
 class UNet(nn.Module):
@@ -234,9 +236,9 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Hình dạng đầu ra `(1, 2, 256, 256)` kích thước không gian tương tự như đầu vào, `num_classes`Các kênh.`base=32`- Tôi không biết.
+输出形状为 `(1, 2, 256, 256)`, kích thước không gian giống như nhập, có`num_classes`个通道.`base=32`时约7.7 triệu参数
 
-### Bước 4: Lối mất
+### 第 4 步:损失(Bước 4: Lãng mất)
 
 ```python
 def dice_loss(logits, targets, num_classes, eps=1e-6):
@@ -255,9 +257,9 @@ def combined_loss(logits, targets, num_classes, lam=1.0):
     return ce + lam * dc, {"ce": ce.item(), "dice": dc.item()}
 ```
 
-Các Dice được tính toán cho mỗi lớp sau đó trung bình (macro Dice).`eps`ngăn chặn phân chia bằng không cho các lớp không có trong lô.
+Trước tiên tính toán Dice, lấy trung bình, lấy trung bình lớn Dice.`eps`防止批次中缺失类导致除零──
 
-### Bước 5: Métric IoU
+### 第 5 步:IoU 指标(Step 5: IoU metric)
 
 ```python
 @torch.no_grad()
@@ -273,11 +275,11 @@ def iou_per_class(logits, targets, num_classes):
     return ious
 ```
 
-Trả lại một vector dài C. `nan`Các lớp không có trong lô  không trung bình so với các lớp khi tính mIoU.
+返回长度为 C 的向量──`nan`标记批次中缺失类别, tính toán mIoU 时不要将它们纳入平均.
 
-### Bước 6: Bộ dữ liệu tổng hợp để xác minh toàn diện
+### 第 6 步:用于端到端验证的合成数据集(Step 6: Bộ dữ liệu tổng hợp để xác minh từ đầu đến cuối)
 
-Tạo hình dạng trên nền màu sắc để mạng phải học hình dạng, không phải màu pixel.
+Trong bối cảnh màu tạo ra hình ảnh, nên mạng phải học hình dạng, chứ không phải hình ảnh màu.
 
 ```python
 import numpy as np
@@ -323,9 +325,9 @@ class SegDataset(Dataset):
         return img, mask
 ```
 
-Ba lớp: nền (0), vòng tròn (1), vuông (2).
+三个类别:背景 (0)、圆形 (1)、正方形 (2)──网络必须学会区分形――
 
-### Bước 7: vòng đào tạo
+### 第7 步: training loop (Phase 7: vòng tập luyện)
 
 ```python
 def train_one_epoch(model, loader, optimizer, device, num_classes):
@@ -345,11 +347,11 @@ def train_one_epoch(model, loader, optimizer, device, num_classes):
     return loss_sum / total, iou_sum / len(loader)
 ```
 
-Lấy thời gian này trong 10-30 thời gian trên bộ dữ liệu tổng hợp và xem mIoU tăng lên trên 0,9 cho các lớp hình dạng.`nan_to_num(0)`xử lý các lớp không có trong một lô như là không; cho độ chính xác của mỗi lớp IoU, mặt nạ theo sự hiện diện và sử dụng `torch.nanmean`qua các lô tại thời điểm đánh giá thay vì trung bình ở đây.
+Trong tập hợp dữ liệu tổng hợp tập luyện 1030 轮次, quan sát hình dạng loại mIoU 超过 0.9 `nan_to_num(0)`Để xem các loại thiếu sót trong hàng là không; phải chính xác tính toán từng loại IoU, đánh giá thời gian nên theo loại liệu có được xử lý ẩn chứa hay không, và sử dụng qua hàng.`torch.nanmean`, thay vì ở đây trung bình trực tiếp.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Để sản xuất, `segmentation_models_pytorch`("smp") bao gồm mọi kiến trúc phân đoạn tiêu chuẩn với bất kỳ hình ảnh đèn pin hoặc timm. Ba dòng:
+sinh sản,`segmentation_models_pytorch`(简称 smp) dùng bất kỳ torchvision hoặc timm 骨干封装各种标准分割架构──只需三行:
 
 ```python
 import segmentation_models_pytorch as smp
@@ -362,42 +364,42 @@ model = smp.Unet(
 )
 ```
 
-Cũng đáng để biết cho công việc thực sự:
-- **DeepLabV3+**thay thế lấy mẫu giảm dựa trên hồ tối đa bằng conv mở rộng để nút thắt giữ độ phân giải; ranh giới nhanh hơn trên vệ tinh và dữ liệu lái xe.
-- **SegFormer**đổi mã hóa conve cho một biến thể phân cấp; SOTA hiện tại trên nhiều điểm tham khảo.
-- **Mask2Former**- **OneFormer**thống nhất phân đoạn ngữ nghĩa, instance và panoptic trong một kiến trúc duy nhất.
+实际工作中 cũng đáng để biết:
+- **DeepLabV3+**Sử dụng các khối lượng trống thay thế dựa trên các mẫu quy mô lớn nhất, giúp giữ độ phân giải của chai; xử lý biên giới nhanh hơn trên các vệ tinh và dữ liệu lái xe.
+- **SegFormer**Sử dụng trình độ biến đổi  thay thế bộ lập trình khối lượng, đạt được mức tốt nhất hiện tại trên nhiều基准.
+- **Mask2Former**- **OneFormer**Sử dụng một cấu trúc thống nhất, ví dụ và toàn cảnh chia rẽ.
 
-Cả ba đều là những người thay thế trong năm`smp`hoặc `transformers`với cùng bộ tải dữ liệu.
+3 người có thể ở đây`smp`Hoặc`transformers`Trung trực tiếp thay thế,并沿沿用相同的数据载机──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-segmentation-task-picker.md` một lời nhắc chọn giữa phân đoạn ngữ nghĩa, instance và panoptic và đặt tên kiến trúc cho một nhiệm vụ nhất định.
-- `outputs/skill-segmentation-mask-inspector.md` một kỹ năng báo cáo phân phối lớp học, thống kê mặt nạ dự đoán và các lớp học bị dự đoán thấp hoặc không rõ ràng.
+- `outputs/prompt-segmentation-task-picker.md`: cho một nhiệm vụ định nghĩa, cho các trường hợp hoặc cho toàn cảnh chia, và chỉ ra các lời khuyên về cấu trúc.
+- `outputs/skill-segmentation-mask-inspector.md`Các kỹ năng về phân bố phân loại, dự đoán ẩn số, và thiếu dự đoán hoặc phân loại mơ hồ biên giới.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Thực hiện`bce_dice_loss`cho một nhiệm vụ phân đoạn nhị phân (phân cảnh trước vs nền). Kiểm tra trên một tập dữ liệu hai lớp tổng hợp rằng sự mất tích kết hợp hội tụ nhanh hơn BCE một mình khi nền trước là 5% của các pixel.
-2. **(Medium)**Thay thế `nn.Upsample + conv`Up-block với một `nn.ConvTranspose2d`Up-block. tập hợp cả hai trên bộ dữ liệu tổng hợp và so sánh mIoU. Quan sát nơi các đồ tạo ván cờ xuất hiện trong phiên bản chuyển thể-conv.
-3. **(Hard)**Hãy lấy một bộ dữ liệu phân đoạn thực (Pets Oxford-IIIT, Cityscapes mini split, hoặc một bộ phụ y tế) và tập trung U-Net đến trong vòng 2 điểm IoU của `smp.Unet`báo cáo cho mỗi lớp IoU và xác định những lớp nào có lợi nhiều nhất khi thêm Dice vào lỗ.
+1. **（简单）**Để thực hiện nhiệm vụ chia rẽ giá trị hai trong bối cảnh và bối cảnh`bce_dice_loss` Trong tập hợp dữ liệu phân loại tổng hợp: 5% , tổng hợp mất hơn so với giao giao dịch phân tử đơn lẻ(BC)
+2. **（中等）**用 `nn.ConvTranspose2d`上采样模块替换 `nn.Upsample + conv`模块── trên tập hợp dữ liệu tập hợp tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu tập hợp dữ liệu
+3. **（困难）**Sử dụng tập hợp dữ liệu phân chia thực tế, ví dụ như Oxford-IIIT Pets、Citycapes 小型划分或医学子集, sẽ U-Net 训练到与`smp.Unet`参考结果相差不超过2 个 IoU 百分点――报告 từng类 IoU, chỉ ra những loại nào được hưởng lợi lớn nhất từ gia nhập Dice 损失――
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Semantic segmentation | "Label every pixel" | Per-pixel classification into C classes; instances of the same class merge |
-| Instance segmentation | "Label every object" | Separates distinct instances of the same class; foreground-only |
-| Panoptic segmentation | "Semantic + instance" | Every pixel gets a class; every thing instance also gets a unique id |
-| Skip connection | "U-Net bridge" | Concatenation of encoder features into matching-resolution decoder features; preserves high-frequency detail |
-| Transposed conv | "Deconvolution" | Learnable upsampling; can produce checkerboard artifacts |
-| Dice loss | "Overlap loss" | 1 - 2|A ∩ B| / (|A| + |B|); optimises mask overlap directly and is robust to class imbalance |
-| mIoU | "Mean intersection over union" | Average IoU across classes; the community-standard metric for segmentation |
-| Boundary F1 | "Boundary accuracy" | F1 score computed on boundary pixels only; matters for precision-critical tasks |
+| 语义分割（Semantic segmentation） | “标记每个像素” | 逐像素分为 C 类，同类实例会合并 |
+| 实例分割（Instance segmentation） | “标记每个物体” | 区分同类中的不同实例，只处理前景 |
+| 全景分割（Panoptic segmentation） | “语义加实例” | 每个像素有类别，每个可数物体实例还有唯一 ID |
+| 跳跃连接（Skip connection） | “U-Net 桥梁” | 将编码器特征拼接到对应分辨率的解码器特征中，保留高频细节 |
+| 转置卷积（Transposed conv） | “反卷积” | 可学习上采样，可能产生棋盘格伪影 |
+| Dice 损失（Dice loss） | “重叠损失” | 1 - 2|A ∩ B| / (|A| + |B|)；直接优化掩码重叠，对类别不平衡稳健 |
+| 平均交并比（Mean Intersection over Union，mIoU） | “交并比的平均值” | 跨类别平均 IoU，是分割社区标准指标 |
+| 边界 F1（Boundary F1） | “边界准确率” | 仅在边界像素上计算的 F1，对精度关键任务很重要 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [U-Net: Convolutional Networks for Biomedical Image Segmentation (Ronneberger et al., 2015)](https://arxiv.org/abs/1505.04597) giấy gốc; hình ảnh mọi người sao chép là trên trang 2
-- [Fully Convolutional Networks (Long et al., 2015)](https://arxiv.org/abs/1411.4038) báo cáo đầu tiên làm cho phân đoạn một vấn đề kết thúc đến kết thúc con
-- [segmentation_models_pytorch](https://github.com/qubvel/segmentation_models.pytorch) tham chiếu cho phân đoạn sản xuất; mỗi kiến trúc tiêu chuẩn cộng với mỗi lỗ tiêu chuẩn
-- [Lessons learned from training SOTA segmentation (kaggle.com competitions)](https://www.kaggle.com/code/iafoss/carvana-unet-pytorch) một thông tin về lý do tại sao TTA, nhãn giả và trọng lượng lớp quan trọng đối với dữ liệu thực
+- [U-Net：用于生物医学图像分割的卷积网络（Ronneberger 等，2015）](https://arxiv.org/abs/1505.04597): nguyên bản, thường được trích dẫn đó张图在第 2 页
+- [全卷积网络（Long 等，2015）](https://arxiv.org/abs/1411.4038):首次将分变为端到端卷积 câu hỏi luận
+- [segmentation_models_pytorch 分割模型库](https://github.com/qubvel/segmentation_models.pytorch): sản xuất phân chia tham khảo, bao gồm các cấu trúc tiêu chuẩn và tiêu chuẩn mất mát
+- [iafoss：使用测试时增强的 Unet34 提交（Unet34 submission with TTA，Kaggle notebook）](https://www.kaggle.com/code/iafoss/unet34-submission-tta-0-699-new-public-lb) Trong thực tế hình ảnh chia sẻ竞赛中为 U-Net 使用测试时增强(Test-Time Augmentation,TTA)

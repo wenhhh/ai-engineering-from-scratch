@@ -1,60 +1,60 @@
-# Tầm nhìn tự giám sát  SimCLR, DINO, MAE
+# 自监督视觉:SimCLR、DINO、MAE(Tầm nhìn tự giám sát  SimCLR, DINO, MAE)
 
-> Các nhãn là nút thắt của tầm nhìn được giám sát. Việc tự giám sát trước khi tập luyện sẽ loại bỏ chúng: học các tính năng hình ảnh từ 100 triệu hình ảnh không có nhãn, điều chỉnh tinh tế trên những hình ảnh được dán nhãn 10k.
+> 标签是监督视觉的瓶──自监督预训练 loại bỏ sự phụ thuộc này: từ 100M 张无标签图像学习视觉特征, tái sử dụng 10k 张有标签图像微调──
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 14 (ViT)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 04 课（图像分类），阶段 4 第 14 课（视觉 Transformer）
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Theo dõi ba gia đình tự giám sát chính  tương phản (SimCLR), giáo viên- học sinh (DINO), tái thiết bằng mặt nạ (MAE)  và nêu ra những gì mỗi gia đình tối ưu hóa
-- Thực hiện một lỗ InfoNCE từ đầu và giải thích tại sao một lô 512 hoạt động nhưng một lô 32 thất bại
-- Giải thích tại sao tỷ lệ che giấu 75% của MAE không tùy ý và làm thế nào nó khác với 15% của BERT đối với văn bản
-- Sử dụng các điểm kiểm soát DINOv2 hoặc MAE ImageNet để thăm dò tuyến tính và lấy lại không chụp
+- 理三类主要自监督方法:对比学习(SimCLR) 、教师学生(DINO) 、掩码重建(MAE),说明各自优化什么
+- Từ zero thực hiện InfoNCE  lỗ, giải thích tại sao số lượng lớn 512 có hiệu quả, và 32 sẽ thất bại
+- Giải thích 75% tỷ lệ phủ sóng MAE tại sao không được chọn tùy ý, cũng như sự khác biệt giữa nó và văn bản BERT 15% tỷ lệ phủ sóng
+- Sử dụng DINOv2 hoặc MAE của ImageNet  kiểm tra điểm để thực hiện tìm kiếm đường dẫn và tìm kiếm mẫu
 
-## Vấn đề
+## 问题(Vấn đề)
 
-ImageNet được giám sát có 1,3 triệu hình ảnh được dán nhãn, chi phí ghi chú ước tính là 10 triệu đô la. Các bộ dữ liệu y tế và công nghiệp nhỏ hơn và thậm chí còn tốn kém hơn để dán nhãn. Mỗi nhóm tầm nhìn hỏi: chúng ta có thể đào tạo trước trên dữ liệu không dán nhãn rẻ  khung hình YouTube, quét web, đoạn phim webcam, quét vệ tinh  và sau đó chỉnh lại trên một bộ nhỏ được dán nhãn?
+监督式 ImageNet có 1.3M张标签图像, ước tính giá trị của标签 lên đến 1000 triệu USD. 医疗和工业数据集较小,标签较贵.
 
-Học tự giám sát là câu trả lời. Một ViT tự giám sát hiện đại được đào tạo trên LAION hoặc JFT đạt hoặc vượt qua độ chính xác của ImageNet được giám sát khi được điều chỉnh tốt. Nó cũng chuyển giao tốt hơn cho các nhiệm vụ tiếp theo (khám phá, phân đoạn, độ sâu) so với việc giám sát trước khi đào tạo. DINOv2 (Meta, 2023) và MAE (Meta, 2022) là các mặc định sản xuất hiện tại cho các tính năng tầm nhìn được chuyển.
+自监督学习(Self-Supervised Learning,SSL) là câu trả lời. Trong LAION hoặc JFT, mô hình tự giám sát hình ảnh được đào tạo bằng cách sử dụng Transformer,Vision Transformer,ViT),微调后 có thể đạt được hoặc vượt quá mức giám sát hình ảnh.
 
-Sự thay đổi khái niệm là nhiệm vụ giả mạo  điều mô hình được đào tạo để làm  không phải là nhiệm vụ dòng chảy. Điều quan trọng là nó buộc người mẫu học được những tính năng hữu ích. Dự đoán màu sắc của hình ảnh thang xám, xoay hình ảnh và yêu cầu mô hình phân loại xoay, che đậy các đệm và tái cấu trúc chúng  tất cả đã hoạt động. Ba phương pháp tiếp cận quy mô là học tập tương phản, khử trùng giữa giáo viên và học sinh và tái thiết bằng mặt nạ.
+观念变化在于,代理任务,即模型在训练中要完成任务,不必等于下游任务. 重要的是, nó phải buộc mô hình học hỏi các đặc điểm hữu ích. 预测灰度图色,旋图并分旋角,遮蔽图像块重建,都曾有效.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ba gia đình
+### 三类方法 (Ba gia đình)
 
 ```mermaid
 flowchart LR
-    A["Contrastive<br/>SimCLR, MoCo, CLIP"] --> AT["positive pairs<br/>(same image, 2 augs)<br/>pulled together,<br/>negatives pushed apart"]
-    B["Teacher-student<br/>DINO, BYOL, iBOT"] --> BT["student predicts<br/>teacher's output;<br/>teacher is EMA of student"]
-    C["Masked reconstruction<br/>MAE, BEiT, SimMIM"] --> CT["mask 75% of patches;<br/>reconstruct pixel or<br/>token targets"]
+    A["对比学习<br/>SimCLR, MoCo, CLIP"] --> AT["拉近正样本对<br/>（同一图像，两次增强）<br/>推远负样本"]
+    B["教师学生<br/>DINO, BYOL, iBOT"] --> BT["学生预测教师输出；<br/>教师权重是学生权重<br/>的指数移动平均"]
+    C["掩码重建<br/>MAE, BEiT, SimMIM"] --> CT["遮蔽 75% 图像块；<br/>重建像素或<br/>词元目标"]
 
     style A fill:#dbeafe,stroke:#2563eb
     style B fill:#fef3c7,stroke:#d97706
     style C fill:#dcfce7,stroke:#16a34a
 ```
 
-### Học học tương phản (SimCLR)
+### Đối với học tập (Contrast learning,SimCLR)
 
-Hãy lấy một hình ảnh, áp dụng hai sự gia tăng ngẫu nhiên, có được hai lượt xem. Đưa cả hai qua cùng một bộ mã hóa cộng với đầu chiếu. Giảm thiểu một lỗ cho rằng "hai nhúng này nên gần nhau" và "những nhúng này nên xa các nhúng khác của mỗi hình ảnh trong lô".
+Đối với một ứng dụng hình ảnh hai lần tăng cường, nhận được hai hình ảnh. Hãy để cả hai qua cùng một bộ lập trình và đầu chiếu. Giảm thiểu một sự mất mát như vậy:
 
 ```
-Loss for positive pair (z_i, z_j) among 2N views per batch:
+每批 2N 个视图中，正样本对 (z_i, z_j) 的损失：
 
    L_ij = -log( exp(sim(z_i, z_j) / tau) / sum_k in batch \ {i} exp(sim(z_i, z_k) / tau) )
 
-sim = cosine similarity
-tau = temperature (0.1 standard)
+sim = 余弦相似度
+tau = 温度（标准值 0.1）
 ```
 
-Đây là lỗ InfoNCE. Nó đòi hỏi nhiều âm tính cho mỗi tích cực, vì vậy kích thước lô quan trọng. SimCLR cần 512-8192. MoCo đã đưa ra một hàng động lực của lô trước để tách số lượng âm tính khỏi kích thước lô.
+Đây là InfoNCE 损失. Mỗi mẫu thực cần rất nhiều mẫu tiêu cực, vì vậy lượng lớn rất quan trọng, SimCLR  cần 512-8192.
 
-### Giáo viên- học sinh (DINO)
+### 教师学生方法 (Tác giả- học sinh, DINO)
 
-Hai mạng với cùng một kiến trúc: học sinh và giáo viên. giáo viên là một trung bình di động thoáng kể (EMA) của trọng lượng của học sinh. Cả hai đều thấy các quan điểm tăng cường của hình ảnh.
+两个同架构网络,分别是学生与教师. 师权重是学生权重的指数移动平均. 它们都收收图增强视图. 训练学生输出匹配教师输出.
 
 ```
 loss = CE( student_output(view_1),  teacher_output(view_2) )
@@ -63,55 +63,55 @@ loss = CE( student_output(view_1),  teacher_output(view_2) )
 teacher_weights = m * teacher_weights + (1 - m) * student_weights   (m ≈ 0.996)
 ```
 
-Tại sao nó không sụp đổ để "đáng đoán một liên tục": sản lượng của giáo viên được tập trung (giảm trung bình mỗi chiều) và sắc nét (được chia bằng nhiệt độ nhỏ).
+Tại sao không bị sụp đổ? 预测常数: giáo viên xuất khẩu qua tập trung hóa, giảm các kích thước trung bình, cũng như 化, giảm ở nhiệt độ nhỏ hơn.
 
-DINO là những gì DINOv2 mở rộng, trên 142M hình ảnh được sắp xếp.
+DINOv2 sẽ mở rộng DINO  mở rộng lên 142M 张精选图像── nhận được các đặc điểm trong 零样本视觉检索与密预测 đạt được hiện tại tốt nhất (State of the Art, SOTA)水平──
 
-### Tái thiết bị mặt nạ (MAE)
+### 掩码重建(Tái xây dựng mặt nạ,MAE)
 
-Tạ 75% các bản vá của một đầu vào ViT. Chỉ thông qua 25% hiển thị thông qua bộ mã hóa. Một bộ mã hóa nhỏ nhận được đầu ra của bộ mã hóa cộng với các token mặt nạ ở các vị trí che đậy, và được đào tạo để tái cấu trúc các pixel của các bản vá che đậy.
+遮蔽 ViT 输入的75% 图像块, chỉ sẽ được nhìn thấy 25% 送入编码器──小型解码器接收编码器输出,以及放置在遮蔽位置的掩码词元,训练目标是重建被遮蔽图像块的像素──
 
 ```
-Encoder:  visible 25% of patches -> features
-Decoder:  features + mask tokens at masked positions -> reconstructed pixels
-Loss:     MSE between reconstructed and original pixels on masked patches only
+编码器：可见的 25% 图像块 -> 特征
+解码器：特征 + 遮蔽位置的掩码词元 -> 重建像素
+损失：仅在被遮蔽图像块上计算重建像素与原始像素的均方误差（MSE）
 ```
 
-Các lựa chọn thiết kế chính làm cho MAE hoạt động:
+Để MAE có hiệu quả:
 
-- **75% mask ratio** cao. buộc bộ mã hóa học các tính năng ngữ nghĩa; tái cấu trúc 25% sẽ gần như tầm thường (những pixel lân cận có liên quan đến nhau đến mức một CNN có thể đóng đinh nó).
-- **Asymmetric encoder/decoder** bộ mã hóa ViT lớn chỉ nhìn thấy các đốm có thể nhìn thấy; một bộ mã hóa nhỏ (8 lớp, 512 độ sâu) xử lý tái tạo.
-- **Pixel-space reconstruction target** đơn giản hơn mục tiêu được token hóa của BEiT và hoạt động tốt hơn trên ViT.
+- **75% 遮蔽比例（Mask ratio）**: tỷ lệ rất cao, buộc các lập trình viên học ngữ义特征── Nếu chỉ xây dựng lại 25%, nhiệm vụ gần như quá đơn giản, vì các hình ảnh lân cận có liên quan cao, CNN sẽ dễ dàng hoàn thành──
+- **非对称编码器与解码器（Asymmetric encoder/decoder）**: ViT 编码器 chỉ nhìn thấy hình ảnh khối;小型解码器,8层、512维, chịu trách nhiệm xây dựng lại。预训比朴素 BEiT 快3倍。
+- **像素空间重建目标（Pixel-space reconstruction target）**:Bí BÊT's từ ngữ hóa mục tiêu đơn giản hơn, trong BÊT 上效果也更好──
 
-Sau khi luyện tập trước, hãy loại bỏ bộ giải mã.
+预训后丢弃解码器,编码器就是特征提取器.
 
-### Tại sao 75% chứ không phải 15%
+### Tại sao là 75%, chứ không phải 15%
 
-BERT che giấu 15% mã thông báo, MAE che giấu 75%.
+BERT 遮蔽 15% từ, MAE 遮蔽 75%.
 
-- Ngôn ngữ tự nhiên có độ nhập cực cao cho mỗi token. Dự đoán 15% các token vẫn khó bởi vì mỗi vị trí che giấu có nhiều hoàn thành hợp lý.
-- Các bản vá hình ảnh có độ entropy thấp  một khu vực không che giấu thường xác định các pixel của bản vá che giấu gần như chính xác. Để dự đoán đòi hỏi sự hiểu biết ngữ nghĩa, bạn phải che giấu một cách hung hăng.
+- Trong ngôn ngữ tự nhiên mỗi từ có một lượng rất cao.
+- Các vùng lân cận không bị che phủ của các khối hình ảnh thường gần như xác định chính xác các hình ảnh của các khối hình ảnh bị che phủ. Nếu để cho dự đoán phải dựa trên hiểu biết ngôn ngữ, thì có thể che phủ rất nhiều.
 
-75% là đủ cao để việc trừu tượng không gian đơn giản không thể giải quyết nhiệm vụ; bộ mã hóa phải đại diện cho nội dung hình ảnh.
+75% 足够高, làm cho đơn giản không gian ngoài không thể giải quyết nhiệm vụ, bộ lập trình phải hiển thị nội dung hình ảnh.
 
-### Đánh giá bằng thăm dò tuyến tính
+### 线性探测评估 (đánh giá bằng thăm dò tuyến tính)
 
-Sau khi tự giám sát trước khi đào tạo, đánh giá tiêu chuẩn là một**linear probe**: đóng băng bộ mã hóa, tập trung một phân loại tuyến tính duy nhất trên trên nhãn ImageNet.
+自监督预训练后,标准评估 là**线性探测（Linear Probe）**:结编码器, sử dụng ImageNet 标签训练单个线性分类器, báo cáo top-1 准确率──
 
-- SimCLR ResNet-50: ~71% (2020)
-- DINO ViT-S/16: ~77% (2021)
-- MAE ViT-L/16: ~76% (2022)
-- DINOv2 ViT-g/14: ~86% (2023)
+- SimCLR ResNet-50: khoảng 71%(2020年)
+- DINO ViT-S/16: khoảng 77%(2021 年)
+- MAE ViT-L/16: khoảng 76%(2022 năm)
+- DINOv2 ViT-g/14: khoảng 86%(2023 năm)
 
-Hình tra tuyến tính là một thước đo tinh khiết của chất lượng tính năng; điều chỉnh tinh tế thường thêm 2-5 điểm nhưng cũng trộn lẫn trong hiệu ứng tái tập luyện đầu.
+线性探测纯粹衡量特征质量;微调 thường tăng 2-5 个百分点, nhưng cũng trộn vào tác động của việc tái tập luyện và xuất phát.
 
 ```figure
 data-augmentation
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Đường ống tăng cường hai quan điểm
+### 第 1 步:双视图增强流水线(Bước 1: đường ống tăng cường hai cảnh)
 
 ```python
 import torch
@@ -141,9 +141,9 @@ class TwoViewDataset(torch.utils.data.Dataset):
         return v1, v2
 ```
 
-Mỗi người__getitem__trả lại hai hình ảnh tăng cường của cùng một hình ảnh; không cần nhãn.
+Mỗi lần__getitem__Trở lại hai hình ảnh tăng cường của cùng một hình ảnh, không cần thẻ.
 
-### Bước 2: Lối mất InfoNCE
+### 第 2 步:InfoNCE 损失(Bước 2: mất thông tin của InfoNCE)
 
 ```python
 import torch.nn.functional as F
@@ -163,9 +163,9 @@ def info_nce(z1, z2, tau=0.1):
     return F.cross_entropy(sim, targets)
 ```
 
-L2 bình thường hóa các nhúng trước khi gọi. `tau=0.1`là SimCLR mặc định; thấp hơn làm cho tổn thất sắc nét hơn và đòi hỏi nhiều tiêu cực hơn.
+调用前对嵌入进行 L2 归一化──`tau=0.1`SimCLR 默认值; nhiệt độ càng thấp, mất mát càng cao, nhu cầu của mô hình tiêu cực càng nhiều.
 
-### Bước 3: Kiểm tra tinh thần InfoNCE
+### 第 3 步:InfoNCE 基本检查(Bước 3: Kiểm tra tinh thần InfoNCE)
 
 ```python
 z1 = F.normalize(torch.randn(16, 32), dim=-1)
@@ -177,9 +177,9 @@ print(f"InfoNCE with identical pairs:  {loss_same:.3f}")
 print(f"InfoNCE with random pairs:     {loss_random:.3f}")
 ```
 
-Các cặp giống nhau nên tạo ra một tổn thất thấp (gần 0 cho một lô lớn và nhiệt độ lạnh).
+Tương tự đối ứng sẽ tạo ra tổn thất thấp hơn, gần 0−16 trong số các lô mẫu, theo thời gian đối ứng sẽ tạo ra$\log(2N-1) \approx \log(31) \approx 3.4$
 
-### Bước 4: Mái hóa theo phong cách MAE
+### 第 4 步:MAE 风格遮蔽 (Phase 4: Mái hóa theo phong cách MAE)
 
 ```python
 def random_mask_indices(num_patches, mask_ratio=0.75, seed=0):
@@ -197,11 +197,11 @@ print(f"visible: {len(visible)} / {num_patches}")
 print(f"masked:  {len(masked)} / {num_patches}")
 ```
 
-Mẫu hạt giống đơn giản, nhanh chóng và xác định cho một hạt giống.
+简单、快速,给定种子后结果确定──实际 MAE 实现会批量处理,并保留独立掩码为每样品──
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-DINOv2 là tiêu chuẩn sản xuất vào năm 2026:
+DINOv2 là tiêu chuẩn sản xuất năm 2026:
 
 ```python
 import torch
@@ -218,39 +218,39 @@ with torch.no_grad():
     embedding = outputs.last_hidden_state[:, 0]  # CLS token
 ```
 
-Kết quả là việc nhúng 768 chiều là xương sống của việc lấy lại hình ảnh hiện đại, tương ứng dày đặc và đường ống chuyển đổi không chụp.
+Sinh ra 768 维嵌入 là nền tảng của việc tìm kiếm hình ảnh hiện đại, 密 đối phó và không có mẫu di chuyển dòng nước.
 
-Đối với các bản nhúng hình ảnh văn bản, SigLIP hoặc OpenCLIP là tương đương; cho các kiểu chỉnh sửa tinh tế theo kiểu MAE, các `timm`Đưa hàng đến mọi điểm kiểm soát MAE.
+图文嵌入中的对应选择是 SigLIP 或 OpenCLIP; đối với MAE 风格微调,`timm`仓库提供所有 MAE 检查点──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-ssl-pretraining-picker.md` một lời nhắc chọn SimCLR / MAE / DINOv2 với quy mô tập dữ liệu, tính toán và nhiệm vụ tiếp theo.
-- `outputs/skill-linear-probe-runner.md` một kỹ năng viết đánh giá thăm dò tuyến tính cho bất kỳ bộ mã hóa đóng băng + bộ dữ liệu có nhãn.
+- `outputs/prompt-ssl-pretraining-picker.md`Theo quy mô dữ liệu, tài nguyên tính toán và nhiệm vụ chọn SimCLR / MAE / DINOv2
+- `outputs/skill-linear-probe-runner.md`: Kỹ năng đánh giá kiểm tra trực tuyến để kết hợp lập trình tự do với tập dữ liệu có nhãn
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Kiểm tra rằng mất InfoNCE giảm khi bạn giảm nhiệt độ cho các nhúng được sắp xếp tốt và tăng khi bạn giảm nhiệt độ cho nhúng ngẫu nhiên.`tau in [0.05, 0.1, 0.2, 0.5]`Vâng thua lỗ.
-2. **(Medium)**Thực hiện một bộ đệm trung tâm kiểu DINO. cho thấy rằng nếu không có trung tâm, học sinh sẽ sụp đổ thành một vector liên tục trong vài thời đại.
-3. **(Hard)**Đào tạo MAE trên CIFAR-100 bằng cách sử dụng TinyUNet từ Bài học 10 như xương sống. báo cáo độ chính xác của thăm dò tuyến tính ở 10, 50 và 200 thời đại.
+1. **（简单）**验证: đối với việc nhúng tốt, nhiệt độ giảm sẽ làm cho InfoNCE 损失降低; đối với nhúng tự nhiên, nhiệt độ giảm sẽ làm cho tổn thất tăng lên.`tau in [0.05, 0.1, 0.2, 0.5]`Hình ảnh liên quan đến mất mát
+2. **（中等）**实现 DINO 风格的中心缓冲区──展示没有中心化时,学生会在数轮内塌为常数向量──
+3. **（困难）**Theo bài học thứ 10 của TinyUNet, bài tập trên CIFAR-100 được thực hiện MAE.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Self-supervised | "Label-free" | A pretext task that produces useful representations from unlabelled data |
-| Pretext task | "The fake task" | The objective used during SSL (reconstruct patches, match views); discarded after pretraining |
-| Linear probe | "Frozen encoder + linear head" | Standard SSL evaluation: train only a linear classifier on top of frozen features |
-| InfoNCE | "Contrastive loss" | softmax over cosine similarities; positive pair is the target class, all others are negatives |
-| EMA teacher | "Moving-average teacher" | Teacher whose weights are an exponential moving average of the student's; used by BYOL, MoCo, DINO |
-| Mask ratio | "% of patches hidden" | Fraction of patches masked during MAE; 75% for vision, 15% for text |
-| Representation collapse | "Constant output" | SSL failure where the encoder outputs a constant vector for all inputs; prevented by centring, sharpening, or negatives |
-| DINOv2 | "Production SSL backbone" | Meta's 2023 self-supervised ViT; strongest general-purpose image features in 2026 |
+| 自监督（Self-supervised） | “无需标签” | 用代理任务从无标签数据产生有用表示 |
+| 代理任务（Pretext task） | “替代任务” | 自监督学习期间使用的目标，例如重建图像块、匹配视图，预训练后丢弃 |
+| 线性探测（Linear probe） | “冻结编码器加线性头” | 标准自监督评估，只在冻结特征上训练线性分类器 |
+| InfoNCE | “对比损失” | 对余弦相似度做 softmax，正样本对作为目标类别，其余都是负样本 |
+| 指数移动平均教师（EMA teacher） | “移动平均教师” | 教师权重是学生权重的指数移动平均，BYOL、MoCo、DINO 使用此方法 |
+| 遮蔽比例（Mask ratio） | “隐藏图像块的百分比” | MAE 中被遮蔽图像块的占比，视觉为 75%，文本为 15% |
+| 表示坍塌（Representation collapse） | “常数输出” | 编码器对所有输入输出同一常数向量的自监督失败，可用中心化、锐化或负样本防止 |
+| DINOv2 | “生产自监督主干” | Meta 2023 年的自监督 ViT，2026 年最强的通用图像特征 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [SimCLR (Chen et al., 2020)](https://arxiv.org/abs/2002.05709) Khán giả học tập tương phản
-- [DINO (Caron et al., 2021)](https://arxiv.org/abs/2104.14294) giáo viên- học sinh với động lực, tập trung, sắc nét
-- [MAE (He et al., 2022)](https://arxiv.org/abs/2111.06377) Mã tự động che giấu chuẩn bị cho ViT
-- [DINOv2 (Oquab et al., 2023)](https://arxiv.org/abs/2304.07193) quy mô ViT tự giám sát đến các tính năng sản xuất
+- [SimCLR（Chen 等，2020）](https://arxiv.org/abs/2002.05709): đối với học tập
+- [DINO（Caron 等，2021）](https://arxiv.org/abs/2104.14294):结合动量、中心化、化 giáo viên học sinh phương pháp
+- [MAE（He 等，2022）](https://arxiv.org/abs/2111.06377):ViT's掩码自编码器预训练
+- [DINOv2（Oquab 等，2023）](https://arxiv.org/abs/2304.07193):将自监督 ViT  mở rộng cho sản xuất có thể sử dụng các đặc điểm

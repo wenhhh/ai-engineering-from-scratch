@@ -1,42 +1,42 @@
-# Khám phá đối tượng  YOLO từ đầu
+# 目标检测: từ零实现 YOLO(Khám phá đối tượng  YOLO từ đầu)
 
-> Khám phá là phân loại cộng với hồi quy, chạy ở mọi vị trí trong bản đồ tính năng, sau đó được dọn dẹp bằng cách đàn áp không tối đa.
+> 检测就是在特征图中运行分类与归归,再使用非极大值抑制清理结果──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 05 (Transfer Learning)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类），阶段 4 第 05 课（迁移学习）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích thiết kế lưới và neo mà biến phát hiện thành một vấn đề dự đoán dày đặc và nói ra mỗi số trong tensor đầu ra có nghĩa là gì
-- Lượng giao thông giữa các hộp và thực hiện việc xóa không tối đa từ đầu
-- Xây dựng một cái đầu kiểu YOLO tối thiểu trên đỉnh xương sống đã được huấn luyện trước, bao gồm các loại, tính đối tượng và mất mát thấu trường
-- Đọc một hàng số phát hiện (precision@0.5, recall, mAP@0.5, mAP@0.5:0.95) và chọn nút nào để xoay tiếp theo
+- 解释 网格与框设计如何将检测转化为密集预测问题,并说出张量每个数值的含义
+- 计算边界框之间的交并比,并从零实现非极大值抑制
+- Trong quá trình huấn luyện xương xây dựng YOLO 风格检测头, chứa phân loại 目标存在性和边界框回归损失
+- 阅读一行检测指标(precision@0.5、recall、mAP@0.5、mAP@0.5:0.95), quyết định bước tiếp theo điều chỉnh gì
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Việc phân loại nói "hình ảnh này là một con chó". Việc phát hiện nói "có một con chó ở các pixel (112, 40, 280, 210), có một con mèo ở (400, 180, 560, 310), và không có gì khác trong khung. " Một thay đổi cấu trúc đó  dự đoán một số lượng thay đổi của hộp có nhãn thay vì một nhãn mỗi hình ảnh  là những gì mà mọi hệ thống tự trị, mọi sản phẩm giám sát, mọi trình phân tích bố bố trình, và mọi đường tầm nhìn nhà máy phụ thuộc vào.
+phân loại nói là  bức ảnh này là một con chó ∙ kiểm tra nói rằng  hình ảnh坐标 (112, 40, 280, 210) 处有一个狗,(400, 180, 560, 310) 处有一个猫, trong画面没有其他目标── từ mỗi bức ảnh dự đoán một nhãn, thành dự đoán số lượng biến đổi带标签边界框, cấu trúc này thay đổi dựa trên tất cả các hệ thống tự trị ∙ giám sát sản phẩm ∙文档布局解析器和工厂视觉生产线──
 
-Khám phá cũng là nơi mà mọi sự đổi mới kỹ thuật trong tầm nhìn xuất hiện cùng một lúc. Bạn muốn các hộp chính xác (đầu quay trở), bạn muốn lớp đúng cho mỗi hộp (đầu phân loại), bạn muốn mô hình biết khi không có gì để phát hiện (điểm đối tượng), và bạn muốn chính xác một dự đoán cho mỗi đối tượng thực (không áp lực tối đa). Trượt bất kỳ một trong những điều này và đường ống hoặc bỏ lỡ các đối tượng, báo cáo các hộp ảo giác, hoặc dự đoán cùng một đối tượng mười lăm lần trong các vị trí hơi khác nhau.
+检测也让视觉中的各种工程取舍同时出现――你需要准确的边界框 (??)  (??)  (??)  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  () )  ()  ()  ()  ()  ()  ()  () )  ()  ()  ()  ()  (
 
-YOLO (You Only Look Once, Redmon et al. 2016) là thiết kế đã thực hiện tất cả các hoạt động này trong thời gian thực bằng cách thực hiện nó bằng cách vượt qua một con đường con đường, và các quyết định cấu trúc tương tự vẫn là xương sống của các máy dò hiện đại (YOLOv8, YOLOv9, YOLO-NAS, RT-DETR).
+YOLO(You Only Look Once, Redmon 等,2016) thông qua một lần trước tiên truyền tải mạng lưới卷积完成全部操作,使实时运行成为可能.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Khám phá như dự đoán mật độ
+### 将检测视为密集预测(Khám phá như dự đoán dày đặc)
 
-Một bộ phân loại sẽ đưa ra các số C cho mỗi hình ảnh.`(S x S x (5 + C))`số cho mỗi hình ảnh, nơi S là kích thước lưới không gian.
+phân loại thiết bị cho mỗi bức ảnh xuất C 个数值――YOLO 风格检测器 cho mỗi bức ảnh xuất `(S x S x (5 + C))`个数值, trong đó S là không gian 网格大小──
 
 ```mermaid
 flowchart LR
-    IMG["Input 416x416 RGB"] --> BB["Backbone<br/>(ResNet, DarkNet, ...)"]
-    BB --> FM["Feature map<br/>(C_feat, 13, 13)"]
-    FM --> HEAD["Detection head<br/>(1x1 convs)"]
-    HEAD --> OUT["Output tensor<br/>(13, 13, B * (5 + C))"]
-    OUT --> DEC["Decode<br/>(grid + sigmoid + exp)"]
-    DEC --> NMS["Non-max suppression"]
-    NMS --> RESULT["Final boxes"]
+    IMG["输入 416x416 RGB"] --> BB["骨干网络<br/>(ResNet, DarkNet, ...)"]
+    BB --> FM["特征图<br/>(C_feat, 13, 13)"]
+    FM --> HEAD["检测头<br/>（1x1 卷积）"]
+    HEAD --> OUT["输出张量<br/>(13, 13, B * (5 + C))"]
+    OUT --> DEC["解码<br/>（网格 + sigmoid + exp）"]
+    DEC --> NMS["非极大值抑制"]
+    NMS --> RESULT["最终边界框"]
 
     style IMG fill:#dbeafe,stroke:#2563eb
     style HEAD fill:#fef3c7,stroke:#d97706
@@ -44,106 +44,110 @@ flowchart LR
     style RESULT fill:#dcfce7,stroke:#16a34a
 ```
 
-Mỗi một trong số đó`S * S`các tế bào lưới dự đoán `B`Các hộp.
+`S * S`个网格单元中, mỗi đơn vị预测 `B`个框── đối với mỗi框:
 
-- 4 số mô tả hình học: `tx, ty, tw, th`- Tôi không biết.
-- Số 1 là điểm đối tượng: "có một đối tượng tập trung trong tế bào này không?"
-- Số C là xác suất lớp.
+- 4 个数值 mô tả几何信息:`tx, ty, tw, th`
+- 1 个数值 là mục tiêu tồn tại 个数: Có trung tâm của mục tiêu nằm trong đơn vị này không?
+- C 个数值 là loại概率.
 
-Tổng số mỗi tế bào: `B * (5 + C)`. Đối với VOC với `S=13, B=2, C=20`, đó là 50 con số cho mỗi tế bào.
+Mỗi đơn vị chung`B * (5 + C)`个数值──VOC 设置 `S=13, B=2, C=20`时, mỗi đơn vị có giá trị số 50 个.
 
-### Tại sao lưới và neo
+### Tại sao sử dụng 网格和框( Tại sao lưới và neo)
 
-Sự lùi lại đơn giản sẽ dự đoán `(x, y, w, h)`cho mỗi đối tượng như một phối hợp tuyệt đối. Điều đó khó khăn cho một mạng conv vì dịch hình ảnh không nên dịch tất cả các dự đoán bằng cùng một số lượng  mỗi đối tượng được neo không gian. lưới trả lời điều này bằng cách gán mỗi hộp thực tại căn bản cho tế bào lưới trung tâm của nó rơi vào; chỉ có tế bào đó chịu trách nhiệm cho đối tượng đó.
+Thông thường quay lại sẽ có mỗi mục tiêu dự đoán tuyệt đối `(x, y, w, h)`◊ Điều này rất khó khăn đối với mạng lưới khối lượng, bởi vì hình ảnh không nên để tất cả các dự đoán đều di chuyển cùng một khoảng cách, mỗi mục tiêu trong không gian có vị trí riêng của họ.
 
-Các neo giải quyết một vấn đề thứ hai. một con 3x3 không thể dễ dàng quay lại một hộp rộng 500 pixel ra khỏi một tế bào tính năng trường 16 pixel. thay vào đó, chúng tôi xác định trước `B`hình dạng hộp trước (những neo) cho mỗi tế bào và dự đoán các đợt nhỏ từ mỗi neo. mô hình học cách chọn neo đúng và đẩy nó thay vì lùi lại từ không có gì.
-
-```
-Anchor box priors (example for 416x416 input):
-
-  small:   (30,  60)
-  medium:  (75,  170)
-  large:   (200, 380)
-
-At each grid cell, every anchor emits (tx, ty, tw, th, obj, c_1, ..., c_C).
-```
-
-Các máy dò hiện đại thường sử dụng FPN với các bộ neo khác nhau cho mỗi độ phân giải  neo nhỏ trên bản đồ độ phân giải cao nông, neo lớn trên bản đồ độ phân giải thấp sâu.
-
-### Dự đoán giải mã
-
-Các nguyên liệu`tx, ty, tw, th`không phải là các định vị hộp; chúng là các mục tiêu hồi quy phải được chuyển đổi trước khi vẽ:
+框(Anchor) giải quyết vấn đề thứ hai. 3x3 卷积 rất khó nhận thức được trong 16 像素的特征单元中直接归纳到一个500 像素宽的框.`B`种先验框形,即框,预测 so với từng框的小偏移──模型学习选对框并微调它,而不是凭空回归──
 
 ```
-centre x  = (sigmoid(tx) + cell_x) * stride
-centre y  = (sigmoid(ty) + cell_y) * stride
-width     = anchor_w * exp(tw)
-height    = anchor_h * exp(th)
+锚框先验（416x416 输入示例）：
+
+  小型：   (30,  60)
+  中型：   (75,  170)
+  大型：   (200, 380)
+
+在每个网格单元中，每个锚框输出 (tx, ty, tw, th, obj, c_1, ..., c_C)。
 ```
 
-`sigmoid`giữ trung tâm của sự thay đổi bên trong tế bào. `exp`cho phép chiều rộng mở ra khỏi neo mà không cần một dấu hiệu đảo. `stride`Dành cách giải mã này là giống nhau trong mọi phiên bản YOLO kể từ v2.
+现代检测器常使用特征金字塔网络 (FPN), mỗi loại phân giải theo các khung khác nhau tập hợp: tầng浅高分辨率图上放小框, tầng sâu thấp phân giải图上放大框──思想相同,只是尺寸更多──
 
-### Tỷ lệ
+### 解码预测(Các dự đoán giải mã)
 
-Métric tương đồng phổ biến của phát hiện giữa hai hộp:
+原始 `tx, ty, tw, th`Không phải là khung biên giới, mà là quay lại mục tiêu, vẽ trước cần phải thay đổi:
 
+```math
+\begin{aligned}
+\text{centre } x &= (\sigma(t_x) + \text{cell}_x) \cdot \text{stride} \\
+\text{centre } y &= (\sigma(t_y) + \text{cell}_y) \cdot \text{stride} \\
+\text{width} &= \text{anchor}_w \cdot \exp(t_w) \\
+\text{height} &= \text{anchor}_h \cdot \exp(t_h)
+\end{aligned}
 ```
-IoU(A, B) = area(A intersect B) / area(A union B)
+
+`sigmoid`Để hạn chế chuyển hướng trung tâm trong đơn vị;`exp`让宽度可以相对框自由缩放,而不改变符号;`stride`Từ v2 ắt đầu, mỗi bước giải mã của phiên bản YOLO đều giống nhau.
+
+### 交并比(Tạm vi Liên minh,IoU)
+
+检测中衡量 2 khung biên giới điểm chung:
+
+```math
+\mathrm{IoU}(A, B) = \frac{\mathop{\mathrm{area}}(A \cap B)}{\mathop{\mathrm{area}}(A \cup B)}
 ```
 
-IoU = 1 có nghĩa là giống hệt; IoU = 0 có nghĩa là không có sự chồng chéo. IoU giữa dự đoán và hộp thực tại cơ bản là điều quyết định liệu dự đoán có được tính là tích cực thực (thường là IoU > = 0,5). IoU giữa hai dự đoán là điều mà NMS sử dụng để giảm gấp đôi.
+$\mathrm{IoU} = 1$biểu hiện hoàn toàn giống nhau,$\mathrm{IoU} = 0$biểu hiện không chồng lên.                                                                                                                                                                                                                                                            $\mathrm{IoU} \ge 0.5$△ IoU giữa hai khung dự đoán 则用于抑制非极大值 (Non-Maximum Suppression,NMS) để重量
 
-### Phong trào không tối đa
+### Không cực lớn giá trị ức chế (không phải ức chế tối đa)
 
-Một mạng conv được đào tạo trên các neo lân cận thường dự đoán các hộp chồng chéo cho cùng một đối tượng. NMS giữ được dự đoán độ tin cậy cao nhất và xóa bất kỳ dự đoán nào khác với IoU trên ngưỡng.
+Trong hệ thống tập trung trên các khung cạnh, thường được dự đoán với cùng mục tiêu.
 
 ```
 NMS(boxes, scores, iou_threshold):
-    sort boxes by score descending
+    按分数降序排列 boxes
     keep = []
-    while boxes not empty:
-        pick the top-scoring box, add to keep
-        remove every box with IoU > iou_threshold to the picked box
+    当 boxes 非空时：
+        选出最高分框，加入 keep
+        删除与所选框的 IoU > iou_threshold 的所有框
     return keep
 ```
 
-Đường ngưỡng điển hình: 0,45 cho phát hiện đối tượng.`soft-NMS`- `DIoU-NMS`, hoặc học cách đàn áp trực tiếp (RT-DETR) nhưng mục đích cấu trúc là giống nhau.
+目标检测中的典型值为0.45──较新检测器用 `soft-NMS``DIoU-NMS`替换标准 NMS,或直接学习抑制过程 (RT-DETR), nhưng cấu trúc có cùng mục đích.
 
-### Sự mất mát
+### 损失(The mất mát)
 
-Lối mất YOLO là ba lỗ cộng với trọng lượng:
+YOLO  mất là ba loại mất tích gia tăng và:
 
+```math
+\begin{aligned}
+L = {} & \lambda_{\text{coord}} \cdot L_{\text{box}}(\text{pred}, \text{target}, \text{where obj}=1) \\
++ {} & \lambda_{\text{obj}} \cdot L_{\text{obj}}(\text{pred}, 1, \text{where obj}=1) \\
++ {} & \lambda_{\text{noobj}} \cdot L_{\text{obj}}(\text{pred}, 0, \text{where obj}=0) \\
++ {} & \lambda_{\text{cls}} \cdot L_{\text{cls}}(\text{pred}, \text{target}, \text{where obj}=1)
+\end{aligned}
 ```
-L = lambda_coord * L_box(pred, target, where obj=1)
-  + lambda_obj   * L_obj(pred, 1,     where obj=1)
-  + lambda_noobj * L_obj(pred, 0,     where obj=0)
-  + lambda_cls   * L_cls(pred, target, where obj=1)
-```
 
-Chỉ có các tế bào chứa một đối tượng góp phần vào sự mất mát thu hồi và phân loại hộp. Các tế bào không có đối tượng chỉ góp phần vào sự mất mát đối tượng (đọc cho mô hình giữ im lặng). `lambda_noobj`thường nhỏ (~ 0,5) vì phần lớn các tế bào trống rỗng và nếu không sẽ thống trị tổng tổn thất.
+只有包含目标的单元贡献边界框归归和分类损失――没有目标的单元只贡献目标存在性损失,教会模型保持沉默――`lambda_noobj`Thông thường nhỏ hơn, khoảng 0,5, vì hầu hết các đơn vị đều không có, nếu không sẽ chiếm tổng lỗ.
 
-Các biến thể hiện đại thay đổi mất hộp MSE cho CIoU / DIoU (được tối ưu hóa IoU trực tiếp), sử dụng mất tập trung cho sự mất cân bằng lớp học, và cân bằng đối tượng với mất tập trung chất lượng.
+现代变体用完全交并比较 (Complete IoU, CIoU) 或距离交并比较 (Distance IoU, DIoU) thay thế trung bình差差 (Medium Square Error, MSE) 框损失,直接优化 IoU;用焦点损失 (Focal loss) xử lý类别不平衡,用质量焦点损失平衡目标存在性――三部分结构不变――
 
-### Các số liệu phát hiện
+### 检测指标(Métrics phát hiện)
 
-Độ chính xác không chuyển sang phát hiện.
+准确率 không thể được sử dụng trực tiếp để kiểm tra, bốn chỉ số sau đây có thể:
 
-- **Precision@IoU=0.5** trong số các dự đoán được tính là tích cực, bao nhiêu là thực sự đúng.
-- **Recall@IoU=0.5** của các vật thể thực, chúng tôi tìm thấy bao nhiêu.
-- **AP@0.5** diện tích đường cong thu hồi chính xác ở ngưỡng IoU 0,5; một số cho mỗi lớp.
-- **mAP@0.5:0.95** trung bình AP trên ngưỡng IoU 0,5, 0,55, ..., 0,95.
+- **IoU=0.5 时的精确率（Precision@IoU=0.5）**Trong dự đoán đúng đắn, có nhiều điều đúng thực tế.
+- **IoU=0.5 时的召回率（Recall@IoU=0.5）**: thực mục tiêu trong tìm thấy bao nhiêu.
+- **AP@0.5**:IoU  giá trị là 0,5 时精确率召回率曲线下的面积, cho mỗi loại một số giá trị.
+- **mAP@0.5:0.95**Trong IoU 值 0.5、0.55、...、0.95 上对 AP 求平均── đây là chỉ số COCO, nghiêm ngặt nhất, cũng có thông tin nhất──
 
-Báo cáo tất cả bốn. Một máy dò có độ mạnh trên mAP@0.5 nhưng yếu trên mAP@0.5:0.95 đang định vị khá nhưng không chặt chẽ; sửa chữa với sự mất mát giảm thấu trường tốt hơn. Một máy dò có độ chính xác cao và hồi tưởng thấp quá bảo thủ; giảm ngưỡng độ tin cậy hoặc tăng trọng lượng đối tượng.
+Các bài báo cần được báo cáo: mAP@0.5  rất mạnh, mAP@0.5:0.95  rất yếu, cho thấy máy kiểm tra chỉ có thể định vị vặt, khung biên giới không đủ gắn liền; có thể sử dụng khung tốt hơn để quay lại lỗ sửa chữa.
 
 ```figure
 object-detection-nms
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1:
+### 第 1 步:交并比(Step 1: IoU)
 
-Nó là con ngựa của toàn bộ bài học.`(x1, y1, x2, y2)`định dạng.
+本课的基础运算──接收两个 `(x1, y1, x2, y2)`格式的边界框数组──
 
 ```python
 import numpy as np
@@ -167,9 +171,9 @@ def box_iou(boxes_a, boxes_b):
     return inter / np.clip(union, 1e-8, None)
 ```
 
-Trả lại một `(N_a, N_b)`Matrix của các IoU theo đôi. Sử dụng nó chống lại một hộp thực tại mặt đất duy nhất bằng cách làm cho một trong các mảng hình dạng `(1, 4)`- Tôi không biết.
+返回形状为 `(N_a, N_b)`Trong khi đó, các mô hình có thể được so sánh với các mô hình thực tế.`(1, 4)`
 
-### Bước 2: Thiết bị không tối đa
+### 第 2 步:非极大值抑制 (Phase 2: Phá chế không tối đa)
 
 ```python
 def nms(boxes, scores, iou_threshold=0.45):
@@ -186,11 +190,11 @@ def nms(boxes, scores, iou_threshold=0.45):
     return np.array(keep, dtype=np.int64)
 ```
 
-Định nghĩa,`O(N log N)`từ loại, và phù hợp với hành vi của `torchvision.ops.nms`trên các đầu vào giống nhau.
+Kết quả xác định, xếp hạng mang lại`O(N log N)`复杂度, và phù hợp trên cùng một đầu vào `torchvision.ops.nms`Động thái của mình.
 
-### Bước 3: Mã hóa và giải mã hộp
+### 第 3 步:边界框编码与解码(Bước 3: Mã hóa và giải mã hộp)
 
-Chuyển đổi giữa các tọa độ pixel và `(tx, ty, tw, th)`các mục tiêu mà mạng thực sự lùi lại.
+Trong hình ảnh của các biểu tượng và mạng thực sự trở lại`(tx, ty, tw, th)`目标之间转换――
 
 ```python
 def encode(box_xyxy, cell_x, cell_y, stride, anchor_wh):
@@ -199,8 +203,10 @@ def encode(box_xyxy, cell_x, cell_y, stride, anchor_wh):
     cy = 0.5 * (y1 + y2)
     w = x2 - x1
     h = y2 - y1
-    tx = cx / stride - cell_x
-    ty = cy / stride - cell_y
+    off_x = np.clip(cx / stride - cell_x, 1e-6, 1 - 1e-6)
+    off_y = np.clip(cy / stride - cell_y, 1e-6, 1 - 1e-6)
+    tx = np.log(off_x / (1 - off_x))
+    ty = np.log(off_y / (1 - off_y))
     tw = np.log(w / anchor_wh[0] + 1e-8)
     th = np.log(h / anchor_wh[1] + 1e-8)
     return np.array([tx, ty, tw, th])
@@ -219,11 +225,11 @@ def sigmoid(x):
     return 1.0 / (1.0 + np.exp(-x))
 ```
 
-Thử nghiệm: mã hóa một hộp sau đó mã hóa  bạn nên lấy lại một cái gì đó rất gần với nguyên bản (trong khi ngược sigmoid không hoàn toàn đảo ngược khi `tx`không nằm trong phạm vi sau sigmoid).
+测试: đối với trung tâm nghiêm khắc nằm trong khung đơn vị trước编码再解码,应能恢复出原框( chỉ có浮点错误) `encode`将中心偏移存为对数几率 (được chuyển đổi thành số)`decode`Trung `sigmoid`                                                                                                                                                                                                                                                              `1e-6`个单元──下文 `assign_targets`存储 cùng logit, do đó kiểm tra đầu trong `decode`期望的空间中训练──
 
-### Bước 4: Một đầu YOLO tối thiểu
+### 第 4 步: YOLO tối thiểu 检测头(Bước 4: Một đầu YOLO tối thiểu)
 
-Một 1x1 conv trên một bản đồ tính năng, định dạng lại để `(B, S, S, num_anchors, 5 + C)`- Tôi không biết.
+Đối với các đặc điểm thực hiện một 1x1 卷积, tái tạo`(B, S, S, num_anchors, 5 + C)`
 
 ```python
 import torch
@@ -244,11 +250,11 @@ class YOLOHead(nn.Module):
         return y
 ```
 
-Hình dạng đầu ra: `(N, H, W, num_anchors, 5 + C)`- Mức độ cuối cùng vẫn còn.`[tx, ty, tw, th, obj, cls_0, ..., cls_{C-1}]`- Tôi không biết.
+输出形状:`(N, H, W, num_anchors, 5 + C)`                                                                                                                                                                                                                                                              `[tx, ty, tw, th, obj, cls_0, ..., cls_{C-1}]`
 
-### Bước 5: Giới thiệu sự thật
+### 第 5 步: phân phối thực tế mục tiêu (Phase 5: Đề xuất thực tế)
 
-Đối với mỗi hộp chân lý, hãy quyết định cái nào.`(cell, anchor)`là người chịu trách nhiệm.
+Vì mỗi khung thực sự quyết định bởi cái nào `(cell, anchor)`负责:
 
 ```python
 def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes):
@@ -269,8 +275,10 @@ def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes)
         best = int(np.argmax(ious))
         aw, ah = anchors[best]
 
-        target[gy, gx, best, 0] = cx / stride - gx
-        target[gy, gx, best, 1] = cy / stride - gy
+        off_x = np.clip(cx / stride - gx, 1e-6, 1 - 1e-6)
+        off_y = np.clip(cy / stride - gy, 1e-6, 1 - 1e-6)
+        target[gy, gx, best, 0] = np.log(off_x / (1 - off_x))
+        target[gy, gx, best, 1] = np.log(off_y / (1 - off_y))
         target[gy, gx, best, 2] = np.log(bw / aw + 1e-8)
         target[gy, gx, best, 3] = np.log(bh / ah + 1e-8)
         target[gy, gx, best, 4] = 1.0
@@ -279,9 +287,9 @@ def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes)
     return target, has_obj
 ```
 
-Sự lựa chọn neo là "IoU hình dạng tốt nhất với sự thật mặt đất"  một proxy rẻ tiền phù hợp với nhiệm vụ YOLOv2/v3. v5 và sau sử dụng các chiến lược tinh vi hơn (sự phù hợp với nhiệm vụ, động lực k) để tinh chỉnh cùng một ý tưởng.
+框 chọn sử dụng 与真实框形 IoU 最佳的规则, đây là chi phí thấp gần như, phù hợp với cách phân phối của YOLOv2/v3──v5 及后版本用任务对齐匹配、动态 k等更复杂策略完善相同思想──
 
-### Bước 6: Ba lỗ
+### 第 6 步: 三类损失(Bước 6: Ba lỗ)
 
 ```python
 def yolo_loss(pred, target, has_obj, lambda_coord=5.0, lambda_obj=1.0, lambda_noobj=0.5, lambda_cls=1.0):
@@ -315,11 +323,11 @@ def yolo_loss(pred, target, has_obj, lambda_coord=5.0, lambda_obj=1.0, lambda_no
                    "obj_neg": loss_obj_neg.item(), "cls": loss_cls.item()}
 ```
 
-Năm siêu tham số mà mỗi hướng dẫn YOLO mã hóa hoặc xóa.`lambda_coord=5, lambda_noobj=0.5`Nhìn lại giấy YOLOv1 gốc và vẫn hoạt động như một mặc định hợp lý.
+Mỗi chương trình YOLO sẽ mã hóa hoặc quét các phần này.`lambda_coord=5, lambda_noobj=0.5`Đối với bài luận YOLOv1 nguyên thủy, cho đến nay vẫn là giá trị cố định hợp lý.
 
-### Bước 7: Đường ống dẫn dẫn
+### 第7 步:推理流水线(Bước 7: Đường ống dẫn dẫn)
 
-Giải mã đầu đầu ra nguyên chất, áp dụng sigmoid/exp, ngưỡng đối tượng và NMS.
+解码检测头原始输出,应用 sigmoid/exp,按目标存在性值选,再执行 NMS──
 
 ```python
 def postprocess(pred_tensor, anchors, stride, img_size, conf_threshold=0.25, iou_threshold=0.45):
@@ -353,11 +361,11 @@ def postprocess(pred_tensor, anchors, stride, img_size, conf_threshold=0.25, iou
     return boxes[keep], scores[keep], classes[keep]
 ```
 
-Đó là con đường eval hoàn chỉnh: đầu -> giải mã -> ngưỡng -> NMS.
+Đây là đường đánh giá đầy đủ:检测头 -> 解码 -> 值选 -> NMS。
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`torchvision.models.detection`Các máy dò sản xuất có cấu trúc khái niệm tương tự.
+`torchvision.models.detection`提供概念结构相同的生产检测器, tải trước 训练模型 chỉ cần ba行.
 
 ```python
 import torch
@@ -373,37 +381,37 @@ print(f"scores: {predictions[0]['scores'].shape}")
 print(f"labels: {predictions[0]['labels'].shape}")
 ```
 
-Đối với đường ống dẫn suy luận thời gian thực,`ultralytics`(YOLOv8/v9) là tiêu chuẩn: `from ultralytics import YOLO; model = YOLO('yolov8n.pt'); model(img)`. Mô hình xử lý mã hóa và NMS nội bộ và trả lại cùng một `boxes / scores / labels`3 lần mà anh xây dựng ở trên.
+实时推理流水线 thường sử dụng `ultralytics`(YOLOv8/v9):`from ultralytics import YOLO; model = YOLO('yolov8n.pt'); model(img)` Mô hình bên trong là hiểu mã và NMS, trở lại cùng với các cấu trúc trên bạn`boxes / scores / labels`三元组──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-detection-metric-reader.md` một lời nhắc nhở biến một `precision, recall, AP, mAP@0.5:0.95`xếp vào một chẩn đoán một dòng và thử nghiệm tiếp theo hữu ích nhất.
-- `outputs/skill-anchor-designer.md` một kỹ năng mà, với một tập hợp dữ liệu của các hộp thực tại cơ bản, chạy k- trung bình trên `(w, h)`và trả lại các bộ neo theo cấp FPN cộng với số liệu thống kê bảo hiểm bạn cần để chọn số lượng neo đúng.
+- `outputs/prompt-detection-metric-reader.md`:将一行 `precision, recall, AP, mAP@0.5:0.95`Chỉ số chuyển thành một câu chẩn đoán và những lời khuyên hữu ích nhất về các thí nghiệm sau đây:
+- `outputs/skill-anchor-designer.md`: Give Definit Real Box Data Collection, trong `(w, h)`上运行 k 平均值聚类, quay lại các FPN 层级的框集合及选择合适框数所需覆盖率统计的技能──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Thực hiện`box_iou`và chạy nó chống lại `torchvision.ops.box_iou`trên 1.000 cặp hộp ngẫu nhiên.`1e-6`- Tôi không biết.
-2. **(Medium)**Cảng`yolo_loss`cho một phiên bản sử dụng `CIoU`Box loss thay vì MSE. Cho thấy trên một tập dữ liệu tổng hợp 100 hình ảnh rằng CIoU hội tụ với một mAP tốt hơn cuối cùng @ 0.5: 0.95 so với MSE trong cùng một số thời đại.
-3. **(Hard)**Thực hiện suy luận đa quy mô: cung cấp cùng một hình ảnh ở ba độ phân giải thông qua mô hình, hợp nhất các dự đoán hộp, và chạy một NMS duy nhất ở cuối. đo mAP nâng so với suy luận quy mô duy nhất trên một tập hợp được giữ.
+1. **（简单）**实现 `box_iou`, trong 1000 đối với các khung biên giới tùy chọn`torchvision.ops.box_iou`So sánh, chứng minh tối đa tuyệt đối khác biệt nhỏ hơn `1e-6`
+2. **（中等）**sẽ`yolo_loss`改为使用 `CIoU`框损失而不是 MSE 版本── trong bao gồm 100 张图像的合成数据集, chứng minh cùng một tập luyện轮次下,CIoU 收后的 mAP@0.5:0.95 优于 MSE──
+3. **（困难）**Thực hiện các quy định đa quy mô: sẽ sử dụng cùng một hình ảnh với ba mô hình đầu vào phân giải, hợp đồng và dự đoán khung, cuối cùng cùng cùng một lần thực hiện một NMS.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Anchor | "Box prior" | A pre-defined box shape at each grid cell from which the network predicts deltas instead of absolute coordinates |
-| IoU | "Overlap" | Intersection-over-union of two boxes; the universal similarity measure in detection |
-| NMS | "Deduplicate" | Greedy algorithm that keeps highest-score predictions and removes overlapping ones above a threshold |
-| Objectness | "Is there something here" | Per-anchor, per-cell scalar predicting whether an object is centred in that cell |
-| Grid stride | "Downsample factor" | Pixels per grid cell; a 416-px input with a 13-grid head has stride 32 |
-| mAP | "Mean average precision" | Average of the area under the precision-recall curve, averaged over classes and (for COCO) IoU thresholds |
-| AP@0.5 | "PASCAL VOC AP" | Average precision with IoU threshold 0.5; the lenient version of the metric |
-| mAP@0.5:0.95 | "COCO AP" | Average over IoU thresholds 0.5..0.95 step 0.05; the strict version and current community standard |
+| 锚框（Anchor） | “边界框先验” | 每个网格单元上的预定义框形状，网络预测相对它的偏移而非绝对坐标 |
+| 交并比（Intersection-over-Union，IoU） | “重叠度” | 两个框的交集面积除以并集面积，是检测中的通用相似度指标 |
+| 非极大值抑制（Non-Maximum Suppression，NMS） | “去重” | 保留最高分预测，移除与其重叠超过阈值的预测的贪心算法 |
+| 目标存在性（Objectness） | “这里有东西吗” | 每个锚框、每个单元的标量，预测是否有目标中心位于该单元内 |
+| 网格步幅（Grid stride） | “下采样倍数” | 每个网格单元对应的像素数；416 像素输入配 13 格检测头，步幅为 32 |
+| 平均精度均值（Mean Average Precision，mAP） | “平均精度的平均值” | 对精确率召回率曲线下面积按类别求平均，COCO 还按 IoU 阈值平均 |
+| AP@0.5 | “PASCAL VOC AP” | IoU 阈值为 0.5 的平均精度，是较宽松的版本 |
+| mAP@0.5:0.95 | “COCO AP” | 对 0.5..0.95、步长 0.05 的 IoU 阈值求平均，是严格版本和当前社区标准 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [YOLOv1: You Only Look Once (Redmon et al., 2016)](https://arxiv.org/abs/1506.02640) giấy thành lập; mỗi YOLO kể từ đó là một sự tinh chỉnh của cấu trúc này
-- [YOLOv3 (Redmon & Farhadi, 2018)](https://arxiv.org/abs/1804.02767) giấy giới thiệu các đầu kiểu FPN đa quy mô; vẫn là sơ đồ rõ ràng nhất
-- [Ultralytics YOLOv8 docs](https://docs.ultralytics.com) tham chiếu sản xuất hiện tại; bao gồm các định dạng tập dữ liệu, bổ sung, công thức đào tạo
-- [The Illustrated Guide to Object Detection (Jonathan Hui)](https://jonathan-hui.medium.com/object-detection-series-24d03a12f904) Tour tiếng Anh đơn giản tốt nhất của vườn thú toàn bộ máy dò; vô giá để hiểu cách DETR, RetinaNet, FCOS và YOLO liên quan
+- [YOLOv1：只看一次（Redmon 等，2016）](https://arxiv.org/abs/1506.02640): Thì cơ luận, sau đó mỗi YOLO đều là cải tiến về cấu trúc này
+- [YOLOv3（Redmon 与 Farhadi，2018）](https://arxiv.org/abs/1804.02767): giới thiệu nhiều quy mô FPN 风格检测头的论文,图解仍最清晰
+- [Ultralytics YOLOv8 文档](https://docs.ultralytics.com): hiện tại sản xuất tham khảo, bao gồm dữ liệu tập hợp hình dạng, tăng cường và đào tạo
+- [目标检测图解指南（Jonathan Hui）](https://jonathan-hui.medium.com/object-detection-series-24d03a12f904):以浅显语言介绍完整检测器家族, quan hệ của DETR、RetinaNet、FCOS với YOLO rất có giá trị đối với sự hiểu biết

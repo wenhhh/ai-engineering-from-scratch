@@ -1,42 +1,42 @@
-# Theo dõi nhiều đối tượng & trí nhớ video
+# 多目标跟踪与视频记忆 (Tài theo dõi nhiều đối tượng & trí nhớ video)
 
-> Theo dõi là phát hiện cộng với liên kết. phát hiện mọi khung hình. Tích hợp các phát hiện của khung hình này với các dấu vết của khung hình cuối cùng bằng ID.
+> 跟踪就是检测加关联──逐步检测,再通过标识将当前检测与上一轨迹匹配──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (YOLO Detection), Phase 4 Lesson 08 (Mask R-CNN), Phase 4 Lesson 24 (SAM 3)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 4 第 06 课（YOLO 检测）、阶段 4 第 08 课（Mask R-CNN）、阶段 4 第 24 课（SAM 3）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hóa ra phân biệt theo dõi theo dò từ theo dõi dựa trên truy vấn và đặt tên cho các gia đình thuật toán (SORT, DeepSORT, ByteTrack, BoT-SORT, SAM 2 bộ nhớ theo dõi, SAM 3.1 Object Multiplex)
-- Thực hiện IoU + Hungary assignment từ đầu cho theo dõi theo dò
-- Giải thích ngân hàng bộ nhớ của SAM 2 và lý do tại sao nó xử lý sự bịt kín tốt hơn so với liên kết dựa trên IoU
-- Đọc ba số liệu theo dõi (MOTA, IDF1, HOTA) và chọn một trong số đó quan trọng cho một trường hợp sử dụng nhất định
+- 区分检测 dựa trên theo dõi và dựa trên truy vấn theo dõi,列举算法家族:SORT、DeepSORT、ByteTrack、BoT-SORT、SAM 2 记忆跟踪器、SAM 3.1 Object Multiplex
+- Theo dõi dựa trên kiểm tra cổ điển, từ zero thực hiện giao thông
+- Giải thích bộ nhớ SAM 2 và lý do tại sao nó có kết nối tốt hơn so với IoU
+- 读懂三种跟踪标志(MOTA、IDF1、HOTA), theo ví dụ sử dụng chọn các chỉ số quan trọng
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một máy dò cho bạn biết các đối tượng ở đâu trong một khung hình.`t`là cùng một đối tượng như một phát hiện trong khung`t-1`Nếu không có nó, bạn không thể đếm được những vật vượt qua một đường, theo dõi một quả bóng qua một sự bịt kín, hoặc biết "cỗ xe #4 đã ở trong làn đường trong 8 giây".
+检测器 nói với bạn một trong những đối tượng ở đâu, theo dõi cho bạn biết thứ hai `t` của 哪条检测与第 `t-1`                                                                                                                                                                                                                                                              
 
-Theo dõi là điều cần thiết cho mọi sản phẩm đối diện với video: phân tích thể thao, giám sát, lái xe tự động, phân tích video y tế, giám sát động vật hoang dã, đếm dấu từ. Các khối xây dựng cốt lõi được chia sẻ: một bộ phát hiện mỗi khung, một mô hình chuyển động (trình lọc Kalman hoặc một cái gì đó giàu hơn), một bước liên kết (đồ pháp Hungary về IoU / cosine / các tính năng học), và một vòng đời đường (sự sinh, cập nhật, cái chết).
+Theo dõi đối với tất cả các sản phẩm hướng đến video đều quan trọng: phân tích thể thao, giám sát, tự lái, phân tích video y tế, giám sát động vật hoang dã, số lượng chữ ký. Chúng chia sẻ các thành phần cốt lõi: từng bộ kiểm tra, mô hình vận động, mô hình hình, các bước liên kết dựa trên các thuật toán của Hungary dựa trên IoU, các chuỗi hoặc các đặc điểm học tập, cũng như các vòng đời của họ.
 
-Năm 2026 đã mang lại hai mô hình mới: **SAM 2 memory-based tracking**(tức nhớ tính năng thay vì kết hợp mô hình chuyển động) và **SAM 3.1 Object Multiplex**Bài học này đi theo các phương pháp cổ điển trước, sau đó là phương pháp dựa trên bộ nhớ.
+Năm 2026 sẽ mang lại hai mô hình mới:**SAM 2 基于记忆的跟踪（Memory-based Tracking）**,以特征记忆替代运动模型关联;以及 **SAM 3.1 对象多路复用（Object Multiplex）**, dùng chung ký ức để nhiều ví dụ về cùng một khái niệm.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Theo dõi bằng phát hiện
+### 基于检测的跟踪 (Phác sát theo dõi)
 
 ```mermaid
 flowchart LR
-    F1["Frame t"] --> DET["Detector"] --> D1["Detections at t"]
-    PREV["Tracks up to t-1"] --> PREDICT["Motion predict<br/>(Kalman)"]
-    PREDICT --> PRED["Predicted tracks at t"]
-    D1 --> ASSOC["Hungarian assignment<br/>(IoU / cosine / motion)"]
+    F1["第 t 帧"] --> DET["检测器"] --> D1["第 t 帧检测"]
+    PREV["截至 t-1 的轨迹"] --> PREDICT["运动预测<br/>（卡尔曼）"]
+    PREDICT --> PRED["第 t 帧预测轨迹"]
+    D1 --> ASSOC["匈牙利分配<br/>（IoU / 余弦 / 运动）"]
     PRED --> ASSOC
-    ASSOC --> UPDATE["Update matched tracks"]
-    ASSOC --> NEW["Birth new tracks"]
-    ASSOC --> DEAD["Age unmatched tracks; delete after N"]
-    UPDATE --> NEXT["Tracks at t"]
+    ASSOC --> UPDATE["更新已匹配轨迹"]
+    ASSOC --> NEW["创建新轨迹"]
+    ASSOC --> DEAD["累加未匹配时长；超过 N 后删除"]
+    UPDATE --> NEXT["第 t 帧轨迹"]
     NEW --> NEXT
     DEAD --> NEXT
 
@@ -45,64 +45,64 @@ flowchart LR
     style NEXT fill:#dcfce7,stroke:#16a34a
 ```
 
-Mỗi bộ theo dõi mà bạn sẽ gặp vào năm 2026 là một biến thể trong vòng lặp này.
+Mỗi loại máy theo dõi mà bạn sẽ gặp vào năm 2026 là các biến thể của vòng lặp này, khác biệt là như sau:
 
-- **SORT**(2016): Kalman filter + IoU Hungarian. đơn giản, nhanh chóng, không có mô hình ngoại hình.
-- **DeepSORT**(2017): SORT + một tính năng xuất hiện dựa trên CNN cho mỗi bài hát (ReID).
-- **ByteTrack**(2021): liên kết các phát hiện độ tự tin thấp với giai đoạn thứ hai; không cần thiết các tính năng xuất hiện nhưng hiệu suất cao nhất trên MOT17.
-- **BoT-SORT**(2022): Byte + camera motion compensation + ReID.
-- **StrongSORT / OC-SORT** Những người theo dõi ByteTrack có chuyển động và ngoại hình tốt hơn.
+- **SORT**(2016):Karlmann 波器与 IoU 匈牙利分配──简单、快速,没有外观模型──
+- **DeepSORT**(2017):SORT 加每条轨迹 dựa trên卷积神经网络 (CNN) của các đặc điểm ngoại quan, tức重识别 (重识别) (Re-identification, ReID) 嵌入──更善于处理交叉──
+- **ByteTrack**(2021): giai đoạn thứ hai quan hệ kiểm tra độ tin cậy thấp; không cần các đặc điểm ngoại quan, nhưng ở MOT17 上名列前──
+- **BoT-SORT**(2022):Byte 加相机运动补偿与 ReID──
+- **StrongSORT / OC-SORT**: Phương pháp tiếp theo của ByteTrack, cải thiện chuyển động và xử lý ngoại hình
 
-### Bộ lọc Kalman trong một đoạn
+### Một段话 hiểu卡尔曼波器(Kalman lọc trong một đoạn)
 
-Một bộ lọc Kalman duy trì trạng thái theo dõi .`(x, y, w, h, dx, dy, dw, dh)`với một sự đồng hóa.**predict**trạng thái sử dụng mô hình tốc độ liên tục, sau đó **update**Các bản cập nhật này tin tưởng vào việc phát hiện nhiều hơn khi sự không chắc chắn dự đoán cao. Điều này cung cấp quỹ đạo trơn tru và khả năng tiếp tục theo dõi thông qua một sự đóng kín ngắn (1-5 khung).
+卡尔曼波器(Kalman Filter) cho mỗi轨迹维护状态`(x, y, w, h, dx, dy, dw, dh)`及协方差── mỗi lần sử dụng mô hình 速**预测（Predict）** trạng thái, tái sử dụng匹配检测**更新（Update）**△预测不确定性越高,更新时越信任检测──这能产生平滑轨迹,并在短暂遮(15 )期间延续轨迹──
 
-Mỗi bộ theo dõi cổ điển sử dụng bộ lọc Kalman trong bước dự đoán chuyển động.
+Tất cả các thiết bị theo dõi cổ điển đều sử dụng máy tính theo dõi của Carl Mann.
 
-### Algoritm Hungary
+### 匈牙利算法 (Hungari thuật toán)
 
-Với một `M x N`Matrix chi phí (tracks x detections), tìm việc giao dịch một đối với một để giảm thiểu tổng chi phí.`1 - IoU(track_bbox, detection_bbox)`hoặc tương đồng âm tính của các tính năng xuất hiện. thời gian chạy là O(((M+N) ^ 3); cho M, N lên đến ~ 1000 nó đủ nhanh trong Python thông qua `scipy.optimize.linear_sum_assignment`- Tôi không biết.
+给定 `M x N`代价矩阵 (轨迹数乘检测数), tìm kiếm để làm cho tổng giá ít nhất một đối với một phân phối.`1 - IoU(track_bbox, detection_bbox)`, hoặc tính chất ngoại hình của các ký tự tương tự.$O((M+N)^3)$;当 $M, N$Không quá 1000 giờ, Python trung thông `scipy.optimize.linear_sum_assignment`运行已足够快――
 
-### Ý tưởng chính của ByteTrack
+### ByteTrack's key thoughts (tầm nghĩ chính của ByteTrack)
 
-Các máy theo dõi tiêu chuẩn cho thấy độ tự tin thấp (< 0, 5).**second-stage candidates**: sau khi kết hợp các đường ray với các phát hiện độ tin cậy cao, các đường ray không sánh được cố gắng kết hợp các phát hiện độ tin cậy thấp với ngưỡng IoU nhẹ nhàng hơn.
+标准跟踪器丢弃低置信度检测(< 0.5)。ByteTrack sẽ giữ lại cho**第二阶段候选（Second-stage Candidates）**: Đường mòn và kiểm tra độ tin cao sau khi phù hợp, không phù hợp Đường mòn cố gắng để có một chút lỏng lẻo IoU  giá trị phù hợp với kiểm tra độ tin thấp, do đó trong thời gian ngắn sau khi bị che đậy, phục hồi theo dõi, giảm chuyển đổi nhận dạng gần người dân.
 
-### SAM 2 theo dõi dựa trên bộ nhớ
+### SAM 2 基于记忆的跟踪(SAM 2 theo dõi dựa trên bộ nhớ)
 
-SAM 2 xử lý video bằng cách giữ một **memory bank**Các bộ nhớ được phân tích với các tính năng của khung mới, và bộ giải mã tạo ra một mặt nạ cho cùng một bản trong khung mới.
+SAM 2  thông qua lưu trữ các thí dụ thời空 đặc điểm của**记忆库（Memory Bank）**处理视频──给定一上的提示(点击、边界框或掩码), nó sẽ mã hóa các ví dụ vào ký ức中──后续通过记忆与新特征交叉注意,解码出同一例在新中的掩码──
 
-Không bộ lọc Kalman, không có bài tập tiếng Hungary.
+无需卡尔曼波器, cũng không cần Hungarian phân phối,关联隐含在记忆注意力操作中──
 
-Lợi thế:
-- Đứng vững đến các sự che giấu lớn (tưởng thức mang lại danh tính trường hợp trên nhiều khung).
-- Từ khóa mở khi kết hợp với các lời nhắn văn bản của SAM 3.
-- Nó hoạt động mà không có mô hình chuyển động riêng biệt.
+优点:
+- Để có thể giữ vững, nhớ có thể mang theo nhiều ví dụ như vậy.
+- Với SAM 3 文本提示结合时支持开放词表──
+- Không cần mô hình vận động độc lập.
 
-Khối tác:
-- Hạt chậm hơn ByteTrack để theo dõi nhiều vật thể.
-- Ngân hàng bộ nhớ tăng lên; hạn chế cửa sổ ngữ cảnh.
+缺点:
+- Theo dõi rất nhiều vật thể hơn ByteTrack.
+- 记忆库会增长,限制上下文窗口──
 
-### SAM 3.1 Object Multiplex
+### SAM 3.1 đối tượng多路复用(SAM 3.1 Object Multiplex)
 
-SAM 2 / SAM 3 theo dõi trước giữ một ngân hàng bộ nhớ riêng biệt mỗi lần. Đối với 50 đối tượng, 50 ngân hàng bộ nhớ. Object Multiplex (March 2026) sụp đổ chúng thành một bộ nhớ chung với **per-instance query tokens**- Giá cả tăng theo đường thẳng dưới số trường hợp.
+SAM 2 / SAM 3 dành cho mỗi trường hợp lưu trữ bộ nhớ độc lập, 50 đối tượng cần 50 bộ nhớ.**逐实例查询词元（Per-instance Query Tokens）**: chi phí tăng theo số trường hợp
 
-Multiplex là tiêu chuẩn mặc định mới cho việc theo dõi đám đông vào năm 2026: đám đông biểu diễn, nhân viên kho, giao thông giao thông.
+多路复用 là một chương trình mới được định nghĩa của năm 2026 để theo dõi nhóm người, áp dụng cho nhóm người biểu diễn, nhà kho, đường giao thông.
 
-### Ba số liệu cần biết
+### 必须了解的三个指标(Ba métrics để biết)
 
-- **MOTA (Multi-Object Tracking Accuracy)** 1 - (FN + FP + ID switch) / GT. Đánh nặng theo loại lỗi; một số liệu đơn lẻ kết hợp các lỗi phát hiện và liên kết.
-- **IDF1 (ID F1)** trung bình hợp đồng của độ chính xác và nhớ ID. Tập trung cụ thể vào mức độ tốt của mỗi đường dẫn thực tại giữ ID của mình theo thời gian.
-- **HOTA (Higher Order Tracking Accuracy)** phân hủy thành độ chính xác phát hiện (DetA) và độ chính xác liên kết (AssA).
+- **多目标跟踪准确率（Multi-Object Tracking Accuracy，MOTA）**:1 - (FN + FP + ID chuyển đổi) / GT── theo loại lỗi tính năng nhập trọng lượng, sẽ kiểm tra và kết nối thất bại trộn hợp chỉ số đơn lẻ──
+- **身份 F1（ID F1，IDF1）**Định nghĩa và trung bình của tỷ lệ xác định danh tính và tỷ lệ triệu hồi, đặc biệt quan tâm đến từng quỹ đạo giá trị thực theo thời gian để giữ nhận dạng.
+- **高阶跟踪准确率（Higher Order Tracking Accuracy，HOTA）**Các tiêu chuẩn của cộng đồng được phân tích như: phân giải cho kiểm tra chuẩn xác suất, DetA) với quan hệ chuẩn xác suất,AssA), là tiêu chuẩn cộng đồng, toàn diện nhất kể từ năm 2020.
 
-Đối với giám sát (còn là ai): IDF1 là những gì bạn báo cáo. Đối với phân tích thể thao (tài đếm): HOTA. Đối với so sánh học thuật chung: HOTA.
+监控场景关心谁是谁,报告 IDF1──体育分析,例如统计传球,报告 HOTA──一般学术比较也使用HOTA──
 
 ```figure
 cv3-track-assoc
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Matrix chi phí dựa trên IoU
+### 第 1 步: dựa trên giá trị của IoU (Phase 1: Matrix giá dựa trên IoU)
 
 ```python
 import numpy as np
@@ -126,9 +126,9 @@ def bbox_iou(a, b):
     return inter / np.clip(union, 1e-8, None)
 ```
 
-### Bước 2: Trình theo dõi kiểu SORT tối thiểu
+### 第 2 步: 最简 SORT 风格跟踪器(Step 2: SORT theo dõi kiểu tối thiểu)
 
-Calman bỏ qua cho ngắn gọn  chúng ta sử dụng một liên kết IoU đơn giản ở đây; trong sản xuất dự đoán Kalman là thiết yếu.`sort`Phạm Python cung cấp phiên bản đầy đủ.
+Để đơn giản thấy tỉnh cố định 速卡尔曼模型, chỉ sử dụng đơn giản IoU 关联;生产中卡尔曼预测不可缺──Python 的 `sort`包提供完整版本──
 
 ```python
 from scipy.optimize import linear_sum_assignment
@@ -186,9 +186,9 @@ class SimpleTracker:
         return [(t.id, t.bbox) for t in self.tracks]
 ```
 
-60 dòng. lấy các phát hiện trên mỗi khung, trả lại ID theo dõi trên mỗi khung. Hệ thống thực thêm dự đoán Kalman, sự phù hợp lại của ByteTrack giai đoạn hai, và tính năng xuất hiện.
+60 行 Mã nhận theo dõi, quay lại theo dõi.
 
-### Bước 3: Kiểm tra đường mòn tổng hợp
+### 第 3 步:合成轨迹测试(Bước 3: Kiểm tra quỹ đạo tổng hợp)
 
 ```python
 def synthetic_frames(num_frames=20, num_objects=3, H=240, W=320, seed=0):
@@ -210,9 +210,9 @@ for f, dets in enumerate(synthetic_frames()):
     tracks = tracker.step(dets, f)
 ```
 
-Ba vật di chuyển thẳng phải giữ thẻ ID của họ trên tất cả 20 khung hình.
+Ba đối tượng di chuyển dọc đường thẳng nên giữ được danh hiệu của mình trong tất cả 20 
 
-### Bước 4: Métric chuyển đổi ID
+### 第 4 步:标识切换指标(Bước 4: Metric chuyển đổi ID)
 
 ```python
 def count_id_switches(tracks_per_frame, gt_per_frame):
@@ -239,56 +239,56 @@ def count_id_switches(tracks_per_frame, gt_per_frame):
     return switches
 ```
 
-Đây là một số liệu đơn giản hóa IDF1 lân cận: đếm bao nhiêu lần một đối tượng thực tại mặt đất thay đổi ID đường theo dõi dự đoán được gán.`py-motmetrics`và `TrackEval`- Tôi không biết.
+Đây là chỉ số đơn giản hóa liên quan đến IDF1: Statistical True Value Object được phân phối`py-motmetrics`和 `TrackEval`
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các máy theo dõi sản xuất vào năm 2026:
+2026 năm sản xuất theo dõi:
 
-- `ultralytics` YOLOv8 + ByteTrack / BoT-SORT tích hợp. `results = model.track(source, tracker="bytetrack.yaml")`- Đáng mặc định.
-- `supervision`(Roboflow)  Bị trùm ByteTrack cộng với tiện ích ghi chú.
-- SAM 2 / SAM 3.1  theo dõi dựa trên bộ nhớ qua `processor.track()`- Tôi không biết.
-- Dòng tùy chỉnh: máy dò (YOLOv8 / RT-DETR) + `sort-tracker`- `OC-SORT`- `StrongSORT`- Tôi không biết.
+- `ultralytics`:内置 YOLOv8 + ByteTrack / BoT-SORT, dùng `results = model.track(source, tracker="bytetrack.yaml")`, là một lựa chọn được chọn.
+- `supervision`(Roboflow):ByteTrack 封装与标注工具。
+- SAM 2 / SAM 3.1: qua `processor.track()` tiến hành theo dõi dựa trên ký ức
+- 自定义技术:检测器(YOLOv8 / RT-DETR)加 `sort-tracker`- `OC-SORT`- `StrongSORT`
 
-Chọn:
+选型:
 
-- Người đi bộ / xe hơi / hộp ở tốc độ 30+ fps: **ByteTrack with ultralytics**- Tôi không biết.
-- Nhiều trường hợp của một lớp trong đám đông:**SAM 3.1 Object Multiplex**- Tôi không biết.
-- Các vết lấn nặng với hình dạng có thể xác định được: **DeepSORT / StrongSORT**(Các tính năng ReID).
-- Thể thao / tương tác phức tạp: **BoT-SORT**hoặc các máy theo dõi học (MOTRv3).
+- 以每秒30 以上 theo dõi người đi, xe, hộp:**ultralytics 中的 ByteTrack**
+- Nhiều ví dụ về các nhóm người giống nhau:**SAM 3.1 Object Multiplex**
+- 遮严重 nhưng ngoại hình có thể nhận ra:**DeepSORT / StrongSORT**, sử dụng đặc điểm ReID
+- thể thao hoặc phức tạp:**BoT-SORT**Hoặc học tập theo dõi máy
 
-## Chuyển nó
+## 交付产物(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-tracker-picker.md` chọn SORT / ByteTrack / BoT-SORT / SAM 2 / SAM 3.1 cho các loại cảnh, mô hình bịt kín và ngân sách thời gian trễ.
-- `outputs/skill-mot-evaluator.md` viết một vòng đánh giá đầy đủ cho MOTA / IDF1 / HOTA chống lại các đường mòn thực tại mặt đất.
+- `outputs/prompt-tracker-picker.md`Theo kiểu cảnh, phong cách và ngân sách chậm, chọn SORT, ByteTrack, BOT-SORT, SAM 2 hoặc SAM 3.1
+- `outputs/skill-mot-evaluator.md`:编写完整评估框架,对照真值轨迹计算 MOTA、IDF1 和 HOTA。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Hãy chạy bộ theo dõi tổng hợp ở trên với 3, 10 và 30 đối tượng. báo cáo số lượng chuyển đổi ID trong mỗi trường hợp. xác định nơi liên kết đơn giản chỉ với IoU bắt đầu thất bại.
-2. **(Medium)**Thêm một bước dự đoán tốc độ liên tục Kalman trước khi kết hợp.
-3. **(Hard)**Thêm vào bộ theo dõi dựa trên bộ nhớ của SAM 2 (via `transformers`Thử cả SimpleTracker và SAM 2 trên một clip 30 giây của đám đông và so sánh số lượng chuyển đổi ID, bằng cách dán nhãn bằng tay các ID thực tại cho 5 người nổi bật.
+1. **（简单）**Sử dụng 3 ̊10 ̊30 đối tượng hoạt động trên, báo cáo số lần chuyển đổi nhận dạng của riêng mình, tìm ra vị trí đơn giản của IoU 关联 bắt đầu mất hiệu quả.
+2. **（中等）**Trong quan hệ trước tham gia 速卡尔曼预测步骤, hiển thị ngắn hạn 23 遮 không còn dẫn đến chuyển đổi nhận dạng.
+3. **（困难）** Thông qua `transformers`集成 SAM 2 bộ nhớ theo dõi như là thay thế hậu端.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Tracking-by-detection | "Detect then associate" | Per-frame detector + Hungarian assignment on IoU / appearance |
-| Kalman filter | "Motion predict" | Linear dynamics + covariance for smooth track predictions and occlusion handling |
-| Hungarian algorithm | "Optimal assignment" | Solves the minimum-cost bipartite matching problem; `scipy.optimize.linear_sum_assignment` |
-| ByteTrack | "Low-confidence second pass" | Re-match unmatched tracks to low-confidence detections to recover short occlusions |
-| DeepSORT | "SORT + appearance" | Adds a ReID feature for cross-frame matching; better for ID preservation |
-| Memory bank | "SAM 2 trick" | Per-instance spatio-temporal features stored across frames; cross-attention replaces explicit association |
-| Object Multiplex | "SAM 3.1 shared memory" | Single shared memory with per-instance queries for fast many-object tracking |
-| HOTA | "Modern tracking metric" | Decomposes into detection and association accuracy; community standard |
+| 基于检测的跟踪（Tracking-by-detection） | “先检测再关联” | 逐帧检测器，加基于 IoU 或外观的匈牙利分配 |
+| 卡尔曼滤波器（Kalman Filter） | “运动预测” | 用线性动力学与协方差实现平滑轨迹预测和遮挡处理 |
+| 匈牙利算法（Hungarian Algorithm） | “最优分配” | 求解最小代价二分图匹配，使用 `scipy.optimize.linear_sum_assignment` |
+| ByteTrack | “低置信度第二轮” | 将未匹配轨迹与低置信度检测重新匹配，在短暂遮挡后恢复跟踪 |
+| DeepSORT | “SORT 加外观” | 加入 ReID 特征进行跨帧匹配，更善于保持标识 |
+| 记忆库（Memory Bank） | “SAM 2 技巧” | 跨帧保存各实例时空特征，用交叉注意力替代显式关联 |
+| 对象多路复用（Object Multiplex） | “SAM 3.1 共享记忆” | 单个共享记忆配合逐实例查询，快速跟踪大量对象 |
+| 高阶跟踪准确率（Higher Order Tracking Accuracy，HOTA） | “现代跟踪指标” | 分解为检测与关联准确率，是社区标准 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [SORT (Bewley et al., 2016)](https://arxiv.org/abs/1602.00763) giấy theo dõi bằng phát hiện tối thiểu
-- [DeepSORT (Wojke et al., 2017)](https://arxiv.org/abs/1703.07402) thêm tính năng xuất hiện
-- [ByteTrack (Zhang et al., 2022)](https://arxiv.org/abs/2110.06864) Tiếp tục thông qua thứ hai có độ tự tin thấp
-- [BoT-SORT (Aharon et al., 2022)](https://arxiv.org/abs/2206.14651) Khấu trừ chuyển động của máy ảnh
-- [HOTA (Luiten et al., 2020)](https://arxiv.org/abs/2009.07736) Metric theo dõi phân hủy
-- [SAM 2 video segmentation (Meta, 2024)](https://ai.meta.com/sam2/) bộ theo dõi dựa trên bộ nhớ
-- [SAM 3.1 Object Multiplex (Meta, March 2026)](https://ai.meta.com/blog/segment-anything-model-3/)
+- [SORT（Bewley 等，2016）](https://arxiv.org/abs/1602.00763): đơn giản nhất dựa trên kiểm tra bài báo theo dõi
+- [DeepSORT（Wojke 等，2017）](https://arxiv.org/abs/1703.07402):加入外观特征
+- [ByteTrack（Zhang 等，2022）](https://arxiv.org/abs/2110.06864): Low置信度 2nd round匹配
+- [BoT-SORT（Aharon 等，2022）](https://arxiv.org/abs/2206.14651):相机运动补偿
+- [HOTA（Luiten 等，2020）](https://arxiv.org/abs/2009.07736): có thể phân hủy theo dõi chỉ số
+- [SAM 2 视频分割（Meta，2024）](https://ai.meta.com/sam2/): dựa trên bộ nhớ theo dõi
+- [SAM 3.1 对象多路复用（Meta，2026 年 3 月）](https://ai.meta.com/blog/segment-anything-model-3/)

@@ -1,43 +1,43 @@
-# Phân tích giai đoạn  Mask R-CNN
+# 实例分割:Mask R-CNN(Instance Segmentation  Mask R-CNN)
 
-> Thêm một nhánh nạ nhỏ vào máy dò R-CNN nhanh hơn và bạn có phân đoạn ví dụ. Phần khó là RoIAlign, và nó khó hơn nó trông.
+> Để tăng tốc độ R-CNN 检测器 tăng một bộ phận ẩn nhỏ, có thể được phân chia như vậy.
 
 **Type:** Build + Learn
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (YOLO), Phase 4 Lesson 07 (U-Net)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 06 课（YOLO），阶段 4 第 07 课（U-Net）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Theo dõi kiến trúc R-CNN Mask từ đầu đến cuối: xương sống, FPN, RPN, RoIAlign, đầu hộp, đầu mặt nạ
-- Thực hiện RoIAlign từ đầu và giải thích lý do tại sao RoIPool không còn được sử dụng
-- Sử dụng tầm nhìn ngọn đuốc `maskrcnn_resnet50_fpn_v2`mô hình được đào tạo trước cho mặt nạ mẫu chất lượng sản xuất và đọc định dạng đầu ra của nó đúng
-- Định chỉnh R-CNN trên một bộ dữ liệu tùy chỉnh nhỏ bằng cách thay thế hộp và đầu mặt nạ và giữ xương sống đóng băng
+- 端到端理 Mask R-CNN 架构:骨干、FPN、RPN、RoIAlign、边界框头和掩码头
+- Từ zero thực hiện RoIAlign, giải thích tại sao không sử dụng RoIPool
+- Sử dụng torchvision của `maskrcnn_resnet50_fpn_v2`预训模型生成生产质量的实例掩码,正确解读输出格式
+- Trong tập dữ liệu tự định nhỏ, bằng cách thay đổi khung biên giới và đầu ẩn, kết nối xương để điều chỉnh R-CNN Mask
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Phân vùng ngữ nghĩa cung cấp cho bạn một mặt nạ cho mỗi lớp. Phân vùng mô hình cung cấp cho bạn một mặt nạ cho mỗi đối tượng, ngay cả khi hai đối tượng chia sẻ một lớp. Việc đếm cá nhân, theo dõi qua khung, và đo mọi thứ (hộp giới hạn của mỗi gạch trong một bức tường, mỗi tế bào trong hình ảnh kính hiển vi) tất cả đều yêu cầu phân đoạn mô hình.
+语义分割为每类提供一个掩码; 例分为每物体提供一个掩码,即使两个物体属于同一类也如此.
 
-Mask R-CNN (He et al., 2017) giải quyết vấn đề này bằng cách tái định dạng phân đoạn ví dụ như phát hiện cộng với một mặt nạ. Thiết kế rất sạch sẽ đến nỗi trong năm năm tiếp theo gần như mọi giấy phân đoạn ví dụ đều là một biến thể của Mask R-CNN, và việc thực hiện torchvision vẫn là mặc định sản xuất cho tập dữ liệu nhỏ đến trung bình.
+Mask R-CNN (Hô hình 2017) thông qua việc phân chia các thí dụ tái thể hiện để giải quyết vấn đề này.
 
-Vấn đề kỹ thuật khó khăn là lấy mẫu: làm thế nào để cắt một khu vực tính năng kích thước cố định ra khỏi một hộp đề xuất mà các góc không phù hợp với ranh giới pixel?
+困难的工程问题是采样: 候选框角点与像素边界不对齐时,如何从中裁出固定尺寸特征区域?处理错误会在各处损失零点几个mAP 百分点──感兴趣区域对齐(Region of Interest Align,RoIAlign) là câu trả lời──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Kiến trúc
+### 架构(Khảo trúc)
 
 ```mermaid
 flowchart LR
-    IMG["Input"] --> BB["ResNet<br/>backbone"]
-    BB --> FPN["Feature<br/>Pyramid Network"]
-    FPN --> RPN["Region<br/>Proposal<br/>Network"]
+    IMG["输入"] --> BB["ResNet<br/>骨干网络"]
+    BB --> FPN["特征<br/>金字塔网络"]
+    FPN --> RPN["区域<br/>候选<br/>网络"]
     FPN --> RA["RoIAlign"]
-    RPN -->|"top-K proposals"| RA
-    RA --> BH["Box head<br/>(class + refine)"]
-    RA --> MH["Mask head<br/>(14x14 conv)"]
+    RPN -->|"前 K 个候选区域"| RA
+    RA --> BH["边界框头<br/>（分类 + 细化）"]
+    RA --> MH["掩码头<br/>（14x14 卷积）"]
     BH --> NMS["NMS"]
     MH --> NMS
-    NMS --> OUT["boxes +<br/>classes + masks"]
+    NMS --> OUT["边界框 +<br/>类别 + 掩码"]
 
     style BB fill:#dbeafe,stroke:#2563eb
     style FPN fill:#fef3c7,stroke:#d97706
@@ -45,82 +45,82 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-5 điều cần hiểu:
+需要理解五部件:
 
-1. **Backbone**ResNet-50 hoặc ResNet-101 được đào tạo trên ImageNet.
-2. **FPN (Feature Pyramid Network)** kết nối phía trên xuống + bên cung cấp cho mỗi kênh cấp C các tính năng giàu ngữ nghĩa.
-3. **RPN (Region Proposal Network)** một đầu con nhỏ, ở mỗi vị trí neo, dự đoán "có một đối tượng ở đây không?" và "Tôi tinh chỉnh hộp như thế nào?".
-4. **RoIAlign** lấy mẫu một vá đặc tính kích thước cố định (ví dụ: 7x7) từ bất kỳ hộp nào ở bất kỳ cấp độ FPN nào.
-5. **Heads** đầu hộp hai lớp tinh chế hộp và chọn một lớp, cộng với một đầu con nhỏ mà ra ra một `28x28`Mặt nạ nhị phân cho mỗi đề xuất.
+1. **骨干网络（Backbone）**:ImageNet  đào tạo của ResNet-50 hoặc ResNet-101, tạo ra bước幅 là 4、8、16、32 cấp độ đặc điểm hình ảnh
+2. **特征金字塔网络（Feature Pyramid Network，FPN）**Từ trên xuống tiếp nối tiếp nối tiếp nối, làm cho mỗi cấp có các đặc điểm của C 通道丰富语义――检测时查询与目标尺寸匹配的 FPN级――
+3. **区域候选网络（Region Proposal Network，RPN）**: nhỏ, ở mỗi khung vị trí dự đoán  có mục tiêu  và  làm thế nào để tinh chỉnh khung ;; mỗi bức ảnh tạo ra khoảng 1000 个候选区。
+4. **感兴趣区域对齐（RoIAlign）**Từ bất kỳ khung nào trên cấp độ FPN, lấy các khối đặc điểm kích thước cố định, ví dụ 7x7── sử dụng hình dạng hai tuyến, không định lượng──
+5. **任务头（Heads）**: hai tầng khung biên giới chịu trách nhiệm phân tích khung và chọn loại, còn có một khối nhỏ để mỗi khu vực ứng cử xuất `28x28`2 giá trị ẩn chứa
 
-### Tại sao RoIAlign, không phải RoIPool
+### Tại sao dùng RoIAlign chứ không phải RoIPool?
 
-Các bản gốc Fast R-CNN sử dụng RoIPool, phân chia một hộp đề xuất thành một lưới, lấy tính năng tối đa trong mỗi tế bào, và vòng tròn tất cả các phối hợp thành số nguyên.
+原始快速R-CNN 使用感兴趣区域池化(Region of Interest Pooling,RoIPool): sẽ được phân chia thành lưới, mỗi đơn vị lấy đặc điểm tối đa,并把所有坐标取整整.
 
 ```
 RoIPool:
-  box (34.7, 51.3, 98.2, 142.9)
-  round -> (34, 51, 98, 142)
-  split grid -> round each cell boundary
-  misalignment accumulates at every step
+  边界框 (34.7, 51.3, 98.2, 142.9)
+  取整 -> (34, 51, 98, 142)
+  划分网格 -> 对每个单元边界取整
+  每一步都累积错位
 
 RoIAlign:
-  box (34.7, 51.3, 98.2, 142.9)
-  sample at exact float coordinates using bilinear interpolation
-  no rounding anywhere
+  边界框 (34.7, 51.3, 98.2, 142.9)
+  用双线性插值在精确浮点坐标处采样
+  全程不取整
 ```
 
-RoIAlign nâng mặt nạ AP lên 3-4 điểm trên COCO miễn phí.
+RoIAlign 无需额外代价,就将COCO 掩码AP 提高34个百分点──如今每个重视定位的检测器都使用它,YOLOv7 seg、RT-DETR、Mask2Former 也一样──
 
-### RPN trong một đoạn
+### 一段话 hiểu RPN(RPN trong một đoạn)
 
-Ở mỗi vị trí của bản đồ tính năng, đặt các hộp neo K có kích thước và hình dạng khác nhau. Dự đoán điểm đối tượng cho mỗi neo và một sự bù đắp hồi quy để biến neo thành một hộp phù hợp hơn. Giữ số lượng trên của khoảng 1.000 hộp, áp dụng NMS ở IoU 0,7, và giao cho những người sống sót vào đầu. RPN được đào tạo với cấu trúc nhỏ của riêng mình  cùng với lỗ YOLO từ Bài 6, chỉ với hai lớp (nhân vật / không có đối tượng).
+Trong mỗi vị trí, đặt K 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 
 
-### Đầu mặt nạ
+### 掩码头(Mặt mặt nạ)
 
-Đối với mỗi đề xuất (sau RoIAlign) đầu mặt nạ là một FCN nhỏ: bốn conv 3x3, một conv 2x, một conv cuối cùng 1x1 tạo ra`num_classes`các kênh phát hành tại `28x28`giải pháp. Chỉ có kênh tương ứng với lớp dự đoán được giữ; những kênh khác bị bỏ qua. Điều này tách biệt dự đoán mặt nạ từ phân loại.
+Đối với mỗi khu vực ứng cử sau RoIAlign, ẩn chứa là mạng lưới toàn khối nhỏ (Full Convolutional Network,FCN): bốn khối 3x3 卷、 một khối 2 lần ngược khối, và cuối cùng là 1x1 卷积, trong`28x28`分辨率下产生 `num_classes`个输出通道. Chỉ giữ lại dự đoán phân loại đối với các đường lối, bỏ qua các đường lối khác.
 
-Hãy lấy mẫu mặt nạ 28x28 với kích thước pixel ban đầu của đề xuất để tạo ra mặt nạ nhị phân cuối cùng.
+Đặt 28x28 掩码 trên mẫu đến kích thước hình ảnh ban đầu của khu vực ứng cử viên, nhận được kết quả 2 掩码.
 
-### Khối thối
+### 损失(Khối mất)
 
-Mask R-CNN có bốn lỗ cộng lại:
+Mask R-CNN sẽ mất thêm 5 phần:
 
+```math
+L = L_{\text{rpn\_cls}} + L_{\text{rpn\_box}} + L_{\text{box\_cls}} + L_{\text{box\_reg}} + L_{\text{mask}}
 ```
-L = L_rpn_cls + L_rpn_box + L_box_cls + L_box_reg + L_mask
-```
 
-- `L_rpn_cls`- `L_rpn_box` đối tượng + hộp lùi lại cho các đề xuất RPN.
-- `L_box_cls` sự phân loại chéo trên các lớp (C+1) (bao gồm cả nền) trên phân loại đầu.
-- `L_box_reg` L1 mịn trên hộp đầu tinh tế.
-- `L_mask` Binary cross-entropy trên mỗi pixel trên đầu ra mặt nạ 28x28.
+- `L_rpn_cls``L_rpn_box`: RPN 候选区的目标存在性与框归归损失──
+- `L_box_cls`: nhiệm vụ đầu phân loại trong chứa bối cảnh (C+1) 类上计算的交叉──
+- `L_box_reg`: nhiệm vụ đầu khung chi tiết của sự bình thường L1 损失
+- `L_mask`:28x28 掩码输出 trên từng hình ảnh
 
-Mỗi lỗ có trọng lượng mặc định riêng của nó; thực hiện torchvision phơi bày chúng như các lập luận nhà xây dựng.
+Mỗi lỗ có quyền mặc định, torchvision 实现将其作为构建函数参数暴露.
 
-### Phương thức đầu ra
+### 输出格式(Phương thức đầu ra)
 
-`torchvision.models.detection.maskrcnn_resnet50_fpn_v2`trả lại một danh sách các dict, một cho mỗi hình ảnh:
+`torchvision.models.detection.maskrcnn_resnet50_fpn_v2`返回字典列表,每张图像对应一个字典:
 
 ```
 {
-    "boxes":  (N, 4) in (x1, y1, x2, y2) pixel coordinates,
-    "labels": (N,) class IDs, 0 = background so indices are 1-based,
-    "scores": (N,) confidence scores,
-    "masks":  (N, 1, H, W) float masks in [0, 1] — threshold at 0.5 for binary,
+    "boxes":  (N, 4)，(x1, y1, x2, y2) 像素坐标，
+    "labels": (N,) 类别 ID，0 = 背景，因此索引从 1 开始，
+    "scores": (N,) 置信度分数，
+    "masks":  (N, 1, H, W)，[0, 1] 内的浮点掩码，以 0.5 为阈值转为二值，
 }
 ```
 
-Mặt nạ đã có độ phân giải đầy đủ.
+掩码已是整幅图像的分辨率──28x28 检测头输出已在内部上采样──
 
 ```figure
 cv3-roialign-sampling
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Định hướng từ đầu
+### 第 1 步: Từ零实现 RoIAlign(Step 1: RoIAlign từ đầu)
 
-Đây là một thành phần của Mask R-CNN dễ hiểu hơn là mã so với văn bản.
+Đây là một bộ phận của R-CNN Mask có thể dễ hiểu hơn so với văn bản.
 
 ```python
 import torch
@@ -150,9 +150,9 @@ def roi_align_single(feature, box, output_size=7, spatial_scale=1 / 16.0):
     return sampled.squeeze(0)
 ```
 
-Mỗi số ở vị trí mẫu bằng hai tuyến, không tròn, không lượng hóa, không giảm gradient.
+Mỗi số lượng đều đến từ vị trí có tính hai chiều không lấy cả không đo, cũng không mất độ.
 
-### Bước 2: So sánh với RoIAlign của torchvision
+### 第 2 步: 与火视的 RoIAlign 比较(Step 2: So sánh với火视的 RoIAlign)
 
 ```python
 from torchvision.ops import roi_align
@@ -168,9 +168,9 @@ print(f"shape theirs: {tuple(theirs.shape)}")
 print(f"max|diff|:    {(ours - theirs).abs().max().item():.3e}")
 ```
 
-Với `sampling_ratio=1`và `aligned=True`, hai người phù hợp với bên trong `1e-5`- Tôi không biết.
+设置 `sampling_ratio=1`和 `aligned=True`时,两者差差在 `1e-5`Trong
 
-### Bước 3: Lắp một mặt nạ R-CNN được huấn luyện trước
+### 第 3 步:加载预训练 Mask R-CNN(Bước 3: Lắp một Mask R-CNN được huấn luyện trước)
 
 ```python
 import torch
@@ -182,9 +182,9 @@ print(f"params: {sum(p.numel() for p in model.parameters()):,}")
 print(f"classes (including background): {len(model.roi_heads.box_predictor.cls_score.out_features * [0])}")
 ```
 
-Các tham số 46M, 91 lớp (COCO). lớp đầu tiên (id 0) là nền; mọi thứ mô hình thực sự phát hiện bắt đầu từ id 1.
+4,600.000参数,91 类(COCO)。第一类 ID 0 是背景,模型实际检测的类别从 ID 1 开始──
 
-### Bước 4: Đi kết luận
+### 第 4 步:运行推理(Bước 4: Đi kết luận)
 
 ```python
 with torch.no_grad():
@@ -197,15 +197,15 @@ print(f"scores: {tuple(p['scores'].shape)}")
 print(f"masks:  {tuple(p['masks'].shape)}")
 ```
 
-Tăngtor mặt nạ là hình dạng`(N, 1, H, W)`. Khoảng 0,5 để có được một mặt nạ nhị phân cho mỗi đối tượng:
+掩码张量形状为 `(N, 1, H, W)` Với 0,5  giá trị, nhận được 2  giá trị của mỗi vật thể:
 
 ```python
 binary_masks = (p['masks'] > 0.5).squeeze(1)  # (N, H, W) boolean
 ```
 
-### Bước 5: Thay đổi đầu cho một class count tùy chỉnh
+### 第 5 步:为自定义类别数替换任务头(Bước 5: Thay đổi các đầu cho một con số lớp tùy chỉnh)
 
-Công thức điều chỉnh tinh tế phổ biến: sử dụng lại xương sống, FPN và RPN; thay thế hai đầu phân loại.
+常见微调配方是复用骨干、FPN 和 RPN, thay thế hai phân loại nhiệm vụ.
 
 ```python
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
@@ -224,11 +224,11 @@ custom = build_custom_maskrcnn(num_classes=5)
 print(f"custom cls_score.out_features: {custom.roi_heads.box_predictor.cls_score.out_features}")
 ```
 
-`num_classes`phải bao gồm lớp nền, vì vậy một tập dữ liệu với 4 lớp đối tượng sử dụng `num_classes=5`- Tôi không biết.
+`num_classes`必须包含背景类, vì vậy có 4 loại vật liệu sử dụng tập hợp dữ liệu `num_classes=5`
 
-### Bước 6: Giữ những gì không cần huấn luyện
+### 第 6 步:结不需要训练的部分(Bước 6: Đóng băng những gì không cần đào tạo)
 
-Trong các tập dữ liệu nhỏ, đóng băng xương sống và FPN. Chỉ có đối tượng RPN + hồi quy và hai đầu học.
+小数据集上结骨干和FPN, chỉ học RPN 目标存在性与归归,以及两个任务头
 
 ```python
 def freeze_backbone_and_fpn(model):
@@ -244,11 +244,11 @@ trainable = sum(p.numel() for p in custom.parameters() if p.requires_grad)
 print(f"trainable after freeze: {trainable:,}")
 ```
 
-Trong bộ dữ liệu 500 hình ảnh, đây là sự khác biệt giữa sự hội tụ và quá phù hợp.
+Trong chỉ 500 hình ảnh, nó quyết định mô hình có được nhận được bình thường hay không.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Loop đào tạo đầy đủ cho Mask R-CNN trong torchvision là 40 dòng và không thay đổi đáng kể giữa các nhiệm vụ  trao đổi tập dữ liệu và đi.
+Trình tập tập toàn bộ của R-CNN dài 40 行, các nhiệm vụ khác nhau không thay đổi, thay đổi tập dữ liệu là có thể sử dụng:
 
 ```python
 def train_step(model, images, targets, optimizer):
@@ -261,39 +261,39 @@ def train_step(model, images, targets, optimizer):
     return {k: v.item() for k, v in loss_dict.items()}
 ```
 
-- `targets`danh sách phải có các chữ cái mỗi hình ảnh với `boxes`- `labels`, và`masks`(đúng như `(num_instances, H, W)`mô hình trả lại một dict của bốn lỗ trong quá trình đào tạo và một danh sách dự đoán trong eval, được nhấn vào `model.training`- Tôi không biết.
+`targets`Danh sách phải bao gồm từng hình ảnh,带有`boxes``labels`和 `masks`, trong đó là ẩn chứa`(num_instances, H, W)`二值张量──模型根据 `model.training`, training时返回五项损失字典,评估时返回预测列表──
 
-- `pycocotools`evaluator tạo ra mAP@IoU=0.5:0.95 cả cho các hộp và cho mặt nạ; bạn cần cả hai số để biết liệu đầu hộp hay đầu mặt nạ là nút thắt.
+`pycocotools`评估器 đồng thời xuất khung và ẩn chứa của mAP@IoU=0.5:0.95; phải xem hai số giá trị, để biết là chai  ở biên giới khung đầu hay ẩn chứa đầu.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-instance-vs-semantic-router.md` một lời nhắc hỏi đặt ba câu hỏi và chọn ví dụ vs ngữ nghĩa vs toàn quan tính cộng với mô hình chính xác để bắt đầu.
-- `outputs/skill-mask-rcnn-head-swapper.md` một kỹ năng tạo ra 10 dòng mã để thay đổi đầu trên bất kỳ mô hình phát hiện đèn pin, do các mới `num_classes`- Tôi không biết.
+- `outputs/prompt-instance-vs-semantic-router.md`: đưa ra ba vấn đề, chọn thí dụ, ngữ义 hoặc toàn cảnh chia, và đưa ra các lời khuyên cụ thể cho mô hình bắt đầu.
+- `outputs/skill-mask-rcnn-head-swapper.md`: Đặt mới `num_classes`, để xem ngọn đuốc tùy chọn 检测模型生成十行任务头替代代代码的技能──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Kiểm tra RoIAlign của bạn chống lại `torchvision.ops.roi_align`trên 100 hộp ngẫu nhiên. báo cáo sự khác biệt tuyệt đối tối đa. Ngoài ra chạy RoIPool (hành vi trước năm 2017) và hiển thị nó phân biệt bằng ~ 1-2 phích số bản đồ tính năng trên các hộp gần biên giới.
-2. **(Medium)**- Đúng rồi.`maskrcnn_resnet50_fpn_v2`trên một bộ dữ liệu tùy chỉnh 50 hình ảnh (bất kỳ hai lớp: bóng, cá, hố, logo).
-3. **(Hard)**Thay thế đầu mặt nạ của Mask R-CNN bằng một cái dự đoán ở 56x56 thay vì 28x28. đo mAP@IoU = 0,75 trước và sau. Giải thích tại sao lợi nhuận (hoặc thiếu một) phù hợp với sự đổi giá biên giới-sự chính xác / bộ nhớ dự kiến.
+1. **（简单）**Trong 100 khung tự động, sẽ làm cho bạn phù hợp với RoIA`torchvision.ops.roi_align`So sánh, báo cáo lớn nhất đối với sự khác biệt.
+2. **（中等）**Trong tập dữ liệu tự định nghĩa chứa 50张 hình ảnh`maskrcnn_resnet50_fpn_v2`,任选两类,例如气球、鱼、路面坑洞、标志──结骨干,训练 20轮次,报告掩码 AP@0.5──
+3. **（困难）**Để làm cho mặt nạ R-CNN  ẩn đầu từ 28x28  thay đổi thành 56x56  dự đoán.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Mask R-CNN | "Detection plus masks" | Faster R-CNN + a small FCN head that predicts a 28x28 mask per proposal per class |
-| FPN | "Feature pyramid" | Top-down + lateral connections that give every stride level C channels of semantic-rich features |
-| RPN | "Region proposer" | A small conv head that produces ~1000 object/no-object proposals per image |
-| RoIAlign | "No-rounding crop" | Bilinearly samples a fixed-size feature grid from any float-coordinate box |
-| RoIPool | "Pre-2017 crop" | Same purpose as RoIAlign but rounds box coordinates; obsolete |
-| Mask AP | "Instance mAP" | Average precision computed with mask IoU instead of box IoU; the COCO instance segmentation metric |
-| Binary mask head | "Per-class mask" | Predicts one binary mask per class for each proposal; only the predicted class's channel is kept |
-| Background class | "Class 0" | The catch-all "no object" class; indices for real classes start at 1 |
+| Mask R-CNN | “检测加掩码” | Faster R-CNN 加小型 FCN 头，为每个候选区域的每一类预测 28x28 掩码 |
+| 特征金字塔网络（FPN） | “特征金字塔” | 自顶向下与横向连接，使每个步幅层级都有 C 通道的丰富语义特征 |
+| 区域候选网络（RPN） | “区域提议器” | 每张图像产生约 1000 个目标/无目标候选区域的小型卷积头 |
+| 感兴趣区域对齐（RoIAlign） | “不取整的裁剪” | 从任意浮点坐标框中双线性采样固定尺寸的特征网格 |
+| 感兴趣区域池化（RoIPool） | “2017 年前的裁剪” | 与 RoIAlign 目的相同，但对框坐标取整，已过时 |
+| 掩码平均精度（Mask AP） | “实例 mAP” | 用掩码 IoU 而非框 IoU 计算平均精度，是 COCO 实例分割指标 |
+| 二值掩码头（Binary mask head） | “逐类别掩码” | 为每个候选区域的每一类预测二值掩码，只保留预测类别通道 |
+| 背景类（Background class） | “类别 0” | 统一表示“无目标”的类别，真实类别索引从 1 开始 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Mask R-CNN (He et al., 2017)](https://arxiv.org/abs/1703.06870) bài báo; phần 3 về RoIAlign là bài đọc quan trọng
-- [FPN: Feature Pyramid Networks (Lin et al., 2017)](https://arxiv.org/abs/1612.03144) giấy FPN; mọi máy dò hiện đại sử dụng nó
-- [torchvision Mask R-CNN tutorial](https://pytorch.org/tutorials/intermediate/torchvision_tutorial.html) tham chiếu cho vòng tròn điều chỉnh tinh tế
-- [Detectron2 model zoo](https://github.com/facebookresearch/detectron2/blob/main/MODEL_ZOO.md) Các thiết kế sản xuất với trọng lượng được đào tạo cho hầu hết các biến thể phát hiện và phân đoạn
+- [Mask R-CNN（He 等，2017）](https://arxiv.org/abs/1703.06870):原始论文,第 3 节 RoIAlign 是重点
+- [FPN：特征金字塔网络（Lin 等，2017）](https://arxiv.org/abs/1612.03144):FPN 论文,现代检测器都使用它
+- [torchvision Mask R-CNN 教程](https://pytorch.org/tutorials/intermediate/torchvision_tutorial.html): 微调循环参考
+- [Detectron2 模型库](https://github.com/facebookresearch/detectron2/blob/main/MODEL_ZOO.md): Hầu hết các biến thể kiểm tra và phân chia sản xuất thực hiện và đào tạo quyền trọng lượng

@@ -1,113 +1,115 @@
-# Độ sâu đơn phương & Đánh giá hình học
+# 单目深度与几何估计 (Tương toán độ sâu đơn và hình học)
 
-> Bản đồ độ sâu là một hình ảnh một kênh mà mỗi pixel là khoảng cách từ máy ảnh. Dự đoán nó từ một khung RGB đã không thể được thực hiện mà không có stereo hoặc LiDAR. Năm 2026, một bộ mã hóa ViT đóng băng cộng với một đầu nhẹ sẽ đạt được trong vài phần trăm của sự thật mặt đất.
+> Hình độ sâu là hình ảnh một đường, mỗi hình ảnh biểu hiện khoảng cách của camera. Trong quá khứ, không có hình ảnh trực tiếp hoặc radar laser.
 
 **Type:** Build + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised Vision), Phase 4 Lesson 07 (U-Net)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 4 第 14 课（ViT）、阶段 4 第 17 课（自监督视觉）、阶段 4 第 07 课（U-Net）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Sự phân biệt độ sâu tương đối và độ sâu métric và trạng thái mà mỗi mô hình sản xuất (MiDaS, Marigold, Depth Anything V3, ZoeDepth) giải quyết
-- Sử dụng độ sâu bất cứ điều gì V3 (DINOv2 backbone) để dự đoán độ sâu cho hình ảnh độc lập tùy ý mà không có hiệu chuẩn
-- Giải thích tại sao độ sâu đơn hình hoạt động từ một hình ảnh duy nhất (số quan điểm, độ nghiêng kết cấu, tiền lệ học) và điều gì nó không thể phục hồi (sự quy mô tuyệt đối, hình học bị che)
-- Tăng phát hiện 2D đến các điểm 3D bằng cách sử dụng bản đồ độ sâu và nội tại của máy ảnh pinhole
+- 区分相对深度与度量深度, chỉ ra các mô hình sản xuất
+- Sử dụng dựa trên DINOv2 骨干网络  Độ sâu bất cứ điều gì V3, không cần thiết để xác định hoặc dự đoán độ sâu của bất kỳ hình ảnh đơn 张
+- Giải thích tại sao hình ảnh đơn có thể hỗ trợ ước tính độ sâu đơn, bao gồm cả đường dẫn qua đường dẫn, độ hình dạng và kinh nghiệm trước khi học, cũng như nội dung không thể phục hồi, bao gồm cả quy mô tuyệt đối và hình học bị che phủ
+- Thông qua hình ảnh sâu và ống kính trong cơ quan, sẽ nâng cấp kiểm tra hai chiều lên ba điểm
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Độ sâu là trục thiếu trong tầm nhìn máy tính 2D. Với RGB, bạn biết mọi thứ xuất hiện ở vị trí hình ảnh; bạn không biết chúng ở xa như thế nào.
+Độ sâu là một hệ thống không có tầm nhìn của máy tính hai chiều. Với RGB, bạn biết mọi thứ xuất hiện ở vị trí nào trên hình ảnh, nhưng không biết có bao nhiêu.
 
-Đánh giá độ sâu đơn  dự đoán độ sâu từ một khung RGB  được sử dụng để tạo ra đầu ra mờ, không đáng tin cậy. Đến năm 2026, các bộ mã hóa được đào tạo trước đã thay đổi điều này: Depth Anything V3 sử dụng xương sống DINOv2 đóng băng và sản xuất bản đồ độ sâu phổ biến trên các lĩnh vực nội thất, ngoài trời, y tế và vệ tinh. Marigold tái định hình độ sâu như là một vấn đề phân tán điều kiện. ZoeDepth lùi lại khoảng cách chính xác.
+单目深度估计 (单目深度估计) 单目深度估计 (单目深度估计), tức từ单 RGB 预测深度,过去输出模糊且不可靠. Đến năm 2026, các bộ lập trình dự kiến lớn đã thay đổi điều này: Depth Anything V3 sử dụng kết结的 DINOv2 骨干网络,生成能泛化到室内、室外、医疗和卫星领域的深度图.
 
-Độ sâu cũng là cầu nối giữa phát hiện 2D và hiểu biết 3D: nhân các pixel của một hộp phát hiện bằng độ sâu và bạn nâng đối tượng 2D lên thành một đám mây điểm 3D. Đó là lõi của mọi hệ thống che giấu AR, mọi đường ống dẫn tránh trở ngại và mọi robot "tăng tách".
+Độ sâu cũng là một cầu nối giữa kiểm tra hai chiều và hiểu biết ba chiều: sẽ làm cho hình ảnh của khung kiểm tra nhân bằng độ sâu, để có thể nâng cao các đối tượng hai chiều lên ba điểm.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Tâm độ tương đối đối với độ sâu métric
+### 相对深度与度度深度 (Tình tương đối với độ sâu mét)
 
-- **Relative depth** được ra lệnh `z`"Pixel A gần hơn so với pixel B, nhưng tỷ lệ khoảng cách không được neo với mét".
-- **Metric depth** khoảng cách tuyệt đối trong mét từ máy ảnh.
+- **相对深度（Relative Depth）**Có thứ tự nhưng không có đơn vị thực tế`z`Giá trị A so với B gần, nhưng tỷ lệ khoảng cách không xác định.
+- **度量深度（Metric Depth）**: Em chỉ ra khoảng cách tuyệt đối của máy ảnh, yêu cầu mô hình học được mối quan hệ thống giữa đường dẫn hình ảnh và khoảng cách thực.
 
-MiDaS và Depth Anything V3 tạo ra độ sâu tương đối. Marigold tạo ra độ sâu tương đối. ZoeDepth, UniDepth và Metric3D tạo ra độ sâu métric.
+MiDaS、Đường độ bất cứ thứ gì V3 和 Marigold 生成相对深度──ZoeDepth、UniDepth 和 Metric3D 生成度量深度──度模型对相机内参敏感,相对模型则不是──
 
-### Mô hình mã hóa-chế vị mã hóa
+### 编码器解码器模式(Phương thức mã hóa-bẻ decoder)
 
 ```mermaid
 flowchart LR
-    IMG["Image (H x W x 3)"] --> ENC["Frozen ViT encoder<br/>(DINOv2 / DINOv3)"]
-    ENC --> FEATS["Dense features<br/>(H/14, W/14, d)"]
-    FEATS --> DEC["Depth decoder<br/>(conv upsampler,<br/>DPT-style)"]
-    DEC --> DEPTH["Depth map<br/>(H, W, 1)"]
+    IMG["图像 (H x W x 3)"] --> ENC["冻结 ViT 编码器<br/>(DINOv2 / DINOv3)"]
+    ENC --> FEATS["密集特征<br/>(H/14, W/14, d)"]
+    FEATS --> DEC["深度解码器<br/>（卷积上采样器，<br/>DPT 风格）"]
+    DEC --> DEPTH["深度图<br/>(H, W, 1)"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style DEC fill:#fef3c7,stroke:#d97706
     style DEPTH fill:#dcfce7,stroke:#16a34a
 ```
 
-Depth Anything V3 đóng băng bộ mã hóa và chỉ đào tạo bộ mã hóa kiểu DPT. Bộ mã hóa cung cấp các tính năng phong phú; bộ mã hóa liên kết chúng trở lại độ phân giải hình ảnh và giảm độ sâu.
+Độ sâu bất cứ điều gì V3 结编码器,仅训密预测 Transformer(Density Prediction Transformer,DPT)风格解码器──编码器提供丰富特征,解码器将插值回图像分辨率并回归深度──
 
-### Tại sao một hình ảnh duy nhất tạo ra độ sâu
+### Tại sao một bức ảnh đơn lẻ cũng có thể tạo ra độ sâu (Why a single image produces depth at all)
 
-Một hình ảnh 2D chứa nhiều tín hiệu đơn hình tương quan với độ sâu:
+Các hình ảnh hai chiều chứa nhiều chỉ dẫn liên quan đến độ sâu:
 
-- **Perspective** Các đường song song trong 3D hội tụ trong 2D.
-- **Texture gradient** bề mặt xa có kết cấu nhỏ hơn, dày đặc hơn.
-- **Occlusion order** Các vật thể gần hơn che giấu những vật thể xa hơn.
-- **Size constancy** các vật thể được biết (các chiếc xe hơi, con người) cho phép quy mô gần như.
-- **Atmospheric perspective** Các vật thể xa trông mờ hơn và xanh hơn trong cảnh ngoài trời.
+- **透视（Perspective）**: 3 chiều trong đường平行线在二维中会聚──
+- **纹理梯度（Texture Gradient）**: xa trên bề mặt纹理更小,更密.
+- **遮挡顺序（Occlusion Order）**: gần đối tượng 遮远 đối tượng
+- **大小恒常性（Size Constancy）**: xe hơi, người, vật thể đã biết cung cấp các thước đo gần như.
+- **大气透视（Atmospheric Perspective）**Trong phòng bên ngoài, đối tượng xuất hiện rõ hơn, hơn màu xanh dương.
 
-Một ViT được đào tạo trên hàng tỷ hình ảnh nội bộ hóa các tín hiệu này. Với đủ dữ liệu và xương sống mạnh mẽ, độ sâu đơn hình đạt độ chính xác hợp lý mà không cần bất kỳ giám sát 3D rõ ràng.
+Trong hàng tỷ hình ảnh được đào tạo, ViT sẽ kết hợp các đường dẫn này. Có đầy đủ dữ liệu và mạng lưới xương rồng mạnh mẽ, ngay cả khi không có giám sát rõ ràng, độ sâu đơn lẻ cũng có thể đạt được tỷ lệ chính xác hợp lý.
 
-### Độ sâu đơn hình không thể làm gì
+### 单目深度无法做到什么 (Điều mà độ sâu đơn phương không thể làm)
 
-- **Absolute metric scale**Không có nội tại hoặc một đối tượng được biết trong hiện trường. mạng có thể dự đoán "cốc là hai lần xa hơn muỗng" mà không biết liệu cốc là 1 m hoặc 10 m xa.
-- **Occluded geometry** mặt sau của một chiếc ghế không thể nhìn thấy và không thể suy luận đáng tin cậy.
-- **Truly untextured / reflective surfaces** gương, kính, tường đồng nhất.
+- Khôi phục trong trường hợp không có vật thể được biết đến trong không gian hoặc cảnh**绝对度量尺度（Absolute Metric Scale）**网络能预测 杯距离是子的两倍,不知道杯在1米还是10米外
+-  Khôi phục**被遮挡几何（Occluded Geometry）**Không nhìn thấy mặt ghế, không thể tin cậy đoán.
+- 处理**完全无纹理或反光表面（Untextured / Reflective Surfaces）**Ví dụ như gương, kính, tường, kết nối.
 
-### Độ sâu bất cứ điều gì V3 vào năm 2026
+### 2026 年的 Depth Anything V3 ((Đâu sâu bất cứ điều gì V3 vào năm 2026)
 
-- Vanilla DINOv2 ViT-L/14 như một bộ mã hóa (đóng).
-- DPT decoder.
-- Được đào tạo trên các cặp hình ảnh được đặt từ nhiều nguồn khác nhau (không cần giám sát độ sâu rõ ràng ngoài sự nhất quán quang học).
-- Dự đoán hình học không gian phù hợp từ **an arbitrary number of visual inputs, with or without known camera poses**- Tôi không biết.
-- SOTA trên độ sâu đơn hình, hình học bất kỳ quan sát, hình ảnh hiển thị, camera định hình ước tính.
+- Sử dụng bình thường DINOv2 ViT-L/14 作为结编码器──
+- Sử dụng DPT 解码器
+- Trong các hình ảnh từ nhiều nguồn, không cần phải giám sát độ sâu rõ ràng ngoài sự phù hợp của độ sáng.
+- Từ**任意数量的视觉输入预测空间一致的几何，无论是否已知相机位姿**
+- Trong một góc độ sâu, bất kỳ quan điểm nào, hình ảnh và hình ảnh ảnh định vị được đánh giá đạt được mức độ tiên tiến nhất.
 
-Đây là mô hình để gọi khi bạn cần độ sâu vào năm 2026.
+Đây là mô hình có thể được kết nối trực tiếp khi cần độ sâu vào năm 2026
 
-### Marigold  phân tán cho độ sâu
+### Marigold: dùng mở rộng ước tính độ sâu
 
-Marigold (Ke et al., CVPR 2024) tái định hình ước tính độ sâu như là sự phân tán hình ảnh theo điều kiện. Điều kiện: RGB. Mục tiêu: bản đồ độ sâu. Sử dụng một U-Net Stable Diffusion 2 được đào tạo trước như là xương sống. Bản đồ độ sâu sản xuất là đặc biệt sắc ở ranh giới đối tượng. Trade-off: suy luận chậm hơn so với các mô hình cấp dữ liệu (10-50 bước từ chối).
+Marigold(Ke 等,CVPR 2024) sẽ định giá độ sâu để xây dựng lại điều kiện để hình ảnh mở rộng, điều kiện là RGB, mục tiêu là hình ảnh độ sâu. Nó được đào tạo trước đó với Stable Diffusion 2 U-Net cho mạng lưới xương, sản xuất hình ảnh độ sâu của đối tượng biên giới ngoài rõ ràng.
 
-### Bản chất và máy ảnh lỗ vít
+### 内参与针孔相机(Tầm nội tâm và máy ảnh lỗ vít)
 
-Để nâng một pixel `(u, v)`với độ sâu `d`đến một điểm 3D `(X, Y, Z)`trong các tọa độ máy ảnh:
+Để sâu hơn`d`                 `(u, v)`提升为相机坐标系中的三维点 `(X, Y, Z)`- Có thể là:
 
+```math
+\begin{aligned}
+f_x, f_y, c_x, c_y &= \text{camera intrinsics} \\
+X &= (u - c_x) \cdot d / f_x \\
+Y &= (v - c_y) \cdot d / f_y \\
+Z &= d
+\end{aligned}
 ```
-fx, fy, cx, cy = camera intrinsics
-X = (u - cx) * d / fx
-Y = (v - cy) * d / fy
-Z = d
-```
 
-Bản chất đến từ siêu dữ liệu EXIF, một mô hình hiệu chuẩn hoặc một ước tính bản chất đơn (Perspective Fields, UniDepth).
+Nội dung từ định dạng tập tin hình ảnh có thể trao đổi (Exchangeable Image File Format, EXIF) (元数据、标定图案或单目内参估计器, ví dụ như Perspective Fields、UniDepth。没有内参时,也可假设 6070° 视场角, Field of View,FOV)并将主点设在图像中心来染点云──可用于可视化,但不适合测量──
 
-### Đánh giá
+### 评估(Học xét)
 
-Hai chỉ số tiêu chuẩn:
+Hai tiêu chuẩn chỉ số:
 
-- **AbsRel**(sự sai lầm tương đối tuyệt đối): `mean(|d_pred - d_gt| / d_gt)`Tối thấp hơn là tốt hơn. 0,05-0,1 cho các mô hình sản xuất.
-- **delta < 1.25**(sự chính xác ngưỡng): phần nhỏ của các pixel nơi `max(d_pred/d_gt, d_gt/d_pred) < 1.25`Tăng hơn thì tốt hơn. 0,9+ cho SOTA.
+- **绝对相对误差（Absolute Relative Error，AbsRel）**- Có thể là:`mean(|d_pred - d_gt| / d_gt)`, càng thấp càng tốt, mô hình sản xuất thường là 0.050.1
+- **delta < 1.25（阈值准确率（Threshold Accuracy））**:满足 `max(d_pred/d_gt, d_gt/d_pred) < 1.25`Ưu điểm của hình ảnh, càng cao càng tốt, SOTA  vượt quá 0,9 ⋅
 
-Đối với độ sâu tương đối (Depth Anything V3, MiDaS), đánh giá sử dụng các phiên bản không biến đổi quy mô và chuyển động của cả hai số liệu.
+Đối với độ sâu tương đối với độ sâu bất cứ điều gì V3  MiDaS), đánh giá sử dụng hai chỉ số này với các phương pháp đo lường và chuyển biến không thay đổi.
 
 ```figure
 depth-sweep
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Métric độ sâu
+### 第 1 步:深度指标(Bước 1: Métric độ)
 
 ```python
 import torch
@@ -127,11 +129,11 @@ def delta_accuracy(pred, target, threshold=1.25, mask=None):
     return (ratio < threshold).float().mean().item()
 ```
 
-Luôn che dấu các pixel độ sâu không hợp lệ (không, NaN, bão hòa) trước khi đánh giá.
+评估前始终屏蔽无效深度像素, bao gồm零值、非数(NaN) 和和值──
 
-### Bước 2: Định hướng quy mô và chuyển động
+### 第 2 步:尺度与偏移对齐 (Phase 2: Lớp nối quy mô và chuyển động)
 
-Đối với các mô hình độ sâu tương đối, hãy sắp xếp dự đoán với sự thật cơ bản trước khi tính toán métrics.`a * pred + b = target`- Có thể là:
+Đối với mô hình độ sâu tương đối, chỉ số tính toán trước tiên sẽ dự đoán với giá trị thực đối với nhau.`a * pred + b = target` tiến hành tối thiểu 2乘拟合:
 
 ```python
 def align_scale_shift(pred, target, mask=None):
@@ -147,9 +149,9 @@ def align_scale_shift(pred, target, mask=None):
     return a * pred + b
 ```
 
-Đi chạy`align_scale_shift`trước đây`abs_rel_error`khi đánh giá MiDaS / Depth Anything.
+评估 MiDaS / Depth Bất cứ điều gì 时,先运行 `align_scale_shift`,再运行 `abs_rel_error`
 
-### Bước 3: Tăng độ sâu lên một đám mây điểm
+### 第 3 步:将深度提升为点云(Bước 3: nâng độ sâu lên một đám mây điểm)
 
 ```python
 import numpy as np
@@ -170,9 +172,9 @@ pc = depth_to_point_cloud(depth, intr)
 print(f"point cloud shape: {pc.shape}  (H, W, 3)")
 ```
 
-Một chức năng, mỗi ứng dụng được nâng 3D. Xuất khẩu đám mây điểm đến `.ply`và mở trong MeshLab hoặc CloudCompare.
+Một hàm có thể phục vụ các ứng dụng nâng cao khác nhau.`.ply`, dùng MeshLab hoặc CloudCompare 打开。
 
-### Bước 4: Kiểm tra khói với cảnh độ sâu tổng hợp
+### 第 4 步:用合成深度场景做冒烟测试(Bước 4: Kiểm tra khói với một cảnh sâu tổng hợp)
 
 ```python
 def synthetic_depth(size=96):
@@ -192,70 +194,70 @@ print(f"before align  absRel = {abs_rel_error(pred, gt):.3f}")
 print(f"after align   absRel = {abs_rel_error(aligned, gt):.3f}")
 ```
 
-### Bước 5: Độ sâu bất cứ điều gì sử dụng V3 (chỉ dẫn)
+### 步骤 5:Thực thẳm bất cứ điều gì V2 用法(参考)
 
 ```python
-import torch
+import numpy as np
 from transformers import pipeline
 from PIL import Image
 
-pipe = pipeline(task="depth-estimation", model="LiheYoung/depth-anything-v2-large")
+pipe = pipeline(task="depth-estimation", model="depth-anything/Depth-Anything-V2-Large-hf")
 
 image = Image.open("street.jpg").convert("RGB")
 out = pipe(image)
 depth_np = np.array(out["depth"])
 ```
 
-Ba dòng.`out["depth"]`là một PIL thang xám; chuyển đổi thành numpy cho toán học. Đối với Depth Anything V3 cụ thể, thay đổi ID mô hình một khi được phát hành; API không thay đổi.
+Chỉ cần đi thôi.`out["depth"]`Đây là hình ảnh PIL 灰度, cần chuyển thành NumPy 数组后再进行数学运算.`depth_anything_3`包:`DepthAnything3.from_pretrained("depth-anything/DA3MONO-LARGE")`Lưu ý về mô hình sâu đơn`model.inference(images).depth`返回形状为 `[N, H, W]`                                                                                                                                                                                                                                                              
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Depth Anything V3**(Meta AI / ByteDance, 2024-2026)  mặc định cho độ sâu tương đối. mô hình viT lớn nhanh nhất trong sản xuất.
-- **Marigold**(ETH, 2024)  chất lượng thị giác cao nhất, suy luận chậm.
-- **UniDepth**(ETH, 2024)  độ sâu métric với ước tính nội tại của máy ảnh.
-- **ZoeDepth**(Intel, 2023)  độ sâu mét; cũ hơn, vẫn đáng tin cậy.
-- **MiDaS v3.1** di sản nhưng ổn định; điểm cơ sở tốt để so sánh.
+- **Depth Anything V3**(Meta AI / ByteDance,20242026): tương đối với quy trình định sâu, sản xuất tốc độ nhanh nhất ViT-lớn 骨干网络模型──
+- **Marigold**(ETH,2024): 视觉质量最高,推理较慢.
+- **UniDepth**(ETH,2024): đồng thời ước tính độ sâu của thước đo với các pha cơ trong参.
+- **ZoeDepth**(Intel,2023): mô hình độ sâu, cũ hơn nhưng vẫn đáng tin cậy.
+- **MiDaS v3.1**: sớm hơn nhưng ổn định, là tốt so với cơ sở.
 
-Mô hình tích hợp điển hình:
+典型集成模式:
 
-1. RGB frame đến.
-2. Mô hình độ sâu tạo ra bản đồ độ sâu.
-3. Máy phát hiện tạo ra hộp.
-4. Lift hộp trung tâm thông qua độ sâu đến 3D; hợp nhất với đám mây điểm nếu có sẵn.
-5. Hậu: Khóa AR, lập kế hoạch đường, ước tính kích thước đối tượng, thay thế âm thanh.
+1. 接收 RGB ──
+2. Mô hình độ sâu tạo ra hình ảnh độ sâu.
+3. 检测器生成边界框──
+4. 通过深度将边界框中心升升至三维;若有点云则合并──
+5. 下游应用:AR 遮、路径规划、对象尺寸估计、替代立体视觉──
 
-Để sử dụng thời gian thực, Depth Anything V2 Small (INT8 lượng hóa) đạt ~ 30 fps trên GPU tiêu dùng ở 518x518.
+Đối với sử dụng thực thời gian, Int8  định lượng Độ sâu bất cứ điều gì V2 nhỏ trong tiêu thụ cấp GPU trên 518x518 phân giải xuống có thể đạt được khoảng mỗi giây 30 ──
 
-## Chuyển nó
+## 交付产物(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-depth-model-picker.md` chọn giữa Depth Anything V3, Marigold, UniDepth, MiDaS cho thời gian trễ, metric-vs-relative need, và kiểu cảnh.
-- `outputs/skill-depth-to-pointcloud.md` một kỹ năng xây dựng đám mây điểm từ các bản đồ độ sâu với xử lý nội tại chính xác và xuất khẩu đến `.ply`- Tôi không biết.
+- `outputs/prompt-depth-model-picker.md`Theo độ chậm, độ đo hoặc so với nhu cầu độ sâu và kiểu cảnh, chọn độ sâu bất cứ điều gì V3、Marigold、UniDepth hoặc MiDaS。
+- `outputs/skill-depth-to-pointcloud.md`Từ kỹ năng xây dựng điểm sâu, xử lý đúng trong`.ply`
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Chạy độ sâu bất cứ điều gì V2 trên bất kỳ 10 hình ảnh của bàn của bạn. Giữ độ sâu như PNGs thang xám và kiểm tra. Xác định một đối tượng có độ sâu dự đoán sai và giải thích tại sao các tín hiệu đơn hình thất bại.
-2. **(Medium)**Với RGB + độ sâu từ Depth Anything V2, nâng lên một đám mây điểm và hiển thị với `open3d`So sánh hai cảnh (trên / ngoài trời) và ghi chú xem có vẻ đáng tin cậy hơn.
-3. **(Hard)**Hãy lấy năm cặp hình ảnh chỉ khác nhau bởi vị trí của một đối tượng được biết (ví dụ: chai di chuyển gần hơn 30 cm). Sử dụng UniDepth để dự đoán độ sâu métric trên cả hai.
+1. **（简单）**Trong bất kỳ 10 张桌面照片运行 Depth Anything V2── sẽ lưu sâu cho độ xám PNG 并 kiểm tra, tìm ra một dự đoán độ sâu trông sai đối tượng, giải thích đơn chỉ dẫn tại sao không hiệu quả──
+2. **（中等）**给定 RGB với độ sâu bất cứ điều gì V2 của độ sâu,提升为点云并使用 `open3d`染── so sánh hai cảnh trong và ngoài phòng, ghi lại có gì đáng tin cậy hơn──
+3. **（困难）**拍摄5 đối với hình ảnh thay đổi vị trí của vật thể chỉ có thể biết, ví dụ: chai hướng về máy ảnh gần 30 cm.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Monocular depth | "Single-image depth" | Depth estimation from one RGB frame, no stereo or LiDAR |
-| Relative depth | "Ordered depth" | Ordered z-values without real-world units |
-| Metric depth | "Absolute distance" | Depth in metres; requires calibration or a model trained with metric supervision |
-| AbsRel | "Absolute relative error" | Mean of |d_pred - d_gt| / d_gt; standard depth metric |
-| Delta accuracy | "delta < 1.25" | Fraction of pixels with prediction within 25% of ground truth |
-| Pinhole camera | "fx, fy, cx, cy" | The camera model used to lift (u, v, d) to (X, Y, Z) |
-| DPT | "Dense Prediction Transformer" | The conv-based decoder used on top of frozen ViT encoders for depth |
-| DINOv2 backbone | "The reason it works" | Self-supervised features that generalise across domains without depth labels |
+| 单目深度（Monocular Depth） | “单图深度” | 从一帧 RGB 估计深度，无需立体视觉或 LiDAR |
+| 相对深度（Relative Depth） | “有序深度” | 有顺序但没有现实单位的 z 值 |
+| 度量深度（Metric Depth） | “绝对距离” | 以米表示的深度，需要标定或接受度量监督训练的模型 |
+| 绝对相对误差（Absolute Relative Error，AbsRel） | “绝对相对误差” | $\lvert d_{\text{pred}} - d_{\text{gt}} \rvert / d_{\text{gt}}$ 的均值，标准深度指标 |
+| 阈值准确率（Delta Accuracy） | “delta < 1.25” | 预测与真值差距在 25% 以内的像素比例 |
+| 针孔相机（Pinhole Camera） | “fx, fy, cx, cy” | 将 (u, v, d) 提升为 (X, Y, Z) 的相机模型 |
+| 密集预测 Transformer（Dense Prediction Transformer，DPT） | “密集预测 Transformer” | 冻结 ViT 编码器之上的卷积解码器，用于深度估计 |
+| DINOv2 骨干网络（DINOv2 Backbone） | “有效的原因” | 无需深度标签就能跨领域泛化的自监督特征 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Depth Anything V3 paper page](https://depth-anything.github.io/) Độ sâu SOTA đơn hình với mã hóa DINOv2
-- [Marigold (Ke et al., CVPR 2024)](https://marigoldmonodepth.github.io/) Đánh giá độ sâu dựa trên sự phân tán
-- [UniDepth (Piccinelli et al., 2024)](https://arxiv.org/abs/2403.18913) Độ sâu métric với nội tại
-- [MiDaS v3.1 (Intel ISL)](https://github.com/isl-org/MiDaS) đường cơ sở tương đối sâu của các dòng truyền giáo
-- [DINOv3 blog post (Meta)](https://ai.meta.com/blog/dinov3-self-supervised-vision-model/) gia đình mã hóa nâng độ chính xác độ sâu
+- [Depth Anything V3 论文页面](https://depth-anything.github.io/): sử dụng DINOv2 编码器 của SOTA 单目深度
+- [Marigold（Ke 等，CVPR 2024）](https://marigoldmonodepth.github.io/): dựa trên ước tính độ sâu của sự lan rộng
+- [UniDepth（Piccinelli 等，2024）](https://arxiv.org/abs/2403.18913):带内参的度度深度
+- [MiDaS v3.1（Intel ISL）](https://github.com/isl-org/MiDaS): Classic tương đối sâu
+- [DINOv3 博客文章（Meta）](https://ai.meta.com/blog/dinov3-self-supervised-vision-model/): tăng độ chính xác tỷ lệ

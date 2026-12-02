@@ -1,36 +1,36 @@
-# Tầm nhìn từ ngữ mở  CLIP
+# 开放词汇视觉:CLIP(Open-Vocabulary Vision  CLIP)
 
-> Hãy tập hợp mã hóa hình ảnh và mã hóa văn bản để các cặp phù hợp (phần hình ảnh, tiêu đề) đến cùng một điểm trong không gian chia sẻ. Đó là toàn bộ thủ thuật.
+> 联合训练图像编码器与文本编码器,让匹配图像,描述落在共享空间中的同一点――这是全部技巧――
 
 **Type:** Build + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 14 课（视觉 Transformer），阶段 4 第 17 课（自监督）
+**Time:** 约 45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích kiến trúc hai tháp của CLIP và mục tiêu đào tạo tương phản
-- Sử dụng CLIP (hoặc SigLIP) được đào tạo trước để phân loại không bắn mà không cần đào tạo cụ thể về nhiệm vụ
-- Thực hiện phân loại chụp không từ đầu: mã hóa các class prompt, tính toán cosine tương tự, lấy argmax
-- Sự phân biệt giữa CLIP, SigLIP, OpenCLIP và mô hình tầm nhìn LLaVA/LLaMA  mỗi mô hình này là gì vào năm 2026
+- Giải thích CLIP's twin tower architecture vs.
+- Sử dụng CLIP hoặc SigLIP  thực hiện零样本分类, không thực hiện bất kỳ nhiệm vụ tập luyện chuyên dụng
+- Từ 0 thực hiện 0 mẫu phân loại:编码类别提示词、计算余弦相似度、取最大值索引
+- 区分 CLIP、SigLIP、OpenCLIP với LLaVA/LLaMA-vision 模型, hiểu chúng trong năm 2026 sử dụng riêng của mình
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các phân loại truyền thống là từ vựng đóng kín: mô hình ImageNet lớp 1000 chỉ có thể dự đoán 1000 nhãn. Mỗi loại mới đòi hỏi dữ liệu được dán nhãn và một đầu được đào tạo lại.
+传统分类器采用封闭词汇(Closed Vocabulary):1000 类 ImageNet 模型只能预测1000 个标签──每增加一个类别,都需要标签数据并重新训练分类──
 
-CLIP (Radford et al., OpenAI 2021) cho thấy rằng đào tạo trên 400M (hình ảnh, tiêu đề) cặp được cạn ra từ web tạo ra một mô hình có thể phân loại thành bất kỳ bộ các loại nào theo suy luận, được mô tả hoàn toàn bằng ngôn ngữ tự nhiên. Bạn đưa ra một lớp học mới bằng cách viết một câu.
+Đối với hình ảnh ngôn ngữ dự kiến đào tạo (Contraastive Language-Image Pre-training, CLIP; Radford 等, OpenAI, 2021) cho thấy, trong 400M hình ảnh và mô tả trên trang web bắt đầu, có thể có được một mô hình:
 
-Khả năng chuyển đổi không ảnh là lý do tại sao mọi hệ thống thị giác hiện đại bắt đầu với một điểm kiểm soát CLIP-family. Khám phá (Grounding DINO, OWL-ViT), phân đoạn (CLIPSeg, SAM), tìm kiếm, điều chỉnh nội dung, VLM và tạo văn bản-được hình ảnh đều dựa trên nhúng chung kiểu CLIP.
+Đây là khả năng chuyển đổi mẫu (Zero-Shot Transfer) của mỗi hệ thống video hiện đại, là nguyên nhân bắt đầu từ điểm kiểm tra CLIP.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Hai tháp
+### Hai tháp)
 
 ```mermaid
 flowchart LR
-    IMG["Image"] --> IENC["Image encoder<br/>(ViT-L/14)"] --> IEMB["Image embedding<br/>(1024,)"]
-    TXT["Caption"] --> TENC["Text encoder<br/>(transformer)"] --> TEMB["Text embedding<br/>(1024,)"]
-    IEMB --> SIM["Cosine similarity"]
+    IMG["图像"] --> IENC["图像编码器<br/>(ViT-L/14)"] --> IEMB["图像嵌入<br/>(1024,)"]
+    TXT["图像描述"] --> TENC["文本编码器<br/>（Transformer）"] --> TEMB["文本嵌入<br/>(1024,)"]
+    IEMB --> SIM["余弦相似度"]
     TEMB --> SIM
 
     style IENC fill:#dbeafe,stroke:#2563eb
@@ -38,11 +38,11 @@ flowchart LR
     style SIM fill:#dcfce7,stroke:#16a34a
 ```
 
-Cả hai bộ mã hóa kết thúc bằng một dự án tuyến tính đến cùng một chiều sâu nhúng (512 cho CLIP-B/32, 1024 cho CLIP-L/14).
+Hai bộ lập trình đều kết thúc với kết quả chiếu tuyến tính, xuất cùng một kích thước nhúng, CLIP-B/32 là 512, CLIP-L/14 là 1024...
 
-### Mục tiêu
+### 优化目标 (Tìm mục tiêu)
 
-Với một loạt các cặp N (hình ảnh, tiêu đề), xây dựng một matrix tương đồng NxN. Đào tạo cả hai bộ mã hóa để đường vạch (cặp phù hợp) có sự tương đồng cao và đường vạch ngoài (không phù hợp) có sự tương đồng thấp.
+给定包含 $N$Đối với các hình ảnh và mô tả, xây dựng$N \times N$Tỷ lệ tương tự. Trình tập 2 bộ lập trình, để phù hợp trên đường góc với độ tương tự cao, không phù hợp trên đường góc với độ tương tự thấp.
 
 ```
 sim_matrix = image_embeddings @ text_embeddings.T / tau
@@ -52,51 +52,53 @@ loss_t2i = cross_entropy(sim_matrix.T,     targets=arange(N))
 loss = (loss_i2t + loss_t2i) / 2
 ```
 
-Tương đối bởi vì cả việc lấy lại từ hình ảnh sang văn bản và văn bản sang hình ảnh đều phải hoạt động. `tau`(giảm nhiệt độ) thường được học như là một tham số scalar, khởi đầu đến 0,07.
+之所以对称,是因为图搜文与文搜图都应有效.`tau`≈ nhiệt độ), thường là một tập toán học có kích thước 0,07
 
-### Siglip: một tổn thất tốt hơn
+### SigLIP: Better loss ((SigLIP: một tổn thất tốt hơn))
 
-SigLIP (Zhai et al., 2023) đã thay thế softmax bằng sigmoid mỗi cặp:
+SigLIP ((Zhai 等,2023) dùng từng đối với sigmoid  thay thế softmax:
 
+```math
+\begin{aligned}
+\text{loss} &= \mathop{\mathrm{mean}}\limits_{\text{pairs}} \log\left(1 + \exp(-y_{ij} \cdot \text{sim}_{ij})\right) \\
+y_{ij} &= \begin{cases} +1 & \text{if matching} \\ -1 & \text{otherwise} \end{cases}
+\end{aligned}
 ```
-loss = mean over pairs of log(1 + exp(-y_ij * sim_ij))
-y_ij = +1 if matching, -1 otherwise
-```
 
-Thiệt hại mỗi cặp loại bỏ sự bình thường hóa cấp lô mà CLIP yêu cầu. SigLIP đào tạo tốt hơn ở kích thước lô nhỏ và phù hợp hoặc vượt quá CLIP ở dữ liệu bằng nhau.
+người mất đi từng khối lượng CLIP cần thiết. người được đào tạo tốt hơn trong khối lượng nhỏ, cùng một số lượng dữ liệu có thể phù hợp hoặc vượt quá CLIP.
 
-### Định dạng không bắn
+### 零样本分类(Tân loại không bắn)
 
-Với CLIP được đào tạo:
+给定已训练的 CLIP:
 
-1. Đối với mỗi lớp, soạn một lời nhắc: "một bức ảnh của một { lớp}".
-2. Mã hóa tất cả các lệnh lớp bằng mã hóa văn bản -> `T`hình dạng (C, d).
-3. Mã hóa hình ảnh thử nghiệm -> `I`hình dạng (1, d).
-4. Tương tự = `I @ T.T`hình dạng (1, C).
-5. Argmax -> lớp dự đoán.
+1. 为每个类别编写提示词:一张 {class} 的照片──
+2. 用文本编码器编码全部类别提示词 -> `T`,形状为 (C, d)
+3. 编码测试图像 -> `I`,形状为 (1, d)
+4. 相似度 = `I @ T.T`,形状为 (1, C) ⋅
+5. 取最大值索引(Argmax) -> 预测类别──
 
-Các vấn đề kỹ thuật nhanh. OpenAI đã xuất bản 80 mẫu nhanh cho ImageNet ("một bức ảnh của {}", "một bức ảnh mờ của {}", "một bản phác thảo của {}", ...).
+提示词工程(Prompt Engineering) rất quan trọng. OpenAI cho ImageNet đã phát hành 80 个提示词模板, ví dụ: 一张 {} của bức ảnh 一张模糊的 {} 照片一幅 {} của vẽ tranh 等── đối với mỗi loại của tất cả các mô hình được nhúng vào trung bình, có thể tăng thêm 1-3% của top-1 准确率──
 
-### Khi các mô hình CLIP được sử dụng vào năm 2026
+### 2026 年 CLIP 风格模型的应用(Trong đó các mô hình kiểu CLIP được sử dụng vào năm 2026)
 
-- **Zero-shot classification** sử dụng trực tiếp.
-- **Image retrieval** mã hóa tất cả hình ảnh một lần, nhúng truy vấn tại suy luận.
-- **Text-conditioned detection** Địa điểm DINO, OWL-ViT lắp một tháp văn bản CLIP xung quanh một máy dò.
-- **Text-conditioned segmentation** CLIPSeg; SAM sử dụng các đầu vào văn bản thông qua CLIP.
-- **VLMs** LLaVA, Qwen-VL, InternVL dây một CLIP-chủ hình ảnh gia đình mã hóa thành một LLM.
-- **Text-to-image gen** Sự pha trộn ổn định, điều kiện DALL-E 3 trên các bản ghi văn bản CLIP.
+- **零样本分类（Zero-shot classification）**: trực tiếp sử dụng
+- **图像检索（Image retrieval）**: Một lần mã hóa toàn bộ hình ảnh, đưa ra các yêu cầu.
+- **文本条件检测（Text-conditioned detection）**: Địa điểm DINO、OWL-ViT 为检测器接入 CLIP 文本塔──
+- **文本条件分割（Text-conditioned segmentation）**:CLIPSeg;SAM 通过 CLIP 使用文本提示输入。
+- **视觉语言模型（Vision-Language Model，VLM）**:LLaVA、Qwen-VL、InternVL sẽ CLIP 家族视觉编码器连接到大语言模型(Large Language Model,LLM) ・・・
+- **文生图（Text-to-image generation）**:Stable Diffusion、DALL-E 3 以 CLIP 文本嵌入为条件──
 
-Khi bạn có một không gian nhúng chung, mỗi nhiệm vụ thị giác + ngôn ngữ trở thành một tính toán khoảng cách.
+Một khi có không gian nhúng chung, mỗi nhiệm vụ video bổ sung ngôn ngữ đều sẽ được chuyển thành khoảng cách tính toán.
 
 ```figure
 clip-contrastive
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Một mô hình nhỏ hai tháp
+### 第 1 步:微型双塔模型(Bước 1: Một mô hình hai tháp nhỏ)
 
-CLIP thực sự là ViT + biến đổi. Đối với bài học này các tháp là MLP nhỏ trên các tính năng được khai thác trước để tín hiệu đào tạo được nhìn thấy trên CPU.
+Thực CLIP là ViT 加 Transformer. Trong 2 lớp này, hai tòa nhà xử lý các đặc điểm cảm nhận đa tầng nhỏ của Perceptron, MLP, dễ dàng để theo dõi các tín hiệu đào tạo trên CPU.
 
 ```python
 import torch
@@ -117,9 +119,9 @@ class TwoTower(nn.Module):
         return i, t, self.logit_scale.exp()
 ```
 
-Hai dự đoán, phát ra chia sẻ độ mờ, nhiệt độ học được.
+2 hình ảnh, cùng kích thước, có thể học nhiệt độ, hình dạng giao tiếp với thực tế CLIP API
 
-### Bước 2: Khối thấu
+### 第 2 步: đối với lỗ ((Bước 2: Lãng mất tương phản)
 
 ```python
 def clip_loss(image_emb, text_emb, logit_scale):
@@ -131,9 +133,9 @@ def clip_loss(image_emb, text_emb, logit_scale):
     return (l_i + l_t) / 2
 ```
 
-Tương đối. Skala logit_scale cao hơn = Softmax sắc nét hơn = tự tin hơn nhưng có nguy cơ bất ổn.
+损失对称──logit_scale 越高,softmax 越尖,置信度越高, nhưng cũng không ổn định风险──
 
-### Bước 3: Định dạng 0-shot
+### 第 3 步:零样本分类器(Bước 3: Đánh phân loại không bắn)
 
 ```python
 @torch.no_grad()
@@ -149,9 +151,9 @@ def zero_shot_classify(model, image_feats, class_text_feats, class_names):
     return [class_names[p] for p in pred.tolist()]
 ```
 
-Đây là thủ tục chụp không chính xác được sử dụng với một điểm kiểm soát CLIP sản xuất.
+Mỗi bước một dòng. Đây chính là quá trình sản xuất CLIP  kiểm tra điểm sử dụng.
 
-### Bước 4: Kiểm tra sức khoẻ
+### 第 4 步: cơ bản kiểm tra (Phase 4: kiểm tra tâm lý)
 
 ```python
 torch.manual_seed(0)
@@ -164,11 +166,11 @@ loss = clip_loss(i, t, scale)
 print(f"batch size: {i.size(0)}   loss: {loss.item():.3f}")
 ```
 
-Lối mất sẽ gần như là `log(N) = log(8) = 2.08`cho một mô hình được khởi tạo ngẫu nhiên  mục tiêu giao hợp giao hợp khi chưa được học được cấu trúc.
+Khi mô hình khởi nghiệp bị mất thì nên gần`log(N) = log(8) = 2.08`, là chưa học được đối với giao giao quan quan trọng trong cấu trúc.
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-OpenCLIP là mặc định của cộng đồng vào năm 2026:
+OpenCLIP là lựa chọn tiêu chuẩn của cộng đồng năm 2026:
 
 ```python
 import open_clip
@@ -191,37 +193,37 @@ with torch.no_grad():
 print(probs)
 ```
 
-SigLIP mới hơn, đào tạo tốt hơn ở quy mô nhỏ, và được ưa thích cho công việc mới:`google/siglip-base-patch16-224`- Nhìn cả hai mặt.
+SigLIP 更新, trong quy mô nhỏ đào tạo tốt hơn,新工作优先选择它:`google/siglip-base-patch16-224`✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ Membuat ✿ Membuat ✿ Membuat ✿
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
+本课产 出:
 
-- `outputs/prompt-zero-shot-class-picker.md` một lời nhắc thiết kế các mẫu lớp cho CLIP không chụp được một danh sách các lớp và một miền.
-- `outputs/skill-image-text-retriever.md` một kỹ năng xây dựng một chỉ số nhúng hình ảnh với bất kỳ điểm kiểm tra CLIP nào, hỗ trợ truy vấn theo văn bản và truy vấn theo hình ảnh.
+- `outputs/prompt-zero-shot-class-picker.md`Theo danh sách và lĩnh vực của CLIP, cho 0 mẫu CLIP 设计类别模板的提示词──
+- `outputs/skill-image-text-retriever.md`: sử dụng bất kỳ CLIP  kiểm tra điểm xây dựng hình ảnh nhập mục kỹ năng, hỗ trợ truy vấn văn bản và truy vấn hình ảnh
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **(Easy)**Sử dụng một OpenCLIP ViT-B/32 được đào tạo trước và thực hiện phân loại chụp không trên CIFAR-10 với bộ yêu cầu mẫu 80.
-2. **(Medium)**So sánh một mẫu đơn ("một bức ảnh của {}") so với 80 mẫu trung bình nhúng trên cùng một nhiệm vụ CIFAR-10.
-3. **(Hard)**Xây dựng chỉ số lấy lại hình ảnh không chụp: nhúng 1.000 hình ảnh bằng CLIP, xây dựng chỉ số FAISS, truy vấn bằng mô tả ngôn ngữ tự nhiên. Báo cáo lấy lại recall@5 cho 20 truy vấn được giữ trong bạn viết bằng tay.
+1. **（简单）**Sử dụng dự án đào tạo OpenCLIP ViT-B/32 với 80 模板提示词集, trên CIFAR-10 được thực hiện零样本分类―― báo cáo top-1 准确率,应约为85-90%──
+2. **（中等）**Trong cùng nhiệm vụ CIFAR-10, so sánh ảnh của một mô hình đơn 一张 {} với 80 mô hình trung bình được đặt trong, phân biệt số lượng, giải thích mô hình làm thế nào có hiệu quả.
+3. **（困难）**构建零样本图像检查索引: sử dụng CLIP 嵌入 1,000张图像, xây dựng FAISS 索引, sử dụng ngôn ngữ tự nhiên mô tả truy vấn.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Two-tower | "Dual encoder" | Separate image and text encoders ending in a shared-dim projection head |
-| Zero-shot | "No task-specific training" | Classify into classes described only by text at inference; no labels touched |
-| Temperature / logit_scale | "tau" | Learned scalar that scales the similarity matrix before softmax |
-| Prompt template | "A photo of a {}" | Natural-language wrapper around class names; averaging many templates boosts zero-shot accuracy |
-| CLIP | "Image+text model" | The 2021 OpenAI model; vocabulary of the field in 2026 |
-| SigLIP | "Sigmoid CLIP" | Swaps softmax for per-pair sigmoid; trains better at small batches |
-| OpenCLIP | "Open reproduction" | Community-trained CLIP variants on LAION; production default for open-source pipelines |
-| VLM | "Vision-language model" | A CLIP-family encoder plus an LLM, trained to answer questions about images |
+| 双塔（Two-tower） | “双编码器” | 独立图像与文本编码器，以相同维度的投影头结束 |
+| 零样本（Zero-shot） | “无需任务专用训练” | 推理时仅根据文本描述的类别分类，不使用标签 |
+| 温度 / logit_scale（Temperature / logit_scale） | “tau” | 在 softmax 前缩放相似度矩阵的可学习标量 |
+| 提示词模板（Prompt template） | “一张 {} 的照片” | 用自然语言包裹类别名，平均多个模板可提高零样本准确率 |
+| 对比语言图像预训练（CLIP） | “图文模型” | OpenAI 2021 年模型，也是 2026 年该领域的通用术语 |
+| SigLIP | “采用 sigmoid 的 CLIP” | 用逐对 sigmoid 替换 softmax，小批量训练更好 |
+| OpenCLIP | “开放复现” | 社区在 LAION 上训练的 CLIP 变体，是开源流水线的生产默认选择 |
+| 视觉语言模型（Vision-Language Model，VLM） | “视觉加语言模型” | CLIP 家族编码器加 LLM，训练后回答图像相关问题 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [CLIP: Learning Transferable Visual Models from Natural Language Supervision (Radford et al., 2021)](https://arxiv.org/abs/2103.00020)
-- [SigLIP: Sigmoid Loss for Language-Image Pre-Training (Zhai et al., 2023)](https://arxiv.org/abs/2303.15343)
-- [OpenCLIP](https://github.com/mlfoundations/open_clip) cơ sở mã cộng đồng
-- [DINOv2 vs CLIP vs MAE: a features comparison](https://huggingface.co/blog/dinov2) HF hướng dẫn với các trường hợp sử dụng bên cạnh
+- [CLIP：从自然语言监督学习可迁移视觉模型（Radford 等，2021）](https://arxiv.org/abs/2103.00020)
+- [SigLIP：用于语言图像预训练的 Sigmoid 损失（Zhai 等，2023）](https://arxiv.org/abs/2303.15343)
+- [OpenCLIP](https://github.com/mlfoundations/open_clip):社区代码库
+- [Oquab 等（2023）：DINOv2：无监督学习稳健的视觉特征（DINOv2: Learning Robust Visual Features without Supervision）](https://arxiv.org/abs/2304.07193) Bài viết gốc chứa các mô hình CLIP và MAE
