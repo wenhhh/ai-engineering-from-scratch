@@ -1,48 +1,48 @@
-# Kỹ thuật ngữ cảnh: Windows, ngân sách, bộ nhớ và tìm lại
+# 上下文工程:窗口、预算、记忆与检索(Context Engineering: Windows, Budget, Memory, và Khôi phục)
 
-> Kỹ thuật sao chép là một bộ phụ. Kỹ thuật ngữ cảnh là toàn bộ trò chơi. Một sao chép là một chuỗi bạn gõ. ngữ cảnh là mọi thứ đi vào cửa sổ của mô hình: hướng dẫn hệ thống, tài liệu được lấy lại, định nghĩa công cụ, lịch sử cuộc trò chuyện, vài ví dụ chụp, và tựa lệnh. Các kỹ sư AI tốt nhất vào năm 2026 là kỹ sư ngữ cảnh. Họ quyết định những gì đi vào, những gì không đi, và theo thứ tự nào.
+> 提示词工程只是子集,上下文工程(Context Engineering)才是全局──提示词是你输入的字符串,上下文则是进入模型窗口的全部内容:系统指令、检索文档、工具定义、对话历史、少样本示例和提示词本身──2026年最优秀的AI 工程师也是上下文工程师──他们决定放进什么,排除什么,以及如何排序──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10 (LLMs from Scratch), Phase 11 Lesson 01-02
-**Time:** ~90 minutes
-**Related:**Giai đoạn 11 · 15 (Caching nhanh)  bố cục thân thiện với cache là một phần mở rộng của kỹ thuật ngữ cảnh. Giai đoạn 5 · 28 (Việc đánh giá ngữ cảnh dài) cho cách đo lường mất ở giữa với NIAH / RULER.
+**Prerequisites:** 阶段 10（从零构建大语言模型，LLMs from Scratch），阶段 11 第 01-02 课
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 11 · 15(提示词缓存,Prompt Caching):缓存友好布局是上下文工程的扩展──阶段 5 · 28(长上下文评估,Long-Context Evaluation)讲解如何使用NIAH/RULER 测量中间信息丢失──
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xét ngân sách token trên tất cả các thành phần cửa sổ ngữ cảnh (sản ứng hệ thống, công cụ, lịch sử, tài liệu thu hồi, phòng đầu thế hệ)
-- Thực hiện các chiến lược quản lý cửa sổ ngữ cảnh: cắt ngắn, tóm tắt và trượt cửa sổ cho lịch sử cuộc trò chuyện
-- Tự ưu tiên và sắp xếp các thành phần ngữ cảnh để tối đa hóa sự chú ý của mô hình về thông tin có liên quan nhất
-- Xây dựng bộ sưu tập ngữ cảnh phân bổ mã thông báo động dựa trên loại truy vấn và không gian cửa sổ có sẵn
+- 计算上下文窗口各组件的词元预算(Token budget): hệ thống提示词、工具、历史、检索文档和生成余量
+- 实现上下文窗口管理策略:对话历史截断、摘要和滑动窗口(Sliding window)
+- Để đặt các thành phần trên và dưới, để mô hình càng quan tâm đến thông tin liên quan nhất càng tốt
+-  cấu trúc dựa trên loại truy vấn và sẵn dùng cửa sổ không gian động thái phân phối từ元的上下文组装器(Context assembler)
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Claude Opus 4.7 có một cửa sổ mã thông báo 200K (1M trong beta). GPT-5 có 400K. Gemini 3 Pro có 2M. Llama 4 tuyên bố 10M. Những con số này nghe có vẻ rất lớn cho đến khi bạn điền chúng.
+Claude Opus 4.7 có 200K 词元窗口(测试版 1M),GPT-5 có 400K,Gemini 3 Pro có 2M,Llama 4 tuyên bố 10M──
 
-Đây là một phân tích thực sự cho một trợ lý lập trình. System prompt: 500 token. Định nghĩa công cụ cho 50 công cụ: 8.000 token. Tài liệu được lấy lại: 4.000 token. Lịch sử trò chuyện (10 lượt): 6.000 token. truy vấn người dùng hiện tại: 200 token. Ngân sách thế hệ (tổng sản xuất tối đa): 4.000 token. Tổng cộng: 22.700 token. Đó chỉ là 18% của một cửa sổ 128K.
+Dưới đây là một phân tích thực tế của trợ lý lập trình: hệ thống提示词 500 词元; 50 个工具的定义 8,000 词元;检索文档 4,000 词元;对话历史(10轮) 6,000 词元;当前用户查询 200 词元;生成预算(最大输出) 4,000 词元── 22,700 词元, chiếm chỉ 18% trong 128K cửa sổ──
 
-Nhưng sự chú ý không phải là quy mô tuyến tính với chiều dài của ngữ cảnh. Một mô hình với 128K token của ngữ cảnh trả chi phí chú ý vuông (O(n^2) trong các biến thể vanilla, mặc dù hầu hết các mô hình sản xuất sử dụng các biến thể chú ý hiệu quả). Quan trọng hơn, độ chính xác của việc lấy lại sẽ suy giảm. Thử nghiệm "Tháp trong một đống lầy" cho thấy các mô hình gặp khó khăn để tìm thấy thông tin được đặt giữa các bối cảnh dài. Nghiên cứu của Liu et al. (2023) cho thấy LLM thu thập thông tin ở đầu và cuối các bối cảnh dài với độ chính xác gần như hoàn hảo, nhưng độ chính xác giảm 10-20% đối với thông tin được đặt ở giữa (nơi 40-70% của bối cảnh). Hiệu ứng "lạc trong giữa" này khác nhau theo mô hình nhưng ảnh hưởng đến tất cả các kiến trúc hiện tại.
+Nhưng chú ý (trong trọng) chi phí không theo dõi theo chiều dài của dòng chữ.$O(n^2)$, mặc dù hầu hết các mô hình sản xuất sử dụng các biến thể tập trung hiệu quả cao) ⋅ quan trọng hơn là tỷ lệ xác định kiểm tra sẽ giảm. 
 
-Bài học thực tế: có 200K token có sẵn không có nghĩa là sử dụng 200K token là hiệu quả. Một bối cảnh token 10K được sắp xếp cẩn thận thường vượt qua bối cảnh token 100K bị ném. Kỹ thuật ngữ ngữ cảnh là kỷ luật tối đa hóa tỷ lệ tín hiệu-giọng trong cửa sổ ngữ cảnh.
+实践结论是: có 200K có thể sử dụng từ, không có nghĩa là sử dụng hơn 200K 就有效──精心选的 10K 词元上下文,往往胜过直接堆入的 100K 上下文──上下文工程研究如何最大化窗口内的信噪比(信号-噪音比)──
 
-Mỗi token bạn đặt trong cửa sổ sẽ thay thế một token có thể mang lại thông tin có liên quan hơn. Mỗi định nghĩa công cụ không liên quan, mỗi vòng trò chuyện lỗi thời, mỗi đoạn văn được lấy lại không trả lời câu hỏi - mỗi một làm cho mô hình trở nên tồi tệ hơn một chút trong nhiệm vụ.
+Mỗi từ trong cửa sổ, đều chiếm vị trí của thông tin có liên quan hơn. Mỗi không có liên quan đến công cụ được định nghĩa, mỗi vòng quá trình trò chuyện, mỗi khối không thể trả lời câu hỏi, sẽ làm cho mô hình biểu hiện trong nhiệm vụ có chút khác biệt.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Chiếc cửa sổ ngữ cảnh là một nguồn tài nguyên hiếm
+### 上下文窗口是稀缺资源 (The Context Window is a Scarce Resource)
 
-Hãy nghĩ về cửa sổ ngữ cảnh như RAM, không phải đĩa. Nó nhanh chóng và trực tiếp truy cập, nhưng hạn chế. Bạn không thể chứa tất cả mọi thứ. Bạn phải chọn.
+Để xem trên cửa sổ dưới đây là bộ nhớ RAM, chứ không phải đĩa đĩa. Nó nhanh chóng và có thể truy cập trực tiếp, nhưng dung lượng hạn chế, để không xuống tất cả nội dung, phải chọn.
 
 ```mermaid
 graph TD
-    subgraph Window["Context Window (128K tokens)"]
+    subgraph Window["上下文窗口（128K 词元）"]
         direction TB
-        S["System Prompt\n~500 tokens"] --> T["Tool Definitions\n~2K-8K tokens"]
-        T --> R["Retrieved Context\n~2K-10K tokens"]
-        R --> H["Conversation History\n~2K-20K tokens"]
-        H --> F["Few-shot Examples\n~1K-3K tokens"]
-        F --> Q["User Query\n~100-500 tokens"]
-        Q --> G["Generation Budget\n~2K-8K tokens"]
+        S["系统提示词\n约 500 词元"] --> T["工具定义\n约 2K-8K 词元"]
+        T --> R["检索上下文\n约 2K-10K 词元"]
+        R --> H["对话历史\n约 2K-20K 词元"]
+        H --> F["少样本示例\n约 1K-3K 词元"]
+        F --> Q["用户查询\n约 100-500 词元"]
+        Q --> G["生成预算\n约 2K-8K 词元"]
     end
 
     style S fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -54,30 +54,30 @@ graph TD
     style G fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-Mỗi thành phần cạnh tranh về không gian. Thêm nhiều định nghĩa công cụ có nghĩa là ít không gian cho lịch sử cuộc trò chuyện. Thêm nhiều bối cảnh được lấy lại có nghĩa là ít không gian cho vài ví dụ. Kỹ thuật ngữ ngữ cảnh là nghệ thuật phân bổ ngân sách này để tối đa hóa hiệu suất nhiệm vụ.
+Các thành phần cạnh tranh không gian. Đưa thêm nhiều công cụ nghĩa là để lại ít không gian hơn cho lịch sử đối thoại. Đưa thêm nhiều truy vấn nghĩa là ít không gian hơn.
 
-### - Đúng rồi.
+### 中间信息丢失 (đáng mất ở giữa)
 
-Kết quả thực nghiệm quan trọng nhất trong kỹ thuật ngữ cảnh. Các mô hình chăm sóc tốt hơn cho thông tin ở đầu và cuối của ngữ cảnh. Thông tin ở giữa nhận được điểm chú ý thấp hơn và có nhiều khả năng bị bỏ qua.
+Đây là một trong những phát hiện thực tế quan trọng nhất trong công trình văn bản dưới đây. Mô hình tập trung nhiều hơn vào thông tin đầu và cuối văn bản dưới đây.
 
-Liu et al. (2023) đã kiểm tra hệ thống này. Họ đặt một tài liệu liên quan giữa 20 tài liệu không liên quan ở các vị trí khác nhau và đo độ chính xác câu trả lời. Khi tài liệu liên quan là đầu tiên hoặc cuối cùng, độ chính xác là 85-90%. Khi nó ở giữa ( vị trí 10 của 20), độ chính xác giảm xuống 60-70%.
+Liu 等(2023) đã tiến hành một hệ thống kiểm tra. Họ sẽ đặt một tài liệu liên quan vào 20 vị trí khác nhau trong tài liệu không liên quan, đo lường tỷ lệ trả lời xác thực.
 
-Điều này có những ý nghĩa kỹ thuật trực tiếp:
+Điều này ảnh hưởng trực tiếp đến thiết kế kỹ thuật:
 
-- Đặt thông tin quan trọng nhất trước (đơn giản hệ thống, hướng dẫn quan trọng)
-- Đặt truy vấn hiện tại và ngữ cảnh phù hợp nhất cuối cùng (các định tính gần đây giúp)
-- Chống lại giữa bối cảnh như là vùng ưu tiên thấp nhất
-- Nếu bạn phải đưa thông tin vào giữa, hãy lặp lại điểm chính ở cuối
+- Đặt thông tin quan trọng nhất vào trước nhất (đặt các thông tin quan trọng nhất vào trước nhất)
+- Đặt câu hỏi hiện tại và liên quan nhất trên các bài viết dưới đây để cuối cùng (có ích vì sự phân biệt gần)
+- 将上下文中部视为最低优先级区域
+- 必须在中部放入信息时,在末尾重复关键点
 
 ```mermaid
 graph LR
-    subgraph Attention["Attention Distribution Across Context"]
+    subgraph Attention["上下文中的注意力分布（Attention Distribution Across Context）"]
         direction LR
-        P1["Position 0-20%\nHIGH attention\n(system prompt)"]
-        P2["Position 20-40%\nMODERATE"]
-        P3["Position 40-70%\nLOW attention\n(lost in middle)"]
-        P4["Position 70-90%\nMODERATE"]
-        P5["Position 90-100%\nHIGH attention\n(current query)"]
+        P1["位置 0-20%\n高注意力\n（系统提示词）"]
+        P2["位置 20-40%\n中等"]
+        P3["位置 40-70%\n低注意力\n（中间信息丢失）"]
+        P4["位置 70-90%\n中等"]
+        P5["位置 90-100%\n高注意力\n（当前查询）"]
     end
 
     style P1 fill:#51cf66,color:#000
@@ -87,54 +87,54 @@ graph LR
     style P5 fill:#51cf66,color:#000
 ```
 
-### Các thành phần ngữ cảnh
+### 上下文组件(Các thành phần ngữ cảnh)
 
-**System prompt**Claude Code sử dụng khoảng 6.000 token cho hệ thống nhắc nhở của mình bao gồm các định nghĩa công cụ và hướng dẫn hành vi. Giữ nó chặt chẽ. Mỗi từ trong hệ thống nhắc nhở được lặp lại trên mỗi cuộc gọi API.
+**系统提示词（System prompt）**: đặt vai trò, ràng buộc và quy tắc hành vi. nằm trước nhất,跨轮次保持不变. Claude Code của các từ ngữ hệ thống提示 sử dụng khoảng 6.000 từ, bao gồm các định nghĩa và chỉ thị hành vi.
 
-**Tool definitions**mỗi công cụ thêm 50-200 token (tên, mô tả, quy trình tham số). 50 tool ở 150 token mỗi công cụ là 7.500 token trước khi bất kỳ cuộc trò chuyện nào xảy ra.
+**工具定义（Tool definitions）**: mỗi công cụ tăng 50-200 词元 (tức gọi, mô tả, số liệu) ⋅ 50 工具, mỗi 150 词元, chiếm 7.500 词元 trước khi cuộc hội thoại bắt đầu.
 
-**Retrieved context**: tài liệu từ cơ sở dữ liệu vector, kết quả tìm kiếm, nội dung tệp. Chất lượng tìm kiếm trực tiếp quyết định chất lượng phản ứng. Tìm kiếm xấu là tồi tệ hơn không tìm kiếm - nó lấp đầy cửa sổ với tiếng ồn và tích cực sai lầm mô hình.
+**检索上下文（Retrieved context）**Từ: từ các tài liệu từ kho dữ liệu khối lượng, tìm kiếm kết quả, nội dung tài liệu, kiểm tra chất lượng trực tiếp quyết định trả lời chất lượng, kiểm tra xấu hơn không kiểm tra, bởi vì nó sử dụng tiếng ồn đầy cửa sổ, cũng sẽ sai hướng mô hình.
 
-**Conversation history**: mỗi tin nhắn người dùng trước đó và phản ứng trợ lý. tăng thẳng theo chiều dài cuộc trò chuyện. Một cuộc trò chuyện 50 lượt với 200 token mỗi lượt là 10.000 token lịch sử. Phần lớn nó không liên quan đến truy vấn hiện tại.
+**对话历史（Conversation history）**: trước đây mỗi条用户消息和助手回答,随着对话长度线性增长而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而.
 
-**Few-shot examples**Các ví dụ được chọn tốt thường cải thiện chất lượng đầu ra hơn hàng ngàn token hướng dẫn. Nhưng chúng tốn không gian.
+**少样本示例（Few-shot examples）**Các ví dụ được chọn là: 2 hoặc 3 ví dụ được chọn để tăng cường chất lượng sản xuất, thường vượt quá hàng ngàn từ lệnh, nhưng chúng cũng chiếm không gian.
 
-**Generation budget**Nếu bạn lấp đầy cửa sổ đến dung lượng, mô hình không có chỗ để trả lời.
+**生成预算（Generation budget）**:为模型回答预留的词元──窗户满满后,模型就没有回答空间──至少预留 2,000-4,000 词元用于生成──
 
-### Chiến lược nén ngữ cảnh
+### 上下文 压缩策略(Context Compression Strategies)
 
-**History summarization**: thay vì giữ tất cả các lượt trước đó theo nghĩa đen, thường xuyên tóm tắt cuộc trò chuyện. "Chúng tôi đã thảo luận X, quyết định Y, và người dùng muốn Z" trong 100 token thay thế 10 lượt mà đã mất 2.000 token.
+**历史摘要（History summarization）**Từ này là: periodic总结对话, thay vì từng chữ giữ lại tất cả các lượt次次.
 
-**Relevance filtering**: đánh giá mỗi tài liệu được lấy lại so với truy vấn hiện tại và thả tài liệu dưới ngưỡng. Nếu bạn đã lấy 10 mảnh nhưng chỉ có 3 phần liên quan, hãy loại bỏ phần còn lại 7. Tốt hơn là có 3 phần có liên quan cao hơn là 10 phần trung bình.
+**相关性过滤（Relevance filtering）**Theo các yêu cầu hiện tại cho mỗi đánh giá tài liệu kiểm tra, bỏ rơi dưới giá trị tài liệu. Nếu truy vấn 10 khối nhưng chỉ có 3 khối liên quan, bỏ rơi thêm 7 khối.
 
-**Tool pruning**: phân loại ý định truy vấn của người dùng và chỉ bao gồm các công cụ có liên quan đến ý định đó. Một câu hỏi mã không cần các công cụ lịch. Một câu hỏi lập lịch không cần các công cụ hệ thống tệp. Điều này có thể giảm định nghĩa công cụ từ 8.000 token xuống còn 1.000.
+**工具裁剪（Tool pruning）**: 分类用户查询意图, chỉ chứa các công cụ liên quan.
 
-**Recursive summarization**: trong các tài liệu rất dài, tóm tắt theo từng giai đoạn. Đầu tiên tóm tắt từng phần, sau đó tóm tắt các bản tóm tắt.
+**递归摘要（Recursive summarization）**: đối với các đoạn văn dài phân đoạn tổng kết.
 
-### Hệ thống bộ nhớ
+### 记忆系统(Systems bộ nhớ)
 
-Kỹ thuật ngữ cảnh bao gồm ba chân trời thời gian.
+上下文工程跨越三个时间尺度――
 
-**Short-term memory**: cuộc trò chuyện hiện tại. được lưu trữ trực tiếp trong cửa sổ ngữ cảnh. phát triển với mỗi lượt. Quản lý bằng cách tóm tắt và cắt ngắn.
+**短期记忆（Short-term memory）**:当前对话, trực tiếp存入上下文窗口, mỗi vòng tăng trưởng, thông qua摘要和截断管理──
 
-**Long-term memory**"Người dùng thích TypeScript. " " Dự án sử dụng PostgreSQL. " Cung trữ trong một cơ sở dữ liệu, được lấy lại khi bắt đầu phiên. Claude Code lưu trữ điều này trong các tệp CLAUDE.md. ChatGPT lưu trữ nó trong tính năng bộ nhớ của nó.
+**长期记忆（Long-term memory）**:跨对话保留的事实和偏好──例如用户偏好TypeScript项目使用PostgreSQL──存入数据库,在会话开始时检查──Claude Code将存储在CLAUDE.md文件,ChatGPT则存储在记忆功能──
 
-**Episodic memory**: tương tác trong quá khứ cụ thể có thể có liên quan. "Tuesday trước, chúng tôi đã gỡ lỗi một vấn đề tương tự trong module auth". Cung cấp như nhúng, lấy lại khi cuộc trò chuyện hiện tại phù hợp với một tập trước.
+**情景记忆（Episodic memory）**Có thể liên quan đến các giao tiếp lịch sử cụ thể. Ví dụ: 周二上, chúng tôi đã thử nghiệm các vấn đề tương tự trong các mô hình chứng nhận ── để đặt trong dạng lưu trữ, trong cuộc đối thoại hiện tại và phù hợp với tình huống quá khứ.
 
 ```mermaid
 graph TD
-    subgraph Memory["Memory Architecture"]
+    subgraph Memory["记忆架构（Memory Architecture）"]
         direction TB
-        STM["Short-term Memory\n(current conversation)\nDirect in context window"]
-        LTM["Long-term Memory\n(facts, preferences)\nDB -> retrieved on session start"]
-        EM["Episodic Memory\n(past interactions)\nEmbeddings -> retrieved on similarity"]
+        STM["短期记忆（Short-term Memory）\n（当前对话）\n直接放入上下文窗口"]
+        LTM["长期记忆（Long-term Memory）\n（事实、偏好）\n数据库 -> 会话开始时检索"]
+        EM["情景记忆（Episodic Memory）\n（历史交互）\n嵌入 -> 按相似度检索"]
     end
 
-    Q["Current Query"] --> STM
+    Q["当前查询"] --> STM
     Q --> LTM
     Q --> EM
 
-    STM --> CW["Context Window"]
+    STM --> CW["上下文窗口"]
     LTM --> CW
     EM --> CW
 
@@ -144,28 +144,28 @@ graph TD
     style CW fill:#1a1a2e,stroke:#ffa500,color:#fff
 ```
 
-### Phong trào kết nối động lực
+### 动态上下文组装(Dynamic Context Assembly)
 
-Thông tin quan trọng: các truy vấn khác nhau cần bối cảnh khác nhau. Một hệ thống tĩnh prompt + công cụ tĩnh + lịch sử tĩnh là lãng phí. Các hệ thống tốt nhất động cơ tập hợp bối cảnh cho mỗi truy vấn.
+关键洞见是: khác nhau yêu cầu khác nhau trên 下文──静态系统提示词 + 静态工具 + 静态历史会造成浪费──最好的系统按查询动态组装上下文──
 
-1. Đánh phân mục ý định truy vấn
-2. Chọn các công cụ liên quan (không phải tất cả các công cụ)
-3. Thu thập các tài liệu liên quan (không phải một bộ cố định)
-4. Bao gồm các lượt lịch sử liên quan (không phải tất cả lịch sử)
-5. Thêm một vài hình ảnh ví dụ phù hợp với loại nhiệm vụ
-6. Đặt mọi thứ theo tầm quan trọng: quan trọng trước, quan trọng sau, tùy chọn ở giữa
+1.                                                                                                                                                                                                                                                               
+2. 选择相关工具(不是全部工具)
+3. 检索相关文档(不是固定集合)
+4. 包含相关历史轮次(不是全部历史)
+5. 添加匹配任务类型的少样本示例
+6. 按重要性排序全部内容:关键在最前,重要在最后,可选在中间
 
-Đây là điều phân biệt một ứng dụng AI tốt với một ứng dụng AI tuyệt vời. mô hình là giống nhau.
+Đây là sự khác biệt giữa ứng dụng AI tốt và ứng dụng卓越.
 
 ```figure
 lost-in-the-middle
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Đếm mã thông báo
+### 第 1 步:词元计数器(Bước 1: Đếm mã)
 
-Bạn không thể lập ngân sách những gì bạn không thể đo lường. Xây dựng một con số token đơn giản (sự gần gũi bằng cách sử dụng phân chia không gian trắng, vì số lượng chính xác phụ thuộc vào tokeniser).
+Không thể đo lường được không thể thiết lập ngân sách.
 
 ```python
 import json
@@ -181,9 +181,9 @@ def count_tokens_json(obj):
     return count_tokens(json.dumps(obj))
 ```
 
-### Bước 2: Quản lý ngân sách ngữ cảnh
+### 第 2 步:上下文预算管理器(Bước 2: Quản lý ngân sách ngữ cảnh)
 
-Một nhà quản lý ngân sách theo dõi số lượng token mỗi thành phần sử dụng và thực thi giới hạn.
+Đây là một chi tiết cốt lõi.
 
 ```python
 class ContextBudget:
@@ -238,9 +238,9 @@ class ContextBudget:
         return "\n".join(lines)
 ```
 
-### Bước 3: Việc sắp xếp lại trong thời gian trung gian
+### 第 3 步: đối với trung gian thông tin mất tích重排(Step 3: Lost-in-the-Middle Reordering)
 
-Thực hiện chiến lược sắp xếp lại: các mục quan trọng nhất đi trước và cuối cùng, ít quan trọng nhất đi giữa.
+实现重排策略: các mục quan trọng nhất được đặt ở phía trước và cuối cùng, không quan trọng nhất được đặt ở giữa.
 
 ```python
 def reorder_lost_in_middle(items, scores):
@@ -269,9 +269,9 @@ def score_relevance(query, documents):
     return scores
 ```
 
-### Bước 4: Bộ nén lịch sử cuộc trò chuyện
+### 第 4 步:对话历史压缩器(Bước 4: Conversation History Compressor)
 
-Kết luận về cuộc trò chuyện cũ quay lại để đòi lại ngân sách token.
+总结旧对话轮次,释放词元预算。
 
 ```python
 class ConversationManager:
@@ -320,9 +320,9 @@ class ConversationManager:
         return count_tokens(self.get_context())
 ```
 
-### Bước 5: Chọn công cụ động
+### 第 5 步:动态工具选择器(Bước 5: Đánh chọn công cụ động)
 
-Chỉ bao gồm các công cụ liên quan đến truy vấn hiện tại. Đặt mục đích, sau đó lọc.
+Chỉ chứa các công cụ liên quan đến truy vấn hiện tại.
 
 ```python
 TOOL_REGISTRY = {
@@ -415,9 +415,9 @@ def select_tools(query, token_budget=2000):
     return relevant, total_tokens
 ```
 
-### Bước 6: Đường ống tổng hợp hoàn chỉnh
+### 第 6 步:完整上下文组装流水线(Bước 6: Đường ống tổng hợp hoàn chỉnh)
 
-Kết nối tất cả mọi thứ với nhau. Với một truy vấn, động lực tập hợp bối cảnh tối ưu.
+连接所有组件──给定查询,动态组装最佳上下文──
 
 ```python
 class ContextEngine:
@@ -527,68 +527,68 @@ def run_demo():
     print(f"  (Most relevant at start and end, least relevant in middle)")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Khối cảnh được quản lý
+### 运行框架管理的上下文(Hành động Quản lý ngữ cảnh)
 
-Claude Code quản lý bối cảnh với một cách tiếp cận lớp. Cấp dẫn hệ thống bao gồm các quy tắc hành vi và định nghĩa công cụ (~ 6K token). Khi bạn mở một tệp, nội dung của nó được tiêm vào như bối cảnh. Khi bạn tìm kiếm, kết quả được thêm vào. Chuyển đổi cuộc trò chuyện cũ được tóm tắt. CLAUDE.md cung cấp bộ nhớ lâu dài tồn tại qua các phiên.
+Claude Code 分层管理上下文──系统提示词包含行为规则和工具定义(约6K 词元)──打开文件时,其内容被注入上下文;搜索时,结果被加入;旧对话轮次被总结──CLAUDE.md 提供跨会话持久保存的长期记忆──
 
-Quyết định kỹ thuật chính: Claude Code không thả toàn bộ cơ sở mã của bạn vào ngữ cảnh. Nó lấy lại các tệp liên quan khi yêu cầu. Đây là kỹ thuật ngữ cảnh trong thực tế.
+关键工程决策是:Claude Code không đưa toàn bộ bộ bộ thư viện mã vào các văn bản bên dưới, mà là theo yêu cầu tìm kiếm các tài liệu liên quan.
 
-### Loading Dynamic Context
+### 动态上下文加载(Dynamic Context Loading)
 
-Cursor chỉ mục toàn bộ cơ sở mã của bạn thành các bản nhúng. Khi bạn gõ truy vấn, nó lấy các tệp và khối mã có liên quan nhất bằng cách sử dụng sự tương đồng vector. Chỉ những phần đó đi vào cửa sổ ngữ cảnh.
+Cursor tạo ra các chỉ mục nhập cho toàn bộ thư viện mã. Sau khi truy vấn nhập, nó sử dụng khối lượng tương tự để truy vấn các tập tin và khối mã liên quan nhất, chỉ có những đoạn này vào cửa sổ văn bản dưới đây.
 
-Đây là mô hình: nhúng tất cả mọi thứ, lấy lại theo yêu cầu, chỉ bao gồm những gì quan trọng.
+模式是:嵌入全部内容,按需检查, chỉ nhập nội dung quan trọng.
 
-### Giúp ký ức lâu dài
+### 助手长期记忆 (Hỗ trợ ghi nhớ lâu dài)
 
-ChatGPT lưu trữ sở thích và dữ liệu của người dùng như là bộ nhớ dài hạn. Vào mỗi cuộc trò chuyện bắt đầu, các ký ức liên quan được lấy lại và đưa vào lời nhắc hệ thống. "Người dùng thích Python" tốn 5 token nhưng lưu lại hàng trăm token của các hướng dẫn lặp lại trong các cuộc trò chuyện.
+ChatGPT sẽ lưu trữ sở thích và thực tế của người dùng cho thời gian dài. Mỗi lần bắt đầu cuộc trò chuyện, tìm kiếm các ký ức liên quan và đưa vào hệ thống lời khuyên.
 
-### RAG như Kỹ thuật ngữ ngữ cảnh
+### 作为上下文工程的RAG(RAG như Kỹ thuật ngữ ngữ cảnh)
 
-Phục hồi-Tăng thế hệ là kỹ thuật ngữ được chính thức hóa. Thay vì điền kiến thức vào trọng lượng của mô hình (trình huấn luyện) hoặc hệ thống nhắc (tương ngữ tĩnh), bạn lấy lại các tài liệu liên quan vào thời điểm truy vấn và tiêm chúng vào cửa sổ ngữ cảnh. Toàn bộ đường ống RAG -- chia nhỏ, nhúng, lấy lại, xếp hạng lại -- tồn tại để giải quyết một vấn đề: đưa thông tin đúng trong cửa sổ ngữ cảnh.
+检索增强生成(Retrieval-Augmented Generation,RAG) là một công trình trình hóa trên 下文工程── không đưa kiến thức vào mô hình权重 (训练) hoặc hệ thống提示词 (提示词) ), nhưng trong khi truy vấn, kiểm tra tài liệu liên quan,注入上下文窗口── toàn bộ RAG 流水线 (分块,嵌入,检索,重排) đều tồn tại để giải quyết một vấn đề: đưa thông tin chính xác vào cửa sổ 下文──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-context-optimizer.md`-- một lời nhắc tái sử dụng kiểm tra một chiến lược tập hợp ngữ cảnh và đề nghị tối ưu hóa. Đưa nó cho hệ thống của bạn lời nhắc, số công cụ, chiều dài lịch sử trung bình, và chiến lược lấy lại, và nó xác định lãng phí token và đề xuất cải tiến.
+本课产 出 `outputs/prompt-context-optimizer.md`: có thể sử dụng gợi ý từ, dùng để kiểm toán trên sau văn bản cấu trúc chiến lược và đề xuất tối ưu hóa.
 
-Nó cũng sản xuất `outputs/skill-context-engineering.md`-- một khung quyết định để thiết kế các đường ống tập hợp ngữ cảnh dựa trên loại nhiệm vụ, kích thước cửa sổ ngữ cảnh và ngân sách thời gian trễ.
+Còn sẽ xuất hiện`outputs/skill-context-engineering.md`Theo loại nhiệm vụ, khung quyết định của cửa sổ trên và chậm dự án thiết kế trên dòng chảy quy trình dưới đây.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một "chứng nhận chất thải token" vào lớp ContextBudget. Nó nên đánh dấu các thành phần sử dụng hơn 30% ngân sách và đề xuất các chiến lược nén đặc biệt cho từng loại thành phần (chổn lại lịch sử, công cụ cắt tỉa, xếp hạng lại tài liệu).
+1.                                                                                                                                                                                                                                                               
 
-2. Thực hiện tính toán trừ bản ngữ học cho bối cảnh được lấy lại. Nếu hai tài liệu được lấy lại giống nhau hơn 80% (bằng cách trùng lặp từ hoặc tương đồng cosine của nhúng của chúng), chỉ giữ cho một điểm cao hơn. Đo mức ngân sách token nào mà nó phục hồi.
+2. Để kiểm tra trên văn bản sau để thực hiện ngữ nghĩa để cân nhắc. Nếu hai bài kiểm tra văn bản tương tự hơn 80% (được đặt trên các từ hoặc vào các ký tự khác nhau), chỉ giữ một phần số lượng phần tử cao hơn.
 
-3. Xây dựng một công cụ "việc tái phát ngữ cảnh". Với bản sao của một cuộc trò chuyện, hãy tái phát nó thông qua ContextEngine và xem hình ảnh cách phân bổ ngân sách thay đổi theo lượt.
+3. 构建上下文回放 (Context Replay) 工具──给定对话记录,通过 ContextEngine 回放,展示预算分配如何逐轮变化──绘制各组件词元使用量随时间曲线,找出开始压缩上下文的轮次──
 
-4. Thực hiện một lựa chọn công cụ dựa trên ưu tiên. Thay vì chọn nhị phân bao gồm/ loại trừ, chỉ định cho mỗi công cụ một điểm liên quan đến truy vấn hiện tại. Bao gồm các công cụ theo thứ tự liên quan giảm cho đến khi ngân sách công cụ được sử dụng hết. So sánh hiệu suất nhiệm vụ với 5, 10, 20 và 50 công cụ bao gồm.
+4. Thực hiện các lựa chọn công cụ dựa trên ưu tiên không chỉ là việc bao gồm/ loại trừ các lựa chọn, mà còn là tính toán cho mỗi công cụ với số lượng liên quan đến các truy vấn hiện tại.
 
-5. Xây dựng một máy nén bối cảnh đa chiến lược. Thực hiện ba chiến lược nén (các đoạn, tổng hợp, trích xuất các câu khóa) và đánh giá chúng trên một tập hợp 20 tài liệu. đo lường sự thỏa hiệp giữa tỷ lệ nén và lưu giữ thông tin (có phiên bản nén vẫn chứa câu trả lời cho câu hỏi?).
+5. 构建多策略上下文压缩机. 实现三种压缩策略 (), thực hiện thử nghiệm cơ bản trên 20 tài liệu.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Context window | "How much the model can read" | The maximum number of tokens (input + output) the model processes in a single forward pass -- 400K for GPT-5, 200K (1M beta) for Claude Opus 4.7, 2M for Gemini 3 Pro |
-| Context engineering | "Advanced prompt engineering" | The discipline of deciding what goes into the context window, in what order, and at what priority -- encompasses retrieval, compression, tool selection, and memory management |
-| Lost-in-the-middle | "Models forget stuff in the middle" | Empirical finding that LLMs attend better to the beginning and end of context, with 10-20% accuracy drop for information placed in the middle |
-| Token budget | "How many tokens you have left" | An explicit allocation of context window capacity across components (system prompt, tools, history, retrieval, generation) with per-component limits |
-| Dynamic context | "Loading stuff on the fly" | Assembling the context window differently for each query based on intent classification, relevant tool selection, and retrieval results |
-| History summarization | "Compressing the conversation" | Replacing verbatim old conversation turns with a concise summary, reducing token cost while preserving key information |
-| Tool pruning | "Only including relevant tools" | Classifying query intent and only including tool definitions that match, reducing tool token cost by 60-80% |
-| Long-term memory | "Remembering across sessions" | Facts and preferences stored in a database and retrieved at session start -- CLAUDE.md, ChatGPT Memory, and similar systems |
-| Episodic memory | "Remembering specific past events" | Past interactions stored as embeddings and retrieved when the current query is similar to a past conversation |
-| Generation budget | "Room for the answer" | Tokens reserved for the model's output -- if the context fills the window completely, the model has no room to respond |
+| 上下文窗口（Context window） | “模型能读多少” | 模型单次前向传播处理的最大词元数（输入 + 输出）；GPT-5 为 400K，Claude Opus 4.7 为 200K（测试版 1M），Gemini 3 Pro 为 2M |
+| 上下文工程（Context engineering） | “高级提示词工程” | 决定上下文窗口放什么、按什么顺序和优先级放置的学科，涵盖检索、压缩、工具选择和记忆管理 |
+| 中间信息丢失（Lost-in-the-middle） | “模型忘记中间的内容” | 实证发现：LLM 更关注上下文开头和结尾，中部信息的准确率下降 10-20% |
+| 词元预算（Token budget） | “还剩多少词元” | 在组件（系统提示词、工具、历史、检索、生成）间明确分配窗口容量，并设置组件上限 |
+| 动态上下文（Dynamic context） | “即时加载内容” | 根据意图分类、相关工具选择和检索结果，为每个查询以不同方式组装上下文窗口 |
+| 历史摘要（History summarization） | “压缩对话” | 用简洁摘要替换旧对话原文，在保留关键信息的同时减少词元成本 |
+| 工具裁剪（Tool pruning） | “只放相关工具” | 分类查询意图，仅包含匹配的工具定义，降低 60-80% 工具词元成本 |
+| 长期记忆（Long-term memory） | “跨会话记住” | 存入数据库、在会话开始时检索的事实和偏好，如 CLAUDE.md、ChatGPT Memory 及类似系统 |
+| 情景记忆（Episodic memory） | “记住特定历史事件” | 将历史交互存为嵌入，在当前查询与过去对话相似时检索 |
+| 生成预算（Generation budget） | “留给答案的空间” | 为模型输出预留的词元；上下文占满窗口后，模型就没有回答空间 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Liu et al., 2023 -- "Lost in the Middle: How Language Models Use Long Contexts"](https://arxiv.org/abs/2307.03172)-- nghiên cứu cuối cùng về sự chú ý phụ thuộc vào vị trí, cho thấy rằng các mô hình đấu tranh với thông tin giữa các bối cảnh dài
-- [Anthropic's Contextual Retrieval blog post](https://www.anthropic.com/news/contextual-retrieval)-- cách Anthropic tiếp cận lấy lại các phần có ý thức về bối cảnh, giảm thất bại trong việc lấy lại 49%
-- [Simon Willison's "Context Engineering"](https://simonwillison.net/2025/Jun/27/context-engineering/)-- bài đăng trên blog đặt tên cho ngành và phân biệt nó với kỹ thuật nhanh chóng
-- [LangChain documentation on RAG](https://python.langchain.com/docs/tutorials/rag/)-- thực tế thực hiện các phát triển tăng cường thu hồi như một mô hình kỹ thuật ngữ
-- [Greg Kamradt's Needle in a Haystack test](https://github.com/gkamradt/LLMTest_NeedleInAHaystack)-- chỉ số chuẩn cho thấy các thất bại tìm kiếm phụ thuộc vào vị trí trên tất cả các mô hình chính
-- [Pope et al., "Efficiently Scaling Transformer Inference" (2022)](https://arxiv.org/abs/2211.05102)-- tại sao chiều dài ngữ cảnh thúc đẩy bộ nhớ và độ trễ, và cách KV cache, MQA, và GQA thay đổi tính toán ngân sách.
-- [Agrawal et al., "SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills" (2023)](https://arxiv.org/abs/2308.16369)-- hai giai đoạn suy luận làm cho các lời nhắc dài tốn kém trong TTFT nhưng rẻ trong TPOT; sự thật căn bản đằng sau các thỏa thuận đóng gói bối cảnh.
-- [Ainslie et al., "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints" (EMNLP 2023)](https://arxiv.org/abs/2305.13245)- giấy tập hợp để tìm kiếm sự chú ý mà cắt bộ nhớ KV 8x trong máy giải mã sản xuất mà không mất chất lượng.
+- [Liu 等，2023：《迷失在中间：语言模型如何使用长上下文》（Lost in the Middle: How Language Models Use Long Contexts）](https://arxiv.org/abs/2307.03172): về nghiên cứu quyền lực của sự phụ thuộc vào vị trí, cho thấy mô hình khó xử lý thông tin trên văn bản trung tâm
+- [Anthropic 上下文检索博文（Contextual Retrieval）](https://www.anthropic.com/news/contextual-retrieval):Anthropic  làm thế nào để thực hiện trên các bản cảm nhận kiểm tra khối, sẽ kiểm tra thất bại giảm 49%
+- [Simon Willison 的《上下文工程》（Context Engineering）](https://simonwillison.net/2025/Jun/27/context-engineering/): vì ngành này được đặt tên và phân biệt nó với các từ kiến trúc
+- [LangChain 的 RAG 文档（Documentation on RAG）](https://python.langchain.com/docs/tutorials/rag/): sẽ kiểm tra tăng cường sản xuất như một thực tế thực hiện mô hình kỹ thuật trên
+- [Greg Kamradt 的大海捞针测试（Needle in a Haystack test）](https://github.com/gkamradt/LLMTest_NeedleInAHaystack): tiết lộ tất cả các mô hình chính tồn tại vị trí phụ thuộc vào kiểm tra thất bại
+- [Pope 等：《高效扩展 Transformer 推理》（Efficiently Scaling Transformer Inference，2022）](https://arxiv.org/abs/2211.05102): 上下文长度为何推高内存和延迟, cũng như KV 缓存、MQA 和 GQA 如何改变预算计算──
+- [Agrawal 等：《SARATHI：通过分块预填充搭载解码实现高效 LLM 推理》（SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills，2023）](https://arxiv.org/abs/2308.16369): Chuyện này được thực hiện bởi các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các nhà khoa học, các học, các nhà khoa học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, các học, và các học, các học, các học, các học, các học, các công nghệ thuật, và các công nghệ thuật, và các công cụ, và các công cụ.
+- [Ainslie 等：《GQA：从多头检查点训练广义多查询 Transformer 模型》（GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints，EMNLP 2023）](https://arxiv.org/abs/2305.13245)Trong trường hợp không mất chất lượng, sản xuất KV trong bộ nhớ của máy tính sẽ giảm 8 lần.

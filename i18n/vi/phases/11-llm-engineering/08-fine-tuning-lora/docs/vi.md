@@ -1,217 +1,217 @@
-# Hoạt động tinh tế với LoRA & QLoRA
+# 使用 LoRA 与 QLoRA 微调(Fine-Tuning với LoRA & QLoRA)
 
-> LoRA cho phép bạn chỉnh sửa mô hình hoàn chỉnh trong 6GB bằng cách đào tạo ít hơn 1% các tham số. Đây không phải là một sự thỏa hiệp - nó phù hợp với chất lượng chỉnh sửa hoàn chỉnh trong hầu hết các nhiệm vụ. Toàn bộ hệ sinh thái chỉnh sửa mã nguồn mở chạy trên một thủ thuật này.
+> Đối với mô hình 7B, thực hiện các điều chỉnh toàn diện cần 56GB lưu trữ hiển thị. Bạn không có nhiều điều chỉnh hiển thị như vậy, hầu hết các công ty cũng không có. LoRA chỉ tập luyện ít hơn 1% tham số, để có thể điều chỉnh trong mô hình 6GB lưu trữ hiển thị.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lesson 06 (Instruction Tuning / SFT)
-**Time:** ~75 minutes
-**Related:**Giai đoạn 10 bao gồm các vòng SFT/DPO từ đầu. Bài học này kết nối chúng vào bộ công cụ PEFT 2026 (PEFT, TRL, Unsloth, Axolotl, LLaMA-Factory).
+**Prerequisites:** 阶段 10，第 06 课（指令微调 / SFT）
+**Time:** 约 75 分钟
+**相关内容（Related）：**阶段 10 Từ zero thực hiện vòng lặp SFT/DPO. 本课将这些循环连接到2026 年的 PEFT 工具套件 (PEFT、TRL、Unsloth、Axolotl、LLaMA-Factory) ⋅
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện LoRA bằng cách tiêm các bộ chuyển đổi cấp thấp (A và B) vào các lớp chú ý của mô hình được đào tạo trước
-- Xét số tiết kiệm tham số của LoRA so với điều chỉnh hoàn chỉnh: xếp hạng r với d_model dimension train 2*r*d tham số thay vì d^2
-- Hoàn chỉnh một mô hình sử dụng QLoRA (4 bit quanteized base + LoRA adapters) để phù hợp với bộ nhớ GPU của người tiêu dùng
-- Thêm lại trọng lượng LoRA vào mô hình cơ bản để triển khai và so sánh tốc độ suy luận với và không có bộ điều chỉnh
+- hướng tập luyện mô hình tập trung vào các mô hình tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung
+- 计算 LoRA 相比全量微调节省的参数:维度为 $d_{\text{model}}$、秩为 $r$时, huấn luyện $2 \cdot r \cdot d$个参数, thay vì $d^2$个──
+- Sử dụng QLoRA(4 位量化基座 + LoRA 适配器) mô hình nhỏ调, để nó có thể được lắp vào mức tiêu thụ GPU 显存──
+- Để triển khai, và so sánh với tốc độ suy luận của không phù hợp, LoRA 权重合并回基座模型
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có một mô hình cơ bản. Llama 3 8B. Bạn muốn nó trả lời các vé hỗ trợ khách hàng bằng giọng nói của công ty của bạn. SFT là câu trả lời. Nhưng SFT có một vấn đề chi phí.
+Bạn có một mô hình Llama 3 8B, mong nó có thể giải quyết vấn đề, nhưng nó có vấn đề chi phí.
 
-Llama 3 8B có 8 tỷ tham số. Trong fp16, mỗi tham số mất 2 byte. Đó là 16GB chỉ để tải trọng. Trong quá trình đào tạo, bạn cũng cần gradient (16GB), trạng thái tối ưu hóa cho Adam (32GB cho động lực + biến thể), và kích hoạt. Tổng cộng: khoảng 56GB VRAM cho một mô hình 8B.
+Lám 3 8B có 80 tỷ tham số, fp16 下 mỗi tham số chiếm 2 字节, chỉ cần tải trọng trọng cần 16GB.
 
-Một chiếc A100 80GB chỉ vừa đủ.$3-4/hour on cloud providers. Training for 3 epochs on 50,000 examples takes 6-10 hours. That's $30-40 cho mỗi thí nghiệm. Hãy thử 10 thí nghiệm để có được các siêu tham số đúng và bạn đã chi 400 đô trước khi triển khai bất cứ điều gì.
+Một张 A100 80GB 才勉强装载下―― 在云服务商那里,两张A100 每小时收费 $3-4。在 50,000 个样本上训练 3 个轮次（epoch）需要 6-10 小时，每次实验花费 $30-40: Để điều chỉnh quá trình chạy 10 lần, chưa triển khai bất cứ thứ gì, đã chi 400 đô la.
 
-Làm quy mô này là Llama 3 70B và số lượng trở nên vô lý. 140GB chỉ cho trọng lượng. Bạn cần một cluster. 100 + mỗi thí nghiệm.
+扩展到Llama 3 70B 后, số lượng hơn đáng kinh ngạc: chỉ có trọng lượng chiếm 140GB.
 
-Có một vấn đề sâu sắc hơn nữa. Định chỉnh hoàn chỉnh thay đổi mọi trọng lượng trong mô hình. Nếu bạn điều chỉnh dữ liệu hỗ trợ khách hàng, bạn có thể làm suy giảm khả năng chung của mô hình. Nó được gọi là quên lãng thảm khốc. mô hình trở nên tốt hơn trong nhiệm vụ của bạn và tồi tệ hơn trong mọi thứ khác.
+Có một vấn đề sâu hơn: toàn bộ quyền sở hữu để sửa đổi mô hình; nếu sử dụng dữ liệu hỗ trợ khách hàng, khả năng sử dụng của mô hình có thể giảm.
 
-Bạn cần một phương pháp đào tạo ít tham số hơn, sử dụng ít bộ nhớ hơn, và không phá hủy kiến thức hiện tại của mô hình.
+Bạn cần một cách tập luyện ít hơn, ghi nhớ chiếm đóng ít hơn, và không phá hủy mô hình đã có kiến thức phương pháp.
 
-## Khái niệm
+## 概念(The Concept)
 
-### LoRA: Chuẩn bị cấp thấp
+### LoRA:低秩适配 (được thích ứng với cấp thấp)
 
-Edward Hu và các đồng nghiệp tại Microsoft đã xuất bản LoRA vào tháng 6 năm 2021. Nhìn sâu của bài báo: các cập nhật trọng lượng trong quá trình điều chỉnh tinh tế có thứ hạng nội tại thấp. Bạn không cần cập nhật tất cả 16,7 triệu tham số trong một matrix trọng lượng 4096x4096. Thông tin hữu ích trong bản cập nhật có thể được nắm bắt bằng một matrix thứ hạng 16 hoặc 32.
+Edward Hu của Microsoft và đồng nghiệp của ông đã xuất bản vào tháng 6 năm 2021 LoRA。 bài luận của ông:
 
-Đây là toán học. Một lớp tuyến tính tiêu chuẩn tính toán:
+Số học biểu diễn như sau:
 
-```
+```math
 y = Wx
 ```
 
-Trong đó W là một d_out x d_in. cho một dự đoán 4096x4096, đó là 16,777,216 tham số.
+Trong số đó $W$ $d_{\text{out}} \times d_{\text{in}}$Đối với 4096x4096 của sự chú ý chiếu, tổng cộng 16.777.216 个参数.
 
-LoRA đóng băng W và thêm một phân hủy cấp thấp:
+LoRA 结 $W$,并加入一个低排分解:
 
-```
+```math
 y = Wx + BAx
 ```
 
-Ở đó B là (d_out x r) và A là (r x d_in).
+Trong số đó $B$hình dạng$(d_{\text{out}} \times r)$- Tôi không biết.$A$Vì vậy$(r \times d_{\text{in}})$◯ ◯ ◯$r$远小于 $d$, thường lấy 8 ∼ 16 hoặc 32 ∼
 
-Đối với r=16 trên lớp 4096x4096:
-- Các tham số ban đầu: 4096 x 4096 = 16,777,216
-- Các tham số LoRA: (4096 x 16) + (16 x 4096) = 65,536 + 65,536 = 131,072
-- Giảm: 131.072 / 16.777.216 = 0,78%
+ Đối với $r=16$của 4096x4096 层:
+- Các nguyên tố: 4996 x 4096 = 16,777,216
+- LoRA 参数:(4096 x 16) + (16 x 4096) = 65,536 + 65,536 = 131,072
+- Tỷ lệ giảm sau: 131,072 / 16,777,216 = 0,78%
 
-Bạn đang luyện tập 0,78% các thông số và nhận được 95-100% chất lượng.
+Chỉ tập 0,78% của các tham số, bạn có thể đạt được 95-100% chất lượng.
 
 ```mermaid
 graph LR
-    X["Input x"] --> W["Frozen W (d x d)"]
+    X["输入 x"] --> W["冻结的 W (d x d)"]
     X --> A["A (r x d)"]
     A --> B["B (d x r)"]
-    W --> Plus["+ (merge)"]
+    W --> Plus["+（合并）"]
     B --> Plus
-    Plus --> Y["Output y"]
+    Plus --> Y["输出 y"]
 
     style W fill:#1a1a2e,stroke:#e94560,color:#fff
     style A fill:#0f3460,stroke:#16213e,color:#fff
     style B fill:#0f3460,stroke:#16213e,color:#fff
 ```
 
-A được khởi tạo bằng một Gaussian ngẫu nhiên. B được khởi tạo đến không. Điều này có nghĩa là đóng góp LoRA bắt đầu từ không - mô hình bắt đầu đào tạo từ hành vi ban đầu của nó và dần dần học cách thích nghi.
+Một sử dụng cao như phân bố bắt đầu, B bắt đầu là không. Vì vậy, LoRA đóng góp ban đầu là không, mô hình bắt đầu tập luyện từ hành vi ban đầu, dần dần học thích ứng.
 
-### Tỷ lệ quy mô: Alpha
+### 缩放因子: Alpha(Sự mở rộng: Alpha)
 
-LoRA giới thiệu một yếu tố quy mô alpha điều khiển mức độ cập nhật cấp thấp ảnh hưởng đến đầu ra:
+LoRA 引入缩放因子 $\alpha$, kiểm soát mức độ ảnh hưởng của sản xuất:
 
+```math
+y = Wx + \frac{\alpha}{r} \cdot BAx
 ```
-y = Wx + (alpha / r) * BAx
-```
 
-Khi alpha = r, quy mô là 1x. Khi alpha = 2r (tầm định chung), quy mô là 2x.
+Khi đó$\alpha = r$时,缩放倍数为 1x.$\alpha = 2r$(常见默认值) khi, nhân số được giảm xuống 2x.
 
-Những hướng dẫn thực tế:
-- alpha = 2 * rank là một quy ước cộng đồng phổ biến (màn giấy ban đầu được sử dụng alpha = rank trong hầu hết các thí nghiệm)
-- alpha = xếp hạng cho phép 1x quy mô, bảo thủ nhưng ổn định
-- Alpha cao hơn có nghĩa là các cập nhật lớn hơn mỗi bước, có thể tăng tốc sự hội tụ hoặc gây bất ổn
+实践建议:
+- $\alpha = 2 \cdot \text{rank}$是社区常见约定(原论文多数实验使用 $\alpha = \text{rank}$(■)
+- $\alpha = \text{rank}$提供 1x 缩放, bảo quản nhưng ổn định.
+- Hơn nữa $\alpha$Có nghĩa là mỗi bước mới hơn, có thể tăng tốc nhận, cũng có thể gây ra bất ổn.
 
-### Lần sử dụng LoRA
+### Trong những tầng nào áp dụng LoRA (Trong đâu áp dụng LoRA)
 
-Một biến thể có nhiều lớp tuyến tính. Bạn không cần phải thêm LoRA vào tất cả chúng. Bức giấy ban đầu đã thử nghiệm các kết hợp khác nhau:
+Transformer có nhiều lớp tính, không cần phải tất cả thêm LoRA.
 
-| Target Layers | Trainable Params (7B) | Quality |
+| 目标层（Target Layers） | 可训练参数（7B） | 质量 |
 |--------------|----------------------|---------|
-| q_proj only | 4.7M | Good |
-| q_proj + v_proj | 9.4M | Better |
-| q_proj + k_proj + v_proj + o_proj | 18.9M | Best for attention |
-| All linear (attention + MLP) | 37.7M | Marginal gain, 2x params |
+| 仅 q_proj | 4.7M | 好 |
+| q_proj + v_proj | 9.4M | 更好 |
+| q_proj + k_proj + v_proj + o_proj | 18.9M | 注意力层中最好 |
+| 所有线性层（注意力 + MLP） | 37.7M | 收益有限，参数翻倍 |
 
-Điểm ngọt ngào cho hầu hết các nhiệm vụ: q_proj + v_proj. Điều này nhắm vào các dự đoán truy vấn và giá trị trong sự chú ý tự, điều khiển những gì mô hình tham gia và những thông tin mà nó trích xuất.
+Điểm cân bằng tốt nhất của đa số nhiệm vụ là q_proj + v_proj. Nó hướng tới việc tự tập trung vào việc hỏi và dự đoán giá trị, kiểm soát mô hình quan tâm đến gì và lấy thông tin gì.
 
-### Chọn cấp độ
+### 秩的选择(Sử chọn cấp)
 
-Đơn vị r kiểm soát tính biểu hiện của sự thích nghi:
+秩 $r$控制适配的表达能力:
 
-| Rank | Trainable Params (per layer) | Best For |
+| 秩（Rank） | 每层可训练参数 | 最适合 |
 |------|---------------------------|----------|
-| 4 | 32,768 | Simple classification, sentiment |
-| 8 | 65,536 | Single-domain Q&A, summarization |
-| 16 | 131,072 | Multi-domain tasks, instruction following |
-| 32 | 262,144 | Complex reasoning, code generation |
-| 64 | 524,288 | Diminishing returns for most tasks |
-| 128 | 1,048,576 | Rarely justified |
+| 4 | 32,768 | 简单分类、情感分析 |
+| 8 | 65,536 | 单领域问答、摘要 |
+| 16 | 131,072 | 多领域任务、指令遵循 |
+| 32 | 262,144 | 复杂推理、代码生成 |
+| 64 | 524,288 | 多数任务收益递减 |
+| 128 | 1,048,576 | 很少有充分理由使用 |
 
-Hu et al. cho thấy rằng r=4 đã nắm bắt hầu hết các thích ứng cho các nhiệm vụ đơn giản. r=8 và r=16 là những lựa chọn phổ biến nhất trong thực tế.
+Hu 等人 cho biết, đối với đơn giản nhiệm vụ,$r=4$已能捕获大部分适配──实践中最常选 $r=8$和 $r=16$ hơn $r=64$ Khá cải thiện chất lượng,并 bắt đầu mất lợi thế trong bộ nhớ của LoRA.
 
-### QLoRA: Quantization 4-bit + LoRA
+### QLoRA:4 位量化 + LoRA(4-Bit Quantization + LoRA)
 
-Tim Dettmers và các đồng nghiệp tại Đại học Washington đã xuất bản QLoRA vào tháng 5 năm 2023. Ý tưởng: định lượng mô hình cơ sở đóng băng thành độ chính xác 4 bit, sau đó gắn bộ chuyển đổi LoRA trong fp16 ở trên.
+Tim Dettmers của Đại học Washington và các đồng nghiệp của ông đã xuất bản QLoRA vào tháng 5 năm 2023;; suy nghĩ của mình là định lượng mô hình cơ sở kết luận thành độ chính xác 4 điểm, tái lắp đặt LoRA 适配器 fp16.
 
-Điều này thay đổi đáng kể phương trình ghi nhớ:
+Điều này đã thay đổi đáng kể nhu cầu bộ nhớ:
 
-| Method | Weight Memory (7B) | Training Memory (7B) | GPU Required |
+| 方法 | 权重内存（7B） | 训练内存（7B） | 所需 GPU |
 |--------|-------------------|---------------------|-------------|
-| Full fine-tune (fp16) | 14GB | ~56GB | 1x A100 80GB |
-| LoRA (fp16 base) | 14GB | ~18GB | 1x A100 40GB |
-| QLoRA (4-bit base) | 3.5GB | ~6GB | 1x RTX 3090 24GB |
+| 全量微调（fp16） | 14GB | ~56GB | 1x A100 80GB |
+| LoRA（fp16 基座） | 14GB | ~18GB | 1x A100 40GB |
+| QLoRA（4 位基座） | 3.5GB | ~6GB | 1x RTX 3090 24GB |
 
-QLoRA đóng góp ba phần kỹ thuật:
+QLoRA có ba công nghệ đóng góp:
 
-**NF4 (Normal Float 4-bit)**Một loại dữ liệu mới được thiết kế đặc biệt cho trọng lượng mạng thần kinh. trọng lượng mạng thần kinh theo phân phối bình thường. NF4 đặt 16 mức lượng hóa của nó tại các lượng số của một phân phối bình thường tiêu chuẩn. Đây là lý thuyết thông tin tối ưu cho dữ liệu được phân phối bình thường. Nó mất ít thông tin hơn so với định lượng 4-bit đồng nhất (INT4) hoặc Float4 tiêu chuẩn.
+**NF4（正态浮点 4 位，Normal Float 4-bit）**: chuyên về các loại dữ liệu mới được thiết kế để trọng lượng mạng thần kinh. NF4 sẽ đặt 16 cấp lượng hóa trên các điểm phân chia của phân bố chuẩn chuẩn chuẩn, theo quan điểm về lý thuyết thông tin, đối với dữ liệu phân bố chuẩn là tốt nhất.
 
-**Double quantization**Các định lượng lượng hóa tự nó lấy bộ nhớ. Mỗi khối có 64 trọng lượng cần một nhân số quy mô fp32 (4 byte). Đối với mô hình 7B, đó là thêm 0.4GB.
+**双重量化（Double quantization）**: định lượng thường tự mình cũng chiếm trong bộ nhớ. Mỗi nhóm 64 个权重需要一个 fp32 缩缩因子,4 字节),7B 模型因此额外占用0.4GB.
 
-**Paged optimizers**Trong quá trình đào tạo, trạng thái tối ưu hóa (tốc độ và sự khác biệt của Adam) có thể vượt quá bộ nhớ GPU trên chuỗi dài. Các trình tối ưu hóa trang sử dụng bộ nhớ thống nhất của NVIDIA để tự động trang trạng thái tối ưu hóa đến RAM CPU khi bộ nhớ GPU bị kiệt sức, và trang lại khi cần thiết. Điều này ngăn chặn OOM bị sụp đổ với chi phí của một số thông qua.
+**分页优化器（Paged optimizers）**Trong quá trình tập luyện, trạng thái tối ưu hóa máy có thể vượt quá GPU 显存.
 
-### Câu hỏi về chất lượng
+### 质量问题 (Tắc vấn chất lượng)
 
-Việc giảm các tham số hoặc định lượng cơ sở có ảnh hưởng đến chất lượng không?
+减少参数或量化基座会损害质量吗?多篇论文的结果如下:
 
-| Method | MMLU (5-shot) | MT-Bench | HumanEval |
+| 方法 | MMLU（5 样本） | MT-Bench | HumanEval |
 |--------|--------------|----------|-----------|
-| Full fine-tune (Llama 2 7B) | 48.3 | 6.72 | 14.6 |
+| 全量微调（Llama 2 7B） | 48.3 | 6.72 | 14.6 |
 | LoRA r=16 | 47.9 | 6.68 | 14.0 |
 | QLoRA r=16 (NF4) | 47.5 | 6.61 | 13.4 |
 | QLoRA r=64 (NF4) | 48.1 | 6.70 | 14.2 |
 
-LoRA ở r=16 nằm trong 1% của sự điều chỉnh hoàn chỉnh ở hầu hết các điểm chuẩn. QLoRA ở r=16 mất một phần trăm khác. QLoRA ở r=64 về cơ bản phù hợp với sự điều chỉnh hoàn chỉnh trong khi sử dụng 90% ít bộ nhớ hơn.
+$r=16$LoRA trên đa số các cơ sở và toàn bộ số lượng nhỏ khác nhau không đến 1%.$r=16$Lệ thống Quá trình Lái Lạc không đến một trăm điểm.$r=64$Quá trình sử dụng kho lưu trữ giảm 90%
 
-### Chi phí thực tế
+### 实际成本(Tài phí thực tế)
 
-Llama 3 8B được điều chỉnh tinh tế trên 50.000 mẫu (3 thời đại):
+Trong 50.000 mẫu trên nhỏ调 Llama 3 8B(3 轮次):
 
-| Method | GPU | Time | Cost |
+| 方法 | GPU | 时间 | 成本 |
 |--------|-----|------|------|
-| Full fine-tune | 2x A100 80GB | 8 hours | ~$32 |
-| LoRA r=16 | 1x A100 40GB | 4 hours | ~$8 |
-| QLoRA r=16 | 1x RTX 4090 24GB | 6 hours | ~$5 |
-| QLoRA r=16 (Unsloth) | 1x RTX 4090 24GB | 2.5 hours | ~$2 |
-| QLoRA r=16 | 1x T4 16GB | 12 hours | ~$4 |
+| 全量微调 | 2x A100 80GB | 8 小时 | ~$32 |
+| LoRA r=16 | 1x A100 40GB | 4 小时 | ~$8 |
+| QLoRA r=16 | 1x RTX 4090 24GB | 6 小时 | ~$5 |
+| QLoRA r=16（Unsloth） | 1x RTX 4090 24GB | 2.5 小时 | ~$2 |
+| QLoRA r=16 | 1x T4 16GB | 12 小时 | ~$4 |
 
-QLoRA trên một GPU tiêu dùng duy nhất chi phí ít hơn một bữa trưa. Đây là lý do tại sao cộng đồng chỉnh sửa tinh tế trọng lượng mở đã bùng nổ vào năm 2023 và tại sao mọi khung đào tạo dưới đó đều cung cấp QLoRA theo mặc định vào năm 2026.
+单张消费级 GPU trên QLoRA chi phí so với một bữa ăn trưa thấp hơn. Điều này giải thích tại sao cộng đồng quyền mở có thể giảm thiểu sự phát triển vào năm 2023, cũng giải thích tại sao mỗi khuôn khổ đào tạo dưới đây đều được đồng ý cung cấp QLoRA vào năm 2026.
 
-### Bộ đống PEFT 2026
+### 2026 年 PEFT 技术(The 2026 PEFT stack)
 
-| Framework | What it is | Pick when |
+| 框架 | 定义 | 选择时机 |
 |-----------|-----------|-----------|
-| **Hugging Face PEFT** | The canonical LoRA/QLoRA/DoRA/IA3 library | You want raw control and your training loop is already on `transformers.Trainer` |
-| **TRL** | HF's reinforcement-from-feedback trainers (SFT, DPO, GRPO, PPO, ORPO) | You need DPO/GRPO after SFT; built on top of PEFT |
-| **Unsloth** | Triton-kernel rewrite of the forward/backward pass | You want 2-5x speedup + half the VRAM with no accuracy loss; Llama/Mistral/Qwen family |
-| **Axolotl** | YAML-config wrapper over PEFT + TRL + DeepSpeed + Unsloth | You want reproducible, version-controlled training runs |
-| **LLaMA-Factory** | GUI/CLI/API over PEFT + TRL | You want zero-code fine-tuning; 100+ model families supported |
-| **torchtune** | Native PyTorch recipes, no `transformers` dep | You want minimal deps and your org already standardizes on PyTorch |
+| **Hugging Face PEFT** | 标准的 LoRA/QLoRA/DoRA/IA3 库 | 希望直接控制细节，且训练循环已使用 `transformers.Trainer` |
+| **TRL** | HF 基于反馈的强化训练器（SFT、DPO、GRPO、PPO、ORPO） | SFT 后还需要 DPO/GRPO；构建于 PEFT 之上 |
+| **Unsloth** | 以 Triton 内核重写前向/反向传播 | 希望速度提高 2-5 倍、显存减半且不损失准确率；适用 Llama/Mistral/Qwen 系列 |
+| **Axolotl** | PEFT + TRL + DeepSpeed + Unsloth 的 YAML 配置封装 | 需要可复现、受版本控制的训练运行 |
+| **LLaMA-Factory** | PEFT + TRL 之上的 GUI/CLI/API | 希望零代码微调；支持 100 多个模型系列 |
+| **torchtune** | 原生 PyTorch 配方，无 `transformers` 依赖 | 希望依赖最少，且组织已统一使用 PyTorch |
 
-Quy tắc ngón tay: sử dụng nghiên cứu hoặc thử nghiệm một lần → PEFT. Đường ống sản xuất lặp lại → Axolotl với hạt nhân Unsloth được bật.
+经验法则: nghiên cứu hoặc một lần thực nghiệm → PEFT──可重复的生产流水线 → 启动 Unsloth 内核的 Axolotl──临时原型 → LLaMA-Factory──
 
-### Tích ứng hợp nhất
+### 合并适配器(Tích ứng hợp nhất)
 
-Sau khi đào tạo, bạn có hai thứ: mô hình cơ sở đóng băng và một bộ điều chỉnh LoRA nhỏ (thường là 10-100MB).
+ tập sau sẽ có hai phần:结的基座模型和一个小型LoRA 适配器(通常10-100MB)。
 
-1. **Keep them separate**: Lắp đặt mô hình cơ bản, tải bộ chuyển đổi lên trên. Swap bộ chuyển đổi cho các nhiệm vụ khác nhau. Đây là cách bạn phục vụ nhiều biến thể được điều chỉnh từ một mô hình cơ bản.
+1. **保持分离**:先加载基座模型,再加载适配器.
 
-2. **Merge them permanently**: tính toán W' = W + (alpha/r) * BA và lưu kết quả như một mô hình đầy đủ mới. mô hình hợp nhất có kích thước tương tự như bản gốc. Không có chi phí đầu tư suy luận. Không có bộ điều chỉnh để quản lý.
+2. **永久合并**:计算 $W' = W + (\alpha/r) \cdot BA$, hãy lưu kết quả cho mô hình hoàn chỉnh mới.
 
-Để phục vụ nhiều nhiệm vụ (adaptator hỗ trợ khách hàng, adapter mã, adapter dịch), giữ chúng riêng biệt. Để triển khai một mô hình chuyên môn duy nhất, sáp nhập.
+服务多个任务 (客服适配器、代码适配器、翻译适配器) khi giữ phân chia;部署单一专用模型时合并──
 
-Kỹ thuật hợp nhất tiên tiến để kết hợp nhiều bộ chuyển đổi:
+组合多个适配器的高级合并技术:
 
-- **TIES-Merging**(Yadav et al. 2023): Trim các tham số độ lớn nhỏ, giải quyết xung đột tín hiệu, sau đó sáp nhập. Giảm sự can thiệp giữa các bộ điều chỉnh.
-- **DARE**(Yu et al. 2023): Thường xuyên giảm các tham số bộ điều chỉnh trước khi sáp nhập và tái quy mô phần còn lại.
-- **Task arithmetic**Chỉ cần thêm hoặc trừ trọng lượng bộ điều chỉnh.
+- **TIES-Merging**(Yadav 等,2023): cắt cắt 幅值小的参数, giải quyết符号冲突, tái合并, giảm sự nhiễu giữa các bộ máy thích ứng.
+- **DARE**(Yu 等,2023): hợp并前随机丢弃部分适配器参数,并重新缩小其余参数──组合能力的效果出人意料地好──
+- **任务算术（Task arithmetic）**Đơn vị: trực tiếp tăng giảm trọng lượng của bộ điều chỉnh.
 
-### Khi không nên chỉnh sửa
+### 何时不应微调 (Khi không phải để Fine-Tune)
 
-Việc chỉnh sửa tốt là lựa chọn thứ ba, không phải là lựa chọn đầu tiên.
+微调 là lựa chọn thứ ba, chứ không phải lựa chọn đầu tiên.
 
-**First: prompt engineering.**Hãy viết một lời nhắc hệ thống tốt hơn, thêm vài ví dụ, sử dụng chuỗi suy nghĩ, không tốn tiền và mất vài phút, nếu lời nhắc dẫn giúp bạn đạt được 80% kết quả, bạn có thể không cần phải chỉnh sửa.
+**第一：提示词工程（prompt engineering）。**写更好的系统提示词,添加少样本示例,使用思维链――这不花钱,几分钟就能完成――如果提示词已经满足80%需求,你很可能不需要微调――
 
-**Second: RAG.**Nếu mô hình cần biết về dữ liệu cụ thể của bạn (tác liệu, cơ sở kiến thức, danh mục sản phẩm), việc lấy lại là rẻ hơn và có thể duy trì hơn so với việc nướng nó thành trọng lượng.
+**第二：检索增强生成（RAG）。**Nếu mô hình cần hiểu dữ liệu cụ thể của bạn, thì việc tìm kiếm thông tin trong công nghệ sẽ dễ dàng hơn.
 
-**Third: fine-tuning.**Sử dụng điều này khi bạn cần mô hình để áp dụng một phong cách, định dạng hoặc mô hình lý luận cụ thể mà không thể đạt được thông qua nhắc nhở. Khi bạn cần đầu ra cấu trúc nhất quán. Khi bạn cần chưng cất một mô hình lớn hơn thành một mô hình nhỏ hơn. Khi độ trễ quan trọng và bạn không thể đủ khả năng để có thêm các token từ vài lần nhắc nhở.
+**第三：微调（fine-tuning）。**Khi bạn cần mô hình sử dụng lời khuyên không thể thực hiện khi sử dụng phong cách, hình thức hoặc mô hình suy luận cụ thể; khi sử dụng kết cấu kết hợp khi sử dụng; khi sử dụng mô hình lớn để sử dụng mô hình nhỏ; khi trì hoãn và không thể chịu đựng ít lời khuyên hơn khi sử dụng.
 
 ```mermaid
 graph TD
-    Start["Need better model behavior?"] --> PE["Try prompt engineering"]
-    PE -->|"Works"| Done["Ship it"]
-    PE -->|"Not enough"| RAG["Need external knowledge?"]
-    RAG -->|"Yes"| RAGBuild["Build RAG pipeline"]
-    RAG -->|"No, need style/format change"| FT["Fine-tune with LoRA/QLoRA"]
-    RAGBuild -->|"Works"| Done
-    RAGBuild -->|"Also need style change"| FT
+    Start["需要改善模型行为？"] --> PE["尝试提示词工程"]
+    PE -->|"有效"| Done["交付"]
+    PE -->|"还不够"| RAG["需要外部知识？"]
+    RAG -->|"是"| RAGBuild["构建 RAG 流水线"]
+    RAG -->|"否，需要改变风格/格式"| FT["使用 LoRA/QLoRA 微调"]
+    RAGBuild -->|"有效"| Done
+    RAGBuild -->|"还需要改变风格"| FT
     FT --> Done
 
     style Start fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -222,11 +222,11 @@ graph TD
 lora-params
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-Chúng tôi thực hiện LoRA từ đầu trong PyTorch tinh khiết. Không thư viện. Không ma thuật. Bạn sẽ xây dựng lớp LoRA, tiêm nó vào một mô hình, huấn luyện nó, và hợp lại trọng lượng.
+Chúng tôi sử dụng PyTorch tinh khiết từ không để thực hiện LoRA, không phụ thuộc vào kho dư thừa, cũng không có phép thuật. Bạn sẽ xây dựng tầng LoRA, đưa nó vào mô hình, mô hình đào tạo, đưa trọng lượng lại và quay lại.
 
-### Bước 1: Lớp LoRA
+### 第 1 步: LoRA 层 (Lớp LoRA)
 
 ```python
 import torch
@@ -247,9 +247,9 @@ class LoRALayer(nn.Module):
         return (x @ self.A @ self.B) * self.scaling
 ```
 
-A được khởi tạo bằng các giá trị ngẫu nhiên quy mô. B được khởi tạo bằng không. Bản phẩm BA bắt đầu từ không, vì vậy mô hình bắt đầu với hành vi ban đầu của nó.
+Một sử dụng thu nhỏ sau khi tự nhiên bắt đầu, B bắt đầu là 0, b.
 
-### Bước 2: Lớp tuyến tính được lắp với LoRA
+### 第 2 步:LoRA 包装的线性层(LoRA-Wrapped Linear Layer)
 
 ```python
 class LinearWithLoRA(nn.Module):
@@ -267,9 +267,9 @@ class LinearWithLoRA(nn.Module):
         return self.linear(x) + self.lora(x)
 ```
 
-Lớp tuyến tính ban đầu được đóng băng. Chỉ có các tham số LoRA (A và B) có thể được đào tạo.
+Đường nguyên thủy được kết hợp, chỉ có LoRA 参数(A 和 B) có thể đào tạo。
 
-### Bước 3: Tiêm LoRA vào mô hình
+### 第 3 步:向模型注入 LoRA (Đan vào LoRA vào mô hình)
 
 ```python
 def inject_lora(model, target_modules, rank=8, alpha=16):
@@ -289,9 +289,9 @@ def inject_lora(model, target_modules, rank=8, alpha=16):
     return lora_layers
 ```
 
-Đầu tiên, bạn đóng băng mọi tham số trong mô hình. Sau đó đi qua cây mô hình, tìm các lớp tuyến tính phù hợp với tên mục tiêu của bạn, và thay thế chúng bằng các phiên bản được gói LoRA. Các matrices LoRA A và B là các tham số duy nhất có thể được đào tạo trong toàn bộ mô hình.
+Trước kết luận trong mô hình, lặp lại cây mô hình, tìm tên phù hợp với mục tiêu của lớp tính, thay thế với LoRA  gói phiên bản.
 
-### Bước 4: Đếm các tham số
+### 第 4 步:统计参数(Định nghĩa đếm)
 
 ```python
 def count_parameters(model):
@@ -306,7 +306,7 @@ def count_parameters(model):
     }
 ```
 
-### Bước 5: Thêm lại trọng lượng
+### 第 5 步:合并回权重(Merge Weights Back)
 
 ```python
 def merge_lora_weights(model):
@@ -326,9 +326,9 @@ def merge_lora_weights(model):
             setattr(parent, child_name, module.linear)
 ```
 
-Sau khi sáp nhập, các lớp LoRA đã biến mất. mô hình có cùng kích thước với bản gốc với sự thích nghi được nướng vào các trọng lượng. Không có chi phí đầu tư.
+合并后 LoRA 层 biến mất, thích ứng đã được tích tụ trọng lượng, mô hình lớn giống như nguyên thủy, không có lý do để mở bán.
 
-### Bước 6: Tiêu chuẩn số lượng QLoRA mô phỏng
+### 第 6 步:模拟 QLoRA 量化(Chim định lượng QLoRA)
 
 ```python
 def quantize_to_nf4(tensor, block_size=64):
@@ -343,9 +343,9 @@ def dequantize_from_nf4(quantized, scales, original_shape):
     return dequantized.reshape(original_shape)
 ```
 
-Điều này mô phỏng định lượng 4 bit bằng cách lập bản đồ trọng lượng thành 16 cấp độ riêng biệt trong các khối 64.
+Thông qua đó, mỗi nhóm sẽ được 64 trọng lượng được chiếu lên 16 cấp độ phân tán để mô phỏng 4 bit định lượng.
 
-### Bước 7: Lòng huấn luyện
+### 第7 步: training loop (trình tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập
 
 ```python
 def train_lora(model, data, epochs=5, lr=1e-3, batch_size=4):
@@ -381,7 +381,7 @@ def train_lora(model, data, epochs=5, lr=1e-3, batch_size=4):
     return losses
 ```
 
-### Bước 8: Demo đầy đủ
+### 第8 步:完整演示(Full Demo)
 
 ```python
 def demo():
@@ -425,11 +425,11 @@ def demo():
     }
 ```
 
-Demos tạo ra một mô hình nhỏ, tiêm LoRA vào hai lớp, đào tạo nó và hợp nhất các trọng lượng trở lại. Số lượng tham số giảm từ đầy đủ có thể đào tạo đến ~ 1% có thể đào tạo trong quá trình đào tạo LoRA, sau đó trở lại kiến trúc ban đầu sau khi hợp nhất.
+演示 tạo một mô hình nhỏ, đâm vào LoRA trong hai tầng, tập luyện sau tập tập tập trung trọng lượng. Trong thời gian tập tập LoRA, số tham số có thể tập trung từ toàn xuống khoảng 1%, tập hợp sau tập trung tái tạo cấu trúc ban đầu.
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-Với hệ sinh thái Hugging Face, LoRA trên mô hình thực có khoảng 20 dòng:
+借助 Hugging Face 生态, trong thực tế mô hình áp dụng LoRA 约需 20 行代码:
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -450,7 +450,7 @@ model = get_peft_model(model, lora_config)
 model.print_trainable_parameters()
 ```
 
-Đối với QLoRA, thêm số lượng bitandbytes:
+Đối với QLoRA, thêm bit vàbytes 量化:
 
 ```python
 from transformers import BitsAndBytesConfig
@@ -471,9 +471,9 @@ model = AutoModelForCausalLM.from_pretrained(
 model = get_peft_model(model, lora_config)
 ```
 
-Đó là nó. cùng một vòng đào tạo, cùng một đường ống dữ liệu mô hình cơ sở hiện đang sống trong 4 bit, bộ điều chỉnh LoRA được đào tạo trong fp16, và toàn bộ bộ bộ bộ đều phù hợp trong 6GB.
+Đó là cách.  Tập luyện vòng lặp và dữ liệu dòng chảy không thay đổi.  基座模型现在采用4位存储,LoRA 适配器以fp16 训练,整体可装入6GB 显存量.
 
-Để huấn luyện với Hugging Face Trainer:
+Sử dụng Hugging Face Trainer 训练:
 
 ```python
 from transformers import TrainingArguments, Trainer
@@ -504,48 +504,48 @@ trainer.train()
 model.save_pretrained("./lora-adapter")
 ```
 
-Bộ chuyển đổi được lưu là 10-100MB. Mô hình cơ bản vẫn không bị ảnh hưởng. Bạn có thể chia sẻ bộ chuyển đổi trên Hugging Face Hub mà không cần phân phối lại mô hình đầy đủ.
+保存的适配器大小为10-100MB,基座模型不变──你可以在 Hugging Face Hub 分享适配器,无需重新分发完整模型──
 
-## Chuyển nó
+## 交付产物(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-lora-advisor.md`-- một lời nhắc giúp bạn quyết định LoRA xếp hạng, mục tiêu mô-đun, và các siêu tham số cho nhiệm vụ cụ thể của bạn
-- `outputs/skill-fine-tuning-guide.md`-- một kỹ năng dạy cho các nhân viên cây quyết định khi nào và làm thế nào để tinh chỉnh
+本课产 出:
+- `outputs/prompt-lora-advisor.md`: giúp bạn cho các nhiệm vụ cụ thể quyết định LoRA 秩、目标模块及超参数的提示词。
+- `outputs/skill-fine-tuning-guide.md`: dạy cho cơ thể thông minh thông qua quyết định quyết định khi nào và làm thế nào để điều chỉnh kỹ năng.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Rank ablation study.**Hãy chạy demo với các thứ hạng 2, 4, 8, 16, 32, và 64. Bước cuối cùng mất mát so với thứ hạng. Tìm điểm thu nhập giảm đi nơi việc tăng gấp đôi thứ hạng không còn làm giảm mất mát một nửa. Đối với một nhiệm vụ phân loại đơn giản trên các tính năng 256 chiều, điều này nên khoảng r = 8-16.
+1. **秩消融研究（Rank ablation study）。**phân biệt với thứ 2、4、8、16、32、64 运行演示, vẽ kết quả mất mát với thứ thứ 6, tìm điểm giảm lợi nhuận, tức là thứ 2, tăng gấp đôi không làm mất một nửa vị trí, đối với 256 维特征 đơn giản phân loại nhiệm vụ, điểm này nên ở r=8-16 左右.
 
-2. **Target module comparison.**Thay đổi inject_lora để nhắm mục tiêu chỉ lớp "0", chỉ lớp "2", chỉ lớp "4", và cả ba. Cử lý mỗi biến thể trong 20 thời đại. So sánh tốc độ hội tụ và mất cuối cùng. Điều này phản ánh quyết định thực sự nhắm mục tiêu q_proj vs v_proj vs tất cả các lớp tuyến tính.
+2. **目标模块比较（Target module comparison）。** sửa đổi inject_lora, phân biệt chỉ đối với lớp "0""", chỉ đối với lớp 2""", chỉ đối với lớp "4" và toàn bộ ba tầng.
 
-3. **Quantization error analysis.**Hãy lấy các matrices trọng lượng của mô hình được đào tạo trước và sau khi quantize_to_nf4 / dequantize_from_nf4. Xét lỗi vuông trung bình, lỗi tuyệt đối tối đa và mối tương quan giữa trọng lượng ban đầu và các trọng lượng được tái cấu trúc.
+3. **量化误差分析（Quantization error analysis）。**获取训练后模型在量化_to_nf4 / dequantize_from_nf4 前后的权重矩阵,计算平均差、最大绝对差以及原始与重重的相关性──尝试 block_size 为 32、64、128、256──
 
-4. **Multi-adapter serving.**Đào tạo hai bộ điều chỉnh LoRA trên các bộ phụ dữ liệu khác nhau (ngay cả chỉ số so với chỉ số lẻ). Đặt cả hai bộ điều chỉnh. Lắp đặt mô hình cơ sở một lần, sau đó thay đổi bộ điều chỉnh và xác minh rằng mỗi bộ sản xuất đầu ra khác nhau trên cùng một đầu vào. Đây là cách hệ thống sản xuất phục vụ nhiều mô hình được điều chỉnh tốt từ một cơ sở.
+4. **多适配器服务（Multi-adapter serving）。**Trong các tập hợp dữ liệu khác nhau (trên tập số liệu và số liệu không thường) tập luyện hai LoRA 适配器并保存── chỉ tải một lần mô hình cơ sở, sau đó chuyển đổi bộ điều chỉnh, xác nhận hai người tạo ra các đầu vào khác nhau.
 
-5. **Merge vs. unmerged inference.**So sánh đầu ra của mô hình LoRA trước và sau khi merge_lora_weights trên cùng 100 đầu vào. Kiểm tra các đầu ra giống nhau (trong dung lượng điểm nổi của 1e-5). Sau đó, tốc độ suy luận tham chiếu cho cả hai - kết hợp nên nhanh hơn một chút vì nó là một số lượng tử liệu nhân thay vì hai.
+5. **合并与未合并推理（Merge vs. unmerged inference）。**Đối với cùng 100 đầu vào, so sánh LoRA 模型在 merge_lora_weights 前后的输出,验证它们一致(浮点容差 1e-5 内) ・再测试两者推理速度:合并后应略快,因为 chỉ cần một矩阵乘法, chứ không phải hai lần。
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| LoRA | "Efficient fine-tuning" | Low-Rank Adaptation: freeze base weights, train two small matrices A and B whose product approximates the full weight update |
-| QLoRA | "Fine-tune on a laptop" | Quantized LoRA: load the base model in 4-bit NF4, train LoRA adapters in fp16 on top, enabling 7B fine-tuning in 6GB VRAM |
-| Rank (r) | "How much the model can learn" | The inner dimension of the A and B matrices; controls expressiveness vs. parameter count |
-| Alpha | "LoRA learning rate" | Scaling factor applied to the LoRA output; alpha/r scales the adaptation's contribution to the final output |
-| NF4 | "4-bit quantization" | Normal Float 4: a 4-bit data type with quantization levels at normal distribution quantiles, optimal for neural network weights |
-| Adapter | "The small trained part" | The LoRA A and B matrices saved as a separate file (10-100MB), loadable on top of any copy of the base model |
-| Target modules | "Which layers to LoRA" | The specific linear layers (q_proj, v_proj, etc.) where LoRA adapters are injected |
-| Merging | "Bake it in" | Computing W + (alpha/r) * BA and replacing the original weight, eliminating the adapter overhead at inference |
-| Paged optimizers | "Don't OOM during training" | Offloading optimizer states (Adam momentum, variance) to CPU when GPU memory is exhausted |
-| Catastrophic forgetting | "Fine-tuning broke everything else" | When updating all weights causes the model to lose previously learned capabilities |
+| 低秩适配（LoRA） | “高效微调” | 冻结基座权重，训练两个小矩阵 A、B，其乘积近似完整权重更新 |
+| 量化 LoRA（QLoRA） | “在笔记本上微调” | 以 4 位 NF4 加载基座，在其上以 fp16 训练 LoRA 适配器，使 7B 微调可在 6GB 显存内完成 |
+| 秩（Rank，r） | “模型能学多少” | A、B 矩阵的内维度；控制表达能力与参数量的权衡 |
+| Alpha | “LoRA 学习率” | 应用于 LoRA 输出的缩放因子；$\alpha/r$ 缩放适配对最终输出的贡献 |
+| 正态浮点 4 位（NF4） | “4 位量化” | 量化级别位于正态分布分位点的 4 位数据类型，对神经网络权重最优 |
+| 适配器（Adapter） | “训练得到的小部分” | 独立保存为文件（10-100MB）的 LoRA A、B 矩阵，可加载到基座模型的任意副本上 |
+| 目标模块（Target modules） | “在哪些层使用 LoRA” | 注入 LoRA 适配器的特定线性层（q_proj、v_proj 等） |
+| 合并（Merging） | “融入进去” | 计算 $W + (\alpha/r) \cdot BA$ 并替换原始权重，消除推理时适配器开销 |
+| 分页优化器（Paged optimizers） | “训练别 OOM” | GPU 显存耗尽时，将优化器状态（Adam 动量、方差）卸载到 CPU |
+| 灾难性遗忘（Catastrophic forgetting） | “微调破坏了其他一切” | 更新全部权重导致模型失去先前学会的能力 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Hu et al., "LoRA: Đáp ứng hạng thấp của các mô hình ngôn ngữ lớn" (2021) -- bài báo ban đầu giới thiệu phương pháp phân hủy hạng thấp, được thử nghiệm trên GPT-3 175B với hạng thấp như 4
-- Dettmers et al., "QLoRA: Định soạn hiệu quả của các mô hình ngôn ngữ lượng tử" (2023) -- giới thiệu NF4, định lượng đôi và tối ưu hóa trang, cho phép điều chỉnh tốt 65B trên một GPU 48GB duy nhất
-- Tài liệu thư viện PEFT (huggingface.co/docs/peft) - thư viện tiêu chuẩn cho LoRA, QLoRA và các phương pháp hiệu quả các thông số khác trong hệ sinh thái Hugging Face
-- Yadav et al., "TIES-Merging: Solving Interference When Merging Models" (2023) -- kỹ thuật kết hợp nhiều bộ chuyển đổi LoRA mà không làm suy giảm chất lượng
-- [Rafailov et al., "Direct Preference Optimization: Your Language Model is Secretly a Reward Model" (NeurIPS 2023)](https://arxiv.org/abs/2305.18290)-- DPO dẫn xuất; giai đoạn điều chỉnh ưu tiên sau SFT, không cần mô hình phần thưởng.
-- [TRL documentation](https://huggingface.co/docs/trl/)-- thông tin chính thức cho `SFTTrainer`- `DPOTrainer`- `KTOTrainer`, và bề mặt tích hợp với PEFT/bitsandbytes/Unsloth.
-- [Unsloth documentation](https://docs.unsloth.ai/)-- các hạt nhân hợp nhất làm tăng gấp đôi thông qua điều chỉnh tinh tế và giảm bộ nhớ một nửa; lớp hiệu suất dưới TRL.
-- [Axolotl documentation](https://axolotl-ai-cloud.github.io/axolotl/)-- YAML cấu hình nhiều GPU SFT / DPO / QLoRA huấn luyện viên; tùy chọn config-as-code cho các kịch bản viết tay.
+- Hu 等,LoRA:大语言模型的低秩适配(LoRA: Low-Rank Adaptation of Large Language Models)(2021): đề xuất bài luận ban đầu về phương pháp phân giải thấp, trong GPT-3 175B 上以低至 4 的秩测试──
+- Dettmers 等,QLoRA:量化语言模型的高效微调(QLoRA: hiệu quả điều chỉnh các mô hình ngôn ngữ được định lượng)(2023): giới thiệu NF4、双重量化、分页优化器,使单张 48GB GPU có thể微调 65B 模型──
+- PEFT 库文档(huggingface.co/docs/peft):Hugging Face 生态中 LoRA、QLoRA 及其他参数高效方法的标准库──
+- Yadav 等,TIES-Merging: solve模型合并中的干扰(TIES-Merging: Solving Interference When Merging Models)(2023): trong tình huống không giảm chất lượng组合多个 LoRA 适配器的技术。
+- [Rafailov 等，《直接偏好优化：你的语言模型其实是奖励模型（Direct Preference Optimization: Your Language Model is Secretly a Reward Model）》（NeurIPS 2023）](https://arxiv.org/abs/2305.18290):DPO 推导;SFT 后偏好微调阶段, không cần thiết
+- [TRL 文档](https://huggingface.co/docs/trl/)- Có thể là:`SFTTrainer``DPOTrainer``KTOTrainer`及与 PEFT/bitsandbytes/Unsloth 集成接口的官方参考──
+- [Unsloth 文档](https://docs.unsloth.ai/):让微调吞吐量翻倍、内存减半的融合内核;TRL 底层性能层
+- [Axolotl 文档](https://axolotl-ai-cloud.github.io/axolotl/):YAML 配置的多 GPU SFT/DPO/QLoRA 训练器;以配置即代码替代手写脚本──

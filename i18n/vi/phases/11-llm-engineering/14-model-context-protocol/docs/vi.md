@@ -1,44 +1,44 @@
-# Mô hình giao thức ngữ cảnh (MCP)
+# 模型上下文协议(Model Context Protocol,MCP)
 
-> MCP cung cấp cho một máy chủ AI một giao thức để phát hiện và gọi các công cụ, tài nguyên và lời nhắc. Bản sửa đổi 2026-07-28 làm cho giao thức đó không có quốc gia: khả năng và ngữ cảnh phiên bản đi cùng với mọi yêu cầu, không phải trong một cú tay liên kết.
+> MCP cho AI  chủ nhà (Host) cung cấp một hiệp định, để tìm thấy và sử dụng các công cụ, tài nguyên và lời khuyên.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 · 09 (Function Calling), Phase 11 · 03 (Structured Outputs)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 · 09（函数调用，Function Calling）、阶段 11 · 03（结构化输出，Structured Outputs）
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Sự khác biệt giữa máy chủ, khách hàng, máy chủ, vận tải và máy chủ nguyên thủy của MCP.
-- Xây dựng yêu cầu JSON-RPC với các metadata được yêu cầu bởi MCP 2026-07-28.
-- Sử dụng `server/discover`để kiểm tra phiên bản, danh tính và khả năng.
-- Tới lại các kết quả được gõ và lưu trữ cache từ các công cụ, tài nguyên và lời nhắc.
-- Giải thích cách MCP không nhà nước hiện đại tương tác với các máy chủ thời đại bắt tay.
-- Chọn trạng thái an toàn, vận chuyển và giới hạn chấp thuận cho máy chủ.
+- 区分 MCP 宿主、客户端(Client)、服务器(Server)、传输方式(Transport)和服务器原语(Server Primitive)。
+-  cấu trúc chứa MCP 2026-07-28 yêu cầu dữ liệu JSON-RPC
+- Sử dụng `server/discover`检查版本、身份与能力──
+- Từ các công cụ, nguồn lực và lời khuyên từ trở lại với các kết quả có loại và lưu trữ thông tin rõ ràng.
+- 解释现代无状态 MCP 如何与握手时代的服务器互操作──
+- Để chọn tình trạng an toàn của máy chủ, biên giới truyền tải và phê duyệt.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Ứng dụng của bạn cần một truy vấn cơ sở dữ liệu, một hoạt động lịch và một trình đọc tập tin. Không có giao thức chia sẻ, mỗi máy chủ AI cần phát hiện tùy chỉnh, gọi, lỗi, vận chuyển và dán ủy quyền cho các khả năng tương tự.
+Các ứng dụng của bạn cần các tính năng truy vấn cơ sở dữ liệu, hoạt động lịch sử và đọc tài liệu. Nếu không có thỏa thuận chia sẻ, mỗi máy chủ AI phải viết các mã hóa được xác định cho các khả năng này.
 
-MCP làm giảm khối tích hợp đó. Một máy chủ xuất bản một bề mặt JSON-RPC tiêu chuẩn. Một khách hàng tuân thủ có thể phát hiện bề mặt, trình bày nó cho một mô hình hoặc người dùng, gọi nó và giải thích kết quả mà không cần một bộ điều chỉnh cụ thể cho máy chủ.
+MCP đã thu nhỏ lại mô hình kết hợp này. Các máy chủ phát hành tiêu chuẩn giao diện JSON-RPC. Các khách hàng phù hợp với giao thức có thể tìm thấy giao diện này, hiển thị nó cho mô hình hoặc người dùng, sử dụng nó và giải thích kết quả, nhưng không cần phải viết bộ điều chỉnh cho một máy chủ cụ thể.
 
-MCP tiêu chuẩn hóa giao tiếp. Nó không quyết định công cụ nào mô hình nên gọi, làm cho nội dung không đáng tin cậy an toàn, hoặc biến yêu cầu không có quốc gia thành trạng thái ứng dụng bền vững.
+Có một ranh giới quan trọng dễ bị bỏ qua: MCP  tiêu chuẩn hóa là giao tiếp. Nó không quyết định mô hình nên sử dụng các công cụ nào, sẽ không làm cho nội dung không đáng tin cậy trở nên an toàn, cũng không sẽ biến yêu cầu không trạng thái thành trạng thái ứng dụng lâu dài. Những quyết định này vẫn thuộc về chủ nhà và máy chủ của bạn.
 
-## Khái niệm
+## 概念(The Concept)
 
-![MCP host, stateless request, and server primitives](../assets/mcp-architecture.svg)
+![MCP 宿主、无状态请求与服务器原语](../assets/mcp-architecture.svg)
 
-### Ba bộ máy chủ nguyên thủy
+### 三种服务器原语(Ba bộ máy chủ nguyên thủy)
 
-1. **Tools**Mỗi công cụ có tên, mô tả, đầu vào JSON Schema và trình xử lý.
-2. **Resources**được đặt tên, nội dung được định hướng bằng URI mà khách hàng có thể đọc.
-3. **Prompts**là các mẫu có thể sử dụng lại mà một máy chủ có thể phơi bày cho người dùng.
+1. **工具（Tools）**Đây là động tác có thể được调用. Mỗi công cụ đều có tên gọi, mô tả, quy trình JSON.
+2. **资源（Resources）**                                                                                                                                                                                                                                                              
+3. **提示词（Prompts）**là một mẫu có thể sử dụng được của chủ nhà có thể hiển thị cho người dùng.
 
-Host là ứng dụng AI. Một client MCP bên trong host đó nói chuyện với một máy chủ. Transport mang các tin nhắn JSON-RPC giữa chúng.
+宿主就是 AI 应用―― một MCP 客户端 trong host host và một máy chủ通信――传输层 giữa hai người mang theo JSON-RPC 消息――
 
-### Các yêu cầu không quốc tịch thay thế sự bắt tay
+### 无状态请求取代握手(Các yêu cầu không có quốc tịch thay thế cú tay)
 
-MCP 2026-07-28 được gỡ bỏ `initialize`và `notifications/initialized`Nó cũng loại bỏ các phiên cấp giao thức.`params._meta`- Có thể là:
+MCP 2026-07-28 移除了 `initialize`和 `notifications/initialized`, cũng chuyển giao giao ước cấp lớp hội thoại (Session) ⋅ mỗi yêu cầu đều ở `params._meta`Trong bài viết này, bạn có thể giải thích:
 
 ```json
 {
@@ -58,13 +58,13 @@ MCP 2026-07-28 được gỡ bỏ `initialize`và `notifications/initialized`Nó
 }
 ```
 
-Phiên bản giao thức và khả năng của khách hàng là cần thiết.`_meta`, một trường yêu cầu bị thiếu, hoặc một trường yêu cầu với loại sai bị hình thành sai và trả về Params không hợp lệ (`-32602`). Một chuỗi phiên bản được hình thành tốt mà máy chủ không hỗ trợ trả về `UnsupportedProtocolVersionError`(`-32022`Một máy chủ có thể xử lý yêu cầu hợp lệ mà không cần thu hồi hồ sơ đàm phán trước đó.
+协议版本和客户端能力是必需项, đề nghị đồng thời cung cấp danh tính khách hàng.`_meta`、缺少必需字段或必需字段类型错误,都属于格式错误,返回无效参数(Invalid Params,`-32602`││ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │`UnsupportedProtocolVersionError`(`-32022`(■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 
-Không có quốc tịch không có nghĩa là một ứng dụng không bao giờ có thể duy trì trạng thái.`Mcp-Session-Id`Nếu một dòng công việc cần sự liên tục, máy chủ tạo ra một tay cầm không minh bạch và khách hàng thông qua tay cầm đó như một lập luận công cụ thông thường trong các cuộc gọi sau đó.
+Không trạng thái không có nghĩa là ứng dụng không thể duy trì trạng thái, mà nói rằng trạng thái không thể ẩn trong MCP  kết nối hoặc `Mcp-Session-Id`后面──如果工作流需要跨调用连续性,服务器就生成一个不透明句柄 (Opaque Handle),客户端在后续调用中将其作为普通工具参数传递──每个请求仍必须检查授权──
 
-### Phát hiện và lựa chọn phiên bản
+### 发现与版本选择(Khám phá và lựa chọn phiên bản)
 
-Mỗi máy chủ hiện đại thực hiện `server/discover`Kết quả quảng cáo các phiên bản, khả năng và danh tính máy chủ được hỗ trợ:
+Mỗi máy chủ hiện đại đều được thực hiện.`server/discover`, kết quả công bố được hỗ trợ phiên bản, năng lực và chức năng máy chủ:
 
 ```json
 {
@@ -90,50 +90,50 @@ Mỗi máy chủ hiện đại thực hiện `server/discover`Kết quả quản
 }
 ```
 
-Một client có thể gọi một phương pháp khác trực tiếp và xử lý lỗi phiên bản, nhưng phát hiện làm cho khả năng hiển thị và lựa chọn phiên bản rõ ràng. Một phiên bản không được hỗ trợ sẽ trả về `UnsupportedProtocolVersionError`với mã `-32022`. Dữ liệu của nó chứa`supported`, một loạt các phiên bản sửa đổi máy chủ, và `requested`, sửa đổi bị bác bỏ.
+客户端 có thể trực tiếp sử dụng các phương pháp khác và xử lý lỗi phiên bản, nhưng phát hiện ra rằng các hoạt động làm cho khả năng hiển thị và lựa chọn phiên bản trở nên rõ ràng.`-32022`của `UnsupportedProtocolVersionError`△其数据包含服务器修订版本数组 `supported`, và phiên bản sửa đổi bị từ chối`requested`
 
-Trên đài phát thanh, một khách hàng hai thời đại thăm dò với `server/discover`Một kết quả phát hiện hoặc một lỗi hiện đại được công nhận như`UnsupportedProtocolVersionError`Bất kỳ lỗi hoặc thời gian không được công nhận là hiện đại cho phép quay lại vào năm 2025-11-25`initialize`Hành vi thừa kế là mã tương thích, không phải là mặc định hiện đại.
+Trong tiêu chuẩn输入输出(studio)传输上,兼容两个时代的客户端使用 `server/discover`探测──发现结果,或可识别的现代错误(例如 `UnsupportedProtocolVersionError`), tất cả cho thấy đây là máy chủ hiện đại. Đối với những lỗi không thể nhận ra được về phản ứng của các giao thức hiện đại, cho phép quay trở lại vào năm 2025-11-25 của `initialize`流程──旧版行为属于兼容代码,而非现代协议的默认路径──
 
-### Kết quả rõ ràng
+### 显式结果(Phản ứng rõ ràng)
 
-Mỗi kết quả hạt nhân năm 2026-07-28 đều có`resultType`- Có thể là:
+2026-07-28 Mỗi kết quả của hiệp định cốt lõi đều có .`resultType`- Có thể là:
 
-- `complete`nghĩa là hoạt động đã kết thúc.
-- `input_required`nghĩa là máy chủ cần một chuyến đi trở lại khác thông qua các mẫu yêu cầu nhiều chuyến đi trở lại.`tools/call`- `resources/read`, hoặc`prompts/get`- Tôi không biết.
+- `complete`表示操作已完成.
+- `input_required`表示服务器需要通过多轮往返请求(Multi Round-Trip Requests)模式进行一次往返──核心服务器只能从`tools/call``resources/read`Hoặc`prompts/get`Trở lại nó.
 
-Khách hàng phải xử lý kết quả thừa kế mà bỏ qua `resultType`hoàn chỉnh.
+对于省略 `resultType`Kết quả của phiên bản cũ, khách hàng phải xem như đã hoàn thành.
 
-Các máy chủ nên bao gồm `io.modelcontextprotocol/serverInfo`trong mọi kết quả `_meta`. danh tính này tự báo cáo và là cho hiển thị, ghi nhật ký và gỡ lỗi, không phải cho các quyết định an ninh.
+ máy chủ nên trong mỗi kết quả `_meta`Trong chứa`io.modelcontextprotocol/serverInfo` Sự xác định này được khai báo bởi máy chủ, được sử dụng để hiển thị, ghi chép và kiểm tra, chứ không phải là quyết định an ninh.
 
-Danh sách và kết quả đọc cũng mang theo `ttlMs`và `cacheScope`Một người xác định`tools/list`Order cộng với một gợi ý tươi mới cho phép khách hàng lưu trữ phát hiện an toàn và cải thiện sự ổn định của prompt-cache. `cacheScope: public`cho phép lưu trữ cache chung; `private`giới hạn việc tái sử dụng vào bối cảnh gọi.
+列表和读取结果还携带 `ttlMs`Với`cacheScope`❖ Định nghĩa`tools/list`排序配合新鲜度提示, giúp khách hàng có thể tìm thấy kết quả an toàn,并提高提示词缓存(Prompt Cache) 稳定性.`cacheScope: public`允许共享缓存;`private`Sẽ sử dụng phạm vi hạn chế trong việc sử dụng trên văn bản bên dưới.
 
-### Phương thức dây và vận chuyển
+### 线上消息格式与传输 (Phương thức và vận chuyển)
 
-MCP sử dụng JSON-RPC 2.0 qua stdio hoặc Streamable HTTP.
+MCP  thông qua stdio hoặc có thể流式 HTTP(Streamable HTTP)传输 JSON-RPC 2.0。
 
-- Một yêu cầu đã`jsonrpc`- `id`- `method`, và`params`- Tôi không biết.
-- Một câu trả lời có sự phù hợp `id`và cả hai `result`hoặc `error`- Tôi không biết.
-- Thông báo không có `id`và không mong đợi phản hồi.
+- Xin chứa`jsonrpc``id``method`和 `params`
+- 响应包含匹配 `id`, và`result`Hoặc`error`
+- 通知(Sự thông báo) không có `id`, cũng không mong đợi phản ứng.
 
-Modern Streamable HTTP cho thấy một điểm cuối chấp nhận POST. Mỗi tin nhắn JSON-RPC nhận được POST riêng của mình. Một POST yêu cầu nhận được một đối tượng JSON hoặc một dòng các sự kiện Server-Send được yêu cầu kết thúc với phản ứng cuối cùng. Một POST thông báo được chấp nhận nhận nhận HTTP 202 mà không có cơ thể phản ứng; sửa đổi cốt lõi này không xác định các thông báo client-to-server trên Streamable HTTP.
+现代 Streamable HTTP 暴露一个接受 POST的端点──每条 JSON-RPC 消息各自使用一次 POST──请求 POST 收到一个 JSON对象,或一个限于该请求、以最终响应结束的服务器发送事件(Server-Sent Events,SSE)流──已接受通知 POST 收到没有响应的 HTTP 202;本核心修订版未定义通过 Streamable HTTP 发送的客户端到服务器通知──
 
-Không có MCP GET tự động, DELETE session endpoint, `Mcp-Session-Id`, hoặc`Last-Event-ID`Lần này sẽ được thực hiện vào ngày 27-028.`subscriptions/listen`POST mà phản ứng vẫn mở như một dòng SSE.
+2026-07-28 中没有独立的MCP GET 流、DELETE 会话端点、`Mcp-Session-Id`Hoặc`Last-Event-ID`重放(Replay)。长时间持续的变更通知使用 `subscriptions/listen`POST,được đáp ứng như SSE 流 giữ mở.
 
-### Nhập khách hàng mà không có yêu cầu do máy chủ khởi động
+### 无需服务器主动发起请求的客户端输入(Client input mà không cần các yêu cầu do máy chủ khởi động)
 
-Các phiên bản cũ cho phép máy chủ gửi yêu cầu như `sampling/createMessage`- `roots/list`, hoặc`elicitation/create`trên một dòng chảy. giao thức hiện tại sử dụng nhiều yêu cầu đi vòng thay thế. Một cuộc gọi công cụ đủ điều kiện, đọc tài nguyên, hoặc yêu cầu nhận trả lại `resultType: input_required`với ít nhất một trong `inputRequests`hoặc `requestState`. Khách hàng thu thập bất kỳ thông tin nhập được yêu cầu, thử lại phương pháp ban đầu với một ID JSON-RPC mới và tương ứng `inputResponses`, và phản ứng chính xác`requestState`Khi được cung cấp.`inputRequests`Nếu có mặt, thử lại sẽ bỏ qua.`inputResponses`- Tôi không biết.
+旧修订版允许服务器通过流发送 `sampling/createMessage``roots/list`Hoặc`elicitation/create`等请求──当前协议改用多轮往返请求──符合条件的工具调用、资源读取或提示词获取会回归`resultType: input_required`,并至少包含`inputRequests`Hoặc`requestState`Một trong số đó:                                                                                                                                                                                                                                                                                                                         `inputResponses`重试原方法; nếu cung cấp `requestState`,则原样回传其值──如果没有`inputRequests`, thử lại khi còn `inputResponses`
 
-Roots, Sampling và Logging vẫn hoạt động nhưng đã lỗi thời, vì vậy các thực hiện mới không nên áp dụng chúng.`inputRequests`, không bao giờ như yêu cầu JSON-RPC độc lập từ máy chủ đến khách hàng. Ưu tiên các tham số tệp hoặc thư mục rõ ràng, URI tài nguyên, cấu hình máy chủ và tích hợp trực tiếp với nhà cung cấp mô hình. Sử dụng stderr cho chẩn đoán studio và OpenTelemetry cho định đo điện thoại sản xuất.
+根目录(roots)、采样(Sampling) 和日志(Logging) chức năng vẫn còn được sử dụng, nhưng đã bị bỏ qua, vì vậy mới thực hiện không nên sử dụng chúng──现有 Roots或 Sampling 请求在 MRTR 的 `inputRequests`Trong khi đó, các nhà cung cấp dịch vụ đã được đưa ra để phân phối các dịch vụ và các dịch vụ khác nhau.
 
 ```figure
 mcp-nxm-collapse
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: đăng ký bề mặt máy chủ
+### 第 1 步:注册服务器接口(đăng ký một bề mặt máy chủ)
 
-Việc đăng ký vẫn đơn giản mặc dù hợp đồng yêu cầu đã thay đổi:
+Mặc dù yêu cầu hợp đồng đã thay đổi, đăng ký vẫn rất đơn giản:
 
 ```python
 server = MCPServer("demo-server")
@@ -154,9 +154,9 @@ def add(a: int, b: int) -> dict:
     return {"sum": a + b}
 ```
 
-Việc thực hiện được vận chuyển vào năm`code/main.py`Nó cố ý sử dụng thư viện tiêu chuẩn để bạn có thể xem mỗi phong bì thay vì ủy quyền giao thức cho một SDK.
+随课程 cung cấp `code/main.py`实现还注册了资源和提示词――它特意使用标准库,让你看到每个消息封装 (封面), thay vì chuyển giao giao thức xử lý cho SDK――
 
-### Bước 2: Lắp metadata vào mỗi yêu cầu
+### 第 2 步:为每个请求附加元数据(chính kèm metadata với mỗi yêu cầu)
 
 ```python
 def request(method, params=None):
@@ -177,17 +177,17 @@ def request(method, params=None):
     }
 ```
 
-Đừng lưu trữ siêu dữ liệu này chỉ trong một đối tượng kết nối.
+Đừng chỉ đặt dữ liệu này trong các đối tượng kết nối.
 
-### Bước 3: tùy chọn tìm thấy trước khi liệt kê
+### 第 3 步:可在列举前执行发现 (có thể chọn lựa khám phá trước khi đưa vào danh sách)
 
-Gọi`server/discover`, chọn một phiên bản được hỗ trợ, sau đó gọi `tools/list`- Một cái trực tiếp`tools/list`cũng có giá trị nếu bạn đã biết phiên bản và có thể xử lý `-32022`- Tôi không biết.
+调用 `server/discover`, chọn được hỗ trợ phiên bản, tái sử dụng `tools/list` Nếu bạn đã biết phiên bản并能处理 `-32022`, cũng có thể trực tiếp điều chỉnh `tools/list`
 
-Demos trả lại danh sách công cụ theo thứ tự tên và gắn `ttlMs`- `cacheScope`- `resultType`Một cuộc gọi công cụ trả về một kết quả hoàn chỉnh, không thể lưu trữ bởi vì đầu ra của nó có thể phụ thuộc vào trạng thái hiện tại.
+演示按名称排序返回工具列表,并附加 `ttlMs``cacheScope``resultType`和服务器身份──工具调回已完成且不可缓存的结果, vì sản xuất của nó có thể phụ thuộc vào trạng thái hiện tại──
 
-### Bước 4: lập bản đồ yêu cầu tương tự cho HTTP
+### 第 4 步:将同一请求映射到HTTP(map cùng một yêu cầu đến HTTP)
 
-Một máy điều khiển từ xa`tools/call`POST bao gồm các tiêu đề phản ánh cơ thể JSON-RPC:
+远程 `tools/call`POST 包含与 JSON-RPC 请求体对应的请求头:
 
 ```http
 POST /mcp HTTP/1.1
@@ -198,70 +198,71 @@ Mcp-Method: tools/call
 Mcp-Name: add
 ```
 
-- `MCP-Protocol-Version`tiêu đề phải phù hợp với phiên bản trong `_meta`- `Mcp-Method`được yêu cầu trong mỗi yêu cầu JSON-RPC và phải phù hợp `method`- `Mcp-Name`chỉ cần để `tools/call`- `resources/read`, và`prompts/get`, nơi nó phải phù hợp với tên công cụ, URI tài nguyên, hoặc tên prompt. Một tiêu đề yêu cầu bị thiếu hoặc không phù hợp trả về HTTP 400 với `HeaderMismatch`mã `-32020`- Tôi không biết.
+`MCP-Protocol-Version`Các yêu cầu phải được thực hiện`_meta`Trong phiên bản phù hợp. Mỗi JSON-RPC yêu cầu đều phải chứa.`Mcp-Method`, và với`method`Một致―― chỉ có `tools/call``resources/read`和 `prompts/get`需要 `Mcp-Name`, giá trị của nó phải phân biệt tên gọi công cụ phù hợp, nguồn URI hoặc lời khuyên từ danh hiệu.`-32020`của `HeaderMismatch`
 
-### Bước 5: Thực hiện an toàn bên ngoài trạng thái giao thức
+### 第5 步: Trong tình trạng giao ước thực hiện các biện pháp an ninh
 
-- Thiết lập quyền và khán giả trên mỗi yêu cầu HTTP.
-- Kết nối các máy chủ địa phương với localhost và xác nhận `Origin`trên Streamable HTTP.
-- Đánh dấu các công cụ đột biến với `destructiveHint: true`và yêu cầu sự chấp thuận của chủ nhà.
-- Gửi thư mục và phạm vi tập tin một cách rõ ràng thay vì phụ thuộc vào Roots lỗi thời.
-- Chống lại các nguồn lực và công cụ xuất phát như dữ liệu không đáng tin cậy.
-- Giữ stdout dành riêng cho JSON-RPC dưới stdio; viết chẩn đoán cho stderr.
+- Đối với mỗi HTTP yêu cầu học tập quyền và khán giả (khán giả)
+- Để kết nối máy chủ địa phương với máy chủ địa phương, và được phát trực tuyến HTTP trên các trường học `Origin`
+- Để sửa đổi trạng thái của công cụ đánh dấu `destructiveHint: true`,并 yêu cầu chủ nhà phê duyệt.
+- 显式传递目录和文件范围, không phụ thuộc vào Roots đã bị bỏ qua
+- Việc xuất khẩu tài nguyên và công cụ được coi là dữ liệu không thể tin cậy.
+- Sử dụng stdio 时,将标准输出(stdout) chuyên dùng cho JSON-RPC;
 
-## Sử dụng nó
+## 使用方法( Sử dụng nó)
 
-Lấy bài học từ thư mục của nó:
+Trong sổ sách học tập:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 cd code
 python3 -m unittest discover tests -v
 ```
 
-Dòng đầu tiên nên báo cáo về phát hiện của `demo-server`trong giao thức `2026-07-28`- Sau đó kiểm tra`MCPClient.request`: nó tái tạo `_meta`để mỗi cuộc gọi. xóa metadata từ một yêu cầu và quan sát máy chủ từ chối nó.
+Đầu tiên, báo cáo đã phát hiện ra phiên bản thỏa thuận`2026-07-28`của `demo-server` rồi kiểm tra `MCPClient.request`Nó sẽ được xây dựng lại mỗi lần.`_meta`❖ Di chuyển dữ liệu của một yêu cầu, máy chủ quan sát từ chối nó.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-mcp-server-designer.md`biến một miền thành một thiết kế MCP không có quốc gia. Cổng chấp nhận của nó đòi hỏi một kết quả phát hiện, chính sách metadata theo yêu cầu, danh sách xác định cache-thành, xử lý trạng thái rõ ràng, tiêu đề giao thông, ủy quyền và quy tắc chấp thuận.
+`outputs/skill-mcp-server-designer.md`Chuyển đổi lĩnh vực kinh doanh thành MCP không trạng thái 设计;; Its acceptance requirements have detected results; theo yêu cầu của dữ liệu chiến lược; theo thứ tự xác định và chứa danh sách thông tin lưu trữ; rõ ràng trạng thái câu lệnh; chuyển giao yêu cầu đầu; ủy quyền và phê duyệt quy tắc;.
 
-## Cứ tiếp tục MCP Deep Dive
+## Continue deep into MCP(Continue the MCP Deep Dive)
 
-Bài học này cho bạn mô hình giao thức. giai đoạn 13 biến bốn ranh giới sản xuất thành các bài học xây dựng và xác minh riêng biệt:
+本课介绍协议模型――阶段 13 sẽ phân chia bốn biên giới sản xuất thành các khóa học xây dựng và kiểm tra độc lập:
 
-1. [MCP Tool Contracts and Content](../../../13-tools-and-protocols/28-mcp-tool-contracts-and-content/docs/en.md)bao gồm các kế hoạch nhập đóng, nội dung có cấu trúc, chuyển giao metadata, trang không minh bạch, ủy quyền hoàn thành và sự khác biệt giữa các lỗi giao thức và miền công cụ.
-2. [MCP Reliability, Cancellation, and Flow Control](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)bao gồm hủy yêu cầu, hủy nhiệm vụ lâu dài, thời hạn, không có khả năng, áp lực ngược, bộ đệm ủy quyền và hành vi kết nối lại.
-3. [MCP Registry Supply Chain, Admission, Drift, and Rollback](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md)bao gồm chứng minh không gian tên, nguồn gốc của vật thể, pin không thay đổi, drift live, trạng thái Registry, bằng chứng nhập học và rollback.
-4. [MCP Conformance Engineering](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md)bao gồm các bản sao điện thoại vàng và âm, thời kỳ phiên bản nghiêm ngặt, các phân biệt SDK, bằng chứng đại diện, biên dịch, cổng sức khỏe và phát hành trở lại.
+1. [MCP 工具契约与内容（MCP Tool Contracts and Content）](../../../13-tools-and-protocols/28-mcp-tool-contracts-and-content/docs/en.md)Bao gồm các mô hình nhập khẩu đóng, nội dung cấu trúc, đường dẫn dữ liệu, không minh bạch phân trang, bổ sung quyền, cũng như sự khác biệt giữa các sai lầm trong lĩnh vực giao thức và công cụ.
+2. [MCP 可靠性、取消与流量控制（MCP Reliability, Cancellation, and Flow Control）](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)涵盖请求取消、持久任务取消、截止时间、等性(Idepotency)、背压(Backpressure)、代理缓冲和重连行为──
+3. [MCP 注册表供应链、准入、漂移与回滚（MCP Registry Supply Chain, Admission, Drift, and Rollback）](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md)涵盖命名空间证明、产品来源、不可变版本固定、运行时漂移、Registry 状态、准入证据和回滚──
+4. [MCP 一致性工程（MCP Conformance Engineering）](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md)涵盖黄金样本与反例通信记录"",严格区分协议版本时代"",SDK 差异测试"",代理证"",脱敏"",健康门和发布回滚"",
 
-Theo dõi chúng theo thứ tự khi máy chủ sẽ vượt qua ranh giới nhóm hoặc tin tưởng. Cùng nhau họ chuyển từ  phương pháp hoạt động đến  hợp đồng vẫn an toàn và có thể chẩn đoán thông qua triển khai.
+Khi máy chủ sẽ vượt qua nhóm hoặc giới hạn tin tưởng, vui lòng theo thứ tự học các khóa học này. Chúng sẽ cùng nhau đạt mục tiêu từ cách thức để có thể tiến bộ công việc đến thỏa thuận để giữ an toàn và có thể chẩn đoán trong suốt quá trình triển khai.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `subtract`công cụ và xác nhận `tools/list`vẫn được sắp xếp theo bảng chữ cái.
-2. Tắt khóa phiên bản giao thức và xác minh Params không hợp lệ (`-32602`Sau đó gửi phiên bản được hình thành tốt nhưng không được hỗ trợ `2025-11-25`, xác minh`-32022`, xác nhận`requested`echo đó sửa đổi, và chọn từ `supported`- Tôi không biết.
-3. Thêm một máy chủ-minted `draftId`để tạo một hoạt động, sau đó yêu cầu nó như một lập luận để cập nhật. giải thích tại sao đó là trạng thái ứng dụng thay vì một phiên giao thức.
-4. Trở lại`input_required`từ một công cụ cần xác nhận người dùng.`inputResponses`nhập, và chính xác `requestState`thay vì phát minh ra một yêu cầu JSON-RPC từ máy chủ đến khách hàng.
-5. Chụp một khách hàng studio hai thời đại. Chế độ kết quả hoặc lỗi hiện đại được công nhận là hiện đại, và cho phép sự trở lại của `initialize`Chỉ vì một lỗi không được nhận ra hoặc thời gian nghỉ.
+1. 添加 `subtract`工具, xác nhận `tools/list`仍按字母顺序排列──
+2. 移除协议版本键,验证返回无效参数(Params không hiệu quả,`-32602`(■) Chuyển lại hình thức chính xác nhưng không được hỗ trợ phiên bản `2025-11-25`,验证 trở lại `-32022`, xác nhận `requested`回传该修订版本,并从 `supported`中选择版本──
+3. Để tạo thêm các máy chủ tạo `draftId`, sau đó yêu cầu cập nhật hoạt động phải mang theo các tham số này. Giải thích tại sao đây là trạng thái ứng dụng, chứ không phải là thỏa thuận.
+4. Từ cần xác nhận người dùng của công cụ trở lại `input_required`❖ Sử dụng ID mới ∞`inputResponses`条目和原样 `requestState`重试原调用, đừng tự tạo máy chủ đến khách hàng của JSON-RPC 
+5. 勾勒兼容两个时代的studio 客户端──将结果或可识别的现代错误视为现代协议响应, chỉ cho phép quay trở lại khi có lỗi không thể nhận ra hoặc quá thời gian `initialize`
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| MCP | "Tool protocol for LLMs" | JSON-RPC protocol for server discovery, tools, resources, prompts, and extensions |
-| Host | "The AI app" | Owns the model and UI and mounts one or more MCP clients |
-| Client | "The connector" | Speaks MCP to one server on behalf of a host |
-| Stateless MCP | "No session" | Every request carries version and capabilities; no protocol state is keyed by a connection |
-| `server/discover` | "Capability probe" | Required server method advertising versions, capabilities, and identity |
-| `resultType` | "Result state" | Marks a result as `complete` or `input_required` |
-| State handle | "Workflow id" | Server-minted application identifier passed as an ordinary argument |
-| Streamable HTTP | "Remote transport" | One POST endpoint with JSON or request-scoped SSE responses |
-| MRTR | "Ask and retry" | Input request embedded in a result, followed by a retry of the original operation |
+| 模型上下文协议（MCP） | “LLM 的工具协议” | 用于服务器发现、工具、资源、提示词和扩展的 JSON-RPC 协议 |
+| 宿主（Host） | “AI 应用” | 拥有模型和 UI，并挂载一个或多个 MCP 客户端 |
+| 客户端（Client） | “连接器” | 代表宿主使用 MCP 与一个服务器通信 |
+| 无状态 MCP（Stateless MCP） | “没有会话” | 每个请求携带版本和能力；协议状态不以连接为键保存 |
+| `server/discover` | “能力探测” | 公布版本、能力和身份的必需服务器方法 |
+| `resultType` | “结果状态” | 将结果标记为 `complete` 或 `input_required` |
+| 状态句柄（State handle） | “工作流 ID” | 服务器生成、作为普通参数传递的应用标识符 |
+| 可流式 HTTP（Streamable HTTP） | “远程传输” | 一个 POST 端点，返回 JSON 或限定于请求的 SSE 响应 |
+| 多轮往返请求（MRTR） | “询问并重试” | 将输入请求嵌入结果，然后重试原操作 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [MCP 2026-07-28 key changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-- [MCP server discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
-- [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
-- [MCP Multi Round-Trip Requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
-- [MCP deprecated features](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [MCP 2026-07-28 主要变更（key changes）](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MCP 服务器发现（server discovery）](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
+- [MCP 可流式 HTTP（Streamable HTTP）](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP 多轮往返请求（Multi Round-Trip Requests）](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [MCP 已弃用功能（deprecated features）](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)

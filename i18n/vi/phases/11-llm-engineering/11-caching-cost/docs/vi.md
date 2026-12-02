@@ -1,215 +1,215 @@
-# Caching, giới hạn tỷ lệ và tối ưu hóa chi phí
+# 缓存、限流与成本优化(Caching, Rate Limiting & Cost Optimization)
 
-> Hầu hết các công ty khởi nghiệp AI không chết vì mô hình xấu. Họ chết vì nền kinh tế đơn vị xấu. Một cuộc gọi GPT-4o chỉ tốn một phần nhỏ một xu. 10 nghìn người dùng thực hiện 10 cuộc gọi mỗi ngày chỉ tốn 250 đô la chỉ bằng mã thông báo đầu vào - trước khi bạn tính phí một đô la. Những công ty sống sót là những người coi mỗi cuộc gọi API như một giao dịch tài chính, không phải là một cuộc gọi chức năng.
+> Nhiều công ty khởi nghiệp AI không thua trong mô hình kém, mà thua trong lợi ích kinh tế của đơn vị. Một lần GPT-4o chỉ cần vài phần trăm một phần trăm, nhưng 10.000 người dùng mỗi ngày chỉ nhập từ mỗi lần, chi phí là $250, và bạn có thể chưa nhận được một đô la.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 Lesson 09 (Function Calling)
-**Time:** ~45 minutes
-**Related:**Giai đoạn 11 · 15 (Tạm dịch: Caching ngay lập tức)  bài học này bao gồm bộ nhớ cache lớp ứng dụng (thầm cache ngữ nghĩa, bộ nhớ cache hash chính xác, định tuyến mô hình). Bài học 15 bao gồm bộ nhớ cache cấp cấp cấp cấp cấp (Anthropic cache_control, OpenAI tự động, Gemini CachedContent). Kết hợp cả hai để giảm chi phí 50-95%.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 09 课（函数调用）
+**Time:** 约 45 分钟
+**相关内容（Related）：**阶段 11 · 15(提示词缓存): 本课涵盖应用层缓存(语义缓存、精确哈希缓存、模型路由) ・・・第 15 课涵盖提供商层提示词缓存(Anthropic cache_control、OpenAI 自动缓存、Gemini CachedContent) ・・・ kết hợp hai có thể giảm 50-95% 成本。
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện bộ nhớ cache ngữ nghĩa phục vụ các truy vấn lặp đi lặp lại hoặc tương tự từ bộ nhớ cache thay vì thực hiện một cuộc gọi API mới
-- Xét chi phí theo yêu cầu trên các nhà cung cấp và thực hiện giới hạn tỷ lệ và báo cáo ngân sách nhận thức về token
-- Xây dựng một lớp tối ưu hóa chi phí với nén nhanh, định tuyến mô hình (cắt tiền so với rẻ tiền) và lưu trữ trước thời gian phản ứng
-- Thiết kế chiến lược lưu trữ cache cấp bằng cách sử dụng sự phù hợp chính xác, sự tương đồng ngữ nghĩa và lưu trữ cache tiền tố cho các loại truy vấn khác nhau
+- 实现语义缓存, từ缓存响应重复或相似查询, tránh API mới 调用。
+- 计算跨供应商的每请求成本,实现感知词元的使用量限制流和预算告警.
+- 构建成本优化层,包含提示词压缩、模型路由 (昂贵与便宜模型) 和响应缓存──
+- Đối với các loại truy vấn khác nhau, thiết kế kết hợp các chiến lược lưu trữ phân cấp phù hợp, tương tự với các dự trữ trước đây.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn xây dựng một chatbot RAG, nó hoạt động tuyệt vời người dùng thích nó.
+Bạn đã xây dựng RAG 聊天机器人, hoạt động tốt, người dùng cũng thích.
 
-Rồi hóa đơn đến.
+Sau đó, cái sổ đã đến.
 
-Chi phí GPT-5 $5 per million input tokens and $15/million sản lượng.$15 input / $75 đầu ra.$1.25 input / $5 đầu ra. GPT-5-mini là $0.25/$2. Giá dưới đây là minh họa; luôn luôn kiểm tra trang giá hiện tại của nhà cung cấp.
+GPT-5 Mỗi triệu nhập từ$1.25、输出词元 $10― Claude Opus 4.7  $5 / 输出 $25―Gemini 3.1 Pro $2 / 输出 $12(提示词不超过200K词元) ――GPT-5-mini 为 $0.25/$2― 下面算例所用的模型 GPT-4o 为 $2.50/$10── giá chỉ là ví dụ,始终查看供应商当前定价页──
 
-Đây là toán học giết chết các startup:
+Các công ty khởi nghiệp có tính toán sau đây:
 
-- 10.000 người dùng hoạt động hàng ngày
-- 10 truy vấn mỗi người dùng mỗi ngày
-- 1,000 token nhập mỗi truy vấn (sự nhắc hệ thống + ngữ cảnh + thông điệp người dùng)
-- 500 token đầu ra mỗi phản ứng
+- 10.000 ngày sử dụng:
+- Mỗi người dùng mỗi ngày hỏi 10 lần.
+- Mỗi lần truy vấn 1.000 输入词元(系统提示词 + 上下文 + 用户消息) 』
+- Mỗi lần trả lại 500 输出词元――
 
-**Daily input cost:**10.000 x 10 x 1.000 / 1.000.000 x $2.50 = **$250/ngày**
-**Daily output cost:**10.000 x 10 x 500 / 1.000.000 x $10.00 = **$500/ngày**
-**Monthly total:** **$22,500/month**
+**每日输入成本：**10.000 x 10 x 1.000 / 1.000.000 x $2.50 = **$250/天**
+**每日输出成本：**10.000 x 10 x 500 / 1.000.000 x $10.00 = **$500/天**
+**每月合计：** **$22,500/月**
 
-Đó chỉ là LLM. Thêm các nhúng, lưu trữ cơ sở dữ liệu vector, cơ sở hạ tầng. Bạn đang tìm kiếm $30,000 / tháng cho một chatbot.
+Đây cũng chỉ là chi phí mô hình ngôn ngữ lớn. Ngoài việc nhúng, quản lý và cơ sở hạ tầng cơ sở dữ liệu khối lượng, một máy trò chuyện cần khoảng 30.000 đô la mỗi tháng.
 
-Phần tàn bạo: 40-60% các truy vấn đó gần như là trùng lặp. Người dùng hỏi cùng một câu hỏi bằng các từ hơi khác nhau. Đơn xin hệ thống của bạn - giống nhau trên mọi yêu cầu - được tính phí mỗi lần. Tài liệu ngữ cảnh được RAG lấy lại lặp lại trên các người dùng hỏi về cùng một chủ đề.
+Điều tồi tệ là, 40-60% truy vấn gần như lặp lại. Người dùng chỉ thay đổi một câu hỏi khác nhau.
 
-Bạn đang trả giá đầy đủ cho việc tính toán dư thừa.
+Bạn đang trả giá cho quá nhiều.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Phân tích chi phí của cuộc gọi LLM
+###                                                                                                                                                                                                                                                               
 
-Mỗi cuộc gọi API có 5 thành phần chi phí.
+Mỗi lần API 调用 có 5 chi phí thành phần.
 
 ```mermaid
 graph LR
-    A[User Query] --> B[System Prompt<br/>500-2000 tokens]
-    A --> C[Retrieved Context<br/>500-4000 tokens]
-    A --> D[User Message<br/>50-500 tokens]
-    B --> E[Input Cost<br/>$2.50/1M tokens]
+    A[用户查询] --> B[系统提示词<br/>500-2000 词元]
+    A --> C[检索上下文<br/>500-4000 词元]
+    A --> D[用户消息<br/>50-500 词元]
+    B --> E[输入成本<br/>$2.50/百万词元]
     C --> E
     D --> E
-    E --> F[Model Processing]
-    F --> G[Output Cost<br/>$10.00/1M tokens]
+    E --> F[模型处理]
+    F --> G[输出成本<br/>$10.00/百万词元]
 ```
 
-Các lệnh hệ thống là kẻ giết người im lặng. Một lệnh hệ thống 1500 token được gửi với mỗi yêu cầu chi phí.$3.75 per million requests just for that prefix. At 100K requests per day, that is $375 ngày -- 11.250 đô la/tháng -- cho văn bản không bao giờ thay đổi.
+系统提示词是隐藏的成本杀手. Mỗi lần yêu cầu gửi 1.500 词元的系统提示词, mỗi triệu yêu cầu chỉ có giá trị trước đó.$3.75。每天 100K 请求时，就是 $375/天、$11,250/月, trong khi văn bản không thay đổi.
 
-### Caching của nhà cung cấp: Giảm giá tích hợp
+### 提供商缓存:内置折扣(Tài lưu nhà cung cấp: Giảm giá tích hợp)
 
-Cả ba nhà cung cấp chính đều cung cấp bộ nhớ cache nhanh bên nhà cung cấp vào năm 2026, nhưng cơ chế khác nhau.
+Năm 2026 ba nhà cung cấp dịch vụ chính đều cung cấp dịch vụ, nhưng cơ chế khác nhau.
 
-| Provider | Mechanism | Discount | Minimum | Cache Duration |
+| 提供商 | 机制 | 折扣 | 最小长度 | 缓存时长 |
 |----------|-----------|----------|---------|----------------|
-| Anthropic | Explicit cache_control markers | 90% on cache hits (pay 25% extra on write) | 1,024 tokens (Sonnet/Opus), 2,048 (Haiku) | 5 min default; 1h extended (2x write premium) |
-| OpenAI | Automatic prefix matching | 50% on cache hits | 1,024 tokens | Best-effort up to 1 hour |
-| Google Gemini | Explicit CachedContent API | ~75% reduction (plus storage) | 4,096 (Flash) / 32,768 (Pro) | User-configurable TTL |
+| Anthropic | 显式 cache_control 标记 | 命中时优惠 90%（写入额外付 25%） | 1,024 词元（Sonnet/Opus），2,048（Haiku） | 默认 5 分钟；可延长至 1 小时（2 倍写入价格） |
+| OpenAI | 自动前缀匹配 | 命中时优惠 50% | 1,024 词元 | 尽力保留，最长 1 小时 |
+| Google Gemini | 显式 CachedContent API | 降低约 75%（另收存储费） | 4,096（Flash）/ 32,768（Pro） | 用户可配置 TTL |
 
-**Anthropic's approach**Bạn đánh dấu các phần của lời nhắc của bạn với `cache_control: {"type": "ephemeral"}`. yêu cầu đầu tiên trả phí viết 25% yêu cầu tiếp theo với tiền đề tương tự nhận được giảm giá 90% một hệ thống 2.000 token yêu cầu chi phí đó$0.005 normally costs $0.000625 lần truy cập cache, hơn 100K yêu cầu, tiết kiệm 437.50 đô la/ngày.
+**Anthropic 的方式**        `cache_control: {"type": "ephemeral"}`标记提示词片段──第一次请求支付 25% 写入溢价,后续相同前请求优惠 90%──通常花费 $0.005 的 2,000 词元系统提示词，命中缓存时只需 $0.000625―100K lần yêu cầu mỗi ngày có thể chi 437.50$―
 
-**OpenAI's approach**bất kỳ dấu tiền báo nào phù hợp với yêu cầu trước đó sẽ được giảm 50%. Không cần dấu hiệu. Sự thỏa hiệp: giảm giá ít hơn, ít kiểm soát hơn, nhưng không nỗ lực thực hiện.
+**OpenAI 的方式**                                                                                                                                                                                                                                                              
 
-### Caching ngữ nghĩa: Lớp tùy chỉnh của bạn
+### 语义缓存:自定义层(Semantic Caching: Your Custom Layer)
 
-Các nhà cung cấp cache chỉ hoạt động cho các tiền đề giống nhau. Caching ngữ nghĩa xử lý trường hợp khó khăn hơn: các truy vấn khác nhau với cùng một ý nghĩa.
+提供商缓存只对相同的前有效──语义缓存处理更难的情况:不同的查询具有相同的含义──
 
-"Cách trả lại là gì?" và "Tôi trả lại một mục như thế nào?" là chuỗi khác nhau nhưng ý định giống nhau. Một bộ nhớ cache ngữ nghĩa nhúng cả hai truy vấn, tính toán sự tương đồng cosine, và trả lại câu trả lời được lưu trữ trong bộ nhớ cache nếu sự tương đồng vượt quá ngưỡng (thường là 0.92-0.95).
+ 返货政策是什么? 与我该如何退货?字符串不同,意图却相同.
 
 ```mermaid
 flowchart TD
-    A[User Query] --> B[Embed Query]
-    B --> C{Similar query<br/>in cache?}
-    C -->|sim > 0.95| D[Return Cached Response]
-    C -->|sim < 0.95| E[Call LLM API]
-    E --> F[Cache Response<br/>with Embedding]
-    F --> G[Return Response]
+    A[用户查询] --> B[生成查询嵌入]
+    B --> C{缓存中有<br/>相似查询？}
+    C -->|sim > 0.95| D[返回缓存响应]
+    C -->|sim < 0.95| E[调用大语言模型 API]
+    E --> F[缓存响应<br/>及嵌入]
+    F --> G[返回响应]
     D --> G
 ```
 
-Chi phí nhúng là vô cùng đáng kể. OpenAI's text-embedding-3-small chi phí 0,02 đô la mỗi triệu token. Kiểm tra bộ nhớ cache chi phí gần như không gì so với một cuộc gọi LLM đầy đủ.
+嵌入成本可以忽略──OpenAI text-embedding-3-small 每百万词元 $0.02──相对于完整的大语言模型调用,检查缓存几乎不花钱──
 
-### Caching chính xác: Hash và Match
+### 精确缓存:哈希与匹配(Cach chính xác: Hash and Match)
 
-Đối với các cuộc gọi xác định (giới nhiệt độ = 0, mô hình tương tự, yêu cầu tương tự), lưu trữ trước đúng là đơn giản hơn và nhanh hơn.
+Đối với xác định调用 ((temperature=0、相同模型、相同提示词),精确缓存更简单、更快── đối với toàn bộ提示词取哈希,检查缓存,找到就返回──
 
-Điều này hoạt động hoàn hảo cho:
-- System prompt + liên kết cố định + truy vấn người dùng giống nhau
-- Đổi hàm với các định nghĩa công cụ giống nhau
-- Phân tích tập hợp trong đó cùng một tài liệu được xử lý nhiều lần
+Nó rất thích hợp:
+- 系统提示词 + 固定上下文 + 相同用户查询──
+- Sử dụng cùng một công cụ định nghĩa của hàm调用。
+- Cùng với một tài liệu được xử lý nhiều lần.
 
-### Giới hạn số tiền: Bảo vệ ngân sách của bạn
+### 限流:保护预算(Giới hạn lãi suất: Bảo vệ ngân sách của bạn)
 
-Việc giới hạn tỷ lệ không chỉ là về công bằng mà còn là về sự sống sót.
+限流不只是公平问题, cũng liên quan đến sự tồn tại.
 
-**Token bucket algorithm:**mỗi người dùng nhận được một thùng N token được lấp đầy với tốc độ R mỗi giây. Một yêu cầu tiêu thụ token từ thùng. Nếu thùng trống, yêu cầu bị từ chối. Điều này cho phép nổ (tiêu dụng toàn bộ thùng cùng một lúc) trong khi thực thi một mức trung bình.
+**令牌桶算法（Token bucket algorithm）：**Mỗi người dùng có một dung lượng N của một cái hộp đơn, với tốc độ bổ sung mỗi giây R.
 
-**Per-user quotas:**Đặt giới hạn token hàng ngày/tuần mỗi người dùng.
+**每用户配额（Per-user quotas）：**按用户级设置每日/每月词元上限──
 
-| Tier | Daily Token Limit | Max Requests/min | Model Access |
+| 等级 | 每日词元上限 | 每分钟最大请求数 | 可用模型 |
 |------|------------------|------------------|-------------|
-| Free | 50,000 | 10 | GPT-4o-mini only |
-| Pro | 500,000 | 60 | GPT-4o, Claude Sonnet |
-| Enterprise | 5,000,000 | 300 | All models |
+| 免费（Free） | 50,000 | 10 | 仅 GPT-4o-mini |
+| 专业（Pro） | 500,000 | 60 | GPT-4o、Claude Sonnet |
+| 企业（Enterprise） | 5,000,000 | 300 | 所有模型 |
 
-### Mô hình định tuyến: Mô hình đúng cho công việc đúng
+### 模型路由:任务与模型匹配(Mô hình định tuyến: Mô hình phù hợp cho công việc phù hợp)
 
-Không phải mọi truy vấn đều cần GPT-4o.
+Không phải mỗi truy vấn đều cần GPT-4o.
 
-"Thủ cửa hàng đóng vào lúc nào?" không yêu cầu một $10/M-output model. GPT-4o-mini at $Xuất khẩu 0.60/M xử lý hoàn hảo. Claude Haiku với giá 1.25/M xử lý nó. Một trình phân loại đơn giản chuyển các truy vấn giá rẻ sang các mô hình giá rẻ và các truy vấn phức tạp sang các mô hình đắt tiền.
+ cửa hàng vài giờ đóng cửa?  không cần mỗi triệu từ đầu ra $10 的模型。GPT-4o-mini 每百万输出 $0.60 Nó có thể xử lý rất tốt, Claude Haiku mỗi triệu USD xuất ra cũng có thể xử lý.
 
 ```mermaid
 flowchart TD
-    A[User Query] --> B[Complexity Classifier]
-    B -->|Simple: lookup, FAQ| C[GPT-4o-mini<br/>$0.15/$0.60 per 1M]
-    B -->|Medium: analysis, summary| D[Claude Sonnet<br/>$3.00/$15.00 per 1M]
-    B -->|Complex: reasoning, code| E[GPT-4o / Claude Opus<br/>$2.50/$10.00+]
+    A[用户查询] --> B[复杂度分类器]
+    B -->|简单：查询、常见问题| C[GPT-4o-mini<br/>每百万 $0.15/$0.60]
+    B -->|中等：分析、摘要| D[Claude Sonnet<br/>每百万 $3.00/$15.00]
+    B -->|复杂：推理、代码| E[GPT-4o / Claude Opus<br/>$2.50/$10.00+]
 ```
 
-Một bộ định tuyến được điều chỉnh tốt tiết kiệm 40-70% chỉ trên chi phí mô hình.
+调优良路由器, chỉ có chi phí mô hình là có thể tiết kiệm 40-70%
 
-### Theo dõi chi phí: Biết tiền đi đâu
+### 成本跟踪:了解资金去向(Cost Tracking: Know Where the Money Goes)
 
-Bạn không thể tối ưu hóa những gì bạn không đo. ghi lại mọi cuộc gọi API với:
+Không đo lường được không thể tối ưu hóa.
 
-- Tiêu khắc thời gian
-- Tên mẫu
-- Các token nhập
-- Các token đầu ra
-- Tốc độ trễ (ms)
-- Chi phí tính toán ($)
-- ID người dùng
-- Cache hit/miss
-- Phân loại yêu cầu
+- Thời gian.
+- 模型名称。
+- 输入词元──
+- 输出词元──
+- 延迟(毫秒)
+- 计算成本 (USD)
+- User ID:
+- 缓存命中/未命中──
+- Xin lỗi.
 
-Dữ liệu này cho thấy các tính năng nào đắt tiền, người dùng nào là người tiêu dùng nặng nề, và nơi lưu trữ bộ nhớ cache có tác động lớn nhất.
+Những dữ liệu này cho thấy những chức năng nào đắt tiền nhất, những người dùng tiêu thụ nhiều nhất, và những nơi nào có tác động lớn nhất.
 
-### Lượng hàng: Giảm giá hàng loạt
+### 批处理:批量折扣(Batching: Giảm giá hàng loạt)
 
-OpenAI's Batch API xử lý yêu cầu theo cách không đồng bộ với giảm 50%. Bạn gửi một lô lên đến 50.000 yêu cầu, và kết quả sẽ trở lại trong vòng 24 giờ.
+OpenAI Batch API 异步处理请求,优惠 50%──一批最多提交 50,000 个请求,结果在 24 小时内回复──
 
-Sử dụng đợt đợt cho:
-- Việc xử lý tài liệu mỗi đêm
-- Định dạng hàng loạt
-- Các cuộc đánh giá
-- Các đường ống làm giàu dữ liệu
+批处理适用于:
+- Đêm nay, chúng tôi sẽ xử lý các hồ sơ.
+- 批量分类──
+- 评估运行──
+- Số liệu tăng cường dòng nước:
 
-Không dành cho: truy vấn thời gian thực đối với người dùng (vấn đề trễ).
+Không phù hợp với các truy vấn thực tế đối với người dùng, vì sự chậm trễ là quan trọng.
 
-### Các cảnh báo về ngân sách và các sự phá vỡ mạch
+### 预算告警与断器(Bản cảnh báo ngân sách và phá vỡ mạch)
 
-Nếu bạn không có một bộ phận cắt mạch, bạn sẽ không chi tiêu nữa, và nếu không có bộ phận cắt mạch, bạn có thể bị lỗi hoặc lạm dụng trong vài giờ.
+断器 dừng chi tiêu khi đạt giới hạn trên. Không có nó, thiếu hụt hoặc lạm dụng có thể mất hết ngân sách trong vài giờ.
 
-Đặt ba ngưỡng:
-1. **Warning**(70% ngân sách): gửi cảnh báo
-2. **Throttle**(85% ngân sách): chỉ chuyển sang các mô hình rẻ hơn
-3. **Stop**(95% ngân sách): từ chối yêu cầu mới, chỉ trả lời được lưu trữ trong cache
+设置三个值:
+1. **警告（Warning）**(预算 70%):发送告警──
+2. **节流（Throttle）**(Budget 85%): chuyển đổi chỉ sử dụng model便宜。
+3. **停止（Stop）**(Budget 95%): từ chối yêu cầu mới, chỉ quay lại dự trữ đáp ứng.
 
-### Đám tối ưu hóa
+### 优化技术(The Optimization Stack)
 
-Sử dụng các kỹ thuật này theo thứ tự.
+Theo quy trình áp dụng các kỹ thuật này, mỗi tầng trên cơ sở của từng tầng trước được tăng giá.
 
-| Layer | Technique | Typical Savings | Implementation Effort |
+| 层 | 技术 | 典型节省 | 实现工作量 |
 |-------|-----------|----------------|----------------------|
-| 1 | Provider prompt caching | 30-50% | Low (add cache markers) |
-| 2 | Exact caching | 10-20% | Low (hash + dict) |
-| 3 | Semantic caching | 15-30% | Medium (embeddings + similarity) |
-| 4 | Model routing | 40-70% | Medium (classifier) |
-| 5 | Rate limiting | Budget protection | Low (token bucket) |
-| 6 | Prompt compression | 10-30% | Medium (rewrite prompts) |
-| 7 | Batching | 50% on eligible | Low (batch API) |
+| 1 | 提供商提示词缓存 | 30-50% | 低（添加缓存标记） |
+| 2 | 精确缓存 | 10-20% | 低（哈希 + 字典） |
+| 3 | 语义缓存 | 15-30% | 中（嵌入 + 相似度） |
+| 4 | 模型路由 | 40-70% | 中（分类器） |
+| 5 | 限流 | 保护预算 | 低（令牌桶） |
+| 6 | 提示词压缩 | 10-30% | 中（重写提示词） |
+| 7 | 批处理 | 合适请求优惠 50% | 低（批处理 API） |
 
-Một ứng dụng RAG áp dụng các lớp 1-5 thường làm giảm chi phí từ $22,500/month to $Đó là sự khác biệt giữa việc đốt đường băng và xây dựng một doanh nghiệp.
+RAG  ứng dụng áp dụng các tầng 1-5 sau, chi phí thường từ $22,500/月降至 $4000-6000/月. Đó là quyết định bạn có tiêu tốn tiền sống hay không để xây dựng một doanh nghiệp.
 
-### Tiết kiệm thực sự: trước và sau
+### 实际节省:前后对比(Thị tiết kiệm thực tế: Trước và Sau)
 
-Đây là sự cố thực sự cho một chatbot RAG phục vụ 10.000 DAU.
+Sau đây là một dịch vụ chia sẻ chi phí thực tế của các máy tính RAG 聊天机器户 10.000 日利用户.
 
-| Metric | Before Optimization | After Optimization | Savings |
+| 指标 | 优化前 | 优化后 | 节省 |
 |--------|--------------------|--------------------|---------|
-| Monthly LLM cost | $22,500 | $5,200 | 77% |
-| Avg cost per query | $0.0075 | $0.0017 | 77% |
-| Cache hit rate | 0% | 52% | -- |
-| Queries routed to mini | 0% | 65% | -- |
-| P95 latency | 2,800ms | 900ms (cache hits: 50ms) | 68% |
-| Monthly embedding cost | $0 | $180 | (new cost) |
-| Total monthly cost | $22,500 | $5,380 | 76% |
+| 每月大语言模型成本 | $22,500 | $5,200 | 77% |
+| 平均每查询成本 | $0.0075 | $0.0017 | 77% |
+| 缓存命中率 | 0% | 52% | -- |
+| 路由到 mini 的查询 | 0% | 65% | -- |
+| P95 延迟 | 2,800ms | 900ms（缓存命中：50ms） | 68% |
+| 每月嵌入成本 | $0 | $180 | （新增成本） |
+| 每月总成本 | $22,500 | $5,380 | 76% |
 
-Chi phí nhúng cho lưu trữ cache ngữ nghĩa (tương đương 180 USD/tháng) tự trả cho mình trong vòng một giờ đầu tiên của truy cập cache.
+语义缓存的嵌入成本 ($180/月), trong vòng 1 giờ trong thời gian lưu trữ
 
 ```figure
 semantic-cache
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Máy tính chi phí
+### 第 1 步: Cost kalkulator (Phân tính chi phí)
 
-Xây dựng một máy tính tính chi phí token biết giá hiện tại cho các mô hình lớn.
+构建掌握主要模型当前定价的词元成本计算器──
 
 ```python
 import hashlib
@@ -257,9 +257,9 @@ def calculate_cost(model, input_tokens, output_tokens, cached_input_tokens=0):
     }
 ```
 
-### Bước 2: Cache chính xác
+### 第 2 步: 精确缓存(Cache chính xác)
 
-Hash đầy đủ yêu cầu và trả lại trả lời được lưu trữ trong cache cho các yêu cầu giống nhau.
+Đối với lời nói đầy đủ, đối với cùng một yêu cầu trả lại缓存响应.
 
 ```python
 class ExactCache:
@@ -312,9 +312,9 @@ class ExactCache:
         }
 ```
 
-### Bước 3: Cache ngữ nghĩa
+### 第 3 步:语义缓存(Semantic Cache)
 
-Nhúng các truy vấn và trả lời được lưu trữ trong cache khi sự tương đồng vượt quá ngưỡng.
+生成 truy vấn 嵌入, tương tự vượt quá  giá trị khi trả lại 缓存响应
 
 ```python
 def simple_embed(text):
@@ -386,9 +386,9 @@ class SemanticCache:
         }
 ```
 
-### Bước 4: Đài giới hạn tỷ lệ
+### 第 4 步: giới hạn quy mô
 
-Đài giới hạn tỷ lệ token bucket với hạn chế cho mỗi người dùng.
+带每用户配额的令牌桶限流器──
 
 ```python
 class TokenBucketRateLimiter:
@@ -456,9 +456,9 @@ class TokenBucketRateLimiter:
         }
 ```
 
-### Bước 5: Đánh giá chi phí
+### 第 5 步: Cost theo dõi器
 
-Lập nhật mọi cuộc gọi và tính tổng số chạy.
+记录 mỗi lần调用, tính toán tổng số tích lũy.
 
 ```python
 class CostTracker:
@@ -538,9 +538,9 @@ class CostTracker:
         }
 ```
 
-### Bước 6: Mô hình router
+### 第 6 步:模型路由器 (Mô hình máy định tuyến)
 
-Đưa các truy vấn đến mô hình rẻ nhất có thể xử lý chúng.
+sẽ tìm kiếm đường đến có thể xử lý mô hình rẻ nhất của nó.
 
 ```python
 SIMPLE_KEYWORDS = ["what time", "hours", "address", "phone", "price", "return policy", "hello", "hi", "thanks", "yes", "no"]
@@ -567,7 +567,7 @@ def route_model(query, tier="pro"):
     return {"query": query, "complexity": complexity, "model": model, "tier": tier}
 ```
 
-### Bước 7: chạy Demo
+### 第7 步:运行演示(Run the Demo)
 
 ```python
 def simulate_llm_call(model, query):
@@ -752,9 +752,9 @@ if __name__ == "__main__":
     run_demo()
 ```
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-### Caching nhanh chóng của loài người
+### Anthropic 提示词缓存(Anthropic Prompt Caching)
 
 ```python
 # import anthropic
@@ -779,9 +779,9 @@ if __name__ == "__main__":
 # print(f"Cache read tokens: {response.usage.cache_read_input_tokens}")
 ```
 
-Cuộc gọi đầu tiên được viết vào bộ nhớ cache (25% phí phí). Mỗi cuộc gọi tiếp theo với cùng một hệ thống nhắc tiền đề được đọc từ bộ nhớ cache (90% giảm giá). bộ nhớ cache kéo dài 5 phút và đặt lại bộ hẹn giờ trên mỗi lần nhấn.
+首次调用写入缓存(溢价 25%);;后续相同系统提示词前的调用读取缓存(优惠 90%);;缓存持续 5 分钟,每次命中重置计时器──
 
-### OpenAI tự động lưu trữ
+### OpenAI tự động缓存(OpenAI tự động lưu trữ)
 
 ```python
 # from openai import OpenAI
@@ -801,9 +801,9 @@ Cuộc gọi đầu tiên được viết vào bộ nhớ cache (25% phí phí).
 # print(f"Completion tokens: {response.usage.completion_tokens}")
 ```
 
-OpenAI tự động lưu trữ. Bất kỳ tiền tố nào của 1.024 + token phù hợp với yêu cầu gần đây đều được giảm 50%. Không cần thay đổi mã - chỉ cần kiểm tra`prompt_tokens_details.cached_tokens`trong câu trả lời để xác minh nó đang hoạt động.
+OpenAI tự động lưu trữ. Bất kỳ phù hợp gần hạn yêu cầu. Độ dài ít nhất 1.024 词元的提示词前都优惠 50%.`prompt_tokens_details.cached_tokens`验证 có hiệu lực không?
 
-### OpenAI Batch API
+### OpenAI 批处理 API(OpenAI Batch API)
 
 ```python
 # import json
@@ -832,9 +832,9 @@ OpenAI tự động lưu trữ. Bất kỳ tiền tố nào của 1.024 + token 
 # print(f"Batch ID: {batch.id}, Status: {batch.status}")
 ```
 
-Batch API cung cấp giảm 50% trên tất cả các token. Kết quả đến trong vòng 24 giờ. Hoàn hảo cho khối lượng công việc không trong thời gian thực: đánh giá, ghi nhãn dữ liệu, tổng kết hàng loạt.
+Lưu ý: Phân tích của các ứng dụng có thể được sử dụng trong các phiên bản khác nhau.
 
-### Sản xuất Cache ngữ nghĩa với Redis
+### 使用 Redis 构建生产语义缓存(Production Semantic Cache với Redis)
 
 ```python
 # import redis
@@ -863,50 +863,50 @@ Batch API cung cấp giảm 50% trên tất cả các token. Kết quả đến 
 #     return None
 ```
 
-Trong sản xuất, thay thế quét tuyến tính bằng chỉ số vector (Redis Vector Search, Pinecone, hoặc pgvector). Quét tuyến tính hoạt động cho <1,000 mục. Ngoài ra, sử dụng ANN (các hàng xóm gần nhất) cho tìm kiếm O(log n).
+生产环境将线性扫描替换为向量索引(Redis Vector Search、Pinecone 或 pgvector)。线性扫描适用于不超过1000条记录,超过后使用近似近邻(ANN)实现 $O(\log n)$查询:
 
-## Chuyển nó
+## 交付产物(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-cost-optimizer.md`-- một thư nhắc lại có thể sử dụng được phân tích ứng dụng LLM của bạn và khuyến cáo tối ưu hóa chi phí cụ thể với dự kiến tiết kiệm.
+本课产 出 `outputs/prompt-cost-optimizer.md`, có thể sử dụng lời khuyên từ, để phân tích các ứng dụng mô hình ngôn ngữ lớn, đề xuất tối ưu hóa chi phí cụ thể và ước tính tiết kiệm.
 
-Nó cũng sản xuất `outputs/skill-cost-patterns.md`-- một khung quyết định để chọn đúng chiến lược lưu trữ cache, cấu hình giới hạn tốc độ, và quy tắc định tuyến mô hình cho trường hợp sử dụng của bạn.
+Còn sản xuất`outputs/skill-cost-patterns.md`, cho các trường hợp cụ thể chọn phù hợp các chiến lược lưu trữ, hạn chế lưu lượng định vị và khuôn khổ quyết định của quy tắc đường mô hình.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Implement LRU eviction for the semantic cache.**Thay thế loại bỏ lâu đời nhất bằng loại bỏ ít nhất gần đây. Theo dõi thời gian truy cập cuối cùng cho mỗi mục nhập và loại bỏ mục nhập với thời gian truy cập lâu đời nhất khi bộ nhớ cache đầy. So sánh tỷ lệ hit giữa hai chiến lược trên 100 truy vấn.
+1. **为语义缓存实现 LRU 淘汰。**Để xem xét thời gian truy cập cuối cùng của mỗi bài đăng, lưu trữ đầy thời gian truy cập lâu nhất của bài đăng.
 
-2. **Build a cost projection tool.**Với một nhật ký các cuộc gọi API (the CostTracker logs), dự báo chi phí hàng tháng dựa trên trung bình 7 ngày sau đó. tính đến các mô hình ngày/ngày cuối tuần. Tạo một cảnh báo nếu chi phí hàng tháng dự kiến vượt quá ngân sách hơn 20%.
+2. **构建成本预测工具。**给定 API 调用日志(CostTracker 日志), theo gần đây 7 天 trung bình giá trị dự đoán tháng chi phí,考虑工作日/周末模式──预计月成本超预算 20%以上时触发告警──
 
-3. **Implement tiered semantic caching.**Sử dụng hai ngưỡng tương đồng: 0,98 cho các hit có độ tin cậy cao (từ ngay) và 0,90 cho các hit có độ tin cậy trung bình (từ với một lệnh miễn trách nhiệm: "Dựa trên câu hỏi trước tương tự...").
+3. **实现分层语义缓存。**Sử dụng hai tương tự  giá trị: 0.98 为高置信命中(立即返回), 0.90 为中置信命中(附说明:根据之前一个相似问题......)  Theo dõi từng lượt命中来自哪一层,测量用户满意度差异──
 
-4. **Build a model routing classifier.**Thay thế trình phân loại dựa trên từ khóa bằng trình phân loại dựa trên nhúng. Nhúng 50 truy vấn được dán nhãn ( đơn giản / trung bình / phức tạp), sau đó phân loại truy vấn mới bằng cách tìm ví dụ được dán nhãn gần nhất. Đo độ chính xác phân loại so với một tập hợp thử nghiệm gồm 20 truy vấn.
+4. **构建模型路由分类器。**Sử dụng phân loại dựa trên nhúng để thay thế từ khóa phân loại. Để tạo ra 50 câu hỏi đã được đánh dấu.
 
-5. **Implement a circuit breaker with degradation levels.**Với ngân sách 70% ghi lại cảnh báo. Với 85%, tự động chuyển tất cả các tuyến đường sang mô hình rẻ nhất (gpt-4o-mini). Với 95%, chỉ phục vụ các câu trả lời được lưu trữ trong cache và từ chối truy vấn mới.
+5. **实现带降级等级的熔断器。**预算 đạt 70% 时记录警告,85% 时自动将所有路由切换到最便宜模型(gpt-4o-mini),95% 时只提供缓存响应并拒绝新查询──用1.00$ 预算模拟1000次请求,验证各值正确触发──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prompt caching | "Cache the system prompt" | Provider-level caching where repeated prompt prefixes get a discount (90% Anthropic, 50% OpenAI) -- no code changes for OpenAI, explicit markers for Anthropic |
-| Semantic caching | "Smart caching" | Embedding the query, computing similarity to past queries, and returning the cached response if similarity exceeds a threshold -- catches paraphrases that exact matching misses |
-| Exact caching | "Hash caching" | Hashing the full prompt (model + messages + temperature) and returning the cached response for identical inputs -- only works for temperature=0 deterministic calls |
-| Token bucket | "Rate limiter" | An algorithm where each user has a bucket of N tokens that refills at rate R per second -- allows bursts up to N while enforcing an average rate of R |
-| Model routing | "Cheapskate routing" | Using a classifier to send simple queries to cheap models (GPT-4o-mini, Haiku) and complex queries to expensive models (GPT-4o, Opus) -- saves 40-70% on model costs |
-| Cost tracking | "Metering" | Logging every API call with model, tokens, latency, cost, and user ID so you know exactly where money goes and which features are expensive |
-| Circuit breaker | "Kill switch" | Automatically degrading service (cheaper models, cached-only) or stopping requests entirely when spending approaches the budget limit |
-| Batch API | "Bulk discount" | OpenAI's asynchronous processing at 50% discount -- submit up to 50,000 requests, get results within 24 hours |
-| Prompt compression | "Token diet" | Rewriting system prompts and context to use fewer tokens while preserving meaning -- shorter prompts cost less and often perform better |
-| Cache hit rate | "Cache efficiency" | The percentage of requests served from cache instead of calling the LLM -- 40-60% is typical for production chatbots, saves proportionally on cost |
+| 提示词缓存（Prompt caching） | “缓存系统提示词” | 提供商层缓存，重复前缀享受折扣（Anthropic 90%，OpenAI 50%）；OpenAI 不需改代码，Anthropic 要显式标记 |
+| 语义缓存（Semantic caching） | “智能缓存” | 嵌入查询、计算与历史查询相似度，超过阈值就返回缓存响应；能捕获精确匹配遗漏的改写 |
+| 精确缓存（Exact caching） | “哈希缓存” | 对完整提示词（模型 + 消息 + 温度）取哈希，相同输入返回缓存响应；仅适用于 temperature=0 的确定性调用 |
+| 令牌桶（Token bucket） | “限流器” | 每用户容量 N、每秒补充 R 的桶，允许最多 N 的突发，同时限制平均速率 R |
+| 模型路由（Model routing） | “省钱路由” | 分类器将简单查询交给便宜模型（GPT-4o-mini、Haiku），复杂查询交给昂贵模型（GPT-4o、Opus），节省 40-70% 模型成本 |
+| 成本跟踪（Cost tracking） | “计量” | 记录每次 API 调用的模型、词元、延迟、费用和用户 ID，明确资金去向及昂贵功能 |
+| 熔断器（Circuit breaker） | “切断开关” | 支出接近预算上限时自动降级（便宜模型、仅缓存）或完全停止请求 |
+| 批处理 API（Batch API） | “批量折扣” | OpenAI 异步处理，优惠 50%；最多提交 50,000 请求，24 小时内返回 |
+| 提示词压缩（Prompt compression） | “词元节食” | 重写系统提示词和上下文，在保留含义的同时减少词元；短提示词更便宜，效果也常更好 |
+| 缓存命中率（Cache hit rate） | “缓存效率” | 从缓存响应而不调用模型的请求比例；生产聊天机器人通常为 40-60%，成本同比例节省 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic Prompt Caching Guide](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)-- các tài liệu chính thức cho các dấu hiệu kiểm soát cache_control rõ ràng của Anthropic, giá cả, và hành vi suốt đời của cache
-- [OpenAI Prompt Caching](https://platform.openai.com/docs/guides/prompt-caching)-- OpenAI tự động lưu trữ trước, làm thế nào để xác minh cache hits thông qua các trường sử dụng, và tối thiểu dài tiền tố
-- [OpenAI Batch API](https://platform.openai.com/docs/guides/batch)-- 50% giảm giá cho xử lý không đồng bộ, định dạng JSONL, cửa sổ hoàn thành 24 giờ, và giới hạn yêu cầu 50K
-- [GPTCache](https://github.com/zilliztech/GPTCache)-- thư viện lưu trữ ẩn chứa ngữ nghĩa nguồn mở hỗ trợ nhiều nền tảng nhúng, cửa hàng vector và chính sách sơ tán
-- [Martian Model Router](https://docs.withmartian.com)-- định tuyến mô hình sản xuất tự động chọn mô hình rẻ nhất có thể xử lý mỗi truy vấn
-- [Not Diamond](https://www.notdiamond.ai)-- ML dựa trên mô hình router học hỏi từ các mô hình giao thông của bạn để tối ưu hóa giá cả / chất lượng thương mại giữa các nhà cung cấp
-- [Helicone](https://www.helicone.ai)-- LLM nền tảng quan sát có theo dõi chi phí, lưu trữ, giới hạn tỷ lệ và cảnh báo ngân sách như một lớp đại diện
-- [Dean & Barroso, "The Tail at Scale" (CACM 2013)](https://research.google/pubs/the-tail-at-scale/)-- độ trễ, thông suất, TTFT/TPOT phần trăm, và yêu cầu bảo hiểm; mô hình chi phí đằng sau "đánh chọn mô hình rẻ nhất vẫn đáp ứng P95. "
-- [Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention" (SOSP 2023)](https://arxiv.org/abs/2309.06180)- giấy vLLM; tại sao trang KV-cache + batching liên tục đánh bại các máy chủ ngây thơ 24x về thông suất, tầng hạch dưới "caching và chi phí".
-- [Dao et al., "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning" (ICLR 2024)](https://arxiv.org/abs/2307.08691)-- giảm chi phí ở cấp độ hạt nhân trực tiếp để yêu cầu lưu trữ trước khi lưu trữ; đọc cùng với giải mã phỏng đoán và GQA cho bức tranh về đường cong chi phí đầy đủ.
+- [Anthropic 提示词缓存指南](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching): hiển nhiên cache_control 标记、定价及缓存生命周期行为的官方文档──
+- [OpenAI 提示词缓存](https://platform.openai.com/docs/guides/prompt-caching): tự động缓存、 thông qua sử dụng 字段验证命中及最小前长度。
+- [OpenAI Batch API](https://platform.openai.com/docs/guides/batch):异步处理优惠 50%、JSONL 格式、24小时完成窗口及50K 要求限制──
+- [GPTCache](https://github.com/zilliztech/GPTCache): hỗ trợ nhiều loại cài đặt sau kết thúc, lưu trữ khối lượng và chiến lược loại bỏ
+- [Martian Model Router](https://docs.withmartian.com): sản xuất mô hình đường, tự động cho mỗi truy vấn chọn năng lực để thắng cuộc của mô hình rẻ nhất.
+- [Not Diamond](https://www.notdiamond.ai): dựa trên mô hình du lịch học máy, học từ mô hình lưu lượng, tối ưu hóa giá trị và cân bằng chất lượng giữa các nhà cung cấp
+- [Helicone](https://www.helicone.ai): một nền tảng có thể quan sát được, để cung cấp các cấp đại diện theo dõi chi phí, lưu trữ, giới hạn lưu lượng và báo cáo ngân sách.
+- [Dean 与 Barroso，《规模化系统中的尾部（The Tail at Scale）》（CACM 2013）](https://research.google/pubs/the-tail-at-scale/)延迟、吞吐量、TTFT/TPOT 百分位及对冲请求;选择仍满足 P95 的最便宜模型背后的成本模型──
+- [Kwon 等，《使用 PagedAttention 高效管理大语言模型服务内存（Efficient Memory Management for Large Language Model Serving with PagedAttention）》（SOSP 2023）](https://arxiv.org/abs/2309.06180): vLLM 论文;分页 KV 缓存 + 连续批处理为何能让吞吐量达到朴素服务器的24倍,是缓存和成本低的基础设施层――
+- [Dao 等，《FlashAttention-2：通过更好的并行性和工作划分加速注意力（FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning）》（ICLR 2024）](https://arxiv.org/abs/2307.08691): độc lập với lời khuyên từ缓存的内核级降本;结结结推测解码和GQA 阅读,理解完整成本曲线──

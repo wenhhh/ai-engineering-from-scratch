@@ -1,45 +1,45 @@
-# Một vài cú bắn, một chuỗi suy nghĩ, một cây suy nghĩ
+# 少样本、思维链与思维树 (Một vài cú, chuỗi suy nghĩ, cây suy nghĩ)
 
-> Nói cho một mô hình những gì phải làm là thúc đẩy. Chứng tỏ nó nghĩ như thế nào là kỹ thuật. Khoảng cách giữa 78% và 91% độ chính xác trên cùng một mô hình, cùng một nhiệm vụ, cùng một dữ liệu không phải là một mô hình tốt hơn. Đó là một chiến lược lý luận tốt hơn.
+> Nói cho mô hình làm gì, là viết lời khuyên; để nó thể hiện cách suy nghĩ, là thiết kế kỹ thuật. Trên cùng mô hình, cùng nhiệm vụ, cùng dữ liệu, tỷ lệ xác thực từ khoảng cách từ 78% đến 91%, không đến từ mô hình tốt hơn, mà từ chiến lược suy luận tốt hơn.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 11.01 (Prompt Engineering)
-**Time:** ~45 minutes
+**Prerequisites:** 第 11.01 课（提示词工程，Prompt Engineering）
+**Time:** ~45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện các yêu cầu chụp ít bằng cách chọn và định dạng các ví dụ minh họa để tối đa hóa độ chính xác nhiệm vụ
-- Sử dụng lý luận chuỗi suy nghĩ (CoT) để cải thiện độ chính xác trên các vấn đề đa bước như các vấn đề từ toán học
-- Xây dựng một cây tư tưởng nhắc nhở khám phá nhiều con đường suy luận và chọn một tốt nhất
-- Đo độ chính xác cải thiện từ 0 shot vs few shot vs CoT trên một tiêu chuẩn chuẩn
+- 选择并格式化示范样例,实现少样本提示(Quá ít cú cú đánh nhắc), càng tốt để nâng cao tỷ lệ xác định nhiệm vụ
+- 运用思维链(Chain-of-Thought,CoT) 推理, nâng cao các vấn đề ứng dụng toán học và các vấn đề chính xác
+- 构建思维树(Tree-of-Thought)提示词,探索多条推理路径并选择最佳路径
+- Trong chuẩn chuẩn chuẩn test (BENCHMARK) trên đo lường số mẫu 0 ≠ ít mẫu và tăng tỷ lệ xác thực của COT
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn xây dựng một ứng dụng dạy toán. lời nhắc của bạn nói: "Hãy giải quyết vấn đề từ này". GPT-5 có được đúng 94% thời gian trên GSM8K, tiêu chuẩn toán học trung học. Bạn nghĩ rằng bạn đã đạt đỉnh. Bạn không  chuỗi suy nghĩ vẫn thêm 3-4 điểm.
+Bạn xây dựng một ứng dụng hướng dẫn toán học. Bạn nghĩ đã đạt đỉnh, thực tế không có:
 
-Thêm 5 từ -- "Hãy nghĩ từng bước" -- và độ chính xác tăng lên 91%. Thêm một vài ví dụ được làm việc và nó đạt 95%. cùng một mô hình. cùng nhiệt độ. cùng chi phí API. Sự khác biệt duy nhất là bạn đã cho mô hình giấy cọp.
+加上五个英文单词Let's think step by step(让我们逐步思考), tỷ lệ độ chính xác sẽ tăng lên 91%── thêm một vài ví dụ giải pháp đầy đủ, có thể đạt đến 95%──模型相同,温度相同,API 成本相同──唯一区别是你给了模型草稿纸──
 
-Đây không phải là một hack. Đó là cách lý luận hoạt động. Con người không giải quyết các vấn đề đa bước trong một bước nhảy trí tuệ. Cũng không phải là các biến đổi. Khi bạn buộc một mô hình để tạo ra các token trung gian, các token đó trở thành một phần của bối cảnh cho token tiếp theo. Mỗi bước lý luận nuôi dưỡng tiếp theo. mô hình theo nghĩa đen tính toán đường đến câu trả lời.
+Đây không phải là một cách ngẫu nhiên, mà là cách làm việc của suy luận. Con người sẽ không có một suy nghĩ nhảy vọt để giải quyết vấn đề nhiều bước, Transformer cũng như vậy. Khi bạn bắt buộc mô hình tạo ra từ giữa từ.
 
-Nhưng "think step by step" là khởi đầu, không phải kết thúc. Nếu bạn lấy mẫu 5 con đường suy luận và lấy phiếu bầu đa số thì sao? Nếu bạn để cho mô hình khám phá một cây khả năng, đánh giá và cắt ránh thì sao? Nếu bạn kết hợp suy luận với việc sử dụng công cụ thì sao? Đây không phải là giả thuyết. Chúng là các kỹ thuật được công bố với những cải tiến được đo lường, và bạn sẽ xây dựng tất cả chúng trong bài học này.
+Nhưng suy nghĩ từng bước chỉ là điểm khởi đầu. Nếu như theo cách suy luận, hãy bỏ phiếu đa số lại. Nếu như để cho mô hình khám phá một cây khả năng, đánh giá phân chia và cắt ránh? Nếu như thay đổi sử dụng suy luận và công cụ?
 
-## Khái niệm
+## 概念(The Concept)
 
-### Zero Shot vs Few Shot: Khi ví dụ đánh bại hướng dẫn
+### 零样本与少样本:示例何时胜过指令(Zero-Shot vs Few-Shot: Khi Ví dụ đánh bại hướng dẫn)
 
-Việc đưa ra một cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú cú
+零样本提示 (零射击提示) chỉ cho mô hình nhiệm vụ, không cung cấp nội dung khác.
 
-Wei et al. (2022) đo lường điều này qua 8 điểm chuẩn. Đối với các nhiệm vụ đơn giản như phân loại cảm xúc, 0-shot và few-shot được thực hiện trong khoảng 2% của nhau. Đối với các nhiệm vụ phức tạp như toán học đa bước và lý luận biểu tượng, few-shot cải thiện độ chính xác 10-25%.
+Wei等(2022) đã được đo lường trên 8 cơ sở. Đối với các nhiệm vụ đơn giản như cảm xúc phân loại, sự khác biệt trong hiệu suất của 0 mẫu và ít mẫu là 2% trong trong. Đối với các nhiệm vụ phức tạp như toán học nhiều bước và tính toán ký hiệu, tỷ lệ xác thực của ít mẫu đã tăng 10-25%.
 
-Nhìn giác: ví dụ là hướng dẫn nén. Thay vì mô tả định dạng đầu ra, bạn cho thấy nó. Thay vì giải thích quá trình lý luận, bạn chứng minh nó. Mô hình mô hình phù hợp với các ví dụ một cách đáng tin cậy hơn nó giải thích hướng dẫn trừu tượng.
+直观理解是: ví dụ là lệnh sau khi nén. Bạn trực tiếp thể hiện các định dạng xuất, không chỉ mô tả; trực tiếp thể hiện quy trình suy luận, không chỉ giải thích.
 
 ```mermaid
 graph TD
-    subgraph Comparison["Zero-Shot vs Few-Shot"]
+    subgraph Comparison["零样本与少样本（Zero-Shot vs Few-Shot）"]
         direction LR
-        Z["Zero-Shot\n'Classify this review'\nModel guesses format\n78% on GSM8K"]
-        F["Few-Shot\n'Here are 3 examples...\nNow classify this review'\nModel matches pattern\n85% on GSM8K"]
+        Z["零样本（Zero-Shot）\n‘为这条评论分类’\n模型猜测格式\nGSM8K 准确率 78%"]
+        F["少样本（Few-Shot）\n‘以下是 3 个示例……\n现在为这条评论分类’\n模型匹配模式\nGSM8K 准确率 85%"]
     end
 
     Z ~~~ F
@@ -48,32 +48,32 @@ graph TD
     style F fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-**When few-shot wins:**các nhiệm vụ nhạy cảm với định dạng, phân loại, khai thác có cấu trúc, thuật ngữ cụ thể về lĩnh vực, bất kỳ nhiệm vụ nào mà mô hình cần phù hợp với một mẫu cụ thể.
+**少样本占优的场景：**Các thuật ngữ chuyên dụng trong lĩnh vực các nhiệm vụ nhạy cảm với hình thức, phân loại, chiết xuất cấu trúc, cũng như bất kỳ nhiệm vụ nào cần mô hình phù hợp với mô hình cụ thể.
 
-**When zero-shot wins:**những câu hỏi thực tế đơn giản, những nhiệm vụ sáng tạo nơi các ví dụ hạn chế sự sáng tạo, những nhiệm vụ nơi việc tìm thấy những ví dụ tốt khó hơn là viết ra những hướng dẫn tốt.
+**零样本占优的场景：** đơn giản thực tế vấn đề  ví dụ sẽ hạn chế nhiệm vụ sáng tạo sáng tạo, cũng như tìm kiếm những ví dụ tốt hơn việc viết những chỉ thị tốt khó khăn hơn 
 
-### Ví dụ: Nhận chọn: Nhập tương tự ngẫu nhiên
+### 示例选择:相似优于随机(Còn ví dụ: Nhập trùng hợp ngẫu nhiên)
 
-Không phải tất cả các ví dụ đều bằng nhau. Chọn ví dụ tương tự như mục tiêu nhập sẽ vượt trội hơn sự lựa chọn ngẫu nhiên 5-15% trong các nhiệm vụ phân loại (Liu et al., 2022). Ba nguyên tắc:
+Ví dụ không hiệu quả như vậy. Trong các nhiệm vụ phân loại, chọn giống với mục tiêu nhập ví dụ, so với hiệu quả của chọn tùy chọn cao hơn 5-15% (Liu 等,2022): Có ba nguyên tắc:
 
-1. **Semantic similarity**: chọn các ví dụ gần nhất với đầu vào trong không gian nhúng
-2. **Label diversity**: bao gồm tất cả các loại đầu ra trong các ví dụ của bạn
-3. **Difficulty matching**: phù hợp với mức độ phức tạp của vấn đề mục tiêu
+1. **语义相似度（Semantic similarity）**:选择嵌入空间 (không gian nhúng) 中最接近输入的示例
+2. **标签多样性（Label diversity）**: ví dụ应覆盖 tất cả các loại xuất khẩu
+3. **难度匹配（Difficulty matching）**: độ phức tạp của vấn đề phù hợp với mục tiêu
 
-Số lượng ví dụ tối ưu cho hầu hết các nhiệm vụ là 3-5. dưới 3, mô hình không có đủ tín hiệu để lấy mẫu. trên 5, bạn nhấn các biểu tượng trở lại giảm và lãng phí cửa sổ ngữ cảnh. Để phân loại với nhiều nhãn, sử dụng một ví dụ cho mỗi nhãn.
+Số lượng nhiệm vụ tốt nhất là 3-5 ⋅ ít hơn 3 ⋅ mô hình không có đủ mô hình lấy tín hiệu; hơn 5 ⋅ lợi nhuận bắt đầu giảm, cũng sẽ lãng phí trên các từ văn phòng bên dưới.
 
-### Sợi dây tư tưởng: Đưa ra mô hình giấy cọ
+### 思维链:给模型草稿纸 (Chain-of-Thought: Giving Models Scratch Paper)
 
-Sự thúc đẩy chuỗi suy nghĩ (CoT) được giới thiệu bởi Wei et al. (2022) tại Google Brain. Ý tưởng đơn giản: thay vì hỏi mô hình chỉ cho câu trả lời, hãy yêu cầu nó chỉ ra các bước lý luận của nó trước.
+思维链(CoT) gợi ý của Google Brain's Wei 等(2022) được đưa ra.
 
 ```mermaid
 graph LR
-    subgraph Standard["Standard Prompting"]
-        Q1["Q: Roger has 5 balls.\nHe buys 2 cans of 3.\nHow many balls?"] --> A1["A: 11"]
+    subgraph Standard["标准提示（Standard Prompting）"]
+        Q1["问：Roger 有 5 个球。\n他买了 2 罐，每罐 3 个。\n一共有多少个球？"] --> A1["答：11"]
     end
 
-    subgraph CoT["Chain-of-Thought Prompting"]
-        Q2["Q: Roger has 5 balls.\nHe buys 2 cans of 3.\nHow many balls?"] --> R2["Roger starts with 5.\n2 cans of 3 = 6.\n5 + 6 = 11."] --> A2["A: 11"]
+    subgraph CoT["思维链提示（Chain-of-Thought Prompting）"]
+        Q2["问：Roger 有 5 个球。\n他买了 2 罐，每罐 3 个。\n一共有多少个球？"] --> R2["Roger 原有 5 个。\n2 罐各 3 个 = 6。\n5 + 6 = 11."] --> A2["答：11"]
     end
 
     style Q1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -83,45 +83,45 @@ graph LR
     style A2 fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-Tại sao điều này hoạt động cơ khí? Mỗi token mà một biến thể tạo ra trở thành ngữ cảnh cho token tiếp theo. Không có CoT, mô hình phải nén tất cả các lý luận vào trạng thái ẩn của một lần đi trước duy nhất. Với CoT, mô hình ngoại hóa các tính toán trung gian như các token. Mỗi token lý luận mở rộng độ sâu tính toán hiệu quả.
+Từ cơ chế, tại sao nó hiệu quả?Từ cơ chế, tại sao nó hiệu quả?Từ Transformer sinh ra mỗi từ thành từ sau đây. Không có CoT, mô hình phải nén toàn bộ lý thuyết để được nén lại một lần trước và đi về phía trước.
 
-**GSM8K benchmarks (grade-school math, 8.5K problems):**
+**GSM8K 基准（小学数学，8.5K 道题）：**
 
-| Model | Zero-Shot | Zero-Shot CoT | Few-Shot CoT |
+| 模型 | 零样本（Zero-Shot） | 零样本 CoT | 少样本 CoT |
 |-------|-----------|---------------|--------------|
 | GPT-4o | 78% | 91% | 95% |
 | GPT-5 | 94% | 97% | 98% |
-| o4-mini (reasoning) | 97% | — | — |
+| o4-mini（推理，Reasoning） | 97% | — | — |
 | Claude Opus 4.7 | 93% | 97% | 98% |
 | Gemini 3 Pro | 92% | 96% | 98% |
 | Llama 4 70B | 80% | 89% | 94% |
 | DeepSeek-V3.1 | 89% | 94% | 96% |
 
-**Note on reasoning models.**Các mô hình như OpenAI's o-series (o3, o4-mini) và DeepSeek-R1 chạy chuỗi suy nghĩ nội bộ trước khi phát hành câu trả lời của họ.
+**关于推理模型（Reasoning models）。**Các mô hình của OpenAI (o series) và DeepSeek-R1 sẽ được đưa vào các hệ thống tư duy bên trong trước khi phát triển.
 
-Hai hương vị của CoT:
+Có hai hình thức:
 
-**Zero-shot CoT**Không cần ví dụ. Kojima et al. (2022) cho thấy câu đơn này cải thiện độ chính xác trong các nhiệm vụ toán học, hợp lý và lý luận biểu tượng.
+**零样本 CoT（Zero-shot CoT）**Trong câu nói cuối cùng, hãy để chúng ta suy nghĩ từng bước, không cần ví dụ.
 
-**Few-shot CoT**Các mô hình này có thể được xem xét theo các định dạng chính xác mà bạn mong đợi.
+**少样本 CoT（Few-shot CoT）**: cung cấp các ví dụ về các bước suy luận. Nó hiệu quả hơn so với không có mẫu CoT, bởi vì mô hình có thể nhìn thấy các hình thức suy luận chính xác bạn mong đợi.
 
-**When CoT hurts**: simple factual recall ("What is the capital of France?"), phân loại một bước, các nhiệm vụ mà tốc độ quan trọng hơn chính xác. CoT thêm 50-200 token của lý luận tổng cộng cho mỗi truy vấn. Đối với công việc có hiệu suất cao, độ phức tạp thấp, đó là chi phí lãng phí.
+**CoT 反而有害的场景**: simple facts recouvenir( Pháp đầu tiên là gì?) 、 đơn bước phân loại、 tốc độ hơn tỷ lệ xác thực nhiệm vụ quan trọng hơn.
 
-### Sự thống nhất: Kiểm tra nhiều người, bỏ phiếu một lần
+### 自一致性:多次采样,一次投票(Tự nhất quán: Ưu điểm nhiều, bỏ phiếu một lần)
 
-Wang et al. (2023) giới thiệu tính nhất quán. Nhìn: một con đường CoT duy nhất có thể chứa các sai lầm lý luận. Nhưng nếu bạn lấy mẫu các con đường lý luận độc lập N (nghiên sử dụng nhiệt độ > 0) và lấy phiếu đa số về câu trả lời cuối cùng, sai lầm sẽ bị hủy bỏ.
+Wang 等(2023) đề xuất tự nhất quán (自一致性) ⋅核心洞见是:单条 CoT 路径可能包含推理错误, nhưng nếu như mẫu N 条独立推理路径 (((使用温度 > 0), tái bỏ phiếu đa số đối với câu trả lời cuối cùng,错误就会相互抵消──
 
 ```mermaid
 graph TD
-    P["Problem: 'A store has 48 apples.\nThey sell 1/3 on Monday\nand 1/4 of the rest on Tuesday.\nHow many are left?'"]
+    P["问题：‘商店有 48 个苹果。\n周一卖出 1/3，\n周二卖出剩余的 1/4。\n还剩多少个？’"]
 
-    P --> Path1["Path 1: 48 - 16 = 32\n32 - 8 = 24\nAnswer: 24"]
-    P --> Path2["Path 2: 1/3 of 48 = 16\nRemaining: 32\n1/4 of 32 = 8\n32 - 8 = 24\nAnswer: 24"]
-    P --> Path3["Path 3: 48/3 = 16 sold\n48 - 16 = 32\n32/4 = 8 sold\n32 - 8 = 24\nAnswer: 24"]
-    P --> Path4["Path 4: Sell 1/3: 48 - 12 = 36\nSell 1/4: 36 - 9 = 27\nAnswer: 27"]
-    P --> Path5["Path 5: Monday: 48 * 2/3 = 32\nTuesday: 32 * 3/4 = 24\nAnswer: 24"]
+    P --> Path1["路径 1：48 - 16 = 32\n32 - 8 = 24\n答案：24"]
+    P --> Path2["路径 2：48 的 1/3 = 16\n剩余：32\n32 的 1/4 = 8\n32 - 8 = 24\n答案：24"]
+    P --> Path3["路径 3：卖出 48/3 = 16\n48 - 16 = 32\n卖出 32/4 = 8\n32 - 8 = 24\n答案：24"]
+    P --> Path4["路径 4：卖出 1/3：48 - 12 = 36\n卖出 1/4：36 - 9 = 27\n答案：27"]
+    P --> Path5["路径 5：周一：48 * 2/3 = 32\n周二：32 * 3/4 = 24\n答案：24"]
 
-    Path1 --> V["Majority Vote\n24: 4 votes\n27: 1 vote\nFinal: 24"]
+    Path1 --> V["多数投票（Majority Vote）\n24：4 票\n27：1 票\n最终：24"]
     Path2 --> V
     Path3 --> V
     Path4 --> V
@@ -136,35 +136,35 @@ graph TD
     style V fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-Sự nhất quán tự động đã cải thiện độ chính xác GSM8K từ 56,5% (CoT đơn) lên 74,4% với N = 40 trên các thí nghiệm PaLM 540B ban đầu. Trong GPT-5, sự cải thiện là nhỏ (97% đến 98%) vì độ chính xác cơ sở đã bão hòa. Kỹ thuật này sáng nhất trên các mô hình với độ chính xác CoT cơ sở 60-85% - điểm ngọt ngào nơi các lỗi đường đơn thường xuyên nhưng không có hệ thống. Đối với các mô hình lý luận (series o, R1) sự tương thích của bản thân được tính theo mẫu nội bộ tích hợp.
+Trong thí nghiệm PaLM 540B ban đầu, sự tự đồng nhất của N=40 đã làm cho tỷ lệ xác thực GSM8K tăng từ 56,5% (đơn lần CoT) lên 74,4% (đơn lần GPT-5 tăng lên nhỏ hơn 97% đến 98%), vì tỷ lệ xác thực cơ bản đã gần đến 和.
 
-Sự thỏa hiệp: N mẫu có nghĩa là Nx chi phí API và độ trễ. Trong thực tế, N=5 chiếm phần lớn lợi ích. N=3 là tối thiểu cho một phiếu bầu có ý nghĩa. N > 10 có lợi nhuận giảm đối với hầu hết các nhiệm vụ.
+代价是:N 个样本意味着N 倍 API 成本和延迟―― trong thực tế,N=5 就能获得大部分收益――N=3 là số lượng phiếu bầu có ý nghĩa tối thiểu―― đối với hầu hết nhiệm vụ,N > 10 时收益递减――
 
-### Cây tư tưởng: Tìm hiểu về các chi nhánh
+### 思维树:分支探索 (Cây tư tưởng: Kýnh khám phá)
 
-Yao et al. (2023) giới thiệu Tree-of-Thought (ToT). Khi CoT theo một con đường suy luận tuyến tính, ToT khám phá nhiều nhánh và đánh giá những gì hứa hẹn nhất trước khi tiếp tục.
+Yao 等(2023) đề xuất một cái cây tư tưởng, đểT) ・CôT 沿单条线性推理路径前进, còn đểT 探索多个分支,先评估哪些有最希望,再继续――
 
 ```mermaid
 graph TD
-    Root["Problem"] --> B1["Thought 1a"]
-    Root --> B2["Thought 1b"]
-    Root --> B3["Thought 1c"]
+    Root["问题"] --> B1["思路 1a"]
+    Root --> B2["思路 1b"]
+    Root --> B3["思路 1c"]
 
-    B1 --> E1["Eval: 0.8"]
-    B2 --> E2["Eval: 0.3"]
-    B3 --> E3["Eval: 0.9"]
+    B1 --> E1["评估：0.8"]
+    B2 --> E2["评估：0.3"]
+    B3 --> E3["评估：0.9"]
 
-    E1 -->|Continue| B1a["Thought 2a"]
-    E1 -->|Continue| B1b["Thought 2b"]
-    E3 -->|Continue| B3a["Thought 2a"]
-    E3 -->|Continue| B3b["Thought 2b"]
+    E1 -->|继续| B1a["思路 2a"]
+    E1 -->|继续| B1b["思路 2b"]
+    E3 -->|继续| B3a["思路 2a"]
+    E3 -->|继续| B3b["思路 2b"]
 
-    E2 -->|Prune| X["X"]
+    E2 -->|剪枝| X["X"]
 
-    B1a --> E4["Eval: 0.7"]
-    B3a --> E5["Eval: 0.95"]
+    B1a --> E4["评估：0.7"]
+    B3a --> E5["评估：0.95"]
 
-    E5 -->|Best path| Final["Solution"]
+    E5 -->|最佳路径| Final["解答"]
 
     style Root fill:#1a1a2e,stroke:#ffa500,color:#fff
     style E2 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -185,29 +185,29 @@ graph TD
 
 ToT có ba thành phần:
 
-1. **Thought generation**: tạo ra nhiều ứng cử viên bước tiếp theo
-2. **State evaluation**: điểm điểm cho mỗi ứng viên (có thể sử dụng chính LLM như một đánh giá)
-3. **Search algorithm**: BFS hoặc DFS qua cây, cắt các nhánh có điểm thấp
+1. **思路生成（Thought generation）**: tạo nhiều ứng cử viên bước tiếp theo
+2. **状态评估（State evaluation）**: cho mỗi ứng cử viên đánh giá (LLC tự làm như một đánh giá máy)
+3. **搜索算法（Search algorithm）**: đối với cây để thực hiện tìm kiếm cao cấp ưu tiên bfs hoặc sâu cấp ưu tiên tìm kiếm bfs), cắt giảm phân số
 
-Trong Game of 24 (combinate 4 số bằng toán học để tạo ra 24), GPT-4 với prompt tiêu chuẩn giải quyết 7,3% các vấn đề. Với CoT, 4,0% (CoT thực sự đau ở đây vì không gian tìm kiếm rộng). Với ToT, 74%.
+Trong game 24, sử dụng các toán học vận hành hợp组 4 个数得到 24) sử dụng tiêu chuẩn提示 GPT-4 能 giải quyết 7,3% của vấn đề.
 
-ToT đắt tiền. Mỗi nút trong cây đòi hỏi một cuộc gọi LLM. Một cây có yếu tố phân nhánh 3 và độ sâu 3 đòi hỏi đến 39 cuộc gọi LLM. Chỉ sử dụng nó cho các vấn đề nơi không gian tìm kiếm lớn nhưng có thể đánh giá - lập kế hoạch, giải quyết câu đố, giải quyết vấn đề sáng tạo với hạn chế.
+ToT 成本高──树中的每个节点都需要一次LLM调调. 分支因子为3、深度为3树最需要39次调调. 只有将它用于搜索空间大但可评估的问题:规划、解、带束的创造性问题求解──
 
-### Tự phản ứng: suy nghĩ + hành động
+### ReAct:思考与行动(ReAct: Nghĩ + Làm)
 
-Yao et al. (2022) kết hợp các dấu vết lý luận với hành động. Mô hình thay thế giữa suy nghĩ (tạo lý luận) và hành động (hãy gọi các công cụ, tìm kiếm, tính toán).
+Yao 等(2022) 把推理轨迹(Rõ luận dấu vết) 与行动相结合──模型交替进行思考(生成推理) 和行动(调用工具、搜索、计算)
 
 ```mermaid
 graph LR
-    Q["Question:\nWhat is the\npopulation of the\ncountry where\nthe Eiffel Tower\nis located?"]
-    T1["Thought: I need to\nfind which country\nhas the Eiffel Tower"]
-    A1["Action: search\n'Eiffel Tower location'"]
-    O1["Observation:\nParis, France"]
-    T2["Thought: Now I need\nFrance's population"]
-    A2["Action: search\n'France population 2024'"]
-    O2["Observation:\n68.4 million"]
-    T3["Thought: I have\nthe answer"]
-    F["Answer:\n68.4 million"]
+    Q["问题：\n埃菲尔铁塔\n所在国家的\n人口是多少？"]
+    T1["思考：需要先\n找到埃菲尔铁塔\n位于哪个国家"]
+    A1["行动：搜索\n‘埃菲尔铁塔位置’"]
+    O1["观察：\n法国巴黎"]
+    T2["思考：现在需要\n法国的人口"]
+    A2["行动：搜索\n‘法国人口 2024’"]
+    O2["观察：\n6,840 万"]
+    T3["思考：已得到\n答案"]
+    F["答案：\n6,840 万"]
 
     Q --> T1 --> A1 --> O1 --> T2 --> A2 --> O2 --> T3 --> F
 
@@ -222,23 +222,23 @@ graph LR
     style F fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-ReAct vượt trội hơn CoT trong các nhiệm vụ chuyên sâu về kiến thức bởi vì nó có thể căn cứ lý luận của nó trên dữ liệu thực. Trên HotpotQA (câu hỏi trả lời nhiều hop), ReAct với GPT-4 đạt được 35,1% phù hợp chính xác so với 29,4% cho chỉ có CoT. Năng lực thực tế là các lỗi lý luận được sửa chữa bằng các quan sát - mô hình có thể cập nhật kế hoạch của mình giữa thực hiện.
+Trong nhiệm vụ chuyên sâu kiến thức, ReAct  vượt trội hơn đơn giản là CoT, bởi vì nó có thể giúp đưa ra lý luận dựa trên dữ liệu thực. Trong HotpotQA (một loạt các câu hỏi, trả lời nhiều câu hỏi), GPT-4 cùng với ReAct đạt tỷ lệ tương thích chính xác 35,1%, trong khi riêng lẻ CoT là 29,4%.
 
-ReAct là nền tảng của các đại lý AI hiện đại. Mỗi khung đại lý (LangChain, CrewAI, AutoGen) thực hiện một số biến thể của vòng lặp suy nghĩ-sự hành động-xem xét. Bạn sẽ xây dựng các đại lý đầy đủ trong giai đoạn 14. Bài học này bao gồm mô hình nhắc nhở.
+ReAct là nền tảng của AI 智能体 (AI) hiện đại. Mỗi một cơ thể thông minh được xây dựng trong khuôn khổ của nó.
 
-### Structured Prompting: XML Tags, Delimiters, Header
+### 结构化提示:XML 标签、分隔符与标题(Structured Prompting: XML Tags, Delimiters, Header)
 
-Khi các lệnh trở nên phức tạp, cấu trúc ngăn chặn mô hình khỏi nhầm lẫn các phần. Ba cách tiếp cận:
+Khi cấu trúc trở nên phức tạp, cấu trúc có thể ngăn chặn mô hình biến đổi các phần.
 
-**XML tags**(được làm tốt nhất với Claude, vững chắc ở khắp mọi nơi):
+**XML 标签（XML tags）**(trong Claude 上效果最佳, trên các mô hình khác cũng đáng tin cậy):
 ```
 <context>
-You are reviewing a pull request.
-The codebase uses TypeScript and React.
+你正在审查一个拉取请求（Pull request）。
+代码库使用 TypeScript 和 React。
 </context>
 
 <task>
-Review the following diff for bugs, security issues, and style violations.
+审查以下差异，查找缺陷、安全问题和风格违规。
 </task>
 
 <diff>
@@ -246,50 +246,50 @@ Review the following diff for bugs, security issues, and style violations.
 </diff>
 
 <output_format>
-List each issue with: file, line, severity (critical/warning/info), description.
+逐条列出问题，包含：文件、行号、严重程度（critical/warning/info）、描述。
 </output_format>
 ```
 
-**Markdown headers**(tối đa):
+**Markdown 标题（Markdown headers）**(từ tiếng Anh):
 ```
-## Role
-Senior security engineer at a fintech company.
+## 角色（Role）
+金融科技公司的资深安全工程师。
 
-## Task
-Analyze this API endpoint for vulnerabilities.
+## 任务（Task）
+分析此 API 端点的漏洞。
 
-## Input
+## 输入（Input）
 {api_code}
 
-## Rules
-- Focus on OWASP Top 10
-- Rate each finding: critical, high, medium, low
-- Include remediation steps
+## 规则（Rules）
+- 聚焦 OWASP Top 10
+- 为每项发现评级：critical、high、medium、low
+- 包含修复步骤
 ```
 
-**Delimiters**(tối thiểu nhưng hiệu quả):
+**分隔符（Delimiters）**(Thực đơn nhưng hiệu quả):
 ```
 ---INPUT---
 {user_text}
 ---END INPUT---
 
 ---INSTRUCTIONS---
-Summarize the above in 3 bullet points.
+用 3 个要点总结以上内容。
 ---END INSTRUCTIONS---
 ```
 
-### Sợi dây nối nhanh: Sự phân hủy theo trình tự
+### 提示词串联:顺序分解(Prompt Chaining: Sequential Decomposition)
 
-Một số nhiệm vụ quá phức tạp cho một lời nhắc đơn.
+Một số nhiệm vụ quá phức tạp, một số lời nói không thể vượt qua.
 
 ```mermaid
 graph LR
-    I["Raw Input"] --> P1["Prompt 1:\nExtract\nkey facts"]
-    P1 --> O1["Facts"]
-    O1 --> P2["Prompt 2:\nAnalyze\nfacts"]
-    P2 --> O2["Analysis"]
-    O2 --> P3["Prompt 3:\nGenerate\nrecommendation"]
-    P3 --> F["Final Output"]
+    I["原始输入"] --> P1["提示词 1：\n提取\n关键事实"]
+    P1 --> O1["事实"]
+    O1 --> P2["提示词 2：\n分析\n事实"]
+    P2 --> O2["分析"]
+    O2 --> P3["提示词 3：\n生成\n建议"]
+    P3 --> F["最终输出"]
 
     style I fill:#1a1a2e,stroke:#808080,color:#fff
     style P1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -300,41 +300,41 @@ graph LR
     style F fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-Các chuỗi nhịp một lần vì ba lý do:
+串联优于单一提示词 có ba lý do:
 
-1. **Each step is simpler**: mô hình xử lý một nhiệm vụ tập trung thay vì làm việc với tất cả mọi thứ
-2. **Intermediate outputs are inspectable**: bạn có thể xác nhận và sửa đổi giữa các bước
-3. **Different steps can use different models**: sử dụng mô hình rẻ tiền để khai thác, một mô hình đắt tiền để lý luận
+1. **每一步更简单**Mô hình chỉ xử lý một nhiệm vụ rõ ràng, không cần phải cùng lúc và luôn luôn nghĩ tất cả mọi thứ
+2. **中间输出可检查**: có thể trong các bước giữa xác minh và sửa chữa
+3. **不同步骤可用不同模型**: dùng mô hình rẻ để rút ra, dùng mô hình đắt tiền để đưa ra
 
-### So sánh hiệu suất
+### 性能比较(Sự so sánh hiệu suất)
 
-| Technique | Best For | GSM8K Accuracy (GPT-5) | API Calls | Token Overhead | Complexity |
+| 技术 | 最适合 | GSM8K 准确率（GPT-5） | API 调用次数 | 词元开销 | 复杂度 |
 |-----------|----------|------------------------|-----------|----------------|------------|
-| Zero-Shot | Simple tasks | 94% | 1 | None | Trivial |
-| Few-Shot | Format matching | 96% | 1 | 200-500 tokens | Low |
-| Zero-Shot CoT | Quick reasoning boost | 97% | 1 | 50-200 tokens | Trivial |
-| Few-Shot CoT | Maximum single-call accuracy | 98% | 1 | 300-600 tokens | Low |
-| Self-Consistency (N=5) | High-stakes reasoning | 98.5% | 5 | 5x token cost | Medium |
-| Reasoning model (o4-mini) | Drop-in CoT replacement | 97% | 1 | hidden (2-10x internal) | Trivial |
-| Tree-of-Thought | Search/planning problems | N/A (74% on Game of 24) | 10-40+ | 10-40x token cost | High |
-| ReAct | Knowledge-grounded reasoning | N/A (35.1% on HotpotQA) | 3-10+ | Variable | High |
-| Prompt Chaining | Complex multi-step tasks | 96% (pipeline) | 2-5 | 2-5x token cost | Medium |
+| 零样本 | 简单任务 | 94% | 1 | 无 | 极低 |
+| 少样本 | 格式匹配 | 96% | 1 | 200-500 词元 | 低 |
+| 零样本 CoT | 快速提升推理 | 97% | 1 | 50-200 词元 | 极低 |
+| 少样本 CoT | 最大化单次调用准确率 | 98% | 1 | 300-600 词元 | 低 |
+| 自一致性（N=5） | 高影响推理任务 | 98.5% | 5 | 5 倍词元成本 | 中 |
+| 推理模型（o4-mini） | 直接替代 CoT | 97% | 1 | 隐藏（内部 2-10 倍） | 极低 |
+| 思维树 | 搜索/规划问题 | N/A（24 点游戏为 74%） | 10-40+ | 10-40 倍词元成本 | 高 |
+| ReAct | 有知识依据的推理 | N/A（HotpotQA 为 35.1%） | 3-10+ | 不固定 | 高 |
+| 提示词串联 | 复杂多步骤任务 | 96%（流水线） | 2-5 | 2-5 倍词元成本 | 中 |
 
-Kỹ thuật phù hợp phụ thuộc vào ba yếu tố: yêu cầu độ chính xác, ngân sách thời gian trễ và dung nạp chi phí. Đối với hầu hết các hệ thống sản xuất, CoT ít chụp với một sự tương thích tự 3 mẫu bao gồm 90% trường hợp sử dụng.
+选择何种技术取决于三个因素: 准确率要求,延迟预算和承担成本能力―― đối với hầu hết các hệ thống sản xuất, ít mẫu CoT cộng với 3 mẫu cơ chế tự nhất quán, có thể phủ 90% trường hợp sử dụng――
 
 ```figure
 few-shot-curve
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Chúng ta sẽ xây dựng một giải pháp giải quyết vấn đề toán học kết hợp các lời nhắc ít, lý luận chuỗi suy nghĩ, và tự quyết định nhất quán thành một đường ống dẫn. Sau đó chúng ta sẽ thêm cây suy nghĩ cho các vấn đề khó khăn.
+Chúng ta sẽ xây dựng một máy tìm kiếm giải pháp các vấn đề toán học, sẽ tạo ra ít mẫu gợi ý, suy nghĩ, suy nghĩ và tự đồng nhất kết hợp một dòng chảy, và tái tạo một câu hỏi khó để tham gia vào một cái cây suy nghĩ.
 
-Việc thực hiện đầy đủ là trong `code/advanced_prompting.py`Đây là những thành phần chính.
+完整实现位于 `code/advanced_prompting.py`以下是关键组件
 
-### Bước 1: Ví dụ về cửa hàng ít ảnh
+### 第 1 步:少样本示例库(Bước 1: Kho Ví dụ ít chụp)
 
-Phần đầu tiên quản lý các ví dụ ít chụp và chọn những ví dụ phù hợp nhất cho một vấn đề nhất định.
+Thứ nhất, các bộ phận quản lý ít mẫu ví dụ, và cho các vấn đề nhất liên quan ví dụ.
 
 ```python
 GSM8K_EXAMPLES = [
@@ -347,11 +347,11 @@ GSM8K_EXAMPLES = [
 ]
 ```
 
-Mỗi ví dụ có ba phần: câu hỏi, chuỗi lý luận và câu trả lời cuối cùng.
+Mỗi ví dụ có ba phần: vấn đề, chuỗi suy luận và câu trả lời cuối cùng.
 
-### Bước 2: Tạo ra chuỗi suy nghĩ
+### 第 2 步:思维链提示词构建器(Bước 2: Nhà xây dựng chuỗi suy nghĩ)
 
-Người xây dựng prompt tập hợp một thông điệp hệ thống, vài ví dụ chụp với chuỗi lý luận, và câu hỏi mục tiêu thành một prompt duy nhất.
+提示词构建器把系统消息、带推理链的少样本示例和目标问题组装成一个提示词──
 
 ```python
 def build_cot_prompt(question, examples, num_examples=3):
@@ -371,11 +371,11 @@ def build_cot_prompt(question, examples, num_examples=3):
     return system, user
 ```
 
-Các hạn chế định dạng ("Phản ứng là [số]") là rất quan trọng. Nếu không có nó, sự nhất quán không thể trích xuất và so sánh các câu trả lời trên các mẫu.
+格式约束( Câu trả lời là [nombre],即答案是[数字]) rất quan trọng──没有它,自一致性就无法抽取并比较不同样本的答案──
 
-### Bước 3: Đánh phiếu tự nhất quán
+### 第 3 步:自一致性投票(Bước 3: Đánh phiếu tự nhất quán)
 
-Chọn mẫu các con đường lý luận N và lấy câu trả lời đa số.
+采样 N 条推理路径,取多数答案──
 
 ```python
 def self_consistency_solve(question, examples, client, model, n_samples=5):
@@ -405,11 +405,11 @@ def self_consistency_solve(question, examples, client, model, n_samples=5):
     return best_answer, confidence, reasonings, vote_counts
 ```
 
-Nhiệt độ 0,7 là quan trọng. Ở nhiệt độ 0,0, tất cả các mẫu N sẽ giống nhau, đánh bại mục đích. Bạn cần đủ sự ngẫu nhiên cho các con đường suy luận khác nhau nhưng không phải đến mức mô hình tạo ra sự nhầm lẫn.
+温度设为0.7 很重要. 温度设为0.0 时, tất cả các mô hình đều giống nhau, mất ý nghĩa. 您需要足够随机性来产生不同的推理路径,但又不能高到使模型胡言乱语.
 
-### Bước 4: Giải quyết suy nghĩ
+### 第 4 步:思维树求解器 (Cấp 4: Tree-of-Thought Solver)
 
-Đối với các vấn đề mà lý luận tuyến tính thất bại, ToT khám phá nhiều phương pháp tiếp cận và đánh giá hướng nào là hứa hẹn nhất.
+Đối với vấn đề thất bại của lý luận trực tuyến, để khám phá nhiều phương pháp, đánh giá hướng nào có nhiều hy vọng nhất.
 
 ```python
 def tree_of_thought_solve(question, client, model, breadth=3, depth=3):
@@ -430,36 +430,34 @@ def tree_of_thought_solve(question, client, model, breadth=3, depth=3):
     return extract_answer(best_thought), best_thought
 ```
 
-Người đánh giá chính nó là một cuộc gọi LLM. Bạn hỏi mô hình: "Trong thang điểm từ 0.0 đến 1.0, con đường suy luận này có thể hứa hẹn như thế nào để giải quyết vấn đề?" Đây là cái nhìn sâu sắc chính của ToT - mô hình đánh giá các giải pháp một phần của riêng nó.
+评估器本身也是一次LLM调用──你问模型:按0.0到1.0 评分,这条推理路径有多少希望解决问题?这是TT的关键洞见:模型评估自己的部分解──
 
-### Bước 5: Đường ống đầy đủ
+### 第 5 步:完整流水线(Bước 5: Đường ống đầy đủ)
 
-Tuyến đường ống kết hợp tất cả các kỹ thuật với một chiến lược leo thang.
+流水线通过升级策略(战略 leo thang)组合所有技术──
 
 ```python
 def solve_with_escalation(question, examples, client, model):
-    system, user = build_cot_prompt(question, examples)
-    single_response = call_llm(client, model, system, user, temperature=0.0)
-    single_answer = extract_answer(single_response)
+    single_answer, _ = few_shot_cot_solve(question, examples, client, model)
 
     sc_answer, confidence, _, _ = self_consistency_solve(
         question, examples, client, model, n_samples=5
     )
 
-    if confidence >= 0.8:
+    if confidence >= 0.8 and single_answer == sc_answer:
         return sc_answer, "self_consistency", confidence
 
     tot_answer, _ = tree_of_thought_solve(question, client, model)
     return tot_answer, "tree_of_thought", None
 ```
 
-Lý thuyết leo thang: thử rẻ (single CoT) trước. Nếu sự tự tin nhất quán dưới 0,8 (hơn 4 trong 5 mẫu đồng ý), leo thang đến ToT. Điều này cân bằng chi phí và độ chính xác - hầu hết các vấn đề được giải quyết rẻ, các vấn đề khó khăn có tính toán nhiều hơn.
+Ưu điểm nâng cấp là: trước tiên thử chi phí thấp hơn đơn条思维链 ((CoT) ⋅ đơn条确定性路径 không có tỷ lệ bỏ phiếu, do đó thông qua kiểm tra phù hợp của câu trả lời: nhiệt độ 0 时得到的答案必须与多条采样路径的多数答案相同. Nếu hai thứ không phù hợp, hoặc tự nhất quán độ tin thấp hơn 0.8 ((5 lần采样中不足 4次答案一致),则升级到思维树 ((ToT) ⋅ như vậy có thể cân bằng chi phí với tỷ lệ chính xác: hầu hết các vấn đề được giải quyết chi phí thấp hơn, khó khăn để có được nhiều nguồn lực tính toán hơn.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Các lời nhắc ít ảnh được dẫn bởi mẫu
+### 模板驱动的少样本提示词(Template-Driven Few-Shot Prompts)
 
-LangChain cung cấp hỗ trợ tích hợp cho các mẫu nhanh và phân tích đầu ra đơn giản hóa các mô hình chụp ít và CoT:
+LangChain 内置提示词模板和输出解析支持,能简化少样本与CoT 模式:
 
 ```python
 from langchain_core.prompts import FewShotPromptTemplate, PromptTemplate
@@ -482,7 +480,7 @@ chain = few_shot_prompt | llm
 result = chain.invoke({"input": "If a train travels 120 km in 2 hours..."})
 ```
 
-LangChain cũng có `ExampleSelector`Các lớp cho việc chọn lựa sự tương đồng ngữ nghĩa:
+LangChain còn cung cấp `ExampleSelector`类, được sử dụng theo các ví dụ về sự tương tự
 
 ```python
 from langchain_core.example_selectors import SemanticSimilarityExampleSelector
@@ -495,9 +493,9 @@ selector = SemanticSimilarityExampleSelector.from_examples(
 )
 ```
 
-### Các lời nhắc được biên soạn
+### 编译式提示词(Compiled Prompts)
 
-DSPy xử lý các chiến lược nhắc nhở như là các mô-đun có thể tối ưu hóa. Thay vì làm thủ công các lời nhắc CoT, bạn xác định một chữ ký và để DSPy tối ưu hóa lời nhắc:
+DSPy 把提示策略视为可优化模块──你无需手工设计 CoT提示词,只需定义签名(Signature),让 DSPy 优化提示词:
 
 ```python
 import dspy
@@ -515,7 +513,7 @@ solver = MathSolver()
 result = solver(question="Janet's ducks lay 16 eggs per day...")
 ```
 
-DSPy `ChainOfThought`tự động thêm dấu vết lý luận. `dspy.majority`thực hiện tính nhất quán:
+DSPy của `ChainOfThought`tự động thêm vào đường mòn,`dspy.majority`实现自一致性:
 
 ```python
 result = dspy.majority(
@@ -524,57 +522,57 @@ result = dspy.majority(
 )
 ```
 
-### So sánh: Từ Xếp nhặt vs Quát hình
+### Đối với: từ零实现与框架 (So sánh: Từ Xếp vs Quát trình)
 
-| Feature | From-Scratch (this lesson) | LangChain | DSPy |
+| 功能 | 从零实现（本课） | LangChain | DSPy |
 |---------|--------------------------|-----------|------|
-| Control over prompt format | Full | Template-based | Automatic |
-| Self-consistency | Manual voting | Manual | Built-in (`dspy.majority`) |
-| Example selection | Custom logic | `ExampleSelector` | `dspy.BootstrapFewShot` |
-| Tree-of-Thought | Custom tree search | Community chains | Not built-in |
-| Prompt optimization | Manual iteration | Manual | Automatic compilation |
-| Best for | Learning, custom pipelines | Standard workflows | Research, optimization |
+| 提示词格式控制 | 完全控制 | 基于模板 | 自动 |
+| 自一致性 | 手动投票 | 手动 | 内置（`dspy.majority`） |
+| 示例选择 | 自定义逻辑 | `ExampleSelector` | `dspy.BootstrapFewShot` |
+| 思维树 | 自定义树搜索 | 社区链 | 未内置 |
+| 提示词优化 | 手动迭代 | 手动 | 自动编译 |
+| 最适合 | 学习、自定义流水线 | 标准工作流 | 研究、优化 |
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này tạo ra hai đồ tạo vật.
+本课产 出两份交付物品 (đồ tạo vật)
 
-**1. Reasoning Chain Prompt**(`outputs/prompt-reasoning-chain.md`): một mẫu đơn giản sẵn sàng cho sản xuất cho một số lần chụp CoT với sự nhất quán.
+**1. 推理链提示词（Reasoning Chain Prompt）**(`outputs/prompt-reasoning-chain.md`): có thể sử dụng để sản xuất ít mẫu CoT 提示词模板, hỗ trợ tự nhất quán.
 
-**2. CoT Pattern Selection Skill**(`outputs/skill-cot-patterns.md`): một khung quyết định để lựa chọn kỹ thuật lý luận đúng dựa trên loại công việc, yêu cầu chính xác và hạn chế chi phí.
+**2. CoT 模式选择技能（CoT Pattern Selection Skill）**(`outputs/skill-cot-patterns.md`): Tùy thuộc vào loại nhiệm vụ, yêu cầu tỷ lệ xác thực và chi phí, chọn khung quyết định phù hợp cho công nghệ.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Measure the gap**: lấy 10 vấn đề GSM8K. giải quyết mỗi vấn đề bằng cách sử dụng 0-shot, few-shot, zero-shot CoT, và few-shot CoT. ghi lại độ chính xác cho mỗi vấn đề.
+1. **测量差距**: lấy 10 đường GSM8K 题目,分别用零样本、少样本、零样本 CoT 和少样本 CoT 求解, ghi lại tỷ lệ xác thực của riêng mình.
 
-2. **Example selection experiment**Đối với cùng 10 vấn đề, so sánh sự lựa chọn ví dụ ngẫu nhiên so với các ví dụ tương tự được chọn tay. đo sự khác biệt chính xác. Tại thời điểm nào chất lượng ví dụ quan trọng hơn số lượng ví dụ?
+2. **示例选择实验**Đối với cùng 10 câu hỏi, so sánh kết quả của các mẫu tự chọn tương tự với các mẫu tự chọn thủ công, đo lường sự khác biệt tỷ lệ chính xác.
 
-3. **Self-consistency cost curve**: chạy tính nhất quán với N=1, 3, 5, 7, 10 trên 20 vấn đề GSM8K. Độ chính xác của bản vẽ so với chi phí (tổng token).
+3. **自一致性成本曲线**Trong 20 đường GSM8K, trên các bài đề, với N=1、3、5、7、10 运行自一致性──绘制准确率与成本──总词元数) của mối quan hệ图──曲线拐点在哪里?
 
-4. **Build a ReAct loop**: mở rộng đường ống với một công cụ máy tính. Khi mô hình tạo ra một biểu thức toán học, thực hiện nó bằng Python `eval()`(trong một hộp cát) và đưa kết quả trở lại. đo lường nếu lý luận dựa trên công cụ vượt qua tinh tế CoT.
+4. **构建 ReAct 循环**:为流水线添加计算器工具──当模型生成数学表达式时,使用Python的 `eval()`Trong một hộp, thực hiện lại kết quả.
 
-5. **ToT for creative tasks**: Chuẩn bị giải pháp Tree-of-Thought cho một nhiệm vụ viết sáng tạo: "Thiết một câu chuyện 6 từ là cả vui và buồn cười. " Sử dụng LLM như một đánh giá.
+5. **将 ToT 用于创意任务**:将将思维树求解器改用创意写作任务:写一个既有趣又悲伤的6词故事――使用 LLM 作为评估器――分支探索是否产生更好的创意输出?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Few-shot prompting | "Give it some examples" | Including input-output demonstrations in the prompt to anchor the model's output format and behavior |
-| Chain-of-Thought | "Make it think step by step" | Eliciting intermediate reasoning tokens that extend the model's effective computation before producing a final answer |
-| Self-Consistency | "Run it multiple times" | Sampling N diverse reasoning paths at temperature > 0 and selecting the most common final answer by majority vote |
-| Tree-of-Thought | "Let it explore options" | Structured search over reasoning branches where each partial solution is evaluated and only promising paths are expanded |
-| ReAct | "Thinking + tool use" | Interleaving reasoning traces with external actions (search, compute, API calls) in a Thought-Action-Observation loop |
-| Prompt chaining | "Break it into steps" | Decomposing a complex task into sequential prompts where each output feeds the next input |
-| Zero-shot CoT | "Just add 'think step by step'" | Appending a reasoning trigger phrase to a prompt without any examples, relying on the model's latent reasoning capability |
+| 少样本提示（Few-shot prompting） | “给它几个例子” | 在提示词中放入输入输出示范，固定模型的输出格式和行为 |
+| 思维链（Chain-of-Thought） | “让它逐步思考” | 引出中间推理词元，在生成最终答案之前扩展模型的有效计算 |
+| 自一致性（Self-Consistency） | “多运行几次” | 在 temperature > 0 时采样 N 条不同推理路径，再通过多数投票选择最常见的最终答案 |
+| 思维树（Tree-of-Thought） | “让它探索选项” | 在推理分支上进行结构化搜索，评估每个部分解，只扩展有希望的路径 |
+| ReAct | “思考 + 工具使用” | 在思考—行动—观察循环中，交替生成推理轨迹与执行外部行动（搜索、计算、API 调用） |
+| 提示词串联（Prompt chaining） | “拆成步骤” | 将复杂任务分解为顺序提示词，每个输出成为下一步输入 |
+| 零样本 CoT（Zero-shot CoT） | “只需加上‘逐步思考’” | 不提供示例，在提示词末尾添加推理触发语句，依靠模型潜在的推理能力 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903)-- Wei et al. 2022. Bài báo CoT ban đầu từ Google Brain. Đọc các phần 2-3 cho kết quả cốt lõi.
-- [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171)- Wang et al. 2023. Bảng 1 có tất cả các con số bạn cần.
-- [Tree of Thoughts: Deliberate Problem Solving with Large Language Models](https://arxiv.org/abs/2305.10601)- Yao et al. 2023. bài báo ToT. Kết quả trò chơi 24 trong phần 4 là điểm nổi bật.
-- [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)Yao et al. 2022. Căn cứ của các nhân viên AI hiện đại. Phần 3 giải thích vòng lặp suy nghĩ-sự hành động-sự quan sát.
-- [Large Language Models are Zero-Shot Reasoners](https://arxiv.org/abs/2205.11916)- Kojima et al. 2022. "Hãy nghĩ từng bước" bài báo.
-- [DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines](https://arxiv.org/abs/2310.03714)- Khattab et al. 2023. giải quyết việc nhắc nhở như một vấn đề biên soạn. Hãy đọc nếu bạn muốn vượt qua kỹ thuật nhắc nhở thủ công.
-- [OpenAI — Reasoning models guide](https://platform.openai.com/docs/guides/reasoning)- hướng dẫn nhà cung cấp khi chuỗi suy nghĩ trở thành một chế độ "sự lý luận" nội bộ, giá mỗi token so với một trò lừa cấp nhanh.
-- [Lightman et al., "Let's Verify Step by Step" (2023)](https://arxiv.org/abs/2305.20050)-- các mô hình phần thưởng quy trình (PRM) đánh giá từng bước của chuỗi; tín hiệu giám sát lý luận thành công chỉ có kết quả phần thưởng.
-- [Snell et al., "Scaling LLM Test-Time Compute Optimally" (2024)](https://arxiv.org/abs/2408.03314)-- nghiên cứu có hệ thống về độ dài CoT, lấy mẫu tự nhất quán và MCTS; nơi "think step by step" đi khi độ chính xác quan trọng hơn là độ trễ.
+- [思维链提示激发大语言模型的推理能力（Chain-of-Thought Prompting Elicits Reasoning in Large Language Models）](https://arxiv.org/abs/2201.11903): Wei 等,2022──Google Brain đầu tiên của CoT 论文──阅读第 2-3 节了解核心结果──
+- [自一致性改善语言模型的思维链推理（Self-Consistency Improves Chain of Thought Reasoning in Language Models）](https://arxiv.org/abs/2203.11171):Wang 等,2023──自一致性论文──表 1 包含所需的全部数据──
+- [思维树：用大语言模型审慎求解问题（Tree of Thoughts: Deliberate Problem Solving with Large Language Models）](https://arxiv.org/abs/2305.10601):Yao 等,2023──TôT 论文──第 4 节的24点游戏结果是亮点──
+- [ReAct：协同语言模型的推理与行动（ReAct: Synergizing Reasoning and Acting in Language Models）](https://arxiv.org/abs/2210.03629):Yao 等,2022──现代 AI 智能体的基础──第 3 节解释思考行动观察循环──
+- [大语言模型是零样本推理者（Large Language Models are Zero-Shot Reasoners）](https://arxiv.org/abs/2205.11916)Kojima 等,2022── đề xuất让我们逐步思考的论文── phương pháp dù đơn giản, nhưng hiệu quả là rất đáng mong đợi──
+- [DSPy：将声明式语言模型调用编译为自我改进的流水线（DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines）](https://arxiv.org/abs/2310.03714):Khattab 等,2023──将提示视为编译问题──希望超越手工提示词工程时可读──
+- [OpenAI：推理模型指南（Reasoning models guide）](https://platform.openai.com/docs/guides/reasoning): cung cấp hướng dẫn,介绍思维链何时成为按词元计费的内部推理模式,而不是提示词层技巧──
+- [Lightman 等：《让我们逐步验证》（Let's Verify Step by Step，2023）](https://arxiv.org/abs/2305.20050): Mô hình thưởng quy trình cho mỗi bước đánh giá trong chuỗi, mô hình thưởng quy trình, PRM), giới thiệu chỉ sau khi kết quả thưởng được đưa ra sau đó.
+- [Snell 等：《最优扩展 LLM 测试时计算》（Scaling LLM Test-Time Compute Optimally，2024）](https://arxiv.org/abs/2408.03314): hệ thống nghiên cứu COT 长度、自一致性采样和蒙特卡洛树搜索 (MCTS); khi tỷ lệ xác thực quan trọng hơn so với trì hoãn, đó là sự phát triển tiến bộ của suy nghĩ từng bước.

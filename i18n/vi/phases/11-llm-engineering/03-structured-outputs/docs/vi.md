@@ -1,47 +1,47 @@
-# Các sản phẩm được cấu trúc: JSON, Thiết lập Schema, Khóa mã bị hạn chế
+# 结构化输出:JSON、模式验证与约束解码(Structured Outputs: JSON, Schema Validation, Constrained Decoding)
 
-> LLM của bạn trả lại một chuỗi. ứng dụng của bạn cần JSON. Khoảng cách đó đã bị hỏng nhiều hệ thống sản xuất hơn bất kỳ ảo giác mô hình nào. Khả năng kết cấu là cầu nối giữa ngôn ngữ tự nhiên và dữ liệu gõ. Làm đúng và LLM của bạn trở thành một API đáng tin cậy. Làm sai và bạn phân tích văn bản tự do với regex vào 3 giờ sáng.
+> LLM  trả lại dây, ứng dụng cần JSON。 khoảng cách này dẫn đến hệ thống sản xuất sụp đổ, hơn bất kỳ mô hình nào ảo giác都多── cấu trúc xuất khẩu(Structured output) là cây cầu giữa ngôn ngữ tự nhiên và với loại dữ liệu── xử lý đúng, LLM sẽ trở thành API đáng tin cậy; xử lý sai lầm, bạn đã có được vào sáng sớm 3 điểm sử dụng chính thức biểu hiện để phân tích tự do văn bản──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-05 (LLMs from Scratch)
-**Time:** ~90 minutes
-**Related:**Giai đoạn 5 · 20 (Structured Outputs & Constrained Decoding) bao gồm lý thuyết cấp độ decoder (FSM/CFG logit processors, Outlines, XGrammar).`response_format`, Sử dụng công cụ nhân bản, hướng dẫn viên)  đọc giai đoạn 5 · 20 trước nếu bạn muốn hiểu những gì đang xảy ra bên dưới API.
+**Prerequisites:** 阶段 10，第 01-05 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 5 · 20(结构化输出与约束解码,Structured Outputs & Constrained Decoding)介绍解码器层面的理论(FSM/CFG 逻辑值处理器、概要、XGrammar) ――本课聚焦生产 SDK 接口(OpenAI `response_format`、Anthropic 工具使用、Instructor) ∼ Nếu bạn muốn hiểu những gì đã xảy ra dưới API, xin hãy đọc trước giai đoạn 5 · 20。
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện các đầu ra theo chế độ JSON và hạn chế theo schema bằng cách sử dụng các tham số OpenAI và API Anthropic
-- Xây dựng một lớp xác thực Pydantic từ chối các kết quả LLM sai lầm và thử lại với phản hồi lỗi
-- Giải thích cách giải mã hạn chế buộc JSON hợp lệ ở cấp token mà không cần xử lý sau
-- Thiết kế các lệnh trích xuất mạnh mẽ để chuyển đổi văn bản không có cấu trúc thành cấu trúc dữ liệu được đánh dấu
+- Sử dụng OpenAI và Anthropic API 参数 thực hiện JSON 模式与模式约束输出
+- 构建 Pydantic 验证层, từ chối định dạng sai lầm của LLM 输出,并反错误后重试
+- 解释约束解码(Cài mã bị hạn chế) làm thế nào ở trình độ từ lệnh bắt buộc tạo JSON hiệu quả, mà không cần xử lý sau
+- 设计稳健的抽取提示词, sẽ được chuyển đổi văn bản không cấu trúc thành cấu trúc dữ liệu kiểu mang
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn hỏi một LLM: "Hãy lấy tên sản phẩm, giá và khả năng có sẵn từ văn bản này".
+Bạn yêu cầu LLM: từ đoạn văn này中提取产品名称、价格和供应状态──它 trả lời:
 
 ```
-The product is the Sony WH-1000XM5 headphones, which cost $348.00 and are currently in stock.
+产品是 Sony WH-1000XM5 耳机，价格为 $348.00，目前有货。
 ```
 
-Đó là một câu trả lời hoàn toàn chính xác. Nó cũng hoàn toàn vô dụng cho ứng dụng của bạn.`{"product": "Sony WH-1000XM5", "price": 348.00, "in_stock": true}`Bạn cần một đối tượng JSON với các khóa cụ thể, loại cụ thể và hạn chế giá trị cụ thể. Bạn không cần một câu.
+Câu trả lời hoàn toàn đúng, nhưng không có ích cho ứng dụng.`{"product": "Sony WH-1000XM5", "price": 348.00, "in_stock": true}`Bạn cần một đối tượng JSON có khóa cụ thể, kiểu và giá trị ràng buộc, chứ không phải là một câu.
 
-Giải pháp ngây thơ: thêm "Câu trả lời bằng JSON" vào yêu cầu của bạn. Điều này hoạt động 90% thời gian. 10% khác mô hình bọc JSON trong hàng rào mã đánh dấu, hoặc thêm một đoạn tiền đề như "Đây là JSON:", hoặc tạo ra JSON không hợp pháp vì đã đóng một vòng đệm sớm. Bộ phân tích JSON của bạn bị hỏng. Đường ống của anh bị hỏng. Bạn thêm thử / trừ và một vòng lặp thử lại. Thỉnh thoảng, thử lại sẽ tạo ra dữ liệu khác nhau. Bây giờ bạn có một vấn đề nhất quán trên đỉnh của một vấn đề phân tích.
+ đơn giản là trong các từ gợi ý thêm  với JSON  trả lời──90% 有效; còn lại 10% 时, mô hình sẽ đưa JSON 包在Markdown 代码周, thêm  sau đây là JSON: như vậy mở trắng, hoặc do quá sớm đóng括号 tạo ra ngôn ngữ pháp không hiệu quả JSON── JSON 解析器崩,流水线断裂── bạn thêm thử / trừ 和重试循环, nhưng tái thử đôi khi sẽ tạo ra dữ liệu khác nhau──是, bên ngoài các vấn đề phân giải cũng có nhiều vấn đề phù hợp──
 
-Đây không phải là một vấn đề kỹ thuật nhanh chóng. Đó là một vấn đề giải mã. Mô hình tạo ra token từ trái sang phải. Ở mỗi vị trí, nó chọn token tiếp theo có khả năng nhất từ một từ vựng 100K + tùy chọn. Hầu hết các tùy chọn đó sẽ tạo ra JSON không hợp lệ ở bất kỳ vị trí nào. Nếu mô hình chỉ phát ra `{"price":`, biểu tượng tiếp theo phải là một chữ số, một trích dẫn (để chuỗi),`null`- `true`- `false`Nếu không có những hạn chế, mô hình có thể chọn một từ tiếng Anh hoàn toàn hợp lý mà là thảm họa sai sót về cách diễn văn.
+Đây không phải là vấn đề kỹ thuật từ gợi ý, mà là giải mã (decoding) vấn đề. mô hình từ trái đến phải tạo từ từ, trong mỗi vị trí có chứa 100K + 个候选人的词表中选择最可能的下一个词元.`{"price":`, 下一个词元就必须是数字、引号(用于字符串)`null``true``false`hoặc负号, tất cả nội dung khác sẽ tạo ra không hiệu quả JSON. Không bị ràng buộc, mô hình có thể chọn trong một từ ngữ có ý nghĩa hoàn toàn hợp lý, nhưng trên ngữ pháp hoàn toàn sai lầm.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Phân quang sản lượng có cấu trúc
+### 结构化输出层级(The Structured Output Spectrum)
 
-Có bốn cấp độ kiểm soát đầu ra cấu trúc, mỗi cấp độ đáng tin cậy hơn so với mức trước.
+ Kiểm soát sản xuất cấu trúc có bốn cấp độ, độ tin cậy được nâng cao từng cấp.
 
 ```mermaid
 graph LR
-    subgraph Spectrum["Structured Output Spectrum"]
+    subgraph Spectrum["结构化输出层级（Structured Output Spectrum）"]
         direction LR
-        A["Prompt-based\n'Return JSON'\n~90% valid"] --> B["JSON Mode\nGuaranteed valid JSON\nNo schema guarantee"]
-        B --> C["Schema Mode\nJSON + matches schema\nGuaranteed compliance"]
-        C --> D["Constrained Decoding\nToken-level enforcement\n100% compliance"]
+        A["基于提示词（Prompt-based）\n‘返回 JSON’\n约 90% 有效"] --> B["JSON 模式（JSON Mode）\n保证 JSON 有效\n不保证符合模式"]
+        B --> C["模式约束模式（Schema Mode）\nJSON + 匹配模式\n保证符合要求"]
+        C --> D["约束解码（Constrained Decoding）\n词元级强制约束\n100% 合规"]
     end
 
     style A fill:#1a1a2e,stroke:#ff6b6b,color:#fff
@@ -50,17 +50,17 @@ graph LR
     style D fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-**Prompt-based**("Câu trả lời trong JSON hợp lệ"): không thực thi. Mô hình thường tuân thủ nhưng đôi khi không. Đán cậy: ~ 90%.
+**基于提示词（Prompt-based）**(用有效 JSON 回答): không có cơ chế bắt buộc. Mô hình thường được tuân theo, nhưng đôi khi sẽ không có.
 
-**JSON mode**: API đảm bảo đầu ra là hợp lệ JSON.`response_format: { type: "json_object" }`cho phép điều này. đầu ra sẽ phân tích mà không có lỗi. Nhưng nó có thể không phù hợp với kế hoạch mong đợi của bạn - thêm phím, loại sai, mất trường.
+**JSON 模式（JSON mode）**:API 保证输出为有效 JSON。OpenAI 的 `response_format: { type: "json_object" }`Có thể kích hoạt mô hình này.                                                                                                                                                                                                                                                           
 
-**Schema mode**: API lấy một JSON Schema và đảm bảo đầu ra phù hợp với nó.`response_format: { type: "json_schema", json_schema: {...} }`(còn như `tool_choice="required"`), sử dụng công cụ của Anthropic với `input_schema`, và Gemini của `response_schema`+ `response_mime_type: "application/json"`. Khả năng xuất có chính xác các khóa, loại và hạn chế mà bạn đã chỉ định.
+**模式约束模式（Schema mode）**:API 接收 JSON Schema,并保证输出与匹配──2026 年, tất cả các nhà cung cấp chính đều được hỗ trợ bởi:OpenAI `response_format: { type: "json_schema", json_schema: {...} }`(có thể được sử dụng `tool_choice="required"`、Anthropic sử dụng `input_schema`                                                                                                                                                                                                                                                              `response_schema`+ `response_mime_type: "application/json"`◊输出 có các khóa chính xác bạn xác định, loại và vòng.
 
-**Constrained decoding**: tại mỗi vị trí token trong quá trình tạo, decoder che giấu tất cả các token sẽ tạo ra đầu ra không hợp lệ. Nếu sơ đồ yêu cầu một số và mô hình sắp phát ra một chữ cái, token đó được đặt lên xác suất bằng không. mô hình chỉ có thể tạo ra token dẫn đến đầu ra hợp lệ. Đây là những gì chế độ đầu ra có cấu trúc của OpenAI và thư viện như Outlines và Guidance thực hiện dưới nắp.
+**约束解码（Constrained decoding）**Trong quá trình tạo, tại mỗi vị trí của từ, giải mã ngăn chặn tất cả sẽ dẫn đến các từ không hiệu quả. Nếu mô hình yêu cầu số, và mô hình sẽ đưa ra chữ cái, hãy đặt tỷ lệ so sánh từ đó thành 0.
 
-### JSON Schema: Ngôn ngữ hợp đồng
+### JSON Schema:契约语言(JSON Schema: Ngôn ngữ hợp đồng)
 
-JSON Schema là cách bạn nói với mô hình (hoặc lớp xác thực) hình dạng đầu ra phải có.
+JSON Schema dùng để nói với mô hình (hoặc kiểm chứng) đầu ra phải có cấu trúc nào đó.
 
 ```json
 {
@@ -78,13 +78,13 @@ JSON Schema là cách bạn nói với mô hình (hoặc lớp xác thực) hìn
 }
 ```
 
-Chế hoạch này nói: đầu ra phải là một đối tượng với một chuỗi `product`, một con số không âm `price`, một boolean `in_stock`, và một chuỗi tùy chọn`categories`Bất kỳ đầu ra nào không phù hợp đều bị từ chối.
+                                                                                                                                                                                                                                                              `product`、非负数 `price`≈Bộ giá trị ≈`in_stock`, và các chữ cái có thể chọn`categories`Bất kỳ sản phẩm nào không phù hợp đều bị từ chối.
 
-Các sơ đồ xử lý các trường hợp khó khăn: các đối tượng tổ, các mảng có các mục được đánh dấu, enums (đặt một chuỗi vào các giá trị cụ thể), kết hợp mô hình (regex trên chuỗi), và các bộ kết hợp (oneOf, anyOf, allOf cho các đầu ra đa hình).
+模式能处理复杂情况:嵌套对象、具有指定元素类型的数组、枚举(将字符串限制为特定值) 模式匹配(对字符串应用正则表达式) 和组合器(用于多态输出oneOf、任何Of、allOf) ⋅
 
-### Mô hình Pydantic
+### Pydantic 模式(The Pydantic Pattern)
 
-Trong Python, bạn không viết JSON Schema bằng tay. Bạn xác định mô hình Pydantic và nó tạo ra các sơ đồ cho bạn.
+Trong Python, không cần phải viết JSON Schema.
 
 ```python
 from pydantic import BaseModel
@@ -96,19 +96,19 @@ class Product(BaseModel):
     categories: list[str] = []
 ```
 
-Điều này tạo ra cùng một JSON Schema như trên. Thư viện Instructor (và SDK của OpenAI) chấp nhận mô hình Pydantic trực tiếp: vượt qua lớp mô hình, lấy lại một phiên bản xác minh. Nếu sản xuất LLM không phù hợp, Instructor tự động thử lại.
+Đây sẽ tạo ra cùng một JSON Schema trên. Ưu điểm của hướng dẫn viên (tương tự như OpenAI SDK) trực tiếp nhận được Pydantic 模型:传入模型类, được chứng minh qua các ví dụ.
 
-### Chọi chức năng / Sử dụng công cụ
+### 函数调用与工具使用(Tác dụng gọi chức năng / Sử dụng công cụ)
 
-Một giao diện thay thế cho cùng một vấn đề. Thay vì yêu cầu mô hình tạo ra JSON trực tiếp, bạn xác định "công cụ" (công cụ) với các tham số được gõ. mô hình đưa ra một cuộc gọi hàm với các lập luận có cấu trúc. OpenAI gọi điều này là "công cụ gọi". Anthropic gọi nó là "tận dụng công cụ". Kết quả là tương tự: dữ liệu có cấu trúc.
+Đây là một loại giao tiếp khác của cùng một vấn đề. Bạn không yêu cầu mô hình trực tiếp tạo ra JSON, mà xác định có các loại phân tử kiểu dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng dạng
 
 ```mermaid
 graph TD
-    subgraph ToolUse["Tool Use Flow"]
-        U["User: Extract product info\nfrom this review text"] --> M["Model processes input"]
-        M --> TC["Tool Call:\nextract_product(\n  product='Sony WH-1000XM5',\n  price=348.00,\n  in_stock=true\n)"]
-        TC --> V["Validate against\nfunction schema"]
-        V --> R["Structured Result:\n{product, price, in_stock}"]
+    subgraph ToolUse["工具使用流程（Tool Use Flow）"]
+        U["用户：从评论文本中\n提取产品信息"] --> M["模型处理输入"]
+        M --> TC["工具调用：\nextract_product(\n  product='Sony WH-1000XM5',\n  price=348.00,\n  in_stock=true\n)"]
+        TC --> V["对照函数模式\n进行验证"]
+        V --> R["结构化结果：\n{product, price, in_stock}"]
     end
 
     style U fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -117,31 +117,31 @@ graph TD
     style R fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-Sử dụng công cụ được ưu tiên khi mô hình cần phải chọn hàm nào để gọi, chứ không chỉ điền vào các tham số. Nếu bạn có 10 sơ đồ khai thác khác nhau và mô hình phải chọn đúng một dựa trên đầu vào, sử dụng công cụ cung cấp cho bạn cả sự lựa chọn sơ đồ và đầu ra cấu trúc.
+Khi mô hình cần chọn lựa được hàm nào, không chỉ điền vào các tham số, hãy ưu tiên sử dụng công cụ để chọn. Nếu có 10 mô hình rút ra khác nhau, và mô hình phải dựa trên một trong số đó, công cụ có thể cung cấp cùng một thời gian chọn mô hình và cấu trúc ra ra.
 
-### Các phương thức thất bại phổ biến
+### 常见失败模式(Thông thức thất bại phổ biến)
 
-Ngay cả khi thực thi kế hoạch, các kết quả được cấu trúc có thể thất bại theo những cách tinh tế.
+Ngay cả khi có một chế độ thực thi bắt buộc, các sản xuất cấu trúc vẫn có thể thất bại theo cách không dễ dàng nhận thấy.
 
-**Hallucinated values**: đầu ra phù hợp với sơ đồ nhưng chứa dữ liệu phát minh.`{"price": 299.99}`khi văn bản nói $348. Sơ đồ xác thực không thể bắt được điều này -- kiểu là đúng, giá trị là sai.
+**幻觉值（Hallucinated values）**: Output matching mode, nhưng chứa dữ liệu được tạo.`{"price": 299.99}` mô hình kiểm tra không thể phát hiện được vấn đề này: loại đúng, giá trị sai
 
-**Enum confusion**: bạn hạn chế một trường để `["in_stock", "out_of_stock", "preorder"]`. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .`"available"`- đúng ngữ nghĩa, nhưng không trong bộ được phép. decoding hạn chế tốt ngăn chặn điều này.
+**枚举混淆（Enum confusion）**: 你将字段限制为 `["in_stock", "out_of_stock", "preorder"]`, mô hình xuất khẩu`"available"`语义正确, nhưng không được phép trong tập hợp.
 
-**Nested object depth**Các quy trình sâu (4+ cấp) tạo ra nhiều lỗi hơn.
+**嵌套对象深度（Nested object depth）**: Depth嵌套模式(4+ 层) sẽ tạo ra nhiều lỗi hơn.
 
-**Array length**: mô hình có thể sản xuất quá nhiều hoặc quá ít các mục trong một mảng.`minItems`và `maxItems`nhưng không phải tất cả các nhà cung cấp thực thi chúng ở mức giải mã.
+**数组长度（Array length）**Mô hình có thể tạo ra quá nhiều hoặc quá ít các yếu tố số.`minItems`和 `maxItems`Nhưng không phải tất cả các nhà cung cấp đều sẽ thực hiện bắt buộc ở cấp độ giải mã.
 
-**Optional field omission**: mô hình bỏ qua các trường hợp tùy chọn kỹ thuật nhưng quan trọng về ngữ nghĩa cho trường hợp sử dụng của bạn. Đặt chúng theo yêu cầu trong sơ đồ ngay cả khi dữ liệu đôi khi bị thiếu -- buộc mô hình để sản xuất`null`rõ ràng.
+**可选字段遗漏（Optional field omission）**Mô hình bỏ qua các lựa chọn kỹ thuật, nhưng là một phần quan trọng đối với sử dụng trường hợp ngữ nghĩa.`null`
 
 ```figure
 mx-schema-funnel
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: JSON Schema Validator
+### 第 1 步: JSON Schema 验证器(Step 1: JSON Schema Validator)
 
-Xây dựng một trình xác thực từ đầu để kiểm tra xem một đối tượng Python có phù hợp với một Schema JSON hay không. Đây là điều chạy trên bên đầu ra để xác minh tuân thủ.
+Từ thiết bị kiểm tra cấu trúc, kiểm tra Python đối tượng có phù hợp với JSON Schema không. Nó hoạt động trên đầu ra, để kiểm tra quy định.
 
 ```python
 import json
@@ -208,9 +208,9 @@ def _validate(data, schema, path, errors):
             errors.append(f"{path}: expected integer, got {type(data).__name__}")
 ```
 
-### Bước 2: Mô hình theo phong cách Pydantic đến Schema
+### 第 2 步:Pydantic 风格的模型转模式(Step 2: Pydantic-Style Model to Schema)
 
-Xây dựng một trình chuyển đổi lớp thành sơ đồ tối thiểu. Định nghĩa một lớp Python và tạo sơ đồ JSON tự động.
+构建最小的类到模式转换器──定义 Python 类,并自动生成其 JSON Schema──
 
 ```python
 class SchemaField:
@@ -265,9 +265,9 @@ def model_to_schema(name, fields):
     }
 ```
 
-### Bước 3: Trình lọc mã thông báo bị hạn chế
+### 第 3 步:约束词元过器(Bước 3: Cài lọc mã thông báo bị hạn chế)
 
-Mô phỏng mã hóa hạn chế. Với một chuỗi JSON một phần và một sơ đồ, xác định các danh mục mã thông báo nào hợp lệ tại vị trí hiện tại.
+模拟约束解码──给定部分 JSON字符串和模式, xác định vị trí hiện tại của các từ nào
 
 ```python
 def next_valid_tokens(partial_json, schema):
@@ -326,9 +326,9 @@ def demonstrate_constrained_decoding():
         print(f"{display:<45} {valid}")
 ```
 
-### Bước 4: Đường ống khai thác
+### 第 4 步:抽取流水线(Bước 4: Đường ống khai thác)
 
-Kết hợp mọi thứ vào một đường ống khai thác: xác định một kế hoạch, mô phỏng một LLM sản xuất đầu ra có cấu trúc, xác nhận đầu ra và xử lý các thử nghiệm lại.
+Để kết hợp tất cả các bộ phận để rút dòng nước: định nghĩa mô hình,模拟 LLM 生成结构化输出,验证输出,并处理重试――
 
 ```python
 def simulate_llm_extraction(text, schema, attempt=0):
@@ -372,7 +372,7 @@ product_schema = {
 }
 ```
 
-### Bước 5: Điền toàn bộ đường ống
+### 第 5 步:运行完整流水线(Bước 5: Đi đường ống dẫn đầy đủ)
 
 ```python
 def run_demo():
@@ -423,9 +423,9 @@ def run_demo():
             print(f"  Output: FAILED after retries")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Các sản phẩm được cấu trúc của OpenAI
+### OpenAI 结构化输出(OpenAI Structured Outputs)
 
 ```python
 # from openai import OpenAI
@@ -451,9 +451,9 @@ def run_demo():
 # print(product.product, product.price, product.in_stock)
 ```
 
-Phiên bản phát hành có cấu trúc của OpenAI sử dụng mã hóa hạn chế nội bộ. Mỗi token mô hình tạo được đảm bảo sẽ tạo ra đầu ra phù hợp với sơ đồ Pydantic. Không cần thử lại. Không cần xác thực.
+Mô hình đầu ra cấu trúc của OpenAI được sử dụng bên trong sử dụng các mã hóa. Mỗi từ được tạo ra trong mô hình đều đảm bảo có được các mã hóa Pydantic. Không cần thử nghiệm lại, cũng không cần chứng minh, các mã hóa đã được đặt trong quá trình giải mã.
 
-### Sử dụng công cụ nhân loại
+### Antropic 工具使用(Anthropic Tool Use)
 
 ```python
 # import anthropic
@@ -480,9 +480,9 @@ Phiên bản phát hành có cấu trúc của OpenAI sử dụng mã hóa hạn
 # )
 ```
 
-Anthropic đạt được kết quả cấu trúc thông qua việc sử dụng công cụ. mô hình phát ra một cuộc gọi công cụ với các lập luận cấu trúc phù hợp với input_schema. Kết quả tương tự, bề mặt API khác nhau.
+Antropic  thông qua công cụ sử dụng để thực hiện cấu trúc xuất khẩu.
 
-### Thư viện hướng dẫn viên
+### Thuê giáo 库(Tổ viện Thuê giáo)
 
 ```python
 # pip install instructor
@@ -504,49 +504,49 @@ Anthropic đạt được kết quả cấu trúc thông qua việc sử dụng 
 # )
 ```
 
-Instructor gói bất kỳ khách hàng LLM nào và thêm các thử nghiệm tự động với xác thực. Nếu nỗ lực đầu tiên thất bại trong xác thực, nó sẽ gửi lỗi trở lại mô hình như ngữ cảnh và yêu cầu nó sửa chữa đầu ra. Điều này hoạt động với bất kỳ nhà cung cấp nào, không chỉ OpenAI.
+Instructor  gói bất kỳ LLM  khách hàng, thêm với chứng chỉ tự động tái thử. Nếu lần đầu tiên không được chứng minh, nó sẽ sai như trên mô hình gửi lại, yêu cầu sửa xuất.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-structured-extractor.md`-- một mẫu yêu cầu có thể sử dụng lại thu thập dữ liệu cấu trúc từ bất kỳ văn bản nào với định nghĩa schema. Cho nó một JSON Schema và văn bản không cấu trúc, và nó trả lại JSON xác nhận.
+本课产 出 `outputs/prompt-structured-extractor.md`Một mô hình từ có thể sử dụng được, dựa trên mô hình được định nghĩa từ bất kỳ văn bản nào, lấy dữ liệu cấu trúc.
 
-Nó cũng sản xuất `outputs/skill-structured-outputs.md`-- một khung quyết định để lựa chọn đúng chiến lược sản xuất có cấu trúc dựa trên nhà cung cấp của bạn, yêu cầu độ tin cậy, và phức tạp của kế hoạch.
+Còn sẽ xuất hiện`outputs/skill-structured-outputs.md`Theo các yêu cầu độ tin cậy và độ phức tạp của mô hình, lựa chọn phù hợp khung quyết định về chiến lược sản xuất cấu trúc.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Chuyển rộng trình xác nhận schema để hỗ trợ `oneOf`(dữ liệu phải phù hợp chính xác với một trong nhiều sơ đồ).`Product`hoặc một `Service`vật có hình dạng khác nhau.
+1.  mở rộng mô hình chứng minh để hỗ trợ `oneOf`(Data phải phù hợp với một trong nhiều mô hình)  Nó được sử dụng để xử lý nhiều mô hình xuất, ví dụ: một đoạn có thể được cấu trúc khác nhau `Product`Hoặc`Service`Đối tượng:
 
-2. Xây dựng một công cụ "chế hoạch khác biệt" so sánh hai kế hoạch và xác định các thay đổi phá vỡ (bỏ các trường yêu cầu, thay đổi loại) so với thay đổi không phá vỡ (chế độ tùy chọn thêm, hạn chế được thư giãn). Điều này là cần thiết để phiên bản các kế hoạch khai thác của bạn trong sản xuất.
+2. 构建模式差异 (Schema diff) 工具, comparison of two modes,区分破坏性变更 (Bài phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, phân biệt các mô hình khác nhau, và các mô hình thức khác nhau, và các mô hình thức khác nhau.
 
-3. Thực hiện một mô phỏng mã hóa hạn chế thực tế hơn. Với một Schema JSON và một từ vựng 100 mã thông báo (biểu tượng, chữ số, dấu chấm, từ khóa), đi qua quá trình tạo ra từng bước, che giấu các mã thông báo không hợp lệ tại mỗi vị trí. Đo lường tỷ lệ phần trăm từ vựng nào hợp lệ tại mỗi bước.
+3. 实现接近真实情况的约束解码模拟器──给定 JSON Schema 和含 100 个词元(字母、数字、标点、关键词) của biểu thức, từng bước được tạo ra, và ở mỗi vị trí được屏蔽 không hiệu quả từ ngữ── đo tỷ lệ từ ngữ có hiệu lực trong mỗi bước biểu thức──
 
-4. Xây dựng một bộ đánh giá khai thác. Tạo 50 mô tả sản phẩm với các đầu ra JSON được dán nhãn bằng tay. Đưa ra đường ống khai thác của bạn trên tất cả 50 và đo sự phù hợp chính xác, độ chính xác ở cấp độ trường và tuân thủ kiểu. Xác định các trường khó khăn nhất để khai thác chính xác.
+4. 构建抽取评估套件──创建50条产品描述,人工标签 JSON 输出──在全部50条上运行抽取流线,测量精确匹配率、字段级准确率和类型合规性,找出最难正确抽取的字段──
 
-5. Thêm "điểm độ tin cậy" vào đường ống khai thác của bạn. Đối với mỗi trường khai thác, ước tính mô hình có độ tin cậy như thế nào (dựa trên xác suất token, hoặc bằng cách chạy khai thác 3 lần và đo sự nhất quán).
+5. Để rút dòng nước thêm  độ tin cậy 分数 (Confidence scores) ── đối với mỗi 抽取字段 ước tính mô hình của 置信度 (Trustedness) ── dựa trên tỷ lệ tỷ lệ, hoặc vận hành 3 lần rút và đo kết hợp (Trustedness) ── sẽ được đánh dấu thấp 置信度字段 để cần nhân tạo tái tạo──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| JSON mode | "Returns JSON" | API flag that guarantees syntactically valid JSON output, but does not enforce any particular schema |
-| Structured output | "Typed JSON" | Output that matches a specific JSON Schema with correct keys, types, and constraints |
-| Constrained decoding | "Guided generation" | At each token position, mask out tokens that would produce invalid output -- guarantees 100% schema compliance |
-| JSON Schema | "A JSON template" | A declarative language for describing the structure, types, and constraints of JSON data (used by OpenAPI, JSON Forms, etc.) |
-| Pydantic | "Python dataclasses+" | Python library that defines data models with type validation, used by FastAPI and Instructor to generate JSON Schemas |
-| Function calling | "Tool use" | LLM outputs a structured function invocation (name + typed arguments) instead of free text -- OpenAI and Anthropic both support this |
-| Instructor | "Pydantic for LLMs" | Python library that wraps LLM clients to return validated Pydantic instances, with automatic retry on validation failure |
-| Token masking | "Filtering the vocabulary" | Setting specific token probabilities to zero during generation so the model cannot produce them |
-| Schema compliance | "Matches the shape" | The output has every required field, correct types, values within constraints, and no extra disallowed fields |
-| Retry loop | "Try again until it works" | Send validation errors back to the model and ask it to fix the output -- Instructor does this automatically, up to a configurable max |
+| JSON 模式（JSON mode） | “返回 JSON” | 保证 JSON 输出语法有效、但不强制任何特定模式的 API 标志 |
+| 结构化输出（Structured output） | “带类型的 JSON” | 匹配特定 JSON Schema、具有正确键、类型和约束的输出 |
+| 约束解码（Constrained decoding） | “引导式生成” | 在每个词元位置屏蔽会产生无效输出的词元，保证 100% 符合模式 |
+| JSON Schema | “JSON 模板” | 描述 JSON 数据结构、类型和约束的声明式语言（用于 OpenAPI、JSON Forms 等） |
+| Pydantic | “Python 数据类增强版” | 定义带类型验证的数据模型的 Python 库，FastAPI 和 Instructor 用它生成 JSON Schema |
+| 函数调用（Function calling） | “工具使用” | LLM 输出结构化函数调用（名称 + 带类型参数）而非自由文本，OpenAI 和 Anthropic 都支持 |
+| Instructor | “面向 LLM 的 Pydantic” | 包装 LLM 客户端、返回经验证的 Pydantic 实例的 Python 库，验证失败时自动重试 |
+| 词元屏蔽（Token masking） | “过滤词表” | 生成时将特定词元概率设为零，使模型无法生成它们 |
+| 模式合规性（Schema compliance） | “结构匹配” | 输出具有全部必填字段、正确类型、满足约束的值，且没有不允许的额外字段 |
+| 重试循环（Retry loop） | “重试直到成功” | 将验证错误发回模型并要求其修复输出；Instructor 自动执行，最多重试至可配置的上限 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [OpenAI Structured Outputs Guide](https://platform.openai.com/docs/guides/structured-outputs)-- Tài liệu chính thức cho việc giải mã hạn chế dựa trên JSON Schema trong OpenAI API
-- [Willard & Louf, 2023 -- "Efficient Guided Generation for Large Language Models"](https://arxiv.org/abs/2307.09702)-- bài viết Outlines, mô tả cách biên soạn các sơ đồ JSON thành máy trạng thái hữu hạn cho các hạn chế cấp token
-- [Instructor documentation](https://python.useinstructor.com/)-- thư viện tiêu chuẩn để có được kết quả cấu trúc từ bất kỳ LLM với xác thực và thử nghiệm lại Pydantic
-- [Anthropic Tool Use Guide](https://docs.anthropic.com/en/docs/tool-use)-- cách Claude thực hiện kết quả kết quả được cấu trúc qua công cụ sử dụng với JSON Schema input_schema
-- [JSON Schema specification](https://json-schema.org/)-- thông số kỹ thuật đầy đủ cho ngôn ngữ schema được sử dụng bởi mỗi hệ thống đầu ra cấu trúc lớn
-- [Outlines library](https://github.com/outlines-dev/outlines)-- nguồn mở hạn chế tạo sử dụng regex và JSON Schema biên soạn để máy trạng thái hữu hạn
-- [Dong et al., "XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models" (MLSys 2025)](https://arxiv.org/abs/2411.15100)-- công cụ ngữ pháp hiện đại nhất; bộ sưu tập tự động đẩy xuống che giấu token ở ~ 100 ns / token.
-- [Beurer-Kellner et al., "Prompting Is Programming: A Query Language for Large Language Models" (LMQL)](https://arxiv.org/abs/2212.06094)-- LMQL khung giấy hạn chế giải mã như một ngôn ngữ truy vấn với các hạn chế loại và giá trị.
-- [Microsoft Guidance (framework docs)](https://github.com/guidance-ai/guidance)-- tạo ra hạn chế dựa trên mẫu; bổ sung cho nhà cung cấp-những người không biết về đường sơ đồ và XGrammar.
+- [OpenAI 结构化输出指南（Structured Outputs Guide）](https://platform.openai.com/docs/guides/structured-outputs)OpenAI API dựa trên JSON Schema
+- [Willard 与 Louf，2023：《大语言模型的高效引导式生成》（Efficient Guided Generation for Large Language Models）](https://arxiv.org/abs/2307.09702):Outlines 论文,介绍 làm thế nào để tạo JSON Schema 编译为有限状态机(Finite state machine), để thực hiện từ元级约束
+- [Instructor 文档（Documentation）](https://python.useinstructor.com/)Từ bất kỳ LLM  thu được cấu trúc xuất phát từ thư viện thường sử dụng, cung cấp Pydantic 验证和重试
+- [Anthropic 工具使用指南（Tool Use Guide）](https://docs.anthropic.com/en/docs/tool-use):Claude  làm thế nào để sử dụng các công cụ của JSON Schema input_schema để thực hiện cấu trúc xuất
+- [JSON Schema 规范（Specification）](https://json-schema.org/): quy định đầy đủ của tất cả các hệ thống đầu ra cấu trúc chính được sử dụng
+- [Outlines 库（Library）](https://github.com/outlines-dev/outlines):将正则表达式和JSON Schema 编译为有限状态机的开源约束生成
+- [Dong 等：《XGrammar：灵活高效的大语言模型结构化生成引擎》（XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models，MLSys 2025）](https://arxiv.org/abs/2411.15100): 当前先进的语法引擎,通过下推自动机(Pushdown automaton)编译,以约100 ns / 词元的速度屏蔽词元──
+- [Beurer-Kellner 等：《提示即编程：大语言模型查询语言》（Prompting Is Programming: A Query Language for Large Language Models，LMQL）](https://arxiv.org/abs/2212.06094):LMQL 论文,将约束解码描述为带类型和值约束的查询语言──
+- [Microsoft Guidance 框架文档（Framework docs）](https://github.com/guidance-ai/guidance): Module:Driving of constraints generated, is not dependent on the provider's Outlines 和 XGrammar  bổ sung các chương trình.

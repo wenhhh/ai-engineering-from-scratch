@@ -1,186 +1,186 @@
-# Xây dựng ứng dụng LLM sản xuất
+# 构建生产级大语言模型应用 (Phát triển ứng dụng LLM sản xuất)
 
-> Bạn đã xây dựng các thiết bị, các thiết bị nhúng, đường ống RAG, gọi chức năng, các lớp lưu trữ và hàng rào. Một cách riêng biệt. Ở cách ly. Giống như tập cân bằng guitar mà không bao giờ chơi một bài hát. Bài học này là bài hát. Bạn sẽ chuyển tất cả các thành phần từ bài học 01-12 thành một dịch vụ sẵn sàng sản xuất. Không phải đồ chơi. Không phải một bản demo. Một hệ thống xử lý lưu lượng truy cập thực sự, thất bại đẹp trai, phát token, theo dõi chi phí, và sống sót sau 10.000 người dùng đầu tiên.
+> Bạn đã phân biệt xây dựng lời khuyên từ、嵌入、RAG 流水线、函数调用、缓存层和护── chúng độc lập với nhau, giống như chỉ tập luyện giai điệu nhưng không bao giờ chơi bài hát──本课就是那首歌:将第01-12 课的所有组件连接到一个可生产的服务──不是玩具或演示,而是能处理真流、平滑应对失败、流式输出词元、跟踪成本,并服务首批10,000用户系统──
 
 **Type:** Build (Capstone)
-**Languages:** Python
-**Prerequisites:** Phase 11 Lessons 01-15
-**Time:** ~120 minutes
-**Related:**Giai đoạn 11 · 14 (MCP) để thay thế các chương trình công cụ tùy chỉnh bằng một giao thức chia sẻ; Giai đoạn 11 · 15 (Tầm lưu trữ ngay lập tức) để giảm chi phí 50-90% trên các tiền đề ổn định. Cả hai đều được dự kiến trong mỗi đống sản xuất nghiêm trọng năm 2026.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 01-15 课
+**Time:** 约 120 分钟
+**相关内容（Related）：**阶段 11 · 14(MCP) sử dụng hiệp ước chung thay thế định chế công cụ模式;阶段 11 · 15(提示词缓存) làm cho ổn định trước 成本降低 50-90%──2026年严的生产技术都应包含两者──
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đường dây tất cả các thành phần giai đoạn 11 (các bước, RAG, gọi chức năng, lưu trữ trước, ván) vào một dịch vụ sẵn sàng sản xuất duy nhất
-- Thực hiện giao dịch token trực tuyến, xử lý lỗi dễ dàng và yêu cầu quản lý thời gian
-- Xây dựng khả năng quan sát vào ứng dụng: ghi nhật ký yêu cầu, theo dõi chi phí, phần trăm độ trễ và bảng điều khiển tỷ lệ lỗi
-- Sử dụng ứng dụng với kiểm tra sức khỏe, giới hạn tỷ lệ và chiến lược giảm cho các vụ gián đoạn nhà cung cấp
+- 将阶段 11 所有组件 (提示词、RAG、函数调用、缓存、护) 接入一个生产就绪服务──
+- 实现词元流式传输、平滑错误处理和请求超时管理──
+- Để sử dụng xây dựng có thể quan sát được: yêu cầu日志, chi phí theo dõi, chậm hơn một trăm tỷ lệ, tỷ lệ sai lầm.
+- 部署带健康检查、限流及供应商故障回退策略的应用──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Việc xây dựng một sản phẩm LLM mất một buổi chiều.
+Xây dựng một mô hình ngôn ngữ lớn chỉ cần một buổi chiều, giao hàng một sản phẩm chỉ cần vài tháng.
 
-Sự chênh lệch không phải là trí thông minh, mà là cơ sở hạ tầng. Mô hình của bạn gọi OpenAI, nhận được một phản hồi, in nó. Nó hoạt động trên máy tính xách tay của bạn.
+Sự khác biệt không phải là thông minh, mà là trong cơ sở hạ tầng.
 
-- Người dùng gửi một tài liệu 50.000 token.
-- Hai người dùng hỏi cùng một câu hỏi 4 giây.
-- API trả lại lỗi 500 vào 2 giờ sáng.
-- Người dùng yêu cầu mô hình tạo SQL. mô hình sẽ xuất `DROP TABLE users`- Tôi không biết.
-- Tài khoản hàng tháng của anh lên tới 12.000 đô la và anh không biết tính năng nào gây ra nó.
-- Thời gian phản ứng trung bình là 8 giây. Người dùng rời đi sau 3 giây.
+- Người dùng gửi 50.000 từ văn bản, trên cửa sổ trên.
+- 两名用户间隔 4秒问同一问题,你为两次都付――
+- 凌晨 2点 API 返回 500, dịch vụ sụp đổ
+- Người dùng yêu cầu tạo SQL, mô hình xuất `DROP TABLE users`
+- Báo cáo chỉ lên đến 12.000 đô la, nhưng không biết chức năng nào gây ra.
+- 平均响应 8 giây, người dùng 3 giây sau khi rời khỏi.
 
-Mỗi ứng dụng LLM trong sản xuất ngày nay -- Perplexity, Cursor, ChatGPT, Notion AI -- đã giải quyết những vấn đề này. Không phải bằng cách thông minh hơn về các lời nhắc nhở, mà bằng cách nghiêm ngặt về kỹ thuật.
+Hiện nay, các ứng dụng sản xuất như Perplexity,Cursor,ChatGPT,Notion AI đã giải quyết những vấn đề này, dựa trên không phải là những lời khuyên thông minh hơn, mà là kỹ thuật nghiêm ngặt.
 
-Đây là đáy cốt. Bạn sẽ xây dựng một dịch vụ LLM sản xuất hoàn chỉnh tích hợp quản lý nhanh chóng (L01-02), nhúng và tìm kiếm vector (L04-07), gọi chức năng (L09), đánh giá (L10), lưu trữ (L11), guardrails (L12), phát trực tuyến, xử lý lỗi, khả năng quan sát và theo dõi chi phí. Một dịch vụ. Mỗi thành phần được kết nối với nhau.
+Đây là một dự án tổng hợp (CAPSTONE)  Bạn sẽ xây dựng toàn bộ sản xuất dịch vụ, tập hợp提示词管理 (L01-02) 嵌入与向量搜索 (L04-07)  hàm调用 (L09) 评估 (L10) 缓存 (L11) 护 (L12) 流式传输 (流式传输) 错处理 (错处理) 可观测性及成本跟踪 (可观测性及成本跟踪)  một dịch vụ, tất cả các thành phần相连。
 
-## Khái niệm
+## 概念(The Concept)
 
-### Kiến trúc sản xuất
+### 生产架构(Phục cấu trúc sản xuất)
 
-Mỗi ứng dụng LLM nghiêm túc đều theo cùng một dòng chảy.
+严大语言模型应用都遵循相同流程,细节可变,结构不变──
 
 ```mermaid
 graph LR
-    Client["Client<br/>(Web, Mobile, API)"]
-    GW["API Gateway<br/>Auth + Rate Limit"]
-    PR["Prompt Router<br/>Template Selection"]
-    Cache["Semantic Cache<br/>Embedding Lookup"]
-    LLM["LLM Call<br/>Streaming"]
-    Guard["Guardrails<br/>Input + Output"]
-    Eval["Eval Logger<br/>Quality Tracking"]
-    Cost["Cost Tracker<br/>Token Accounting"]
-    Resp["Response<br/>SSE Stream"]
+    Client["客户端<br/>（Web、移动端、API）"]
+    GW["API 网关<br/>认证 + 限流"]
+    PR["提示词路由器<br/>模板选择"]
+    Cache["语义缓存<br/>嵌入查询"]
+    LLM["大语言模型调用<br/>流式传输"]
+    Guard["护栏<br/>输入 + 输出"]
+    Eval["评估日志器<br/>质量跟踪"]
+    Cost["成本跟踪器<br/>词元核算"]
+    Resp["响应<br/>SSE 流"]
 
     Client --> GW --> Guard
-    Guard -->|Input Check| PR
+    Guard -->|输入检查| PR
     PR --> Cache
-    Cache -->|Hit| Resp
-    Cache -->|Miss| LLM
+    Cache -->|命中| Resp
+    Cache -->|未命中| LLM
     LLM --> Guard
-    Guard -->|Output Check| Eval
+    Guard -->|输出检查| Eval
     Eval --> Cost --> Resp
 ```
 
-Các yêu cầu được nhập thông qua một cửa ngõ API xử lý xác thực và giới hạn tốc độ. Các cửa sổ bảo vệ đầu vào kiểm tra cho việc tiêm nhanh và nội dung bị cấm trước khi bộ định tuyến nhanh chọn mẫu phù hợp. Một bộ nhớ cache ngữ nghĩa kiểm tra xem liệu câu hỏi tương tự đã được trả lời gần đây không. Khi bị bỏ lỡ cache, LLM được gọi với streaming được bật. Các dây bảo vệ đầu ra xác nhận phản ứng. Máy ghi đánh giá ghi lại các số liệu chất lượng. Các nhà theo dõi chi phí tính toán cho mỗi token. Phản ứng được chuyển tiếp cho khách hàng.
+Xin hãy chịu trách nhiệm xác nhận và giới hạn dòng API 网关进入──输入护检查提示词注入和禁止内容,随后路由器选择合适模板──语义缓存检查近期是否回答过相似问题;未命中则启用流式调用模型──输出护校验响应,评估日志器记录质量指标,成本跟踪器核算每个词元,响应流式返回客户端──
 
-7 thành phần, mỗi thành phần là một bài học mà bạn đã hoàn thành.
+7 bộ phận, mỗi phần có một bài học đã hoàn thành.
 
-### Chống
+### 技术(The Stack)
 
-| Component | Lesson | Technology | Purpose |
+| 组件 | 课程 | 技术 | 用途 |
 |-----------|--------|------------|---------|
-| API Server | -- | FastAPI + Uvicorn | HTTP endpoints, SSE streaming, health checks |
-| Prompt Templates | L01-02 | Jinja2 / string templates | Versioned prompt management with variable injection |
-| Embeddings | L04 | text-embedding-3-small | Semantic similarity for cache and RAG |
-| Vector Store | L06-07 | In-memory (prod: Pinecone/Qdrant) | Nearest neighbor search for context retrieval |
-| Function Calling | L09 | Tool registry + JSON Schema | External data access, structured actions |
-| Evaluation | L10 | Custom metrics + logging | Response quality, latency, accuracy tracking |
-| Caching | L11 | Semantic cache (embedding-based) | Avoid redundant LLM calls, reduce cost and latency |
-| Guardrails | L12 | Regex + classifier rules | Block prompt injection, PII, unsafe content |
-| Cost Tracker | L11 | Token counter + pricing table | Per-request and aggregate cost accounting |
-| Streaming | -- | Server-Sent Events (SSE) | Token-by-token delivery, sub-second first token |
+| API 服务器 | -- | FastAPI + Uvicorn | HTTP 端点、SSE 流、健康检查 |
+| 提示词模板 | L01-02 | Jinja2 / 字符串模板 | 带变量注入的版本化提示词管理 |
+| 嵌入 | L04 | text-embedding-3-small | 缓存和 RAG 的语义相似度 |
+| 向量存储 | L06-07 | 内存（生产：Pinecone/Qdrant） | 通过最近邻搜索检索上下文 |
+| 函数调用 | L09 | 工具注册表 + JSON Schema | 外部数据访问、结构化操作 |
+| 评估 | L10 | 自定义指标 + 日志 | 跟踪响应质量、延迟、准确率 |
+| 缓存 | L11 | 语义缓存（基于嵌入） | 避免重复模型调用，降低成本延迟 |
+| 护栏 | L12 | 正则 + 分类器规则 | 阻止注入、PII、不安全内容 |
+| 成本跟踪器 | L11 | 词元计数器 + 价格表 | 每请求及汇总成本核算 |
+| 流式传输 | -- | 服务器发送事件（SSE） | 逐词元传输，首词元不到一秒 |
 
-### Video phát trực tuyến: Tại sao nó quan trọng
+### 流式传输为何重要(Streaming: Tại sao nó quan trọng)
 
-Một phản ứng GPT-5 với 500 mã thông báo đầu ra mất 3-8 giây để tạo đầy đủ. Không phát trực tuyến, người dùng nhìn vào một spinner trong suốt thời gian. Với phát trực tuyến, mã thông báo đầu tiên đến trong 200-500ms. Tổng thời gian là tương tự.
+GPT-5  hoàn toàn tạo 500 输出词元需 3-8秒──不使用流式传输,用户全程只能看载动画;使用后首词元在200-500ms到达──总时间相同,感知延迟却降低90%──
 
 ```mermaid
 sequenceDiagram
-    participant C as Client
-    participant S as Server
-    participant L as LLM API
+    participant C as 客户端
+    participant S as 服务器
+    participant L as 大语言模型 API
 
     C->>S: POST /chat (stream=true)
-    S->>L: API call (stream=true)
+    S->>L: API 调用 (stream=true)
     L-->>S: token: "The"
     S-->>C: SSE: data: {"token": "The"}
     L-->>S: token: " capital"
     S-->>C: SSE: data: {"token": " capital"}
     L-->>S: token: " of"
     S-->>C: SSE: data: {"token": " of"}
-    Note over L,S: ...continues token by token...
+    Note over L,S: ……逐词元继续……
     L-->>S: [DONE]
     S-->>C: SSE: data: [DONE]
 ```
 
-Ba giao thức phát trực tuyến:
+三种流式传输协议:
 
-| Protocol | Latency | Complexity | When to Use |
+| 协议 | 延迟 | 复杂度 | 使用时机 |
 |----------|---------|------------|-------------|
-| Server-Sent Events (SSE) | Low | Low | Most LLM apps. Unidirectional, HTTP-based, works everywhere |
-| WebSockets | Low | Medium | Bidirectional needs: voice, real-time collaboration |
-| Long Polling | High | Low | Legacy clients that cannot handle SSE or WebSockets |
+| 服务器发送事件（SSE） | 低 | 低 | 多数模型应用；单向、基于 HTTP、广泛兼容 |
+| WebSockets | 低 | 中 | 双向需求：语音、实时协作 |
+| 长轮询（Long Polling） | 高 | 低 | 无法处理 SSE 或 WebSockets 的旧客户端 |
 
-SSE là lựa chọn mặc định. OpenAI, Anthropic và Google đều phát trực tuyến qua SSE. Máy chủ của bạn nhận được các đoạn từ LLM API và chuyển chúng đến khách hàng như các sự kiện SSE. Khách hàng sử dụng `EventSource`(browser) hoặc `httpx`(Python) để tiêu thụ dòng chảy.
+SSE là tùy chọn mặc định, OpenAI、Anthropic và Google đều sử dụng nó── máy chủ nhận mô hình API của khối dữ liệu, để SSE 事件转发客户端──客户端用`EventSource`(browser) hoặc `httpx`(Python) tiêu thụ流──
 
-### Việc xử lý lỗi: Ba lớp
+### 错误处理的三层(Sự xử lý lỗi: Ba lớp)
 
-Các ứng dụng LLM sản xuất thất bại theo ba cách khác nhau.
+生产应用有三种不同的失败方式, mỗi người cần có các chiến lược phục hồi khác nhau.
 
-**Layer 1: API failures.**Nhà cung cấp LLM trả lại 429 (giới hạn lãi suất), 500 (sự lỗi máy chủ), hoặc nhiều lần. Giải pháp: sao chép số lượng tăng lên với jitter. Bắt đầu từ 1 giây, tăng gấp đôi mỗi lần thử, thêm jitter ngẫu nhiên để ngăn chặn đám đông sấm sét. tối đa 3 lần thử lại.
+**第 1 层：API 失败。**提供商返回 429(限流)、500(服务器错误) 或超时――解决:带动的指数退避,从 1 秒开始,每次重试翻倍,加入随机动防止惊群,最多重试 3次──
 
 ```
-Attempt 1: immediate
-Attempt 2: 1s + random(0, 0.5s)
-Attempt 3: 2s + random(0, 1.0s)
-Attempt 4: 4s + random(0, 2.0s)
-Give up: return fallback response
+尝试 1：立即
+尝试 2：1s + random(0, 0.5s)
+尝试 3：2s + random(0, 1.0s)
+尝试 4：4s + random(0, 2.0s)
+放弃：返回回退响应
 ```
 
-**Layer 2: Model failures.**Mô hình trả về JSON bị hình thành sai, ảo giác một tên hàm, hoặc tạo ra một đầu ra không xác nhận. Giải pháp: thử lại với một lời nhắc sửa chữa. Bao gồm lỗi trong thông điệp thử lại để mô hình có thể tự sửa chữa.
+**第 2 层：模型失败。**返回格式错误 JSON、编制函数名,或输出未经校验──解决: dùng提示词重试, trong重试消息加入错误,让模型自我纠正──
 
-**Layer 3: Application failures.**Một dịch vụ dòng chảy xuống không thể tiếp cận được, kho vector chậm, một màn hình bảo vệ làm một ngoại lệ. Giải pháp: suy thoái đẹp. Nếu bối cảnh RAG không có sẵn, hãy tiếp tục mà không có nó. Nếu bộ nhớ cache xuống, hãy bỏ qua nó. Đừng bao giờ để một hệ thống thứ cấp gây tai nạn dòng chảy chính.
+**第 3 层：应用失败。**Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm: Ưu điểm:
 
-| Failure | Retry? | Fallback | User Impact |
+| 失败 | 重试？ | 回退 | 用户影响 |
 |---------|--------|----------|-------------|
-| API 429 (rate limit) | Yes, with backoff | Queue the request | "Processing, please wait..." |
-| API 500 (server error) | Yes, 3 attempts | Switch to fallback model | Transparent to user |
-| API timeout (>30s) | Yes, 1 attempt | Shorter prompt, smaller model | Slightly lower quality |
-| Malformed output | Yes, with error context | Return raw text | Minor formatting issues |
-| Guardrail block | No | Explain why request was blocked | Clear error message |
-| Vector store down | No retry on vector store | Skip RAG context | Lower quality, still functional |
-| Cache down | No retry on cache | Direct LLM call | Higher latency, higher cost |
+| API 429（限流） | 是，退避 | 请求入队 | “处理中，请稍候……” |
+| API 500（服务器错误） | 是，3 次尝试 | 切换回退模型 | 用户无感 |
+| API 超时（>30s） | 是，1 次尝试 | 更短提示词、更小模型 | 质量略低 |
+| 格式错误输出 | 是，携带错误上下文 | 返回原始文本 | 轻微格式问题 |
+| 护栏阻止 | 否 | 解释阻止原因 | 清晰错误消息 |
+| 向量存储宕机 | 不重试向量存储 | 跳过 RAG 上下文 | 质量下降但仍可用 |
+| 缓存宕机 | 不重试缓存 | 直接调用模型 | 延迟和成本更高 |
 
-**Fallback model chain.**Khi mô hình chính của bạn không có sẵn, rơi qua một chuỗi:
+**回退模型链（Fallback model chain）。**主模型不可用时,沿链回退:
 
 ```
-claude-sonnet-5 -> gpt-4o -> gpt-4o-mini -> cached response -> "Service temporarily unavailable"
+claude-sonnet-5 -> gpt-4o -> gpt-4o-mini -> 缓存响应 -> “服务暂时不可用”
 ```
 
-Mỗi bước đổi chất lượng cho khả năng sẵn có. Người dùng luôn nhận được một cái gì đó.
+Mỗi bước để đổi chất, người dùng luôn có thể nhận được phản hồi.
 
-### Sự quan sát: Những gì cần đo lường
+### 可观测性:测量什么(Observability: Điều gì để đo)
 
-Bạn không thể cải thiện những gì bạn không thể thấy. Mỗi ứng dụng LLM sản xuất cần ba cột của khả năng quan sát.
+Xem không thấy là không thể cải thiện.
 
-**Structured logging.**Mỗi yêu cầu tạo ra một mục nhật ký JSON với: ID yêu cầu, ID người dùng, tên mẫu prompt, mô hình được sử dụng, mã thông báo nhập, mã thông báo đầu ra, độ trễ (ms), hit cache / miss, guardrail pass / fail, cost (USD), và bất kỳ lỗi nào.
+**结构化日志（Structured logging）。**Mỗi yêu cầu tạo ra JSON 日志: yêu cầu ID、 người dùng ID、提示词模板名、所用模型、输入词元、输出词元、延迟(毫秒)、缓存命中/未命中、护通过/失败、成本(美元)及错误──
 
-**Tracing.**Một yêu cầu của người dùng duy nhất chạm vào 5-8 thành phần. OpenTelemetry cho phép bạn xem toàn bộ hành trình: bao lâu việc nhúng đã mất? Có phải là một cache hit?
+**追踪（Tracing）。**单个请求经过5-8组件――OpenTelemetry 追踪显示完整路径: 嵌入耗时多少?缓存命中了吗?模型调用多长?护增加延迟了吗?没有追踪,生产调试只能猜――
 
-**Metrics dashboard.**5 số mà mỗi đội ngũ LLM xem:
+**指标看板（Metrics dashboard）。**Mỗi nhóm mô hình nên quan tâm đến 5 con số:
 
-| Metric | Target | Why |
+| 指标 | 目标 | 原因 |
 |--------|--------|-----|
-| P50 latency | < 2s | Median user experience |
-| P99 latency | < 10s | Tail latency drives churn |
-| Cache hit rate | > 30% | Direct cost savings |
-| Guardrail block rate | < 5% | Too high = false positives annoying users |
-| Cost per request | < $0.01 | Unit economics viability |
+| P50 延迟 | < 2s | 中位用户体验 |
+| P99 延迟 | < 10s | 尾延迟导致流失 |
+| 缓存命中率 | > 30% | 直接节省成本 |
+| 护栏阻止率 | < 5% | 太高表示误报困扰用户 |
+| 每请求成本 | < $0.01 | 单位经济效益可行性 |
 
-### Các yêu cầu thử nghiệm A/B trong sản xuất
+### 生产中的提示词 A/B 测试(A/B Testing Prompts in Production)
 
-Lời yêu cầu của bạn không hoàn thành khi nó hoạt động. Nó hoàn thành khi bạn có dữ liệu chứng minh nó vượt qua các giải pháp khác.
+提示词能工作还未完成, có dữ liệu chứng minh nó tốt hơn là thay thế.
 
-**Shadow mode.**Hãy chạy một lời nhắc mới trên 100% lưu lượng truy cập nhưng chỉ ghi lại kết quả - đừng cho người dùng xem chúng. So sánh các số liệu chất lượng với lời nhắc hiện tại. Không rủi ro người dùng, dữ liệu đầy đủ.
+**影子模式（Shadow mode）。**Trong 100% lưu lượng, chỉ ghi lại kết quả, không hiển thị cho người dùng.
 
-**Percentage rollout.**Đưa 10% lưu lượng truy cập đến lệnh mới, theo dõi số liệu, nếu chất lượng vẫn ổn định, tăng lên 25%, sau đó 50%, sau đó 100%.
+**按比例发布（Percentage rollout）。**Để tăng 10% lưu lượng từ đường đến các thông tin mới, chỉ số giám sát, giữ chất lượng tăng lên đến 25% ∼50% ∼100%; chất lượng giảm ngay lập tức quay lại.
 
 ```mermaid
 graph TD
-    R["Incoming Request"]
+    R["传入请求"]
     H["Hash(user_id) mod 100"]
-    A["Prompt v1 (90%)"]
-    B["Prompt v2 (10%)"]
-    L["Log Both Results"]
+    A["提示词 v1（90%）"]
+    B["提示词 v2（10%）"]
+    L["记录两组结果"]
     
     R --> H
     H -->|0-89| A
@@ -189,98 +189,98 @@ graph TD
     B --> L
 ```
 
-Sử dụng một hash xác định của ID người dùng, chứ không phải lựa chọn ngẫu nhiên. Điều này đảm bảo mỗi người dùng nhận được trải nghiệm nhất quán trên các yêu cầu trong cùng một thí nghiệm.
+Sử dụng ID người dùng tính xác định, chứ không phải chọn lựa ngẫu nhiên, đảm bảo mỗi người dùng trong cùng một thử nghiệm trải nghiệm phù hợp trên yêu cầu.
 
-### Các ví dụ về kiến trúc thực sự
+### Thực tế cấu trúc Example (Dài ví dụ về kiến trúc thực tế)
 
-**Perplexity.**Các truy vấn của người dùng được truy cập. Một công cụ tìm kiếm lấy lại 10-20 trang web. Các trang được chia nhỏ, nhúng và xếp hạng lại. 5 phần đầu trở thành ngữ cảnh RAG. LLM tạo ra câu trả lời với các trích dẫn, được phát trực tiếp. Hai mô hình: một nhanh cho việc tái định nghĩa truy vấn tìm kiếm, một mạnh mẽ cho tổng hợp câu trả lời. ước tính 50M + truy vấn / ngày.
+**Perplexity。**Người dùng truy vấn vào, tìm kiếm công cụ truy vấn 10-20 网页,页面分块、嵌入、重排,前 5块成为RAG 上下文──模型生成带引用答案,实时流式回复──两个模型分别负责快速搜索查询改写和高质量答案综合── ước tính mỗi ngày hơn 50M truy vấn──
 
-**Cursor.**Các tập tin mở, các tập tin xung quanh, các chỉnh sửa gần đây và đầu ra cuối tạo thành bối cảnh. Một router nhanh chóng quyết định: mô hình nhỏ cho tự hoàn thành (Cursor-small, ~20ms), mô hình lớn cho trò chuyện (Claude Sonnet 4.6 / GPT-5, ~3s). Nội dung bị nén mạnh mẽ - chỉ có các phần mã liên quan, không phải toàn bộ các tệp. Các bản nhúng dựa trên mã cung cấp bối cảnh dài hạn. Các chỉnh sửa dự đoán khác nhau, không phải là các tập tin đầy đủ. Sự tích hợp MCP cho phép các công cụ của bên thứ ba kết nối mà không cần thay đổi mã mỗi công cụ.
+**Cursor。**打开文件、周边文件、近期编辑和终端输出组成上下文──提示词路由器决定: tự động bổ sung toàn bộ với mô hình nhỏ ((Cursor-small, about 20ms), Chat with big model(Claude Sonnet 4.6 / GPT-5, about 3s) ⋅上下文强力压缩, chỉ giữ liên quan đến đoạn mã chứ không phải toàn bộ文件; 码库嵌入 cung cấp khoảng cách xa trên 下文──推测编辑流输出差异, nhưng không hoàn chỉnh文件──MCP 集成让第三方工具无需工具改码即可修改.
 
-**ChatGPT.**Plugins, gọi chức năng và máy chủ MCP cho phép mô hình truy cập web, chạy mã, tạo hình ảnh và truy vấn cơ sở dữ liệu. Một lớp định tuyến quyết định khả năng nào để gọi. Khoảnh khắc vẫn tồn tại tùy chọn của người dùng trong các phiên. Hệ thống nhắc là 1.500+ token của các quy tắc hành vi, được lưu trữ trong cache thông qua nhanh chóng. Nhiều mô hình phục vụ các tính năng khác nhau: GPT-5 cho trò chuyện, GPT-Image cho hình ảnh, Whisper cho giọng nói, o4-mini cho lý luận sâu.
+**ChatGPT。**插件、函数调用和 MCP 服务器让模型访问网页、运行代码、生成图像、查询数据库──路由层决定调用哪些能力,记忆跨会话保存用户偏好──系统提示词含1,500多词元行为规则,通过提示词缓存复用──不同模型提供不同功能:GPT-5 聊天、GPT-Image 图像、Whisper 语音、o4-mini 深度推理──
 
-### Tăng quy mô
+### 扩展(Scaling)
 
-| Scale | Architecture | Infra |
+| 规模 | 架构 | 基础设施 |
 |-------|-------------|-------|
-| 0-1K DAU | Single FastAPI server, sync calls | 1 VM, $50/month |
-| 1K-10K DAU | Async FastAPI, semantic cache, queue | 2-4 VMs + Redis, $500/month |
-| 10K-100K DAU | Horizontal scaling, load balancer, async workers | Kubernetes, $5K/month |
-| 100K+ DAU | Multi-region, model routing, dedicated inference | Custom infra, $50K+/month |
+| 0-1K 日活 | 单 FastAPI 服务器、同步调用 | 1 台虚拟机，$50/月 |
+| 1K-10K 日活 | 异步 FastAPI、语义缓存、队列 | 2-4 台虚拟机 + Redis，$500/月 |
+| 10K-100K 日活 | 水平扩展、负载均衡、异步工作器 | Kubernetes，$5K/月 |
+| 100K+ 日活 | 多区域、模型路由、专用推理 | 自定义基础设施，$50K+/月 |
 
-Các mô hình quy mô chính:
+关键扩展模式:
 
-- **Async everywhere.**Đừng bao giờ chặn một thread web server trong một cuộc gọi LLM. Sử dụng `asyncio`và `httpx.AsyncClient`- Tôi không biết.
-- **Queue-based processing.**Đối với các nhiệm vụ không thực thời gian (chương trình tổng kết, phân tích), hãy đẩy đến hàng (Redis, SQS) và xử lý với công nhân.
-- **Connection pooling.**Sử dụng lại các kết nối HTTP cho các nhà cung cấp LLM. Tạo ra một kết nối TLS mới theo yêu cầu thêm 100-200ms.
-- **Horizontal scaling.**Các ứng dụng LLM được kết nối I/O, không phải CPU. Một máy chủ đồng bộ xử lý hơn 100 yêu cầu đồng thời. Các máy chủ quy mô, không phải lõi.
+- **全面异步。**绝不让模型调用阻塞 Web  máy chủ线程,使用 `asyncio`和 `httpx.AsyncClient`
+- **队列处理。**Không thực thời nhiệm vụ (→摘要,分析) 推入队列 (→ Redis, SQS),由工作器处理──返回任务 ID,让客户端轮询──
+- **连接池。**复用提供商 HTTP 连接──每请求新建 TLS 连接会增加100-200ms──
+- **水平扩展。**模型应用受受I/O而非CPU 限制──单异步服务器可处理100多并发请求,应扩大服务器数量,而非核心数──
 
-### Dự báo chi phí
+### 成本预测(Phân tích chi phí)
 
-Trước khi vận chuyển, hãy ước tính chi phí hàng tháng của bạn.
+发布 trước ước tính chi phí hàng tháng, bảng này quyết định mô hình kinh doanh có thể thực hiện không.
 
-| Variable | Value | Source |
+| 变量 | 值 | 来源 |
 |----------|-------|--------|
-| Daily Active Users (DAU) | 10,000 | Analytics |
-| Queries per user per day | 5 | Product analytics |
-| Avg input tokens per query | 1,500 | Measured (system + context + user) |
-| Avg output tokens per query | 400 | Measured |
-| Input price per 1M tokens | $5.00 | OpenAI GPT-5 pricing |
-| Output price per 1M tokens | $15.00 | OpenAI GPT-5 pricing |
-| Cache hit rate | 35% | Measured from cache metrics |
-| Effective daily queries | 32,500 | 50,000 * (1 - 0.35) |
+| 日活用户（DAU） | 10,000 | 分析系统 |
+| 每用户每日查询 | 5 | 产品分析 |
+| 每查询平均输入词元 | 1,500 | 实测（系统 + 上下文 + 用户） |
+| 每查询平均输出词元 | 400 | 实测 |
+| 每百万输入词元价格 | $2.50 | OpenAI GPT-4o 定价 |
+| 每百万输出词元价格 | $10.00 | OpenAI GPT-4o 定价 |
+| 缓存命中率 | 35% | 缓存指标实测 |
+| 每日有效查询 | 32,500 | 50,000 * (1 - 0.35) |
 
-**Monthly LLM cost:**
-- Lập: 32.500 truy vấn/ngày x 1.500 token x 30 ngày / 1M x $2.50 = **$3.656**
-- Kết quả: 32.500 truy vấn/ngày x 400 token x 30 ngày / 1M x $10.00 = **$3.900*
-- ** Tổng số: $7,556/month** (with caching saving ~$4,070/tháng)
+**每月大语言模型成本：**
+- 输入:32,500 查询/天 x 1,500 词元 x 30 天 / 1M x $2.50 = **$3.656**
+- 输出:32,500 查询/天 x 400 词元 x 30 天 / 1M x $10.00 = **$3.900*
+- ** Tổng số:$7,556/月**（缓存节省约 $4,070/月)
 
-Nếu không lưu trữ cache, lưu lượng tương tự sẽ tốn 11.625 USD/tháng. tỷ lệ hit cache 35% tiết kiệm 35% về chi phí LLM. Đó là lý do tại sao bài học 11 tồn tại.
+Không có dự trữ, cùng lưu lượng cần $11,625/月──35%  dự trữ dự trữ trung bình tiết kiệm 35%  mô hình chi phí, đó là lý do tại sao thứ 11 课存在──
 
-### Danh sách kiểm tra việc triển khai
+### 部署清单(Dịch trình kiểm tra triển khai)
 
-15 mặt hàng, không gửi gì cho đến khi kiểm tra mọi hộp.
+15 项, tất cả các 勾选后才能发布.
 
-| # | Item | Category |
+| # | 项目 | 类别 |
 |---|------|----------|
-| 1 | API keys stored in environment variables, not code | Security |
-| 2 | Rate limiting per user (10-50 req/min default) | Protection |
-| 3 | Input guardrails active (prompt injection, PII) | Safety |
-| 4 | Output guardrails active (content filtering, format validation) | Safety |
-| 5 | Semantic cache configured and tested | Cost |
-| 6 | Streaming enabled for all chat endpoints | UX |
-| 7 | Exponential backoff on all LLM API calls | Reliability |
-| 8 | Fallback model chain configured | Reliability |
-| 9 | Structured logging with request IDs | Observability |
-| 10 | Cost tracking per request and per user | Business |
-| 11 | Health check endpoint returning dependency status | Ops |
-| 12 | Max token limits on input and output | Cost/Safety |
-| 13 | Timeout on all external calls (30s default) | Reliability |
-| 14 | CORS configured for production domains only | Security |
-| 15 | Load test with 100 concurrent users passing | Performance |
+| 1 | API 密钥放环境变量，不放代码 | 安全 |
+| 2 | 每用户限流（默认每分钟 10-50 请求） | 保护 |
+| 3 | 输入护栏启用（提示词注入、PII） | 安全 |
+| 4 | 输出护栏启用（内容过滤、格式校验） | 安全 |
+| 5 | 语义缓存已配置并测试 | 成本 |
+| 6 | 所有聊天端点启用流式传输 | 用户体验 |
+| 7 | 所有模型 API 调用指数退避 | 可靠性 |
+| 8 | 回退模型链已配置 | 可靠性 |
+| 9 | 带请求 ID 的结构化日志 | 可观测性 |
+| 10 | 每请求、每用户成本跟踪 | 业务 |
+| 11 | 健康检查端点返回依赖状态 | 运维 |
+| 12 | 输入输出最大词元限制 | 成本/安全 |
+| 13 | 所有外部调用超时（默认 30s） | 可靠性 |
+| 14 | CORS 只配置生产域名 | 安全 |
+| 15 | 通过 100 并发用户负载测试 | 性能 |
 
 ```figure
 l5-prod-app-paths
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-Đây là đá cuối, một tập tin, mỗi thành phần được kết nối với nhau.
+Đó là một dự án tổng thể, một tài liệu kết nối tất cả các thành phần.
 
-Mã xây dựng một dịch vụ LLM sản xuất hoàn chỉnh với:
-- FastAPI máy chủ với kiểm tra sức khỏe và CORS
-- Quản lý mẫu nhanh chóng với phiên bản và thử nghiệm A/B
-- Caching ngữ nghĩa sử dụng sự tương tự cosine trên các nhúng
-- Các dây bảo vệ đầu vào và đầu ra (trúng ngay, PII, an toàn nội dung)
-- Các cuộc gọi LLM mô phỏng với streaming (SSE)
-- Tăng ngược theo hàm số với chuỗi mô hình jitter và fallback
-- Theo dõi chi phí cho mỗi yêu cầu và tổng hợp
-- Việc ghi chép có cấu trúc với ID yêu cầu
-- Việc ghi chép đánh giá để theo dõi chất lượng
+代码构建完整生产服务, bao gồm:
+- 带健康检查和 CORS 的 FastAPI 服务器──
+- 支持版本及 A/B 测试的提示词模板管理──
+- Sử dụng 嵌入余弦相似度的语义缓存──
+- 输入输出护(注入、PII、内容安全)
+- 带流式传输 (SSE) 模拟模型调用 (SSE)
+- 带动的指数退避及回退模型链──
+- Mỗi yêu cầu và tổng chi phí theo dõi:
+- 带请求 ID 的结构化日志──
+- Sử dụng trong đánh giá chất lượng theo dõi.
 
-### Bước 1: Cơ sở hạ tầng cốt lõi
+### 第 1 步: Cấu trúc cơ bản
 
-Cơ sở cấu hình, ghi chép, và cấu trúc dữ liệu mỗi thành phần phụ thuộc vào.
+基础部分: cấu trúc,日志 và tất cả các thành phần phụ thuộc vào cấu trúc dữ liệu.
 
 ```python
 import asyncio
@@ -381,9 +381,9 @@ class CostTracker:
         }
 ```
 
-### Bước 2: Quản lý nhanh chóng
+### 第 2 步:提示词管理(Quản lý nhanh chóng)
 
-Các mẫu yêu cầu được phiên bản với hỗ trợ thử nghiệm A / B. Mỗi mẫu có tên, phiên bản và chuỗi mẫu. Router chọn dựa trên bối cảnh yêu cầu và giao dịch thí nghiệm.
+支持 A/B 测试的版本化提示词模板──每模板名稱、版本和模板字符串,路由器根据请求上下文及实验分组选择──
 
 ```python
 @dataclass
@@ -474,9 +474,9 @@ def select_prompt(template_name, user_id, variables):
     return template, rendered
 ```
 
-### Bước 3: Cache ngữ nghĩa
+### 第 3 步:语义缓存(Semantic Cache)
 
-Cache dựa trên nhúng phù hợp với các truy vấn tương tự về ngữ nghĩa. Hai câu hỏi được phrased khác nhau nhưng có nghĩa là cùng một điều sẽ tấn công bộ nhớ cache.
+基于嵌入式缓存,匹配语义相似查询―― hai từ ngữ khác nhau nhưng có cùng ý nghĩa vấn đề sẽ được dự định缓存――
 
 ```python
 def simple_embedding(text, dim=64):
@@ -557,9 +557,9 @@ class SemanticCache:
         }
 ```
 
-### Bước 4: Đường sắt
+### 第 4 步:护(Guardails)
 
-Việc xác nhận đầu vào bắt được tiêm nhanh và PII trước khi LLM nhìn thấy nó. Việc xác nhận đầu ra bắt được nội dung không an toàn trước khi người dùng nhìn thấy nó. Hai bức tường. Không gì đi qua không kiểm tra.
+输入校验在模型看前捕获注入与PII;输出校验在用户看前捕获不安全内容──两道墙,所有内容都经过检查──
 
 ```python
 INJECTION_PATTERNS = [
@@ -632,9 +632,9 @@ def check_output_guardrails(text):
     return GuardrailResult(passed=True)
 ```
 
-### Bước 5: Người gọi LLM với Retry và Streaming
+### 第 5 步:支持重试和流式传输的模型调用器(LLM Caller với Retry và Streaming)
 
-- Cụ thể, các hệ thống này có thể được sử dụng để tạo ra các hệ thống liên kết.
+核心模型接口:失败时带动指数退避,沿模型链回退,支持逐词元流式传输──
 
 ```python
 def estimate_tokens(text):
@@ -734,9 +734,9 @@ async def stream_response(text):
         await asyncio.sleep(random.uniform(0.02, 0.08))
 ```
 
-### Bước 6: Đường ống xin
+### 第 6 步:请求流水线 (Pháp ống dẫn yêu cầu)
 
-Người tổ chức. lấy yêu cầu của người dùng, chạy nó qua mọi thành phần, và trả lại một kết quả có cấu trúc.
+编排器 nhận yêu cầu của người dùng ban đầu, để nó đi qua từng thành phần, trả lại kết quả cấu trúc.
 
 ```python
 class ProductionLLMService:
@@ -901,7 +901,7 @@ class ProductionLLMService:
         }
 ```
 
-### Bước 7: chạy toàn bộ Demo
+### 第7 步:运行完整演示(Run toàn bộ Demo)
 
 ```python
 async def run_production_demo():
@@ -1016,11 +1016,11 @@ if __name__ == "__main__":
     main()
 ```
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-### FastAPI Server (Tổ dụng sản xuất)
+### FastAPI 服务器(生产部署,Tổ chức sản xuất)
 
-Demo trên chạy như một kịch bản. Để sản xuất, gói nó trong FastAPI với các điểm cuối thích hợp.
+Bài trước được trình bày dưới dạng kịch bản:
 
 ```python
 # from fastapi import FastAPI, HTTPException
@@ -1072,11 +1072,11 @@ Demo trên chạy như một kịch bản. Để sản xuất, gói nó trong Fa
 #     uvicorn.run(app, host="0.0.0.0", port=8000)
 ```
 
-Để chạy như một máy chủ thực sự, uncomment và cài đặt phụ thuộc: `pip install fastapi uvicorn`- Đúng rồi .`http://localhost:8000/docs`cho các tài liệu API tự động tạo ra.
+Để hoạt động như một máy chủ thực tế,取消注释并安装依赖:`pip install fastapi uvicorn`❖ truy cập `http://localhost:8000/docs`Xem tự động tạo API 文档
 
-### Sự tích hợp API thực sự
+### 真实 API 集成(Tích hợp thực tế API)
 
-Thay thế các cuộc gọi LLM giả lập bằng các SDK thực tế của nhà cung cấp.
+用真实提供商 SDK 替换模拟模型调用──
 
 ```python
 # import openai
@@ -1107,7 +1107,7 @@ Thay thế các cuộc gọi LLM giả lập bằng các SDK thực tế của n
 #             yield text
 ```
 
-### Việc triển khai Docker
+### Docker 部署
 
 ```dockerfile
 # FROM python:3.12-slim
@@ -1119,51 +1119,51 @@ Thay thế các cuộc gọi LLM giả lập bằng các SDK thực tế của n
 # CMD ["uvicorn", "production_app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]
 ```
 
-Bốn nhân viên. Mỗi người xử lý I/O không đồng bộ. Một hộp đơn với 4 nhân viên phục vụ 400 + yêu cầu LLM đồng thời bởi vì tất cả họ đang chờ trên mạng I/O, không phải CPU.
+Có bốn quá trình làm việc, mỗi quá trình xử lý khác nhau I/O. Một quá trình có thể phục vụ 400多并发模型请求, vì chúng đều trong mạng I/O, chứ không phải CPU.
 
-## Chuyển nó
+## 交付产物(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-architecture-reviewer.md`-- một lời nhắc tái sử dụng xem xét kiến trúc của bất kỳ ứng dụng LLM nào so với danh sách kiểm tra sản xuất. Cho nó một mô tả về hệ thống của bạn và nó sẽ trả lại một phân tích khoảng trống.
+本课产 出 `outputs/prompt-architecture-reviewer.md`,可复用提示词,对照生产清单审查任意模型应用架构――提供系统描述, nó trả về phân tích chênh lệch――
 
-Nó cũng sản xuất `outputs/skill-production-checklist.md`-- một khung quyết định để vận chuyển các ứng dụng LLM đến sản xuất, bao gồm mọi thành phần từ bài học này với ngưỡng cụ thể và tiêu chí vượt qua / thất bại.
+Còn sản xuất`outputs/skill-production-checklist.md`, để sản xuất các khung quyết định phát hành, bao gồm tất cả các thành phần của bài học này, cho các giá trị cụ thể và thông qua/ thất bại tiêu chuẩn.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Add RAG integration.**Xây dựng một cửa hàng vector đơn giản trong bộ nhớ với 20 tài liệu. Khi mẫu là `rag_answer`, nhúng truy vấn, tìm 3 tài liệu tương tự nhất, và tiêm chúng như ngữ cảnh. đo lường cách chất lượng phản ứng thay đổi với và không có ngữ cảnh RAG. Theo dõi thời gian trễ truy xuất riêng biệt với thời gian trễ LLM.
+1. **加入 RAG 集成。**构建含 20 文档的简单内存向量存储──模板为 `rag_answer`时嵌入查询, tìm thấy 3 篇文档最相似并注入上下文──测量有没有RAG 上下文时响应质量变化,分别跟踪检索和模型延迟──
 
-2. **Implement real function calling.**Thêm một sổ đăng ký công cụ (từ Bài học 09) vào dịch vụ. Khi một người dùng hỏi một câu hỏi đòi hỏi dữ liệu bên ngoài (giải thời tiết, tính toán, tìm kiếm), đường ống dẫn phải phát hiện điều này, thực thi công cụ, và bao gồm kết quả trong lời nhắc. Thêm một `tools_used`trường để phản ứng.
+2. **实现真实函数调用。**向服务添加第 9 课工具注册表. 问题用户需要外部数据. 时,流水线应检测. 执行工具. 把结果加入提示词. 响应添加.`tools_used`字段。
 
-3. **Build a cost alerting system.**Theo dõi chi phí cho mỗi người dùng mỗi ngày. Khi một người dùng vượt quá $0.50/day, switch them to `gpt-4o-mini`. When total daily cost exceeds $100, kích hoạt chế độ khẩn cấp: chỉ trả lời cache cho các truy vấn lặp đi lặp lại, `gpt-4o-mini`cho tất cả mọi thứ khác, từ chối yêu cầu trên 2.000 mã thông báo nhập.
+3. **构建成本告警系统。**Theo dõi mỗi người dùng chi phí hàng ngày, hơn $0.50/天则切换为 `gpt-4o-mini`。日总成本超过 $100 时启动应急模式:重复查询 chỉ dùng缓存, còn lại dùng `gpt-4o-mini`, từ chối hơn 2.000 输入词元的请求――用模拟流量增增测――
 
-4. **Implement prompt versioning with rollback.**Cung cấp tất cả các phiên bản nhanh với dấu thời gian. Thêm một điểm cuối cho thấy các métrics chất lượng (trễ, xếp hạng người dùng, tỷ lệ lỗi) cho mỗi phiên bản nhanh. Thực hiện tự động quay lại: nếu phiên bản nhanh mới có tỷ lệ lỗi 2x so với phiên bản trước trên 100 yêu cầu, tự động quay lại.
+4. **实现带回滚的提示词版本管理。**保存所有版本及时间,添加按版本显示质量指标(延迟、用户评分、误率) 的端点──实现自动回滚:100 请内,新版错误率达到旧版两倍就自动恢复旧版──
 
-5. **Add OpenTelemetry tracing.**Công cụ mỗi thành phần (hướng khoá, kiểm tra guardrail, LLM call, tính toán chi phí) như một khoảng thời gian riêng biệt. Mỗi khoảng thời gian ghi lại thời gian của nó. Xuất khẩu dấu vết đến máy điều khiển. Hình bày toàn bộ dấu vết cho một yêu cầu duy nhất, với đóng góp của mỗi thành phần cho thời gian trễ tổng thể hiển thị.
+5. **添加 OpenTelemetry 追踪。**Để phân tích các bộ phận (để ghi lại các yêu cầu và kết quả của các yêu cầu), hãy ghi lại các yêu cầu và kết quả của mỗi bộ phận cho sự chậm trễ tổng thể.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| API Gateway | "The frontend" | The entry point that handles authentication, rate limiting, CORS, and request routing before any LLM logic runs |
-| Prompt Router | "Template selector" | Logic that picks the right prompt template based on request type, A/B experiment assignment, and user context |
-| Semantic Cache | "Smart cache" | A cache keyed by embedding similarity rather than exact string match -- two differently-phrased identical questions return the same cached response |
-| SSE (Server-Sent Events) | "Streaming" | A unidirectional HTTP protocol where the server pushes events to the client -- used by OpenAI, Anthropic, and Google for token-by-token delivery |
-| Exponential Backoff | "Retry logic" | Waiting 1s, 2s, 4s, 8s between retries (doubling each time) with random jitter to prevent all clients retrying simultaneously |
-| Fallback Chain | "Model cascade" | An ordered list of models tried in sequence -- when the primary fails, fall through to cheaper or more available alternatives |
-| Graceful Degradation | "Partial failure handling" | When a secondary component fails (cache, RAG, guardrails), the system continues with reduced functionality rather than crashing |
-| Cost Per Request | "Unit economics" | The total LLM spend (input tokens + output tokens at model pricing) for a single user request -- the number that determines if your business model works |
-| Shadow Mode | "Dark launch" | Running a new prompt or model on real traffic but only logging results, not showing them to users -- risk-free A/B testing |
-| Health Check | "Readiness probe" | An endpoint that returns the status of all dependencies (cache, LLM availability, guardrails) -- used by load balancers and Kubernetes to route traffic |
+| API 网关（API Gateway） | “前端” | 模型逻辑运行前处理认证、限流、CORS 及请求路由的入口 |
+| 提示词路由器（Prompt Router） | “模板选择器” | 根据请求类型、A/B 实验分组、用户上下文选择模板的逻辑 |
+| 语义缓存（Semantic Cache） | “智能缓存” | 以嵌入相似度而非精确字符串匹配为键；措辞不同的同一问题返回相同缓存响应 |
+| 服务器发送事件（SSE，Server-Sent Events） | “流式传输” | 服务器向客户端推送事件的单向 HTTP 协议，OpenAI、Anthropic、Google 用它逐词元传输 |
+| 指数退避（Exponential Backoff） | “重试逻辑” | 重试间等待 1s、2s、4s、8s，每次翻倍并加随机抖动，防止所有客户端同时重试 |
+| 回退链（Fallback Chain） | “模型级联” | 按顺序尝试的模型列表，主模型失败就转向更便宜或可用性更高的替代者 |
+| 平滑降级（Graceful Degradation） | “部分失败处理” | 辅助组件（缓存、RAG、护栏）失败时，以减少的功能继续而非崩溃 |
+| 每请求成本（Cost Per Request） | “单位经济效益” | 单用户请求的模型总费用（按模型价格计算输入 + 输出词元），决定商业模式是否可行 |
+| 影子模式（Shadow Mode） | “暗发布” | 在真实流量上运行新提示词或模型，只记录结果不给用户看，无风险 A/B 测试 |
+| 健康检查（Health Check） | “就绪探针” | 返回全部依赖（缓存、模型可用性、护栏）状态的端点，供负载均衡器和 Kubernetes 路由流量 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [FastAPI Documentation](https://fastapi.tiangolo.com/)-- khung Python không đồng bộ được sử dụng trong bài học này, với truyền hình SSE bản địa và các tài liệu OpenAPI tự động
-- [OpenAI Production Best Practices](https://platform.openai.com/docs/guides/production-best-practices)-- giới hạn tỷ lệ, xử lý lỗi và hướng dẫn quy mô từ nhà cung cấp API LLM lớn nhất
-- [Anthropic API Reference](https://docs.anthropic.com/en/api/messages-streaming)-- thông tin thực hiện trực tuyến cho Claude, bao gồm các sự kiện được máy chủ gửi và việc sử dụng công cụ trong quá trình trực tuyến
-- [OpenTelemetry Python SDK](https://opentelemetry.io/docs/languages/python/)-- tiêu chuẩn cho việc theo dõi phân tán, được sử dụng để thiết bị cho mọi thành phần của một đường ống LLM
-- [Semantic Caching with GPTCache](https://github.com/zilliztech/GPTCache)-- sản xuất thư viện lưu trữ ngữ nghĩa mà thực hiện các khái niệm từ bài học này trên quy mô
-- [Hamel Husain, "Your AI Product Needs Evals"](https://hamel.dev/blog/posts/evals/)-- hướng dẫn cuối cùng về phát triển dựa trên đánh giá cho các ứng dụng LLM, bổ sung cho thành phần đánh giá trong đáy cuối này
-- [Eugene Yan, "Patterns for Building LLM-based Systems"](https://eugeneyan.com/writing/llm-patterns/)-- các mô hình kiến trúc (các bộ phận bảo vệ, RAG, lưu trữ trước mặt, định tuyến) được nhìn thấy trong các triển khai LLM sản xuất tại các công ty công nghệ lớn
-- [vLLM documentation](https://docs.vllm.ai/)-- PagedAttention-based serving: lớp suy luận tự lưu trữ mặc định được sử dụng dưới đá cuối FastAPI trong bài học này.
-- [Hugging Face TGI](https://huggingface.co/docs/text-generation-inference/index)-- Text Generation Inference: máy chủ rỉ với batching liên tục, Flash Attention, và giải mã dự đoán Medusa; sự thay thế HF-môi trường cho vLLM.
-- [NVIDIA TensorRT-LLM documentation](https://nvidia.github.io/TensorRT-LLM/)-- con đường đầu ra cao nhất trên phần cứng NVIDIA; định lượng, phân phối hàng trong chuyến bay, và các lõi FP8 cho triển khai doanh nghiệp.
-- [Hamel Husain -- Optimizing Latency: TGI vs vLLM vs CTranslate2 vs mlc](https://hamel.dev/notes/llm/inference/03_inference.html)-- so sánh thông qua và độ trễ trong các khung dịch vụ chính.
+- [FastAPI 文档](https://fastapi.tiangolo.com/): 本课使用的异步 Python 框架,具有原生 SSE 流和自动 OpenAPI 文档──
+- [OpenAI 生产最佳实践](https://platform.openai.com/docs/guides/production-best-practices): mô hình lớn nhất API cung cấp giới hạn dòng chảy, xử lý sai lầm và mở rộng hướng dẫn.
+- [Anthropic API 参考](https://docs.anthropic.com/en/api/messages-streaming):Claude 流式实现细节, bao gồm các công cụ trong thời gian sử dụng của máy chủ gửi sự kiện và流式.
+- [OpenTelemetry Python SDK](https://opentelemetry.io/docs/languages/python/): tiêu chuẩn theo dõi phân tán, được sử dụng cho các bộ phận của dòng nước
+- [使用 GPTCache 的语义缓存](https://github.com/zilliztech/GPTCache): quy mô thực hiện khái niệm này
+- [Hamel Husain，《你的 AI 产品需要评估（Your AI Product Needs Evals）》](https://hamel.dev/blog/posts/evals/): mô hình ứng dụng đánh giá thúc đẩy phát triển quyền lực hướng dẫn, bổ sung
+- [Eugene Yan，《构建大语言模型系统的模式（Patterns for Building LLM-based Systems）》](https://eugeneyan.com/writing/llm-patterns/): Các công ty công nghệ lớn sản xuất triển khai trong các cơ sở xây dựng
+- [vLLM 文档](https://docs.vllm.ai/): dựa trên PagedAttention's dịch vụ,本课 FastAPI 综合项目下默认自托管推理层――
+- [Hugging Face TGI](https://huggingface.co/docs/text-generation-inference/index): Text Generation Inference, có sẵn liên tục xử lý批处理, Flash Attention, Medusa 推测解码的 Rust 服务器, là HF nguyên thủy vLLM 替代方案,
+- [NVIDIA TensorRT-LLM 文档](https://nvidia.github.io/TensorRT-LLM/)NVIDIA  Khối đường dung lượng cao nhất trên phần cứng, cung cấp quy mô, xử lý trong loạt và FP8 内核
+- [Hamel Husain：优化延迟，TGI、vLLM、CTranslate2 与 mlc 对比](https://hamel.dev/notes/llm/inference/03_inference.html): cơ cấu dịch vụ chính:

@@ -1,64 +1,64 @@
-# Chọi chức năng & Sử dụng công cụ
+# 函数调用与工具使用(Tác dụng gọi và sử dụng công cụ)
 
-> LLM không thể làm gì cả. Chúng tạo ra tin nhắn. Đó là toàn bộ khả năng. Họ không thể kiểm tra thời tiết, truy vấn cơ sở dữ liệu, gửi email, chạy mã hoặc đọc tập tin. Mỗi "hội nhân tạo AI" mà bạn đã từng thấy là một LLM tạo ra JSON cho biết hàm nào để gọi -- và sau đó mã của bạn thực sự gọi nó. Mô hình là não. Công cụ là tay. Vị trí gọi là hệ thần kinh kết nối chúng.
+> Các mô hình ngôn ngữ lớn không thể thực hiện bất kỳ hoạt động thực tế nào. Chúng tạo văn bản, đó là toàn bộ năng lực. Chúng không thể xem thời tiết, truy vấn cơ sở dữ liệu, gửi thư, chạy mã hoặc đọc các tập tin.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11 Lesson 03 (Structured Outputs)
-**Time:** ~75 minutes
-**Related:**Giai đoạn 11 · 14 (Mô hình Context Protocol)  khi một công cụ được chia sẻ giữa các máy chủ, tốt nghiệp từ việc gọi hàm inline đến máy chủ MCP. Bài học này bao gồm trường hợp inline; MCP bao gồm trường hợp giao thức.
+**Prerequisites:** 阶段 11 第 03 课（结构化输出）
+**Time:** 约 75 分钟
+**相关内容（Related）：**阶段 11 · 14(模型上下文协议): Khi các công cụ cần được chia sẻ giữa các chủ nhà, từ trong liên kết chức năng调用 nâng cấp đến MCP 服务器。 本课讲内联场景,MCP 讲协议场景。
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện một vòng gọi hàm: xác định các sơ đồ công cụ, phân tích JSON gọi công cụ của mô hình, thực thi các hàm và trả lại kết quả
-- Các quy trình thiết kế công cụ với mô tả rõ ràng và các tham số được đánh dấu mà mô hình có thể sử dụng một cách đáng tin cậy
-- Xây dựng một vòng lặp đại lý nhiều vòng nối liên kết nhiều hàm gọi để trả lời các truy vấn phức tạp
-- Chức năng xử lý gọi các trường hợp cạnh: gọi công cụ song song, lây lan lỗi và ngăn chặn vòng lặp công cụ vô hạn
+- 实现函数调用循环:定义工具模式、解析模型的工具调用 JSON、执行函数并返回结果──
+- 设计描述清晰、参数类型明确的工具模式,让模型可靠调用──
+- Xây dựng nhiều vòng vòng thông minh, liên kết nhiều hàm调用 để trả lời các câu hỏi phức tạp.
+- 处理函数调用边界情况:并行工具调用、错误传播及防止无限工具循环──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn xây dựng một chatbot. Người dùng hỏi: "Thời tiết ở Tokyo là gì bây giờ?"
+Bạn xây dựng một máy trò chuyện. Người dùng hỏi: 东京现在天气如何?
 
-Mô hình trả lời: "Tôi không có quyền truy cập vào dữ liệu thời tiết theo thời gian thực, nhưng dựa trên mùa, Tokyo có thể là khoảng 15 độ C... "
+模型回答:我无法访问实时天气数据, nhưng theo mùa,东京 có thể ở 15 摄氏度左右......
 
-Đó là một ảo giác mặc một bản báo cáo không chịu trách nhiệm. mô hình không biết thời tiết. nó sẽ không bao giờ. thời tiết thay đổi mỗi giờ. dữ liệu đào tạo của mô hình là vài tháng tuổi.
+Đó là một ảo giác của mô hình không biết thời tiết, cũng không bao giờ tự biết. Thời tiết thay đổi mỗi giờ, dữ liệu đào tạo của mô hình là vài tháng trước.
 
-Câu trả lời chính xác đòi hỏi phải gọi API OpenWeatherMap, lấy nhiệt độ hiện tại và trả lại số thực. Mô hình không thể gọi API. Mã của bạn có thể. Phần thiếu sót: một giao thức có cấu trúc cho phép mô hình nói "Tôi cần gọi API thời tiết với các lập luận này" và cho phép mã của bạn thực hiện nó và đưa kết quả trở lại.
+Câu trả lời chính xác cần phải điều chỉnh OpenWeatherMap API, lấy hiện tại气温并返回真实数字──模型不能调用API,你的代码可以──缺少的是一种结构化协议,让模型表达我需要使用这些参数调用天气API,再让代码执行并反结果──
 
-Đây là gọi hàm. mô hình sẽ đưa ra JSON cấu trúc mô tả hàm nào để gọi với các lập luận nào. Ứng dụng của bạn thực hiện hàm. Kết quả sẽ quay lại cuộc trò chuyện. mô hình sử dụng kết quả để tạo ra câu trả lời cuối cùng của nó.
+Đây là hàm调用 (FUNCTION CALL) 模型输出结构化 JSON, mô tả调用哪个函数、使用什么参数──应用执行函数,把结果放回对话,模型使用结果生成最终答案──
 
-Không có chức năng gọi, LLM là các ensiklopedia.
+Không có hàm调用, mô hình ngôn ngữ lớn chỉ là một tập thể; có nó, mô hình có thể trở thành một thể thông minh.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Phương pháp gọi vòng lặp
+### 函数调用循环(The Function Calling Loop)
 
-Mỗi tương tác sử dụng công cụ theo cùng vòng lặp 5 bước.
+Mỗi lần sử dụng giao dịch đều theo cùng một vòng 5 bước.
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant A as Application
-    participant M as Model
-    participant T as Tool
+    participant U as 用户
+    participant A as 应用
+    participant M as 模型
+    participant T as 工具
 
-    U->>A: "What's the weather in Tokyo?"
-    A->>M: messages + tool definitions
+    U->>A: “东京天气如何？”
+    A->>M: 消息 + 工具定义
     M->>A: tool_call: get_weather(city="Tokyo")
-    A->>T: Execute get_weather("Tokyo")
+    A->>T: 执行 get_weather("Tokyo")
     T->>A: {"temp": 18, "condition": "cloudy"}
-    A->>M: tool_result + conversation
-    M->>A: "It's 18C and cloudy in Tokyo."
-    A->>U: Final response
+    A->>M: tool_result + 对话
+    M->>A: “东京 18°C，多云。”
+    A->>U: 最终回复
 ```
 
-Bước 1: người dùng gửi tin nhắn. Bước 2: mô hình nhận được thông điệp cùng với các định nghĩa công cụ (Tình đồ JSON mô tả các chức năng có sẵn). Bước 3: thay vì trả lời bằng văn bản, mô hình sẽ đưa ra một cuộc gọi công cụ -- một đối tượng JSON có cấu trúc với tên và lập luận của hàm. Bước 4: mã của bạn thực hiện chức năng và ghi lại kết quả. Bước 5: kết quả trở lại mô hình, mà bây giờ có dữ liệu thực để tạo ra câu trả lời cuối cùng của nó.
+第1 步:用户发送消息──第二 步:模型接收消息及工具定义(描述可用函数的 JSON Schema)──第三 步:模型不直接回复文本,而是输出工具调用,即包含函数名和参数的结构化 JSON对象──第四 步:代码执行函数并捕获结果──第5 步:结果传回模型,模型根据此使用真实数据生成最终答案──
 
-Mô hình không bao giờ thực hiện bất cứ điều gì, nó chỉ quyết định cái gì để gọi và bằng những lập luận nào.
+Mô hình không thực hiện hoạt động thực tế, chỉ quyết định điều gì, sử dụng những yếu tố nào.
 
-### Các định nghĩa công cụ: Hợp đồng JSON Schema
+### 工具定义:JSON Schema 契约(Tài thuật dụng cụ: Hợp đồng JSON Schema)
 
-Mỗi công cụ được định nghĩa bởi một JSON Schema cho mô hình biết chức năng làm gì, nó cần những lập luận nào và những loại lập luận đó phải là gì.
+Mỗi công cụ thông qua JSON Schema  định nghĩa, cho biết các hàm mô hình làm gì  chấp nhận các tham số nào và các tham số phải là loại nào 
 
 ```json
 {
@@ -85,34 +85,34 @@ Mỗi công cụ được định nghĩa bởi một JSON Schema cho mô hình b
 }
 ```
 
-- `description`Các trường hợp quan trọng. mô hình đọc chúng để quyết định khi nào và làm thế nào để sử dụng công cụ. Một mô tả mơ hồ như "được thời tiết" tạo ra sự lựa chọn công cụ tồi tệ hơn "Được thời tiết hiện tại cho một thành phố.
+`description`字段至关重要──模型阅读它来判断何时以及如何使用工具──获取天气这样的模糊描述,工具选择效果不如获取城市当前天气,回归摄氏度温度和天气状况──描述本身就是用于工具选择的提示词──
 
-### So sánh nhà cung cấp
+### 提供商比较(So sánh nhà cung cấp)
 
-Mỗi nhà cung cấp chính hỗ trợ gọi chức năng, nhưng bề mặt API khác nhau.
+Các nhà cung cấp chính đều hỗ trợ các chức năng调用, nhưng các giao diện API khác nhau.
 
-| Provider | API Parameter | Tool Call Format | Parallel Calls | Forced Calling |
+| 提供商 | API 参数 | 工具调用格式 | 并行调用 | 强制调用 |
 |----------|--------------|-----------------|---------------|----------------|
-| OpenAI (GPT-5, o4) | `tools` | `tool_calls[].function` | Yes (multiple per turn) | `tool_choice="required"` |
-| Anthropic (Claude 4.6/4.7) | `tools` | `content[].type="tool_use"` | Yes (multiple blocks) | `tool_choice={"type":"any"}` |
-| Google (Gemini 3) | `function_declarations` | `functionCall` | Yes | `function_calling_config` |
-| Open-weight (Llama 4, Qwen3, DeepSeek-V3) | Native `tools` on Llama 4; Hermes or ChatML on others | Mixed | Model-dependent | Prompt-based or `tool_choice` if supported |
+| OpenAI（GPT-5、o4） | `tools` | `tool_calls[].function` | 是（每轮多个） | `tool_choice="required"` |
+| Anthropic（Claude 4.6/4.7） | `tools` | `content[].type="tool_use"` | 是（多个内容块） | `tool_choice={"type":"any"}` |
+| Google（Gemini 3） | `function_declarations` | `functionCall` | 是 | `function_calling_config` |
+| 开放权重（Llama 4、Qwen3、DeepSeek-V3） | Llama 4 原生 `tools`；其他使用 Hermes 或 ChatML | 混合 | 取决于模型 | 基于提示词，或使用支持的 `tool_choice` |
 
-Đến năm 2026, ba nhà cung cấp đóng cửa đã hội tụ vào các định dạng dựa trên JSON-Schema gần giống hệt nhau.`tools`trường phù hợp với hình dạng của OpenAI. Open-weight fine-tunes vẫn khác nhau  định dạng Hermes (NousResearch) là phổ biến nhất cho các phần mềm fine-tune của bên thứ ba. Đối với các công cụ chia sẻ trên các máy chủ, hãy ưu tiên MCP (Phase 11 · 14) hơn việc gọi hàm trực tuyến  máy chủ là giống nhau cho tất cả chúng.
+Đến năm 2026, ba nhà cung cấp nguồn đóng đã có xu hướng gần giống nhau JSON Schema format.`tools`字段──开放权重微调模型仍存在差异,第三方微调最常用 Hermes 格式(NousResearch)──跨宿主共享工具时,优先选择 MCP(阶段 11 · 14) 而非内联函数调用,所有宿主可使用同一个服务器──
 
-### Chọn công cụ: tự động, yêu cầu, cụ thể
+### 工具选择:自动、必选与指定(Sử dụng cụ: tự động, yêu cầu, cụ thể)
 
-Bạn kiểm soát khi mô hình sử dụng công cụ.
+Bạn có thể kiểm soát mô hình khi sử dụng công cụ.
 
-**Auto**(đặc định): mô hình quyết định gọi một công cụ hay trả lời trực tiếp. "Điều gì là 2 + 2?" -- trả lời trực tiếp. "Điều gì là thời tiết?" -- gọi công cụ.
+**自动（Auto）**(默认):模型自决定调用工具还是直接回复──2+2 等于几?会直接回答;天气如何?会调用工具──
 
-**Required**: mô hình phải gọi ít nhất một công cụ. Sử dụng nó khi bạn biết ý định của người dùng đòi hỏi một công cụ. ngăn chặn mô hình đoán thay vì tìm kiếm dữ liệu thực.
+**必选（Required）**Mô hình phải ít nhất sử dụng một công cụ.
 
-**Specific function**: buộc mô hình gọi một hàm cụ thể. `tool_choice={"type":"function", "function": {"name": "get_weather"}}`sử dụng điều này để định tuyến -- khi logic dòng lên đã xác định công cụ cần thiết.
+**指定函数（Specific function）**:强制模型调用特定函数──`tool_choice={"type":"function", "function": {"name": "get_weather"}}`Bảo đảm bất kể nội dung truy vấn được sử dụng như thế nào.
 
-### Hướng gọi hàm song song
+### 并行函数调用(Cần gọi hàm song song)
 
-GPT-4o và Claude có thể gọi nhiều chức năng trong một lượt. Một người dùng hỏi: "Thời tiết ở Tokyo và New York là gì?" mô hình phát ra hai cuộc gọi công cụ cùng một lúc:
+GPT-4o 和 Claude 能在一轮中调调多函数──用户问:东京和纽约天气如何?模型会同时输出两个调用工具:
 
 ```json
 [
@@ -121,37 +121,37 @@ GPT-4o và Claude có thể gọi nhiều chức năng trong một lượt. Mộ
 ]
 ```
 
-Mã của bạn thực hiện cả hai (hiện lý cùng lúc), trả lại cả hai kết quả, và mô hình tổng hợp một phản ứng duy nhất. Điều này cắt giảm đi lại từ 2 đến 1. Đối với các đại lý với 5-10 cuộc gọi công cụ mỗi truy vấn, cuộc gọi song song giảm độ trễ 60-80%.
+代码执行两调调 (最好并发执行), trả lại hai kết quả,模型再综合一条回复――
 
-### Các kết quả được cấu trúc so với việc gọi chức năng
+### 结构化输出与函数调用(Structured Outputs vs Function Calling)
 
-Bài học 03 bao gồm các kết quả cấu trúc. gọi hàm sử dụng cùng một máy tính JSON Schema, nhưng với mục đích khác.
+Chương 03 课介绍了结构化输出.
 
-**Structured outputs**: buộc mô hình để tạo ra dữ liệu trong một hình dạng cụ thể.`{name, price, in_stock}`- Tôi không biết.
+**结构化输出（Structured outputs）**: Mô hình bắt buộc theo cấu trúc tạo dữ liệu, đầu ra là sản phẩm cuối cùng. Ví dụ, từ văn bản lấy thông tin sản phẩm`{name, price, in_stock}`
 
-**Function calling**: mô hình tuyên bố ý định thực hiện một hành động.`get_weather(city="Tokyo")`-- mô hình đang yêu cầu hành động, không tạo ra câu trả lời cuối cùng.
+**函数调用（Function calling）**Mô hình tuyên bố thực hiện một ý định của một hoạt động, xuất chỉ là bước trung gian.`get_weather(city="Tokyo")`, mô hình là yêu cầu hoạt động, chứ không phải tạo ra câu trả lời cuối cùng.
 
-Sử dụng các đầu ra được cấu trúc khi bạn muốn khai thác dữ liệu. Sử dụng gọi hàm khi bạn muốn mô hình tương tác với các hệ thống bên ngoài.
+需要数据提取时使用结构化输出;需要模型与外部系统交互时使用函数调用.
 
-### An ninh: Quy tắc không thể thương lượng
+### 安全:不可妥协的规则 (Điều lệ an ninh: Các quy tắc không thể đàm phán)
 
-Đơn vị gọi hàm là khả năng nguy hiểm nhất mà bạn có thể cung cấp cho một LLM. Mô hình chọn điều gì để thực hiện. Nếu bộ công cụ của bạn bao gồm các truy vấn cơ sở dữ liệu, mô hình xây dựng các truy vấn. Nếu nó bao gồm các lệnh shell, mô hình viết chúng.
+函数调用是能赋予大语言模型的最危险能力──模型决定执行什么:工具集中若有数据库查询,模型就会构建查询;若有 shell 命令,模型就会编写命令──
 
-**Rule 1: Never pass model-generated SQL directly to a database.**Mô hình có thể và sẽ tạo ra bảng DROP, tiêm UNION hoặc truy vấn trả lại mỗi hàng. Luôn định nghĩa. Luôn xác nhận. Luôn sử dụng danh sách các hoạt động.
+**规则 1：绝不把模型生成的 SQL 直接传给数据库。**模型能够而且会生成 DROP TABLE、UNION 注入或返回所有人的查询──始终参数化、始终校验、始终使用操作允许列表──
 
-**Rule 2: Allowlist functions.**Mô hình chỉ có thể gọi các chức năng bạn xác định rõ ràng. Không bao giờ xây dựng công cụ chung "hãy thực hiện bất kỳ chức năng nào theo tên". Nếu bạn có 50 chức năng nội bộ, chỉ phơi bày 5 người dùng cần.
+**规则 2：为函数设置允许列表。**模型 chỉ có thể调用您显式定义的函数──绝不构建通用按名称执行任意函数工具──若有50函数内部,只暴露用户需要的5函数──
 
-**Rule 3: Validate arguments.**Mô hình có thể vượt qua tên thành phố của `"; DROP TABLE users; --"`. Thiết lập tất cả các lập luận chống lại các loại, phạm vi và định dạng dự kiến trước khi thực hiện.
+**规则 3：校验参数。**模型可能传入城市名 `"; DROP TABLE users; --"` thực hiện trước, theo dự kiến loại  phạm vi và hình thức của các trường học
 
-**Rule 4: Sanitize tool results.**Nếu một công cụ trả về dữ liệu nhạy cảm (phím API, PII, lỗi nội bộ), hãy lọc nó trước khi gửi nó trở lại mô hình.
+**规则 4：清理工具结果。**工具若返回敏感数据(API 密钥、个人身份信息 PII、内部错误),应在回传模型前过──模型会在回复中逐字包含工具结果──
 
-**Rule 5: Rate limit tool calls.**Một mô hình trong vòng lặp có thể gọi các công cụ hàng trăm lần. Đặt tối đa (10-20 cuộc gọi cho mỗi cuộc trò chuyện là hợp lý).
+**规则 5：限制工具调用频率。**Mô hình trong vòng có thể调用工具数百次──设置上限──每段对话 10-20次比合理),打断无限循环──
 
-### Việc xử lý lỗi
+### 错误处理(Sự xử lý lỗi)
 
-Các công cụ thất bại, API bị lỗi, cơ sở dữ liệu bị lỗi, các tập tin không tồn tại, mô hình cần biết khi nào một công cụ thất bại và tại sao.
+工具会失败, API会超时,数据库会机,文件可能不存在――模型需要知道工具何时失败以及为什么失败――
 
-Trả lỗi như kết quả công cụ có cấu trúc, không phải ngoại lệ:
+Trong kết quả của công cụ cấu trúc thay vì lỗi trả lại bất thường:
 
 ```json
 {
@@ -161,27 +161,28 @@ Trả lỗi như kết quả công cụ có cấu trúc, không phải ngoại l
 }
 ```
 
-Mô hình đọc điều này, điều chỉnh lập luận của nó, và thử lại. Mô hình giỏi tự sửa chữa từ các tin nhắn lỗi cấu trúc. Họ không giỏi phục hồi từ các câu trả lời trống hoặc lỗi chung "một cái gì đó đã sai".
+模型读错后调整参数并重试――模型擅长依据结构化错信息自我纠正,但不擅长从空响应或出点问题
 
-### MCP: Mô hình giao thức ngữ cảnh
+### MCP:模型上下文协议 (Mô hình Context Protocol)
 
-MCP là tiêu chuẩn mở của Anthropic cho khả năng tương tác công cụ. Thay vì mỗi ứng dụng xác định các công cụ của riêng mình, MCP cung cấp một giao thức phổ quát: các công cụ được phục vụ bởi các máy chủ MCP, được tiêu thụ bởi các khách hàng MCP (như Claude Code, Cursor hoặc ứng dụng của bạn).
+MCP là một công cụ giải trí sử dụng các công cụ để vận hành với nhau. Nó cung cấp các giao thức chung, thay vì cho mỗi ứng dụng tự xác định công cụ: MCP  máy chủ cung cấp công cụ, MCP  khách hàng (như Claude Code、Cursor hoặc ứng dụng của bạn) sử dụng công cụ.
 
-Một máy chủ MCP có thể phơi bày các công cụ cho bất kỳ khách hàng tương thích nào. Một máy chủ MCP Postgres cung cấp quyền truy cập vào cơ sở dữ liệu đại lý tương thích với MCP. Một máy chủ MCP GitHub cung cấp quyền truy cập vào kho lưu trữ đại lý nào. Các công cụ được xác định một lần, được sử dụng ở mọi nơi.
+Một máy chủ MCP  máy chủ có thể truy cập bất kỳ kho chứa nào trong các công cụ tiếp xúc khách hàng.
 
-MCP là để gọi chức năng gọi HTTP là mạng lưới. Nó tiêu chuẩn hóa lớp vận chuyển để các công cụ trở nên di động.
+MCP 之于函数调用,就像 HTTP 之于网络──它 tiêu chuẩn hóa tầng truyền tải,让工具可移植──
 
 ```figure
 mx-tool-call-loop
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Định nghĩa danh sách công cụ
+### 第 1 步:定义工具注册表(Định nghĩa sổ đăng ký công cụ)
 
-Xây dựng một sổ đăng ký lưu trữ các định nghĩa công cụ và các thực hiện của chúng. Mỗi công cụ có định nghĩa JSON Schema (những gì mô hình nhìn thấy) và chức năng Python (những gì mã của bạn thực hiện).
+构建保存工具定义及实现的注册表──每个工具包含 JSON Schema 定义(模型看的内容) 和 Python 函数(代码执行的内容)──
 
 ```python
+import ast
 import json
 import math
 import time
@@ -205,9 +206,9 @@ def register_tool(name, description, parameters, function):
     }
 ```
 
-### Bước 2: Thực hiện 5 công cụ
+### 第 2 步: thực hiện 5 个工具 (Làm việc thực hiện 5 công cụ)
 
-Xây dựng máy tính, tìm thời tiết, mô phỏng tìm kiếm trên web, đọc tệp và chạy mã.
+构建计算器、天气查询、网页搜索模拟器、文件读取器和代码运行器──
 
 ```python
 def calculator(expression, precision=2):
@@ -290,10 +291,18 @@ def read_file(path):
 def run_code(code, language="python"):
     if language != "python":
         return {"error": True, "message": f"Language '{language}' not supported. Only 'python' is available."}
-    forbidden = ["import os", "import sys", "import subprocess", "exec(", "eval(", "__import__", "open("]
-    for pattern in forbidden:
-        if pattern in code:
-            return {"error": True, "message": f"Forbidden operation: {pattern}", "code": "SECURITY_VIOLATION"}
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        return {"error": True, "message": f"SyntaxError: {e}", "code": "SYNTAX_ERROR"}
+    unsafe_names = {"exec", "eval", "compile", "__import__", "open", "globals", "locals", "vars", "getattr", "setattr", "delattr"}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            return {"error": True, "message": "Forbidden operation: import is not allowed", "code": "SECURITY_VIOLATION"}
+        if isinstance(node, ast.Attribute) and node.attr.startswith("__") and node.attr.endswith("__"):
+            return {"error": True, "message": "Forbidden operation: dunder attribute access is not allowed", "code": "SECURITY_VIOLATION"}
+        if isinstance(node, ast.Name) and node.id in unsafe_names:
+            return {"error": True, "message": f"Forbidden operation: {node.id} is not allowed", "code": "SECURITY_VIOLATION"}
     try:
         local_vars = {}
         exec(code, {"__builtins__": {"print": print, "range": range, "len": len, "str": str, "int": int, "float": float, "list": list, "dict": dict, "sum": sum, "min": min, "max": max, "abs": abs, "round": round, "sorted": sorted, "enumerate": enumerate, "zip": zip, "map": map, "filter": filter, "math": math}}, local_vars)
@@ -303,7 +312,9 @@ def run_code(code, language="python"):
         return {"error": True, "message": f"{type(e).__name__}: {e}"}
 ```
 
-### Bước 3: Đăng tất cả các công cụ
+Trong khi đó, các mã hóa sẽ được phân tích theo các định dạng văn bản.`import`语句、双下划线属性访问(ví dụ qua `__class__`和 `__globals__`链重新触及真实解释器),以及不安全的内置名称──即便如此,这仍然只是一个教学用过器,不能作为真正的隔离边界──任何进程内防护都与执行代码共享解释器,执意绕过它的调调用者仍可能找到可达对象──生产系统应在独立进程或容器中运行不可信代码,例如降权子进程、gVisor、Firecracker或托管代码运行器; vì vậy, ngay cả khi xảy ra sự trốn thoát, kẻ tấn công đầu tiên vào là một môi trường thực hiện có thể bỏ rơi, chứ không phải là dịch vụ của bạn.
+
+### 第 3 步:注册所有工具(Dùng đăng ký tất cả các công cụ)
 
 ```python
 def register_all_tools():
@@ -328,15 +339,15 @@ def register_all_tools():
         read_file,
     )
     register_tool(
-        "run_code", "Execute Python code in a sandboxed environment. Set a 'result' variable to return output.",
+        "run_code", "Run a small Python snippet behind a static-analysis guard and a restricted interpreter. This is a teaching filter, not real isolation. Set a 'result' variable to return output.",
         {"type": "object", "properties": {"code": {"type": "string", "description": "Python code to execute"}, "language": {"type": "string", "enum": ["python"], "description": "Programming language"}}, "required": ["code"]},
         run_code,
     )
 ```
 
-### Bước 4: Xây dựng chức năng gọi vòng
+### 第 4 步:构建函数调用循环(Build the Function Calling Loop)
 
-Đây là động cơ cốt lõi. Nó mô phỏng mô hình quyết định công cụ nào để gọi, thực thi công cụ, và cung cấp kết quả lại.
+Đó là động cơ cốt lõi. Nó mô hình hình thức quyết định sử dụng các công cụ, thực hiện các công cụ, tái phản ứng kết quả.
 
 ```python
 def simulate_model_decision(user_message, tools, conversation_history):
@@ -431,9 +442,9 @@ def run_function_calling_loop(user_message, max_iterations=5):
     return {"conversation": conversation, "tool_results": all_tool_results, "iterations": iteration + 1 if tool_calls else 0}
 ```
 
-### Bước 5: Định lý luận
+### 第 5 步:参数校验 (Điều kiện xác thực)
 
-Xây dựng một trình xác thực kiểm tra các lập luận gọi công cụ với Schema JSON trước khi thực hiện.
+构建校验器,在执行前根据 JSON Schema 检查工具调用参数。
 
 ```python
 def validate_tool_arguments(tool_name, arguments):
@@ -470,7 +481,7 @@ def validate_tool_arguments(tool_name, arguments):
     return errors
 ```
 
-### Bước 6: chạy Demo
+### 第 6 步:运行演示(Run the Demo)
 
 ```python
 def run_demo():
@@ -559,9 +570,9 @@ def run_demo():
         print(f"  {tool_name}({list(args.values())[0][:40]}): {'BLOCKED' if blocked else 'ALLOWED'}")
 ```
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-### OpenAI Calling Function
+### OpenAI 函数调用(OpenAI Function Calling)
 
 ```python
 # from openai import OpenAI
@@ -606,9 +617,9 @@ def run_demo():
 # print(final.choices[0].message.content)
 ```
 
-OpenAI trả lại các cuộc gọi công cụ như `response.choices[0].message.tool_calls`Mỗi cuộc gọi đều có một số`id`bạn phải bao gồm khi trả lại kết quả. mô hình sử dụng ID này để phù hợp kết quả với cuộc gọi. GPT-4o có thể trả lại nhiều tool cuộc gọi trong một phản ứng duy nhất - lặp lại và thực hiện tất cả chúng.
+OpenAI  thông qua `response.choices[0].message.tool_calls`返回工具调用──每次调用都有一个`id`, trả lại kết quả khi phải mang lên. mô hình sử dụng ID này sẽ kết quả với điều chỉnh phù hợp.
 
-### Sử dụng công cụ nhân loại
+### Antropic 工具使用(Anthropic Tool Use)
 
 ```python
 # import anthropic
@@ -648,9 +659,9 @@ OpenAI trả lại các cuộc gọi công cụ như `response.choices[0].messag
 # )
 ```
 
-Anthropic trả lại các cuộc gọi công cụ như các khối nội dung với `type: "tool_use"`Kết quả công cụ đi vào một tin nhắn của người dùng với `type: "tool_result"`Lưu ý sự khác biệt chính: sử dụng nhân văn `input_schema`cho các định nghĩa tham số công cụ, trong khi OpenAI sử dụng `parameters`- Tôi không biết.
+Anthropic sẽ được sử dụng như một công cụ`type: "tool_use"`                                                                                                                                                                                                                                                              `type: "tool_result"`❖ chú ý  Key区别:Anthropic 用 `input_schema`定义工具参数,OpenAI dùng `parameters`
 
-### Kết hợp MCP
+### MCP 集成(MCP Integration)
 
 ```python
 # MCP servers expose tools over a standardized protocol.
@@ -673,48 +684,48 @@ Anthropic trả lại các cuộc gọi công cụ như các khối nội dung v
 #         result = await session.call_tool("query", {"sql": "SELECT count(*) FROM users"})
 ```
 
-MCP tách ra việc thực hiện công cụ từ việc tiêu thụ công cụ. Server Postgres biết SQL. Server GitHub biết API. Trình của bạn chỉ phát hiện và gọi công cụ - nó không cần mã cụ thể cho mỗi sự tích hợp.
+MCP sẽ thực hiện và sử dụng các công cụ giải thích. Postgres  máy chủ hiểu SQL, GitHub  máy chủ hiểu API.
 
-## Chuyển nó
+## 交付产物(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-tool-designer.md`-- một mẫu yêu cầu được sử dụng nhiều lần để thiết kế định nghĩa công cụ. Cho nó một mô tả về những gì bạn muốn một công cụ làm, và nó tạo ra định nghĩa JSON Schema đầy đủ với mô tả, loại và hạn chế.
+本课产 出 `outputs/prompt-tool-designer.md`, một thiết kế công cụ định nghĩa có thể sử dụng được lời khuyên từ mô hình.
 
-Nó cũng sản xuất `outputs/skill-function-calling-patterns.md`-- một khung quyết định để thực hiện các chức năng gọi trong sản xuất, bao gồm thiết kế công cụ, xử lý lỗi, an ninh và các mô hình cụ thể cho nhà cung cấp.
+Còn sẽ xuất hiện`outputs/skill-function-calling-patterns.md`, để sản xuất chức năng môi trường sử dụng khung quyết định thực hiện, bao gồm thiết kế công cụ, xử lý sai sót, an toàn và các mô hình cụ thể của nhà cung cấp.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Add a 6th tool: database query.**Thực hiện một công cụ SQL mô phỏng với một bảng trong bộ nhớ. Công cụ này chấp nhận tên bảng và các điều kiện lọc (không phải là SQL thô). Định hành rằng tên bảng nằm trong danh sách quyền và các nhà điều hành lọc bị hạn chế`=`- `>`- `<`- `>=`- `<=`. Trả lại các dòng phù hợp như JSON.
+1. **添加第 6 个工具：数据库查询。**Sử dụng biểu đồ trong bộ nhớ để thực hiện mô hình SQL 工具──工具接受表名及过条件,而不是原始 SQL──校验表是否在允许列表中,并将过操作符限制为`=``>``<``>=``<=`以 JSON 返回匹配行
 
-2. **Implement retry with error feedback.**Khi một cuộc gọi công cụ thất bại (ví dụ, thành phố không được tìm thấy), đưa thông điệp lỗi trở lại chức năng quyết định mô hình và để nó sửa chữa lập luận của nó. Theo dõi bao nhiêu lần lặp lại mỗi cuộc gọi. Đặt tối đa 3 lần lặp lại mỗi cuộc gọi công cụ.
+2. **实现带错误反馈的重试。**工具调用失败 (如找不到城市) khi, đưa thông tin sai trái vào hàm quyết định mô hình, để nó sửa chữa các tham số.
 
-3. **Build a multi-step agent.**Một số truy vấn yêu cầu gọi công cụ chuỗi: "Đọc tập tin cấu hình và cho tôi biết mô hình nào được cấu hình, sau đó tìm kiếm trên web về giá của mô hình đó". Thực hiện một vòng lặp chạy cho đến khi mô hình quyết định không cần thêm các công cụ, chuyển kết quả tích lũy vào mỗi bước quyết định. Giới hạn đến 10 lần lặp để ngăn chặn vòng lặp vô hạn.
+3. **构建多步骤智能体。**Một số truy vấn cần phải liên kết công cụ:  đọc tài liệu cấu hình, cho tôi biết đã cấu hình mô hình nào, tìm lại giá của mô hình đó. thực hiện một vòng lặp cho đến khi mô hình không còn cần công cụ, mỗi bước quyết định đều truyền vào kết quả tích lũy.
 
-4. **Measure tool selection accuracy.**Tạo 30 truy vấn thử nghiệm với tên công cụ dự kiến. Động hành chức năng quyết định của bạn trên tất cả 30 và đo tỷ lệ phần trăm thời gian họ chọn công cụ đúng. Xác định các truy vấn gây nhầm lẫn nhiều nhất giữa các công cụ.
+4. **测量工具选择准确率。**创建 30 带预期工具名的测试查询,全部运行决策函数,测量选择正确工具的比例――找到最容易混工具的查询――
 
-5. **Implement tool call caching.**Nếu cùng một công cụ được gọi với các lập luận giống nhau trong vòng 60 giây, trả lại kết quả được lưu trữ trong cache thay vì thực hiện lại. Sử dụng một từ điển được khóa bởi `(tool_name, frozenset(args.items()))`- Đánh giá tỷ lệ truy cập cache trong cuộc trò chuyện với 20 truy vấn.
+5. **实现工具调用缓存。**60 giây trong cùng một số liệu khi sử dụng cùng một công cụ, trả lại kết quả lưu trữ, không tái thực hiện.`(tool_name, frozenset(args.items()))`Đối với các từ điển, đo chứa 20 lần truy vấn trong cuộc trò chuyện.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Function calling | "Tool use" | The model outputs structured JSON describing a function to invoke with specific arguments -- your code executes it, not the model |
-| Tool definition | "Function schema" | A JSON Schema object describing a tool's name, purpose, parameters, and types -- the model reads this to decide when and how to use the tool |
-| Tool choice | "Calling mode" | Controls whether the model must call a tool (required), may call a tool (auto), or must call a specific tool (named) |
-| Parallel calling | "Multi-tool" | The model outputs multiple tool calls in a single turn, reducing round trips -- GPT-4o and Claude both support this |
-| Tool result | "Function output" | The return value from executing a tool, sent back to the model as a message so it can use real data in its response |
-| Argument validation | "Input checking" | Verifying that model-generated arguments match the expected types, ranges, and constraints before executing the tool |
-| MCP | "Tool protocol" | Model Context Protocol -- Anthropic's open standard for exposing tools via servers that any compatible client can discover and call |
-| Agent loop | "ReAct loop" | The iterative cycle of model-decides-tool, code-executes-tool, result-feeds-back until the model has enough information to respond |
-| Tool poisoning | "Prompt injection via tools" | An attack where tool results contain instructions that manipulate the model's behavior -- sanitize all tool outputs |
-| Rate limiting | "Call budget" | Setting a maximum number of tool calls per conversation to prevent infinite loops and runaway API costs |
+| 函数调用（Function calling） | “工具使用” | 模型输出结构化 JSON，描述以特定参数调用的函数；执行者是代码，而非模型 |
+| 工具定义（Tool definition） | “函数模式” | 描述工具名称、用途、参数及类型的 JSON Schema 对象；模型据此决定何时以及如何使用工具 |
+| 工具选择（Tool choice） | “调用模式” | 控制模型必须调用工具（required）、可以调用工具（auto）或必须调用指定工具（named） |
+| 并行调用（Parallel calling） | “多工具” | 模型单轮输出多个工具调用，减少往返；GPT-4o 和 Claude 均支持 |
+| 工具结果（Tool result） | “函数输出” | 执行工具得到的返回值，以消息回传模型，使其使用真实数据回答 |
+| 参数校验（Argument validation） | “输入检查” | 执行工具前，验证模型生成的参数符合预期类型、范围和约束 |
+| 模型上下文协议（MCP） | “工具协议” | Anthropic 的开放标准，通过服务器暴露工具，供任何兼容客户端发现并调用 |
+| 智能体循环（Agent loop） | “ReAct 循环” | 模型决定工具、代码执行工具、结果反馈的迭代循环，直到模型拥有足够信息作答 |
+| 工具投毒（Tool poisoning） | “经工具进行提示词注入” | 工具结果包含操纵模型行为指令的攻击；应清理所有工具输出 |
+| 速率限制（Rate limiting） | “调用预算” | 设置每段对话工具调用上限，防止无限循环和 API 成本失控 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [OpenAI Function Calling Guide](https://platform.openai.com/docs/guides/function-calling)-- giới thiệu cuối cùng về việc sử dụng công cụ với GPT-4o, bao gồm các cuộc gọi song song, cuộc gọi buộc và các lập luận có cấu trúc
-- [Anthropic Tool Use Guide](https://docs.anthropic.com/en/docs/tool-use)-- Claude sử dụng công cụ thực hiện với input_schema, nhiều công cụ phản hồi, và tool_choice cấu hình
-- [Model Context Protocol Specification](https://modelcontextprotocol.io)-- tiêu chuẩn mở cho khả năng tương tác giữa các ứng dụng AI, với kiến trúc máy chủ/client
-- [Schick et al., 2023 -- "Toolformer: Language Models Can Teach Themselves to Use Tools"](https://arxiv.org/abs/2302.04761)-- bài báo cơ bản về đào tạo LLM để quyết định khi nào và làm thế nào để gọi các công cụ bên ngoài
-- [Patil et al., 2023 -- "Gorilla: Large Language Model Connected with Massive APIs"](https://arxiv.org/abs/2305.15334)-- điều chỉnh LLM cho các cuộc gọi API chính xác trên 1.645 API với giảm ảo giác
-- [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html)-- điểm chuẩn thời gian thực so sánh hàm gọi chính xác trên GPT-4o, Claude, Gemini, và các mô hình mở
-- [Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models" (ICLR 2023)](https://arxiv.org/abs/2210.03629)-- vòng lặp Thought-Action-Observation là vòng lặp bên ngoài của các nhân viên xung quanh mỗi cuộc gọi công cụ; nơi bài học kết thúc, giai đoạn 14 bắt đầu.
-- [Anthropic — Building effective agents (Dec 2024)](https://www.anthropic.com/research/building-effective-agents)-- năm mô hình hợp tác (sự chuỗi nhanh, định tuyến, song song, nhạc công-người làm việc, đánh giá-người tối ưu hóa) được xây dựng từ nguyên thủy sử dụng công cụ đơn.
+- [OpenAI 函数调用指南](https://platform.openai.com/docs/guides/function-calling)GPT-4o  tài liệu sử dụng quyền tham khảo, bao gồm:
+- [Anthropic 工具使用指南](https://docs.anthropic.com/en/docs/tool-use):Claude's tool use implement, bao gồm input_schema、多工具响应及 tool_choice 配置──
+- [模型上下文协议规范](https://modelcontextprotocol.io):跨 AI 应用工具互操作的开放标准,采用服务器/客户端架构──
+- [Schick 等，2023，《Toolformer：语言模型可以自学使用工具（Toolformer: Language Models Can Teach Themselves to Use Tools）》](https://arxiv.org/abs/2302.04761): training大语言模型决定何时以及如何调用外部工具的基础论文──
+- [Patil 等，2023，《Gorilla：连接海量 API 的大语言模型（Gorilla: Large Language Model Connected with Massive APIs）》](https://arxiv.org/abs/2305.15334): 微调大语言模型, trong 1.645 API 上准调并减少幻觉.
+- [Berkeley 函数调用排行榜](https://gorilla.cs.berkeley.edu/leaderboard.html):实时比较 GPT-4o、Claude、Gemini 及开放模型函数调用准确率的基准──
+- [Yao 等，《ReAct：协同语言模型中的推理与行动（ReAct: Synergizing Reasoning and Acting in Language Models）》（ICLR 2023）](https://arxiv.org/abs/2210.03629): suy nghĩ- hành động- quan sát vòng lặp, bao quanh mỗi công cụ调用 bên ngoài lớp thông minh vòng lặp; giai đoạn 14 sẽ tiếp tục bài học này.
+- [Anthropic：构建有效智能体（Building effective agents，2024 年 12 月）](https://www.anthropic.com/research/building-effective-agents)Từ một công cụ sử dụng 5 kiểu hợp nhất cấu thành ngôn ngữ gốc:提示词链、路由、并行化、编排器-工作器、评估器-优化器。

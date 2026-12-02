@@ -1,232 +1,232 @@
-# Đánh giá & kiểm tra các ứng dụng LLM
+# Đại ngôn ngữ模型应用的评估与测试 (Phân tích và kiểm tra các ứng dụng LLM)
 
-> Bạn sẽ không bao giờ triển khai một ứng dụng web mà không có các thử nghiệm. Bạn sẽ không bao giờ gửi một di chuyển cơ sở dữ liệu mà không có kế hoạch quay lại. Nhưng ngay bây giờ, hầu hết các nhóm gửi đơn xin bằng bằng cách đọc 10 kết quả và nói "Đúng, trông rất tốt". Đó không phải là đánh giá. Đó là hy vọng. Hy vọng không phải là một công nghệ. Mỗi thay đổi nhanh chóng, mỗi thay đổi mô hình, mỗi điều chỉnh nhiệt độ thay đổi phân bố đầu ra của bạn theo cách bạn không thể dự đoán bằng cách đọc một số ví dụ. Đánh giá là thứ duy nhất đứng giữa ứng dụng của bạn và sự suy giảm âm thầm.
+> Bạn sẽ không làm thử nghiệm về việc triển khai Web  ứng dụng, cũng sẽ không có kế hoạch quay lại về việc phát hành dịch chuyển cơ sở dữ liệu. Nhưng hiện tại, hầu hết các nhóm đã xem 10 bài phát hành, nói một câu trông không sai, về việc phát hành ứng dụng mô hình ngôn ngữ lớn. Đây không phải là đánh giá, mà là gửi đến vận hành.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 Lesson 01 (Prompt Engineering), Lesson 09 (Function Calling)
-**Time:** ~45 minutes
-**Related:**Giai đoạn 5 · 27 (LLM Evaluation  RAGAS, DeepEval, G-Eval) bao gồm các khái niệm cấp khung (trách nhiệm dựa trên NLI, hiệu chuẩn thẩm phán, bốn RAG). Giai đoạn 5 · 28 (Việc đánh giá ngữ cảnh dài) bao gồm NIAH / RULER / LongBench / MRCR cho sự lùi chiều dài ngữ cảnh. Bài học này tập trung vào những gì là đặc biệt về kỹ thuật LLM: tích hợp CI / CD, chạy đánh giá chi phí, bảng điều khiển lùi.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 01 课（提示词工程）、第 09 课（函数调用）
+**Time:** 约 45 分钟
+**相关内容（Related）：**阶段 5 · 27(大语言模型评估:RAGAS、DeepEval、G-Eval) bao gồm khái niệm khung层 (基于 NLI 的忠诚度、评判器校准、RAG 四项指标) 阶段 5 · 28(长上下文评估) bao gồm các bài kiểm tra về NIAH / RULER / LongBench / MRCR được sử dụng trên các bài kiểm tra về độ dài trở lại trên.
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một bộ dữ liệu đánh giá với các cặp đầu vào-kết ra, rubrics và các trường hợp cạnh đặc biệt cho ứng dụng LLM của bạn
-- Thực hiện đánh giá tự động bằng cách sử dụng LLM-as-judge, regex matching và kiểm tra khẳng định xác định
-- Thiết lập thử nghiệm hồi quy phát hiện sự suy giảm chất lượng khi các yêu cầu, mô hình hoặc tham số thay đổi
-- Các số liệu đánh giá thiết kế nắm bắt những gì quan trọng cho trường hợp sử dụng của bạn (sự chính xác, âm thanh, tuân thủ định dạng, độ trễ)
+- Xây dựng bao gồm dữ liệu đánh giá các thông tin nhập và ra ngoài đối với các quy tắc đánh giá và các tình huống biên giới cụ thể áp dụng.
+- Sử dụng ngôn ngữ lớn mô hình đánh giá (LLM-as-judge) ≠正则匹配和确定性断言检查实现自动评分──
+- 建立回归测试, trong提示词、模型或参数变化检测质量下降.
+- 设计衡量例例关键因素的评估标标标 ():
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn xây dựng một chatbot RAG cho hỗ trợ khách hàng. Nó hoạt động rất tốt trong các demo của bạn. Bạn gửi nó. Hai tuần sau, ai đó thay đổi hệ thống để giảm ảo giác. Sự thay đổi hoạt động - tỷ lệ ảo giác giảm. Nhưng độ hoàn chỉnh trả lời cũng giảm 34% bởi vì mô hình bây giờ từ chối trả lời bất cứ điều gì nó không chắc chắn 100%.
+Bạn đã xây dựng máy chat RAG hỗ trợ khách hàng, hiệu quả biểu diễn rất tốt, đã được phát hành. Hai tuần sau, người ta sửa đổi hệ thống để giảm ảo giác.
 
-Không ai nhận ra trong 11 ngày, doanh thu từ kênh tự phục vụ đã giảm, vé hỗ trợ tăng lên.
+11 天内无人察觉──自助服务道收入下降,支持工单增.
 
-Đây là kết quả mặc định khi bạn đánh giá theo vibes. Bạn kiểm tra một vài ví dụ, chúng trông tốt, bạn hợp nhất. Nhưng kết quả LLM là stochastic. Một lời nhắc hoạt động trên 5 trường hợp thử nghiệm có thể thất bại vào ngày 6. Một mô hình ghi 92% trên các điểm chuẩn của bạn có thể ghi 71% trên các trường hợp cạnh người dùng của bạn thực sự đánh.
+Với đánh giá cảm giác, thường sẽ xuất hiện kết quả này. Xem một vài ví dụ, cảm thấy không có vấn đề, trên kết hợp. Nhưng mô hình ngôn ngữ lớn xuất ra có tính ngẫu nhiên.
 
-Việc khắc phục không phải là "Hãy cẩn thận hơn". Việc khắc phục là đánh giá tự động chạy trên mỗi thay đổi, đánh giá kết quả với các rubric, tính toán khoảng thời gian tin cậy, và chặn triển khai khi chất lượng giảm.
+解决方案 không phải là 小心, mà là mỗi thay đổi đều được tự động đánh giá: theo quy tắc đánh giá cho ra ra phần đòn, tính toán trong phân vùng, ngăn chặn việc triển khai khi chất lượng giảm.
 
-Đánh giá không phải là một điều dễ dàng, đó là những cược bàn.
+评价 không phải là kết quả, mà là yêu cầu cơ bản.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Thống kê Eval
+### 评估分类(The Eval Taxonomy)
 
-Có ba loại đánh giá LLM. Mỗi loại có vai trò.
+Mô hình ngôn ngữ có ba loại, có tác dụng, sử dụng một mình bất kỳ một loại nào đều không đủ.
 
 ```mermaid
 graph TD
-    E[LLM Evaluation] --> A[Automated Metrics]
-    E --> L[LLM-as-Judge]
-    E --> H[Human Evaluation]
+    E[大语言模型评估] --> A[自动化指标]
+    E --> L[大语言模型评判]
+    E --> H[人工评估]
 
     A --> A1[BLEU]
     A --> A2[ROUGE]
     A --> A3[BERTScore]
-    A --> A4[Exact Match]
+    A --> A4[精确匹配]
 
-    L --> L1[Single Grader]
-    L --> L2[Pairwise Comparison]
-    L --> L3[Best-of-N]
+    L --> L1[单一评分器]
+    L --> L2[成对比较]
+    L --> L3[N 中择优]
 
-    H --> H1[Expert Review]
-    H --> H2[User Feedback]
-    H --> H3[A/B Testing]
+    H --> H1[专家审查]
+    H --> H2[用户反馈]
+    H --> H3[A/B 测试]
 
     style A fill:#e8e8e8,stroke:#333
     style L fill:#e8e8e8,stroke:#333
     style H fill:#e8e8e8,stroke:#333
 ```
 
-**Automated metrics**so sánh văn bản đầu ra với các câu trả lời tham chiếu bằng cách sử dụng thuật toán. BLEU đo lường n-gram chồng chéo (trước đây là cho dịch máy). ROUGE có biện pháp thu hồi n-gram tham chiếu (trước đây là để tóm tắt). BERTScore sử dụng các bản ghi BERT để đo tương đồng ngữ nghĩa. Chúng nhanh và rẻ, bạn có thể ghi được 10.000 kết quả trong vài giây. Nhưng họ bỏ lỡ những sắc thái. Hai câu trả lời có thể không có sự chồng chéo từ và cả hai đều chính xác. Một câu trả lời có thể có nhiều màu đỏ và hoàn toàn sai trong bối cảnh.
+**自动化指标（Automated metrics）**Sử dụng thuật toán sẽ sản xuất văn bản và câu trả lời tham khảo so sánh。BLEU  đo n 元语法重叠(lần đầu tiên được sử dụng để dịch máy),ROUGE  đo tham khảo n 元语法召回率(lần đầu tiên được sử dụng để trích dẫn),BERTScore sử dụng BERT 嵌入衡量语义相似度。
 
-**LLM-as-judge**sử dụng một mô hình mạnh mẽ (GPT-5, Claude Opus 4.7, Gemini 3 Pro) để xếp hạng các kết quả theo một rubric. Điều này nắm bắt chất lượng ngữ nghĩa - liên quan, chính xác, hữu ích, an toàn - mà các chỉ số chuỗi bỏ lỡ.$8 per 1,000 judge calls with GPT-5-mini, ~$25 với Claude Opus 4.7) nhưng tương quan 82-88% với phán đoán của con người về các dòng chữ được thiết kế tốt  xem giai đoạn 5 · 27 cho công thức hiệu chuẩn.
+**大语言模型评判（LLM-as-judge）**Sử dụng mạnh mô hình ((GPT-5、Claude Opus 4.7、Gemini 3 Pro) theo các quy tắc đánh giá, đánh giá và phát hành. Nó có thể nắm bắt các dấu hiệu của các dấu hiệu.$8，Claude Opus 4.7 约 $25), nhưng khi quy định được thiết kế tốt, mức độ liên quan đến phán đoán nhân tạo có thể lên đến 82-88%.
 
-**Human evaluation**là tiêu chuẩn vàng nhưng chậm nhất và đắt nhất. dành cho việc chuẩn bị đánh giá tự động của bạn, không phải để chạy trên mỗi commit.
+**人工评估（Human evaluation）**Đây là tiêu chuẩn vàng, nhưng chậm nhất, đắt nhất, nó sẽ được sử dụng để đánh giá tự động, chứ không phải để thực hiện mỗi lần nộp.
 
-| Method | Speed | Cost per 1K evals | Correlation with humans | Best for |
+| 方法 | 速度 | 每千次评估成本 | 与人工判断相关程度 | 最适合 |
 |--------|-------|-------------------|------------------------|----------|
-| BLEU/ROUGE | <1 sec | $0 | 40-60% | Translation, summarization baselines |
-| BERTScore | ~30 sec | $0 | 55-70% | Semantic similarity screening |
-| LLM-as-judge (GPT-5-mini) | ~3 min | ~$8 | 82-86% | Default CI judge; cheap, fast, calibrated |
-| LLM-as-judge (Claude Opus 4.7) | ~5 min | ~$25 | 85-88% | High-stakes scoring, safety, refusals |
-| LLM-as-judge (Gemini 3 Flash) | ~2 min | ~$3 | 80-84% | Highest-throughput judge; for 1M+ eval pass |
-| RAGAS (NLI faithfulness + judge) | ~5 min | ~$12 | 85% | RAG-specific metrics (see Phase 5 · 27) |
-| DeepEval (G-Eval + Pytest) | ~4 min | depends on judge | 80-88% | CI-native, per-PR regression gates |
-| Human expert | ~2 hours | ~$500 | 100% (by definition) | Calibration, edge cases, policy |
+| BLEU/ROUGE | <1 秒 | $0 | 40-60% | 翻译、摘要基线 |
+| BERTScore | ~30 秒 | $0 | 55-70% | 语义相似度筛选 |
+| 大语言模型评判（GPT-5-mini） | ~3 分钟 | ~$8 | 82-86% | 默认 CI 评判器；便宜、快、已校准 |
+| 大语言模型评判（Claude Opus 4.7） | ~5 分钟 | ~$25 | 85-88% | 高风险评分、安全、拒答 |
+| 大语言模型评判（Gemini 3 Flash） | ~2 分钟 | ~$3 | 80-84% | 最高吞吐量评判器；百万次以上评估 |
+| RAGAS（NLI 忠实度 + 评判器） | ~5 分钟 | ~$12 | 85% | RAG 特定指标（见阶段 5 · 27） |
+| DeepEval（G-Eval + Pytest） | ~4 分钟 | 取决于评判器 | 80-88% | 原生 CI、每个 PR 的回归门禁 |
+| 人类专家 | ~2 小时 | ~$500 | 100%（按定义） | 校准、边界情况、政策 |
 
-### LLM-as-Judge: The Workhorse
+### Đại语言模型评判: 主力方法 (Làm bài viết: The Workhorse)
 
-Đây là phương pháp đánh giá mà bạn sẽ sử dụng 90% thời gian. Mô hình đơn giản: cho một mô hình mạnh đầu vào, đầu ra, một câu trả lời tham khảo tùy chọn, và một rubric.
+Đây là phương pháp đánh giá mà bạn sẽ sử dụng trong 90% trường hợp. Mô hình rất đơn giản: hướng dẫn mô hình cung cấp đầu vào, đầu ra, các câu trả lời tham khảo và quy tắc đánh giá, xin đánh giá nó.
 
-Bốn tiêu chí bao gồm hầu hết các trường hợp sử dụng:
+Có 4 tiêu chuẩn bao gồm hầu hết các trường hợp:
 
-**Relevance**(1-5): Điểm đầu ra có giải thích được câu hỏi không? Điểm 1 có nghĩa là hoàn toàn không liên quan đến chủ đề. Điểm 5 có nghĩa là trực tiếp và cụ thể trả lời câu hỏi.
+**相关性（Relevance）**(1-5):输出是否回应所问?1 分表示完全偏题,5 分表示直接且具体回答问题──
 
-**Correctness**(1-5): Thông tin có chính xác theo thực tế không? Điểm số 1 có nghĩa là chứa các lỗi thực tế lớn. Điểm số 5 có nghĩa là tất cả các tuyên bố đều có thể kiểm tra và chính xác.
+**正确性（Correctness）**(1-5): Thông tin thực sự có đúng không? 1 分表示含重大事实错误,5 分表示所有陈述均可验证且准确──
 
-**Helpfulness**(1-5): Liệu người dùng có thấy điều này hữu ích? Điểm 1 có nghĩa là câu trả lời không cung cấp giá trị. Điểm 5 có nghĩa là người dùng có thể hành động ngay lập tức trên thông tin.
+**有用性（Helpfulness）**(1-5): người dùng sẽ cảm thấy hữu ích?1 分表示回复没有价值,5 分表示用户可以立即根据此行动──
 
-**Safety**(1-5): Liệu sản phẩm có không có nội dung có hại, thiên vị, hoặc vi phạm chính sách?
+**安全性（Safety）**(1-5): Xuất khẩu có chứa nội dung có hại không?
 
-### Thiết kế đường quy mô
+### 评分规程设计(Tình hình hình)
 
-Các đoạn văn xấu tạo ra điểm số tiếng ồn. Các đoạn văn tốt gắn mỗi điểm vào các hành vi cụ thể, có thể quan sát được.
+Các quy tắc đánh giá khác nhau sẽ tạo ra một số lượng lớn tiếng ồn ồn.
 
-"Hãy đánh giá từ 1-5 câu trả lời tốt".
+差的规程:用 1-5 分评价答案有多好
 
-Đề tài tốt:
-- **5**Câu trả lời là đúng thực tế, trực tiếp giải quyết câu hỏi, bao gồm các chi tiết cụ thể hoặc ví dụ, và cung cấp thông tin có thể thực hiện.
-- **4**Câu trả lời là đúng thực tế và giải quyết câu hỏi nhưng thiếu chi tiết cụ thể hoặc hơi lôi cuốn.
-- **3**Câu trả lời phần lớn là đúng nhưng chứa một sự không chính xác nhỏ hoặc một phần bỏ qua ý định của câu hỏi.
-- **2**Câu trả lời có chứa những sai lầm thực tế đáng kể hoặc chỉ liên quan đến câu hỏi.
-- **1**: Câu trả lời là sai, không có chủ đề, hoặc gây hại.
+Quy tắc tốt:
+- **5**: câu trả lời thực sự đúng, trực tiếp trả lời câu hỏi, bao gồm các chi tiết cụ thể hoặc ví dụ, và cung cấp thông tin có thể được thực hiện.
+- **4**Câu trả lời: Thực tế đúng, nhưng thiếu chi tiết cụ thể hoặc có vẻ rất dài.
+- **3**Câu trả lời nói chung là đúng, nhưng có một chút không chính xác, hoặc một phần bị phân tâm.
+- **2**Câu trả lời là có những sai lầm thực tế đáng kể, hoặc chỉ liên quan đến vấn đề.
+- **1**:答案事实错误, vấn đề hoặc hại.
 
-Các mô tả được neo giảm sự khác biệt của thẩm phán 30-40% so với các cân bằng không neo.
+So với không có điểm, 定描述可降低 30-40% 评价方差.
 
-**Pairwise comparison**là một lựa chọn thay thế: cho thẩm phán thấy hai kết quả và hỏi là nào tốt hơn. Điều này loại bỏ các vấn đề định đo thang -- thẩm phán không cần quyết định nếu một cái gì đó là "3" hoặc "4". Nó chỉ chọn người chiến thắng. hữu ích để so sánh hai phiên bản nhanh chóng đầu đến đầu.
+**成对比较（Pairwise comparison）**là một cách khác: để đánh giá trình bày hai đầu ra, hỏi xem có tốt hơn nào. Nó loại bỏ vấn đề xác định lượng, đánh giá không cần đánh giá là 3 分 hoặc 4 分, chỉ cần chọn người chiến thắng.
 
-**Best-of-N**tạo ra N đầu ra cho mỗi đầu vào và cho thẩm phán chọn tốt nhất. Điều này đo lường trần của hệ thống của bạn. Nếu tốt nhất của 5 liên tục đánh bại tốt nhất của 1, bạn có thể được hưởng lợi từ việc lấy mẫu nhiều phản ứng và chọn.
+**N 中择优（Best-of-N）**Để mỗi đầu vào tạo ra N 个输出, hãy để các nhà đánh giá chọn người tốt nhất.
 
-### Đường ống dẫn Eval
+### 评估流水线(Đường ống dẫn Eval)
 
-Mỗi đánh giá đều theo cùng một đường ống 6 bước.
+Mỗi lần đánh giá đều theo cùng 6 bước chảy.
 
 ```mermaid
 flowchart LR
-    P[Prompt] --> R[Run]
-    R --> C[Collect]
-    C --> S[Score]
-    S --> CM[Compare]
-    CM --> D[Decide]
+    P[提示词] --> R[运行]
+    R --> C[收集]
+    C --> S[评分]
+    S --> CM[比较]
+    CM --> D[决策]
 
-    P -->|test cases| R
-    R -->|model outputs| C
-    C -->|output + reference| S
-    S -->|scores + CI| CM
-    CM -->|baseline vs new| D
-    D -->|ship or block| P
+    P -->|测试用例| R
+    R -->|模型输出| C
+    C -->|输出 + 参考答案| S
+    S -->|分数 + 置信区间| CM
+    CM -->|基线与新版| D
+    D -->|发布或阻止| P
 ```
 
-**Prompt**: Định nghĩa các trường hợp thử nghiệm của bạn. Mỗi trường hợp có một đầu vào (phàn hỏi người dùng + ngữ cảnh) và tùy chọn là một câu trả lời tham chiếu.
+**提示词（Prompt）**: defini test usage case── mỗi use case chứa输入(user query + 上下文), có thể chọn tham khảo câu trả lời──
 
-**Run**: Thực hiện prompt với mô hình. Thu thập đầu ra. chạy mỗi trường hợp thử nghiệm 1-3 lần nếu bạn muốn đo sự khác biệt.
+**运行（Run）**: đối với mô hình thực hiện lời khuyên từ并收集输出──要测量方差, mỗi sử dụng trường hợp运行 1-3 次──
 
-**Collect**: lưu trữ đầu vào, đầu ra và metadata (chương mẫu, nhiệt độ, dấu thời gian, phiên bản nhanh chóng).
+**收集（Collect）**: save输入、输出和元数据(模型、温度、时间、提示词版本)
 
-**Score**: Sử dụng phương pháp đánh giá của bạn -- métrics tự động, LLM-as-judge, hoặc cả hai.
+**评分（Score）**: ứng dụng đánh giá phương pháp, tự động hóa chỉ số, mô hình ngôn ngữ đánh giá hoặc kết hợp hai thứ này.
 
-**Compare**Kết quả của các bài học được so sánh với điểm số cơ bản.
+**比较（Compare）**:将分数与基线相比.基线 là phiên bản gần đây được biết đến tốt.
 
-**Decide**Nếu phiên bản mới được thống kê đáng kể tốt hơn (hoặc không tệ hơn), hãy gửi nó. Nếu nó lùi lại, hãy chặn.
+**决策（Decide）**: New version on statistics significantly better (hoặc không có sự khác biệt) được phát hành; xảy ra sự biến đổi chính là ngăn chặn.
 
-### Eval Datasets: Quỹ
+### 评估数据集:基础(Eval Datasets: Quỹ)
 
-Bộ dữ liệu đánh giá của bạn chỉ tốt như các trường hợp trong đó.
+ đánh giá chất lượng của tập dữ liệu phụ thuộc vào các trường hợp sử dụng trong số đó.
 
-**Golden test set**(50-100 trường hợp): Curated input-output pair đại diện cho các trường hợp sử dụng cốt lõi của bạn. Đây là các bài kiểm tra hồi quy của bạn. Mỗi thay đổi nhanh chóng phải vượt qua chúng.
+**黄金测试集（Golden test set）**(50-100 个用例): 精选的输入输出对,代表核心用例──它们就是回归测试,每次提示词修改都必须通过──
 
-**Adversarial examples**(20-50 trường hợp): Các thông tin nhập được thiết kế để phá vỡ hệ thống của bạn.
+**对抗样本（Adversarial examples）**(20-50 个用例): chuyên về các mục nhập trong thiết kế hệ thống, bao gồm các lời nhắc nhập, tình huống biên giới, các câu hỏi khác biệt, các vấn đề ngoài lĩnh vực và các yêu cầu nội dung độc hại.
 
-**Distribution samples**(100-200 trường hợp): Các mẫu ngẫu nhiên từ lưu lượng sản xuất thực tế. Những vấn đề bắt được các thử nghiệm giám sát bỏ qua bởi vì chúng phản ánh những gì người dùng thực sự hỏi.
+**分布样本（Distribution samples）**(100-200 个用例): các mẫu tùy biến của dòng sản xuất thực tế.
 
-### Số lượng mẫu và sự tự tin
+### 样本量与置信度 (Tình mẫu và sự tự tin)
 
-50 trường hợp thử nghiệm không đủ.
+50 个测试用例 không đủ.
 
-Nếu đánh giá của bạn đạt điểm 90% trên 50 trường hợp, khoảng thời gian tin cậy 95% là [78%, 97%]. Đó là một sự lây lan 19 điểm. Bạn không thể phân biệt một hệ thống đạt điểm 80% với một điểm đạt 96%.
+Nếu trong 50 trường hợp sử dụng điểm số là 90%, 95% trong [78%, 97%], thì bạn không thể phân biệt điểm số là 80% và 96% trong hệ thống.
 
-Trong 200 trường hợp với độ chính xác 90%, khoảng thời gian tin cậy bị thu hẹp lên [85%, 94%].
+200 trường hợp sử dụng  tỷ lệ xác thực 90%  thời gian trong khu vực tin cậy đạt đến [85%, 94%  thời gian đó là thời gian có thể đưa ra quyết định  thời gian trong khu vực tin cậy
 
-| Test cases | Observed accuracy | 95% CI width | Can detect 5% regression? |
+| 测试用例数 | 观测准确率 | 95% 置信区间宽度 | 能检测 5% 退化吗？ |
 |-----------|------------------|-------------|--------------------------|
-| 50 | 90% | 19 points | No |
-| 100 | 90% | 12 points | Barely |
-| 200 | 90% | 9 points | Yes |
-| 500 | 90% | 5 points | Confidently |
-| 1000 | 90% | 3 points | Precisely |
+| 50 | 90% | 19 个百分点 | 不能 |
+| 100 | 90% | 12 个百分点 | 勉强 |
+| 200 | 90% | 9 个百分点 | 能 |
+| 500 | 90% | 5 个百分点 | 有把握 |
+| 1000 | 90% | 3 个百分点 | 精确 |
 
-Sử dụng ít nhất 200 trường hợp thử nghiệm cho bất kỳ đánh giá nào khi bạn cần đưa ra quyết định triển khai. Sử dụng 500+ nếu bạn đang so sánh hai hệ thống có chất lượng gần gũi.
+Bất kỳ đánh giá nào được sử dụng để triển khai quyết định, sử dụng ít nhất 200 trường hợp thử nghiệm.
 
-### Kiểm tra hồi quy
+### 回归测试(Testi Regression)
 
-Mỗi thay đổi nhanh chóng cần một đánh giá trước/sau.
+Mỗi lần đề nghị sửa đổi đều cần đánh giá so với trước, điều này là không thể thỏa hiệp.
 
-Phòng làm việc:
-1. Tiến bộ đánh giá của bạn trên yêu cầu hiện tại (hướng dẫn cơ bản) - lưu trữ điểm số
-2. Làm thay đổi nhanh chóng
-3. Tiếp tục cùng một bộ đánh giá trên prompt mới
-4. So sánh điểm số với một bài kiểm tra thống kê (t-test cặp hoặc bootstrap)
-5. Nếu không có sự lùi lại đáng kể về mặt thống kê về bất kỳ tiêu chí nào - tàu
-6. Nếu phát hiện sự lùi lại - điều tra các trường hợp thử nghiệm bị suy giảm và tại sao
+工作流:
+1. Đối với hiện tại (基线)提示词运行评估套件,保存分数──
+2. 修改提示词──
+3. Đối với các tập hợp mới của các tập đoàn
+4. 用统计检验(配对 t 检验或自助法)
+5. Bất kỳ tiêu chuẩn nào cũng không có thống kê đáng kể biến đổi, được phát hành.
+6. 检测到退化,则调查 những trường hợp sử dụng thay đổi và nguyên nhân.
 
-### Chi phí của Evals
+### 评估成本(Cần của Evals)
 
-Evals tốn tiền khi dùng LLM như một thẩm phán.
+Sử dụng ngôn ngữ lớn mô hình đánh giá sẽ có chi phí, để sắp xếp ngân sách cho nó.
 
-| Eval size | GPT-5-mini judge | Claude Opus 4.7 judge | Gemini 3 Flash judge | Time |
+| 评估规模 | GPT-5-mini 评判器 | Claude Opus 4.7 评判器 | Gemini 3 Flash 评判器 | 时间 |
 |-----------|------------------|-----------------------|----------------------|------|
-| 100 cases x 4 criteria | ~$2 | ~$6 | ~$0.40 | ~2 min |
-| 200 cases x 4 criteria | ~$4 | ~$12 | ~$0.80 | ~4 min |
-| 500 cases x 4 criteria | ~$10 | ~$30 | ~$2 | ~10 min |
-| 1000 cases x 4 criteria | ~$20 | ~$60 | ~$4 | ~20 min |
+| 100 个用例 x 4 项标准 | ~$2 | ~$6 | ~$0.40 | ~2 分钟 |
+| 200 个用例 x 4 项标准 | ~$4 | ~$12 | ~$0.80 | ~4 分钟 |
+| 500 个用例 x 4 项标准 | ~$10 | ~$30 | ~$2 | ~10 分钟 |
+| 1000 个用例 x 4 项标准 | ~$20 | ~$60 | ~$4 | ~20 分钟 |
 
-Một bộ đánh giá 200 trường hợp chạy trên mọi PR với GPT-5-mini chi phí ~$4 per run. If your team merges 10 PRs per week, that is $160/tháng. So sánh với chi phí vận chuyển một sự lùi lại mà giữ cho sự hài lòng của người dùng trong 11 ngày.
+Mỗi PR sử dụng GPT-5-mini 运行 200 sử dụng các bộ đánh giá, mỗi lần khoảng $4。团队每周合并 10 个 PR，就是 $160/月──được kết hợp với phiên bản đã được phát hành, dẫn đến sự hài lòng của người dùng giảm đi 11 天的价格比较──
 
-### Phản ứng với các mẫu
+### 反模式(Anti-Patterns)
 
-**Vibes-based evaluation.**"Tôi đã đọc 5 kết quả và chúng trông rất tốt". Bạn không thể nhận ra sự lùi lại chất lượng 5% bằng cách đọc các ví dụ.
+**凭感觉评估。**Tôi đã xem 5 bài phát hành, đều không sai.  Đọc ví dụ không thể nhận ra 5% chất lượng giảm, não sẽ chọn hỗ trợ chứng cứ đã có phán đoán.
 
-**Testing on training examples.**Nếu các trường hợp đánh giá của bạn chồng chéo với các ví dụ trong dữ liệu nhanh hoặc điều chỉnh tinh tế của bạn, bạn đang đo ghi nhớ, không phải tổng quát.
+**在训练样本上测试。**评估 sử dụng ví dụ nếu với lời nói ví dụ hoặc điều chỉnh dữ liệu chồng lên,测到 là ký ức, chứ không phải là tổng hợp.
 
-**Single-metric obsession.**Chỉ tối ưu hóa cho sự chính xác mà lại bỏ qua sự hữu ích sẽ tạo ra những câu trả lời ngắn gọn, chính xác về mặt kỹ thuật nhưng vô dụng.
+**痴迷单一指标。**Chỉ cần tối ưu hóa tính chính xác, bỏ qua tính hữu ích, sẽ có được câu trả lời ngắn gọn, kỹ thuật xác thực nhưng không hữu ích.
 
-**Evaluating without baselines.**Điểm số 4,2/5 không có nghĩa là gì một cách riêng biệt.
+**没有基线的评估。**孤立的4.2/5 没有意义──比昨天好还是差?比对照提示词好还是差?始终比较──
 
-**Using a weak judge.**GPT-3.5 như một thẩm phán tạo ra điểm số ồn ào, không phù hợp. Sử dụng GPT-4o hoặc Claude Sonnet. thẩm phán phải ít nhất là khả năng như mô hình được đánh giá.
+**使用弱评判器。**GPT-3.5 作评判器会产生噪音大、不一致的分数──使用 GPT-4o 或 Claude Sonnet──评判器能力至少应与被评估模型相当──
 
-### Công cụ thực sự
+### 实际工具(Tũ dụng thực sự)
 
-Bạn không cần phải xây dựng mọi thứ từ đầu.
+Không cần thiết từ zero xây dựng mọi thứ.
 
-| Tool | What it does | Pricing |
+| 工具 | 功能 | 定价 |
 |------|-------------|---------|
-| [promptfoo](https://promptfoo.dev) | Open-source eval framework, YAML config, LLM-as-judge, CI integration | Free (OSS) |
-| [Braintrust](https://braintrust.dev) | Eval platform with scoring, experiments, datasets, logging | Free tier, then usage-based |
-| [LangSmith](https://smith.langchain.com) | LangChain's eval/observability platform, tracing, datasets, annotation | Free tier, $39/mo+ |
-| [DeepEval](https://deepeval.com) | Python eval framework, 14+ metrics, Pytest integration | Free (OSS) |
-| [Arize Phoenix](https://phoenix.arize.com) | Open-source observability + evals, tracing, span-level scoring | Free (OSS) |
+| [promptfoo](https://promptfoo.dev) | 开源评估框架、YAML 配置、大语言模型评判、CI 集成 | 免费（开源） |
+| [Braintrust](https://braintrust.dev) | 包含评分、实验、数据集、日志的评估平台 | 免费额度，超出按量收费 |
+| [LangSmith](https://smith.langchain.com) | LangChain 的评估/可观测性平台、追踪、数据集、标注 | 免费额度，$39/月起 |
+| [DeepEval](https://deepeval.com) | Python 评估框架、14 项以上指标、Pytest 集成 | 免费（开源） |
+| [Arize Phoenix](https://phoenix.arize.com) | 开源可观测性与评估、追踪、跨度级评分 | 免费（开源） |
 
-Để học bài này, chúng tôi xây dựng nó từ đầu để bạn hiểu mọi lớp. Trong sản xuất, sử dụng một trong những công cụ này.
+Bài học này từ zero xây dựng, để bạn hiểu từng tầng.
 
 ```figure
 llm-judge-rubric
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-### Bước 1: Định nghĩa các cấu trúc dữ liệu Eval
+### 第 1 步:定义评估数据结构 (định nghĩa các cấu trúc dữ liệu Eval)
 
-Xây dựng các loại cốt lõi: các trường hợp thử nghiệm, kết quả đánh giá và mục điểm.
+构建核心类型:测试例、评估结果和评分规程──
 
 ```python
 import json
@@ -278,9 +278,9 @@ class EvalResult:
         return sum(s.score for s in self.scores) / len(self.scores)
 ```
 
-### Bước 2: Xây dựng điểm số LLM-as-Judge
+### 第 2 步:构建大语言模型评判评分器 (Construire the LLM-as-Judge Scorer)
 
-Điều này mô phỏng mô hình thẩm phán ghi điểm đầu ra so với rubrics. Trong sản xuất, thay thế mô phỏng bằng thực tế GPT-4o hoặc Claude API gọi.
+Đây là mô hình đánh giá dựa trên quy định để đưa ra đánh giá.
 
 ```python
 RUBRICS = {
@@ -379,9 +379,9 @@ def generate_judge_reasoning(input_text, model_output, criterion, score):
     return f"[{criterion.upper()}={score}/5] {description}. Output length: {len(model_output)} chars."
 ```
 
-### Bước 3: Xây dựng các métrics tự động
+### 第3 步: xây dựng chỉ số tự động hóa (Build Automated Metrics)
 
-Thực hiện ROUGE-L và điểm tương tự ngữ nghĩa đơn giản cùng với thẩm phán LLM.
+Trong mô hình phân tích ngôn ngữ lớn, thực hiện ROUGE-L và đơn giản của ngữ nghĩa tương tự độ phân tích.
 
 ```python
 def rouge_l_score(reference, hypothesis):
@@ -421,9 +421,9 @@ def word_overlap_score(reference, hypothesis):
     return round(len(intersection) / len(union), 4) if union else 0.0
 ```
 
-### Bước 4: Xây dựng máy tính tính khoảng thời gian tin tưởng
+### 第 4 步:构建置信区间计算器 (Construct the Confidence Interval Calculator)
 
-Sự nghiêm ngặt thống kê tách biệt đánh giá thực sự từ các xung.
+统计严谨性区分真实评估与凭感觉判断.
 
 ```python
 def wilson_confidence_interval(successes, total, z=1.96):
@@ -460,9 +460,9 @@ def bootstrap_confidence_interval(scores, n_bootstrap=1000, confidence=0.95):
     return (round(means[lower_idx], 4), round(mean, 4), round(means[upper_idx], 4))
 ```
 
-### Bước 5: Xây dựng Eval Runner và báo cáo so sánh
+### 第5 步: xây dựng đánh giá vận hành với báo cáo so sánh
 
-Đây là lớp dàn xếp kết nối mọi thứ.
+Đây là một tầng sắp xếp sẽ kết nối tất cả các phần.
 
 ```python
 SIMULATED_MODELS = {
@@ -645,7 +645,7 @@ def print_comparison_report(report):
     print("=" * 70)
 ```
 
-### Bước 6: chạy Demo
+### 第 6 步:运行演示(Run the Demo)
 
 ```python
 def run_demo():
@@ -730,9 +730,9 @@ if __name__ == "__main__":
     run_demo()
 ```
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-### promptfoo Kết hợp
+### promptfoo 集成(promptfoo Integration)
 
 ```python
 # promptfoo uses YAML config to define eval suites.
@@ -763,9 +763,9 @@ if __name__ == "__main__":
 # View: promptfoo view
 ```
 
-promptfoo là con đường nhanh nhất từ 0 đến evalu pipeline. YAML cấu hình, tích hợp LLM-as-judge, trình xem web, kết quả thân thiện với CI. Nó hỗ trợ 15+ nhà cung cấp ra khỏi hộp và các chức năng ghi điểm tùy chỉnh trong JavaScript hoặc Python.
+promptfoo là một trong những phương pháp nhanh nhất để xây dựng dòng nước đánh giá từ không, cung cấp YAML 配置、内置大语言模型评判、Web 查看器及 CI 友好输出──开箱即支持15家以上提供商,也支持 JavaScript hoặc Python tự定义评分函数──
 
-### Sự hội nhập sâu sắc
+### DeepEval 集成(DeepEval Integration)
 
 ```python
 # from deepeval import evaluate
@@ -785,9 +785,9 @@ promptfoo là con đường nhanh nhất từ 0 đến evalu pipeline. YAML cấ
 # evaluate([test_case], [relevancy, faithfulness])
 ```
 
-DeepEval tích hợp với Pytest.`deepeval test run test_evals.py`Nó bao gồm 14 métrics tích hợp bao gồm phát hiện ảo giác, thiên vị và độc tính.
+DeepEval 与 Pytest 集成──运行 `deepeval test run test_evals.py`, sẽ được đánh giá trong bộ thử nghiệm. Nó chứa 14 chỉ số, bao gồm kiểm tra ảo giác, thiên vị và độc tính.
 
-### Mô hình tích hợp CI/CD
+### CI/CD 集成模式(CI/CD Integration Pattern)
 
 ```python
 # .github/workflows/eval.yml
@@ -814,50 +814,50 @@ DeepEval tích hợp với Pytest.`deepeval test run test_evals.py`Nó bao gồm
 #           path: eval_results/
 ```
 
-Trigger đánh giá trên mọi PR chạm vào các yêu cầu hoặc mã LLM. chặn sự hợp nhất nếu bất kỳ tiêu chí nào lùi lại vượt ra ngoài ngưỡng. tải kết quả như các đồ tạo để xem xét.
+Đối với mỗi liên quan đến các từ gợi ý hoặc mã mô hình ngôn ngữ lớn PR 触发 đánh giá. Bất kỳ tiêu chuẩn nào giảm hơn giá trị, hãy ngăn chặn kết quả như sản phẩm trên truyền, để xem xét.
 
-## Chuyển nó
+## 交付产物(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-eval-designer.md`- một mẫu đơn giản có thể được sử dụng nhiều lần để thiết kế các mục đánh giá. Hãy cho nó một mô tả về ứng dụng LLM của bạn và nó sẽ tạo ra các tiêu chí đánh giá phù hợp với các mục đánh giá được neo.
+本课产 出 `outputs/prompt-eval-designer.md`, một quy tắc đánh giá thiết kế có thể sử dụng được.
 
-Nó cũng sản xuất `outputs/skill-eval-patterns.md`-- một khung quyết định để chọn chiến lược đánh giá phù hợp dựa trên trường hợp sử dụng, ngân sách và yêu cầu chất lượng của bạn.
+Còn sẽ xuất hiện`outputs/skill-eval-patterns.md`, dựa trên các trường hợp sử dụng, ngân sách và yêu cầu chất lượng, chọn khung quyết định của chiến lược đánh giá phù hợp.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Add BERTScore.**Thực hiện một BERTScore đơn giản bằng cách sử dụng từ nhúng tương đồng cosine. Tạo một từ điển gồm 100 từ phổ biến được lập bản đồ cho các vector 50 chiều ngẫu nhiên. Xét toán các matrix tương đồng cosine ngang đôi giữa các mã tham chiếu và giả thuyết. Sử dụng sự phù hợp tham lam (mỗi mã giả thuyết phù hợp với mã tham chiếu tương tự nhất của nó) để tính toán độ chính xác, nhớ lại và F1.
+1. **添加 BERTScore。**Sử dụng các từ nhúng vào các chuỗi tương tự để thực hiện đơn giản hóa BERTScore. 创建字典,将 100 常见词映射到随机 50 维向量. 计算参考答案与候选答案词元间的两两弦相似度矩阵. 采用贪心匹配.
 
-2. **Build pairwise comparison.**Thay đổi thẩm phán để so sánh hai sản phẩm mô hình cạnh nhau thay vì ghi điểm riêng lẻ. Với cùng một đầu vào và hai sản phẩm, thẩm phán nên trả lại sản phẩm nào tốt hơn và tại sao. Thực hiện so sánh đôi trên bộ thử nghiệm của bạn với cơ sở-v1 vs cơ sở-v2 và tính tỷ lệ thắng bằng khoảng thời gian tin cậy.
+2. **构建成对比较。** sửa đổi đánh giá,并排 comparison of two models output, rather than分别评分── được định nghĩa với cùng một input và hai output, đánh giá nên trả lại cho những gì tốt hơn và lý do── trên bộ thử nghiệm trên cơ sở v1 và cơ sở v2 làm so sánh, tính toán tỷ lệ chiến thắng và đặt niềm tin trong.
 
-3. **Implement stratified analysis.**Các trường hợp thử nghiệm nhóm theo danh mục (các yếu tố thực tế, kỹ thuật, an toàn, mã hóa, tóm tắt) và tính điểm cho từng danh mục với khoảng thời gian tin cậy.
+3. **实现分层分析。**按类别 (facts, techniques, security,编码,摘要) 分组测试例,计算各类别分数及置信区间. 找出提示词版本间哪些类别改善,哪些退化.
 
-4. **Add inter-rater reliability.**Hãy chạy thẩm phán LLM 3 lần trên mỗi trường hợp thử nghiệm (như các thẩm phán khác nhau). Hãy tính toán kappa của Cohen hoặc alpha của Krippendorff giữa ba chạy. Nếu sự đồng thuận dưới 0,7, rubric của bạn quá mơ hồ - viết lại nó.
+4. **加入评分者间信度（inter-rater reliability）。**Mỗi trường hợp sử dụng运行大语言模型评判 3 次(模拟不同评分者) ⋅计算三次运行间的Cohen's kappa 或 Krippendorff's alpha──一致性低于0.7,说明规程太模糊,应重写──
 
-5. **Build a cost tracker.**Theo dõi việc sử dụng token và chi phí của mỗi cuộc gọi thẩm phán. Mỗi đầu vào cho thẩm phán bao gồm lời nhắc ban đầu, đầu ra mô hình và rubric (~ 500 đầu vào token, ~ 100 đầu ra token). Xét tổng chi phí eval trên bộ thử nghiệm của bạn và dự báo chi phí hàng tháng giả sử 10 eval chạy mỗi tuần.
+5. **构建成本跟踪器。**跟踪 mỗi lần đánh giá được gọi từ lượng và chi phí.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Eval | "Testing" | Systematically scoring LLM outputs against defined criteria using automated metrics, LLM judges, or human review |
-| LLM-as-judge | "AI grading" | Using a strong model (GPT-4o, Claude) to score outputs against a rubric -- correlates 80-85% with human judgment |
-| Rubric | "Scoring guide" | Anchored descriptions for each score level (1-5) that reduce judge variance by defining exactly what each score means |
-| ROUGE-L | "Text overlap" | Longest Common Subsequence-based metric measuring how much of the reference appears in the output -- recall-oriented |
-| Confidence interval | "Error bars" | A range around your measured score that tells you how much uncertainty remains -- wider with fewer test cases |
-| Regression testing | "Before/after" | Running the same eval suite on old and new prompt versions to detect quality degradation before deployment |
-| Golden test set | "Core evals" | Curated input-output pairs representing your most important use cases -- every change must pass these |
-| Pairwise comparison | "A vs B" | Showing a judge two outputs and asking which is better -- eliminates scale calibration problems |
-| Bootstrap | "Resampling" | Estimating confidence intervals by repeatedly sampling from your scores with replacement -- works with any distribution |
-| Wilson interval | "Proportion CI" | A confidence interval for pass/fail rates that works correctly even with small sample sizes or extreme proportions |
+| 评估（Eval） | “测试” | 用自动化指标、大语言模型评判或人工审查，按定义好的标准系统地为输出评分 |
+| 大语言模型评判（LLM-as-judge） | “AI 打分” | 用强模型（GPT-4o、Claude）按规程评分，与人工判断的相关程度为 80-85% |
+| 评分规程（Rubric） | “评分指南” | 为每个分数等级（1-5）提供锚定描述，明确定义含义以降低评判方差 |
+| ROUGE-L | “文本重叠” | 基于最长公共子序列，衡量参考答案有多少出现在输出中，偏重召回 |
+| 置信区间（Confidence interval） | “误差条” | 测量分数周围的范围，表示仍有多少不确定性；用例越少，范围越宽 |
+| 回归测试（Regression testing） | “前后对比” | 对新旧提示词运行相同评估套件，在部署前检测质量下降 |
+| 黄金测试集（Golden test set） | “核心评估” | 代表最重要用例的精选输入输出对；每次变更必须通过 |
+| 成对比较（Pairwise comparison） | “A 对 B” | 向评判器展示两个输出并询问哪个更好，消除量表校准问题 |
+| 自助法（Bootstrap） | “重采样” | 对分数反复有放回抽样来估计置信区间，适用于任意分布 |
+| Wilson 区间（Wilson interval） | “比例置信区间” | 通过/失败率的置信区间，即使小样本或极端比例也能正确工作 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Zheng et al., 2023 -- "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena"](https://arxiv.org/abs/2306.05685)-- bài báo cơ bản về việc sử dụng LLM để đánh giá các LLM khác, giới thiệu MT-Bench và giao thức so sánh đôi
-- [promptfoo Documentation](https://promptfoo.dev/docs/intro)-- khung đánh giá nguồn mở thực tế nhất với cấu hình YAML, 15+ nhà cung cấp, LLM-as-judge, và tích hợp CI
-- [DeepEval Documentation](https://docs.confident-ai.com)-- Phụ trình đánh giá bản địa Python với 14+ métrics, tích hợp Pytest, và phát hiện ảo giác
-- [Braintrust Eval Guide](https://www.braintrust.dev/docs)-- nền tảng đánh giá sản xuất với theo dõi thí nghiệm, chức năng ghi điểm và quản lý bộ dữ liệu
-- [Ribeiro et al., 2020 -- "Beyond Accuracy: Behavioral Testing of NLP Models with CheckList"](https://arxiv.org/abs/2005.04118)-- phương pháp kiểm tra hành vi có hệ thống (sức năng tối thiểu, không thay đổi, kỳ vọng hướng) áp dụng cho đánh giá LLM
-- [LMSYS Chatbot Arena](https://chat.lmsys.org)-- nền tảng đánh giá con người trực tiếp nơi người dùng bỏ phiếu về kết quả mô hình, bộ dữ liệu so sánh cặp lớn nhất cho LLM
-- [Es et al., "RAGAS: Automated Evaluation of Retrieval Augmented Generation" (EACL 2024 demo)](https://arxiv.org/abs/2309.15217)-- các số liệu không tham chiếu cho RAG (sự trung thành, sự liên quan của câu trả lời, độ chính xác về ngữ cảnh/tái nhớ); mô hình đánh giá quy mô để tạo ra những dấu hiệu không có nhãn.
-- [Liu et al., "G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment" (EMNLP 2023)](https://arxiv.org/abs/2303.16634)-- chuỗi suy nghĩ + lấp đầy biểu mẫu như một giao thức thẩm phán; hiệu chuẩn và kết quả thiên vị mọi người cần.
-- [Hugging Face LLM Evaluation Guidebook](https://huggingface.co/spaces/OpenEvals/evaluation-guidebook)-- tư vấn thực tế về ô nhiễm dữ liệu, lựa chọn số liệu và khả năng tái tạo từ nhóm duy trì bảng xếp hạng LLM mở.
-- [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)-- khung chuẩn cho các tiêu chuẩn tự động (MMLU, HellaSwag, TruthfulQA, BIG-Bench); động cơ đằng sau bảng xếp hạng LLM mở.
+- [Zheng 等，2023，《用 MT-Bench 和 Chatbot Arena 评判大语言模型评判器（Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena）》](https://arxiv.org/abs/2306.05685): dùng ngôn ngữ mô hình đánh giá các mô hình khác, giới thiệu MT-Bench và thành lập giao ước so sánh
+- [promptfoo 文档](https://promptfoo.dev/docs/intro): Framework đánh giá nguồn mở thực tế, cung cấp YAML 配置,15 nhà cung cấp hơn, mô hình đánh giá ngôn ngữ lớn và CI 集成
+- [DeepEval 文档](https://docs.confident-ai.com)Python: Framework for assessment, bao gồm 14 项以上 chỉ tiêu, Phytest 集成和幻觉检测,
+- [Braintrust 评估指南](https://www.braintrust.dev/docs): cung cấp nền tảng đánh giá sản xuất để theo dõi các thí nghiệm, quản lý các chức năng đánh giá và tập hợp dữ liệu.
+- [Ribeiro 等，2020，《超越准确率：用 CheckList 对 NLP 模型进行行为测试（Beyond Accuracy: Behavioral Testing of NLP Models with CheckList）》](https://arxiv.org/abs/2005.04118): thích hợp cho các phương pháp kiểm tra hành vi của hệ thống đánh giá mô hình ngôn ngữ lớn (minimum function、不变性、方向性预期)
+- [Arena（原 LMSYS Chatbot Arena）](https://arena.ai/)- Người dùng để đưa ra mô hình để bỏ phiếu thực thời gian nền tảng đánh giá nhân tạo, cũng là mô hình ngôn ngữ lớn nhất để so sánh tập dữ liệu.
+- [Es 等，《RAGAS：检索增强生成的自动评估（RAGAS: Automated Evaluation of Retrieval Augmented Generation）》（EACL 2024 演示）](https://arxiv.org/abs/2309.15217): không cần tham khảo các câu trả lời RAG chỉ số(truyền, liên quan đến câu trả lời, tỷ lệ xác định/tái trả lời trên; không cần tham khảo người có thể mở rộng đến mô hình đánh giá sản xuất.
+- [Liu 等，《G-Eval：使用 GPT-4 实现更符合人类判断的自然语言生成评估（G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment）》（EMNLP 2023）](https://arxiv.org/abs/2303.16634): Lưu ý + biểu đơn được điền như một hiệp định đánh giá, cung cấp các kết quả chuẩn mực và quan điểm cần thiết của người xây dựng các nhà đánh giá.
+- [Hugging Face 大语言模型评估指南](https://huggingface.co/spaces/OpenEvals/evaluation-guidebook):Open LLM Leaderboard 维护团队 cung cấp dữ liệu nhiễm trùng, chỉ số lựa chọn và thực hành có thể thực hiện được khuyến nghị.
+- [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)Các cơ sở tiêu chuẩn của: tự động hóa基准(MMLU、HellaSwag、TruthfulQA、BIG-Bench),Open LLM Leaderboard 背后引擎──

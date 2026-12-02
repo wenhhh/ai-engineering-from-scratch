@@ -1,191 +1,191 @@
-# RAG (Tổ sung phát triển)
+# 检索增强生成(Tái phát-Tăng thế hệ,RAG)
 
-> LLM của bạn biết mọi thứ cho đến thời gian đào tạo của mình. Nó không biết gì về tài liệu của công ty của bạn, cơ sở mã của bạn, hoặc ghi chú cuộc họp tuần trước. RAG giải quyết điều này bằng cách lấy tài liệu liên quan và lấp vào lời nhắc. Đó là mô hình được triển khai nhiều nhất trong AI sản xuất. Nếu bạn xây dựng một thứ từ khóa học này, xây dựng một đường ống dẫn RAG.
+> LLM  biết mọi thứ trước thời hạn đào tạo, nhưng không hiểu được tài liệu của công ty bạn ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư ư
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10 (LLMs from Scratch), Phase 11 Lessons 01-05
-**Time:** ~90 minutes
-**Related:**Giai đoạn 5 · 23 (Chunking Strategies for RAG) cho sáu thuật toán chunking và khi mỗi người thắng. Giai đoạn 5 · 22 (Embedding Models Deep Dive) cho việc chọn người nhúng. Giai đoạn 11 · 07 (Advanced RAG) cho tìm kiếm lai, xếp hạng lại và chuyển đổi truy vấn.
+**Prerequisites:** 阶段 10（从零构建大语言模型，LLMs from Scratch），阶段 11 第 01-05 课
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 5 · 23(RAG 分块策略,Chunking Strategies for RAG)介绍六种分块算法及各自优势场景──阶段 5 · 22(深入嵌入模型,Embedding Models Deep Dive)介绍嵌入器选择──阶段 11 · 07(高级 RAG,Advanced RAG)介绍混合搜索、重排序和查询变换──
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một đường ống RAG hoàn chỉnh: tải tài liệu, phân mảnh, nhúng, lưu trữ vector, lấy lại và tạo
-- Thực hiện tìm kiếm ngữ nghĩa bằng cách sử dụng cơ sở dữ liệu vector (ChromaDB, FAISS hoặc Pinecone) với lập chỉ mục đúng
-- Giải thích lý do tại sao RAG được ưu tiên so với điều chỉnh tinh tế cho các ứng dụng dựa trên kiến thức (chi phí, độ tươi mới, tính thuộc tính)
-- Đánh giá chất lượng RAG bằng cách sử dụng các số liệu thu hồi (sự chính xác, thu hồi) và số liệu sản xuất (sự trung thành, liên quan)
+-  cấu trúc RAG 流水线:文档 tải, phân khối, đính kèm, lưu trữ khối lượng, tìm kiếm và tạo
+- Sử dụng chính xác xây dựng chỉ dẫn của khối lượng cơ sở dữ liệu (ChromaDB、FAISS hoặc Pinecone) thực hiện语义搜索 (Seantic search)
+- 解释 lý do tại sao ứng dụng dựa trên kiến thức ưu tiên sử dụng RAG thay vì điều chỉnh nhỏ (cost, time efficiency, source attribution)
+- Sử dụng chỉ số kiểm tra (định确率, quay trở lại) và chỉ số sản xuất (định hành độ, liên quan) đánh giá chất lượng RAG
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn xây dựng một chatbot cho công ty của mình. Một khách hàng hỏi "Công lý hoàn trả tiền cho các kế hoạch doanh nghiệp là gì?" LLM trả lời với một câu trả lời chung về các chính sách hoàn trả tiền SaaS điển hình. Chính sách thực tế, được chôn cất trong một wiki nội bộ 200 trang, nói rằng khách hàng doanh nghiệp có cửa sổ 60 ngày với hoàn trả tiền theo tỷ lệ. LLM chưa bao giờ xem tài liệu này. Nó không thể biết nó không được đào tạo về điều gì.
+Bạn xây dựng chat máy tính. Khách hàng hỏi chính sách hoàn trả của gói kinh doanh là gì? LLM trả lời các câu hỏi chung của chính sách hoàn trả SaaS điển hình. Chính sách thực tế nằm trong wiki 200 trang trong, quy định khách hàng doanh nghiệp có 60 cửa sổ, có thể hoàn trả theo tỷ lệ. LLM chưa từng thấy tài liệu này, không thể biết nội dung trong đào tạo.
 
-Phân chỉnh tinh chỉnh là một giải pháp. Hãy lấy LLM, đào tạo nó trên tài liệu nội bộ của bạn, và triển khai mô hình được cập nhật. Điều này hoạt động nhưng có những vấn đề nghiêm trọng. Phân chỉnh tinh chỉnh tốn hàng ngàn đô la trong tính toán. Mô hình trở nên lỗi thời ngay khi một tài liệu thay đổi. Bạn không có cách nào để biết mô hình được lấy từ nguồn nào. Và nếu công ty mua lại một dòng sản phẩm khác tháng tới, bạn sẽ tinh chỉnh lại.
+微调(Fine-tuning) là một cách thức: sử dụng nội bộ tài liệu đào tạo LLM, tái triển khai mới mô hình. Nó hiệu quả, nhưng vấn đề nghiêm trọng: tính toán chi phí cần hàng ngàn đô la; tài liệu biến đổi, mô hình đã qua thời gian; bạn không thể biết mô hình trích dẫn nguồn gốc; nextmonth công ty nếu mua dòng sản phẩm mới, cũng có thể tái điều chỉnh.
 
-RAG là giải pháp khác. Để mẫu không bị ảnh hưởng. Khi một câu hỏi xuất hiện, hãy tìm kiếm các đoạn văn liên quan trong kho lưu trữ tài liệu của bạn, dán chúng vào thư nhắc trước câu hỏi, và để mô hình trả lời bằng cách sử dụng các đoạn văn đó như bối cảnh. Kho lưu trữ tài liệu có thể được cập nhật trong vài phút. Bạn có thể thấy chính xác những tài liệu nào đã được lấy lại. Bản thân mô hình không bao giờ thay đổi. Đó là lý do tại sao RAG là mô hình thống trị trong sản xuất: nó rẻ hơn, tươi hơn, kiểm toán hơn, và hoạt động với bất kỳ LLM nào.
+Một cách khác là RAG. Để giữ mô hình không thay đổi, khi vấn đề đến, hãy tìm kiếm các đoạn liên quan trong kho lưu trữ tài liệu, dán vào câu hỏi trong lời khuyên trước khi, hãy để mô hình sử dụng những đoạn này để trả lời.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Mô hình RAG
+### RAG 模式(Mẫu RAG)
 
-Toàn bộ mô hình phù hợp với bốn bước:
+Toàn bộ mô hình có thể được kết hợp thành bốn bước:
 
 ```mermaid
 graph LR
-    Q["User Query"] --> R["Retrieve"]
-    R --> A["Augment Prompt"]
-    A --> G["Generate"]
-    G --> Ans["Answer"]
+    Q["用户查询"] --> R["检索"]
+    R --> A["增强提示词"]
+    A --> G["生成"]
+    G --> Ans["答案"]
 
-    subgraph "Retrieve"
-        R --> Embed["Embed query"]
-        Embed --> Search["Search vector store"]
-        Search --> TopK["Return top-k chunks"]
+    subgraph "检索（Retrieve）"
+        R --> Embed["嵌入查询"]
+        Embed --> Search["搜索向量存储"]
+        Search --> TopK["返回 top-k 块"]
     end
 
-    subgraph "Augment"
-        TopK --> Format["Format chunks into prompt"]
-        Format --> Combine["Combine with user question"]
+    subgraph "增强（Augment）"
+        TopK --> Format["将块格式化为提示词"]
+        Format --> Combine["与用户问题组合"]
     end
 
-    subgraph "Generate"
-        Combine --> LLM["LLM generates answer"]
-        LLM --> Cite["Answer grounded in retrieved docs"]
+    subgraph "生成（Generate）"
+        Combine --> LLM["LLM 生成答案"]
+        LLM --> Cite["答案以检索文档为依据"]
     end
 ```
 
-Query -> Retrieve -> Augment prompt -> Generate. Mỗi hệ thống RAG theo mô hình này. Sự khác biệt giữa các hệ thống RAG sản xuất nằm trong chi tiết của mỗi bước: cách bạn phân chia, cách bạn nhúng, cách bạn tìm kiếm và cách bạn xây dựng prompt.
+查询 -> 检索 -> 增强提示词 -> 生成──每个RAG 系统都遵循这个模式──生产RAG 系统的区别在各步细节:如何分块、如何嵌入、如何搜索,以及如何构建提示词──
 
-### Tại sao RAG không thích nghi với việc điều chỉnh tốt
+### RAG 为什么优于微调 (( Tại sao RAG đánh bại Fine-Tuning)
 
-| Concern | Fine-tuning | RAG |
+| 考量 | 微调（Fine-tuning） | RAG |
 |---------|------------|-----|
-| Cost | $1,000-$100,000+ per training run | $0.01-$0.10 per query (embedding + LLM) |
-| Freshness | Stale until retrained | Updated in minutes by re-indexing docs |
-| Auditability | Cannot trace answer to source | Can show exact retrieved passages |
-| Hallucination | Still hallucinates freely | Grounded in retrieved documents |
-| Data privacy | Training data baked into weights | Documents stay in your vector store |
+| 成本 | 每次训练 $1,000-$100,000+ | 每次查询 $0.01-$0.10（嵌入 + LLM） |
+| 时效性 | 重新训练前一直过时 | 文档重建索引，几分钟即可更新 |
+| 可审计性 | 无法追溯答案来源 | 可展示精确检索段落 |
+| 幻觉（Hallucination） | 仍可随意产生幻觉 | 以检索文档为依据 |
+| 数据隐私 | 训练数据固化进权重 | 文档留在你的向量存储中 |
 
-Định chỉnh tinh chỉnh thay đổi cân nặng của mô hình vĩnh viễn. RAG thay đổi bối cảnh của mô hình tạm thời. Đối với hầu hết các ứng dụng, bối cảnh tạm thời là điều bạn muốn.
+微调永久改变模型权重,RAG 临时改变模型上下文──大多数应用需要的是临时上下文──
 
-Một trường hợp khi điều chỉnh tinh tế thắng: khi bạn cần mô hình để áp dụng một phong cách, giọng nói hoặc mô hình lý luận cụ thể mà không thể đạt được bằng cách chỉ đơn thuần thôi thúc.
+Một tình huống nhỏ là: cần mô hình sử dụng chỉ dựa trên lời khuyên không thể thực hiện được phong cách cụ thể, ngữ ngữ hoặc mô hình suy luận.
 
-### Đưa vào mô hình
+### 嵌入模型(Tài đặt mô hình)
 
-Một mô hình nhúng chuyển đổi văn bản thành một vector dày đặc. Các văn bản tương tự tạo ra các vector gần nhau trong không gian chiều cao này. "Tôi đặt lại mật khẩu của tôi như thế nào?" và "Tôi cần thay đổi mật khẩu của tôi" tạo ra các vector gần giống nhau mặc dù chia sẻ một vài từ. "Căn nuôi ngồi trên thảm" tạo ra một vector rất khác nhau.
+嵌入(Embedding) mô hình sẽ chuyển văn bản thành 密向量──相似文本在高维空间产生相近向量──如何重置密码?和我需要修改密码虽然共有词较少,但向量几乎相同──猫坐子上则产生很不同的向量──
 
-Các mô hình nhúng chung (2026 lineup  xem giai đoạn 5 · 22 để phân tích đầy đủ):
+常见嵌入模型(2026 年阵容,完整分析见阶段 5 · 22):
 
-| Model | Dimensions | Provider | Notes |
+| 模型 | 维度 | 提供商 | 说明 |
 |-------|-----------|----------|-------|
-| text-embedding-3-small | 1536 (Matryoshka) | OpenAI | Best price/performance for most use cases |
-| text-embedding-3-large | 3072 (Matryoshka) | OpenAI | Higher accuracy, truncatable to 256/512/1024 |
-| Gemini Embedding 2 | 3072 (Matryoshka) | Google | Top MTEB retrieval; 8K context |
-| voyage-4 | 1024/2048 (Matryoshka) | Voyage AI | Domain variants (code, finance, law) |
-| Cohere embed-v4 | 1024 (Matryoshka) | Cohere | Strong multilingual, 128K context |
-| BGE-M3 | 1024 (dense + sparse + ColBERT) | BAAI (open-weight) | Three views from one model |
-| Qwen3-Embedding | 4096 (Matryoshka) | Alibaba (open-weight) | Top open-weight retrieval score |
-| all-MiniLM-L6-v2 | 384 | Open-weight (Sentence Transformers) | Prototyping baseline |
+| text-embedding-3-small | 1536（套娃，Matryoshka） | OpenAI | 多数场景中性价比最佳 |
+| text-embedding-3-large | 3072（套娃） | OpenAI | 准确率更高，可截断至 256/512/1024 |
+| Gemini Embedding 2 | 3072（套娃） | Google | MTEB 检索领先；8K 上下文 |
+| voyage-4 | 1024/2048（套娃） | Voyage AI | 领域变体（代码、金融、法律） |
+| Cohere embed-v4 | 1024（套娃） | Cohere | 多语言能力强，128K 上下文 |
+| BGE-M3 | 1024（稠密 + 稀疏 + ColBERT） | BAAI（开放权重） | 一个模型提供三种视图 |
+| Qwen3-Embedding | 4096（套娃） | Alibaba（开放权重） | 开放权重模型检索分数领先 |
+| all-MiniLM-L6-v2 | 384 | 开放权重（Sentence Transformers） | 原型基线 |
 
-Đối với bài học này, chúng tôi xây dựng bản nhúng đơn giản của riêng mình bằng cách sử dụng TF-IDF. Không phải vì TF-IDF là những gì hệ thống sản xuất sử dụng, nhưng bởi vì nó làm cho khái niệm cụ thể: văn bản đi vào, một vector ra ngoài, các văn bản tương tự tạo ra các vector tương tự.
+Đây không phải là vì hệ thống sản xuất đều sử dụng TF-IDF, mà là để cụ thể hóa khái niệm: nhập văn bản,输出向量, tương tự văn bản tạo ra tương tự向量.
 
-### Sự tương đồng vector
+### 向量相似度 ((Vêctor tương tự)
 
-Với hai vector, bạn đo lường sự tương đồng như thế nào?
+ Đưa ra hai phương pháp đo lường sự tương tự như thế nào?
 
-**Cosine similarity**: cosine của góc giữa hai vector. dao động từ -1 (đối diện) đến 1 (tương tự).
+**余弦相似度（Cosine similarity）**: 两向量角的余弦,范围从-1(相反) 到1(相同) ・忽略模长, chỉ关注方向,是RAG 默认选择。
 
-```
-cosine_sim(a, b) = dot(a, b) / (||a|| * ||b||)
-```
-
-**Dot product**: sản phẩm nội bộ thô. Các vector lớn hơn có điểm cao hơn. hữu ích khi độ lớn mang thông tin (các tài liệu dài hơn có thể có liên quan hơn).
-
-```
-dot(a, b) = sum(a_i * b_i)
+```math
+\mathop{\mathrm{cosine\_sim}}(a, b) = \frac{\mathop{\mathrm{dot}}(a, b)}{\lVert a \rVert \cdot \lVert b \rVert}
 ```
 
-**L2 (Euclidean) distance**: đường thẳng trong không gian vector. khoảng cách nhỏ hơn = tương tự hơn. Nhận thức về sự khác biệt độ lớn.
+**点积（Dot product）**:原始内积──模长更大的向量分更高──模长携带信息时有用(更长文档可能更相关)。
 
+```math
+\mathop{\mathrm{dot}}(a, b) = \sum_i a_i b_i
 ```
-L2(a, b) = sqrt(sum((a_i - b_i)^2))
+
+**L2 欧氏距离（Euclidean distance）**: đường thẳng trong không gian khối lượng.
+
+```math
+\mathop{\mathrm{L2}}(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
-Sự tương đồng cosine là tiêu chuẩn. nó xử lý các tài liệu có chiều dài khác nhau một cách đẹp đẽ bởi vì nó bình thường hóa theo quy mô. Khi ai đó nói "sự tìm kiếm vector", họ gần như luôn có nghĩa là sự tương đồng cosine.
+余弦相似度 là phương pháp tiêu chuẩn. Nó được phân tích theo mô hình, do đó có thể xử lý tốt các tài liệu dài khác nhau.
 
-### Các chiến lược làm cho các mảnh vỡ
+### 分块策略(Chunking Chiến lược)
 
-Các tài liệu quá dài để nhúng thành một khối vector. Một PDF 50 trang có thể tạo ra một nhúng khủng khiếp vì nó chứa hàng chục chủ đề. Thay vào đó, bạn chia các tài liệu thành các mảnh và nhúng từng mảnh riêng biệt.
+文档太长,不适合嵌入单向量──50页 PDF có thể do chứa hàng chục chủ đề và tạo ra sự嵌入 tồi.
 
-**Fixed-size chunking**: chia tất cả các token N. đơn giản và có thể dự đoán được. Một phần 512 token với 50 token chồng chéo có nghĩa là phần 1 là token 0-511, phần 2 là token 462-973, v.v. Sự chồng chéo đảm bảo bạn không chia một câu ở một ranh giới không may mắn.
+**固定大小分块（Fixed-size chunking）**: mỗi N 词元切分,简单且可预测;; 512 词元块、50 词元重叠 có nghĩa là 1 块为词元 0-511, 2 块为词元 462-973,以此类推;;重叠确保不会在不合适边界截断句子;;
 
-**Semantic chunking**: chia ở các ranh giới tự nhiên. Các đoạn văn, phần, hoặc tiêu đề đánh dấu xuống. Mỗi phần là một đơn vị có ý nghĩa liên kết.
+**语义分块（Semantic chunking）**Trong các phân đoạn tự nhiên, như đoạn, chương hoặc Markdown tiêu đề. Mỗi phần là các đơn vị ngữ nghĩa liên tục.
 
-**Recursive chunking**: cố gắng chia ở ranh giới lớn nhất trước (tên phần). Nếu một phần vẫn quá lớn, chia ở ranh giới đoạn. Nếu một đoạn văn vẫn quá lớn, chia ở ranh giới câu. Đây là cách tiếp cận LangChain RecursiveCharacterTextSplitter và nó hoạt động tốt trong thực tế.
+**递归分块（Recursive chunking）**:先尝试最大边界(章节标题) ――章节 vẫn quá lớn,按段落边界切分;段落 vẫn quá lớn,按句子边界切分──这是LangChain RecursiveCharacterTextSplitter的方法,实践效果良好──
 
-Kích thước của mảnh phụ quan trọng hơn mọi người nghĩ:
+块大小 quan trọng hơn mọi người nghĩ:
 
-- Quá nhỏ (64-128 token): mỗi phần thiếu ngữ cảnh. "Nó tăng 15% quý trước" không có nghĩa là gì mà không biết "nó" đề cập đến gì.
-- quá lớn (2048 + token): mỗi phần bao gồm nhiều chủ đề, làm suy giảm sự liên quan. Khi bạn tìm kiếm dữ liệu doanh thu, bạn nhận được một phần là 10% về doanh thu và 90% về nhân viên.
-- Sweet spot (256-512 token): đủ bối cảnh để tự chủ, tập trung đủ để có liên quan.
+- 太小(64-128 词元): mỗi khối thiếu trên 下文。它上季度增长 15%若不知它指什么,就没有意义。
+- 太大(2048+ 词元): mỗi khối bao gồm nhiều chủ đề, hiếm释相关性;; tìm kiếm thu nhập dữ liệu, nhưng chỉ có 10% thu nhập; 90% thu nhập của khối lượng người.
+- 适宜范围(256-512 词元): 上下文足够自足,内容也足够聚焦、相关。
 
-Hầu hết các hệ thống RAG sản xuất sử dụng 256-512 token với 50 token chồng chéo.
+多数生产 RAG 系统使用 256-512 词元块、50 词元重叠──Anthropic's RAG 指南推此范围──
 
-### Các cơ sở dữ liệu vector
+### 向量数据库(Dữ liệu vector)
 
-Một khi bạn có nội dung, bạn cần một nơi để lưu trữ và tìm kiếm chúng.
+ nhận được cài đặt, cần lưu trữ và tìm kiếm chúng ở đâu.
 
-| Database | Type | Best for |
+| 数据库 | 类型 | 最适合 |
 |----------|------|----------|
-| FAISS | Library (in-process) | Prototyping, small to medium datasets |
-| Chroma | Lightweight DB | Local development, small deployments |
-| Pinecone | Managed service | Production without ops overhead |
-| Weaviate | Open source DB | Self-hosted production |
-| pgvector | Postgres extension | Already using Postgres |
-| Qdrant | Open source DB | High-performance self-hosted |
+| FAISS | 库（进程内） | 原型、中小数据集 |
+| Chroma | 轻量数据库 | 本地开发、小规模部署 |
+| Pinecone | 托管服务 | 无运维负担的生产环境 |
+| Weaviate | 开源数据库 | 自托管生产 |
+| pgvector | Postgres 扩展 | 已使用 Postgres |
+| Qdrant | 开源数据库 | 高性能自托管 |
 
-Đối với bài học này, chúng tôi xây dựng một kho lưu trữ vector đơn giản trong bộ nhớ. Nó lưu trữ vector trong một danh sách và thực hiện tìm kiếm tương tự cosine bằng lực thô. Điều này tương đương với FAISS với chỉ số phẳng. Nó mở rộng lên khoảng 100.000 vector trước khi chậm. Hệ thống sản xuất sử dụng thuật toán hàng xóm gần nhất (ANN) như HNSW để tìm kiếm hàng triệu vector trong millisecond.
+Bài học này xây dựng một bộ lưu trữ khối lượng trong bộ nhớ đơn giản, sẽ đặt khối lượng trong danh sách, thực hiện tìm kiếm tương tự của các dây.
 
-### Lối ống dẫn đầy đủ
+### 完整流水线(Tổng đường ống)
 
 ```mermaid
 graph TD
-    subgraph "Indexing (offline)"
-        D["Documents"] --> C["Chunk"]
-        C --> E["Embed each chunk"]
-        E --> S["Store vectors + text"]
+    subgraph "索引构建（Indexing，离线）"
+        D["文档"] --> C["分块"]
+        C --> E["嵌入每个块"]
+        E --> S["存储向量 + 文本"]
     end
 
-    subgraph "Querying (online)"
-        Q["User query"] --> QE["Embed query"]
-        QE --> VS["Vector search (top-k)"]
-        VS --> P["Build prompt with chunks"]
-        P --> LLM["LLM generates answer"]
+    subgraph "查询（Querying，在线）"
+        Q["用户查询"] --> QE["嵌入查询"]
+        QE --> VS["向量搜索（top-k）"]
+        VS --> P["用块构建提示词"]
+        P --> LLM["LLM 生成答案"]
     end
 
-    S -.->|"same vector space"| VS
+    S -.->|"同一向量空间"| VS
 ```
 
-Các trình indexing được thực hiện một lần cho mỗi tài liệu (hoặc khi các tài liệu cập nhật).
+Trong quá trình sản xuất, chỉ mục có thể mất vài giờ để xử lý hàng triệu tài liệu, truy vấn phải được trả lời trong một giây.
 
-### Số thực
+### 实际数值(Tài thực)
 
-Hầu hết các hệ thống RAG sản xuất sử dụng các tham số này:
+多数生产 RAG 系统采用这些参数:
 
-- **k = 5 to 10**lấy các khối trên mỗi truy vấn
-- **Chunk size = 256 to 512 tokens**với 50 token chồng chéo
-- **Context budget**: 2,500-5,000 token nội dung được lấy lại mỗi truy vấn
-- **Total prompt**: ~ 8.000-16.000 token (sự nhắc hệ thống + các đoạn thu hồi + lịch sử cuộc trò chuyện + truy vấn người dùng)
-- **Embedding dimension**: 384-3072 tùy thuộc vào mô hình
-- **Indexing throughput**: 100-1,000 tài liệu mỗi giây với API nhúng
-- **Query latency**: 50-200ms cho việc lấy lại, 500-3000ms cho việc tạo ra
+- Mỗi lần hỏi hỏi**k = 5 至 10**个块
+- **块大小 = 256 至 512 词元**,重叠 50 词元
+- **上下文预算**: Mỗi lần truy vấn nội dung truy vấn là 2.500-5.000 词元
+- **完整提示词**: khoảng 8.000-16.000 词元( hệ thống提示词 + 检索块 + 对话历史 + 用户查询)
+- **嵌入维度**:依模型而定,为 384-3072
+- **索引吞吐量**: sử dụng API 嵌入时, mỗi giây 100-1,000 份文档
+- **查询延迟**:检索 50-200ms, tạo 500-3000ms
 
 ```figure
 rag-chunking
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Chunking tài liệu
+### 第 1 步:文档分块(Bước 1: Chunking tài liệu)
 
 ```python
 def chunk_text(text, chunk_size=200, overlap=50):
@@ -200,9 +200,9 @@ def chunk_text(text, chunk_size=200, overlap=50):
     return chunks
 ```
 
-### Bước 2: Nhập TF-IDF
+### 第 2 步:TF-IDF 嵌入(Bước 2: TF-IDF Embeddings)
 
-Chúng tôi xây dựng một chức năng nhúng đơn giản. TF-IDF (Term Frequency-Inverse Document Frequency) không phải là một nhúng thần kinh, nhưng nó chuyển đổi văn bản thành các vector theo cách nắm bắt tầm quan trọng của từ. Các từ thường xuyên trong một tài liệu có được TF cao hơn. Các từ hiếm trên cơ thể có được IDF cao hơn. Sản phẩm cung cấp một vector nơi các từ quan trọng, đặc biệt có giá trị cao.
+Chúng tôi xây dựng đơn giản được nhúng vào hàm. Từ ngữ thường xuyên ngược tần số tài liệu.
 
 ```python
 import math
@@ -233,7 +233,7 @@ def tfidf_embed(text, vocab, idf):
     return [t * i for t, i in zip(tf, idf)]
 ```
 
-### Bước 3: Tìm kiếm sự tương đồng cosine
+### 第 3 步:余弦相似度搜索(Bước 3: Tìm kiếm sự tương đồng của vũ trụ)
 
 ```python
 def cosine_similarity(a, b):
@@ -253,9 +253,9 @@ def search(query_embedding, stored_embeddings, top_k=5):
     return scores[:top_k]
 ```
 
-### Bước 4: Xây dựng nhanh chóng
+### 第 4 步:提示词构建(Bước 4: Xây dựng nhanh chóng)
 
-Đây là nơi "đồng cấp" trong RAG xảy ra. Hãy lấy các mảnh thu hồi, định dạng chúng thành một lời nhắc, và yêu cầu LLM trả lời dựa trên bối cảnh được cung cấp.
+Trong RAG, tăng cường                                                                                                                                                                                                                                                            
 
 ```python
 def build_rag_prompt(query, retrieved_chunks):
@@ -274,7 +274,7 @@ Question: {query}
 Answer:"""
 ```
 
-### Bước 5: Đường ống dẫn RAG hoàn chỉnh
+### 第 5 步:完整RAG 流水线(Bước 5: Đường ống dẫn RAG hoàn chỉnh)
 
 ```python
 class RAGPipeline:
@@ -306,9 +306,9 @@ class RAGPipeline:
         return prompt, retrieved
 ```
 
-### Bước 6: Tạo (được mô phỏng)
+### 第 6 步:生成(模拟)
 
-Trong sản xuất, đây là nơi bạn gọi là LLM API. cho bài học này, chúng tôi mô phỏng thế hệ bằng cách trích xuất câu có liên quan nhất từ ngữ cảnh được lấy lại.
+Trong môi trường sản xuất, trong đây có thể sử dụng LLM API.
 
 ```python
 def simple_generate(prompt, retrieved_chunks):
@@ -328,9 +328,9 @@ def simple_generate(prompt, retrieved_chunks):
     return best_sentence if best_sentence else "I don't have enough information."
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với mô hình thực sự nhúng và LLM, mã hầu như không thay đổi:
+接入真实嵌入模型和LLM,代码几乎不变:
 
 ```python
 from openai import OpenAI
@@ -353,7 +353,7 @@ def generate(prompt):
     return response.choices[0].message.content
 ```
 
-Hoặc với Anthropic:
+hoặc sử dụng Anthropic:
 
 ```python
 import anthropic
@@ -369,9 +369,9 @@ def generate(prompt):
     return response.content[0].text
 ```
 
-Các đường ống là giống nhau. Thay đổi chức năng nhúng. Thay đổi chức năng tạo. Lý thuyết lấy lại, chia nhỏ, xây dựng nhanh -- tất cả đều giống nhau bất kể bạn sử dụng mô hình nào.
+流水线相同, chỉ cần thay thế các hàm cài đặt và hàm tạo── bất kể sử dụng mô hình nào, kiểm tra logic、分块和提示词构建都一致──
 
-Đối với lưu trữ vector ở quy mô, thay thế tìm kiếm lực thô bằng cơ sở dữ liệu vector thích hợp:
+需要大规模向量存储时, dùng cơ sở dữ liệu向量 chính thức để thay thế tìm kiếm bạo lực:
 
 ```python
 import chromadb
@@ -390,47 +390,47 @@ results = collection.query(
 )
 ```
 
-Chroma xử lý việc nhúng nội bộ (nó sử dụng tất cả MiniLM-L6-v2 theo mặc định) và lưu trữ các vector trong một cơ sở dữ liệu địa phương.
+Chroma trong trong nội bộ xử lý cài đặt (默认使用全MiniLM-L6-v2), sẽ lưu trữ khối lượng vào cơ sở dữ liệu của mình.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-rag-architect.md`-- một lời nhắc để thiết kế các hệ thống RAG cho các trường hợp sử dụng cụ thể
-- `outputs/skill-rag-pipeline.md`-- một kỹ năng dạy cho các đặc vụ cách xây dựng và gỡ lỗi đường ống RAG
+本课产 出:
+- `outputs/prompt-rag-architect.md`: hướng dẫn về thiết kế RAG 系统
+- `outputs/skill-rag-pipeline.md`: dạy kỹ năng xây dựng và điều chỉnh các cơ thể thông minh RAG 流水线
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay thế các bản nhúng TF-IDF bằng cách tiếp cận đơn giản của túi từ (tín: 1 nếu từ có, 0 nếu không). So sánh chất lượng tìm kiếm trên các tài liệu mẫu. TF-IDF nên vượt qua bởi vì nó cân nặng từ hiếm hơn.
+1. Để thay thế TF-IDF vào đơn giản từ: Bag-of-words (tổ túi từ) method (tổ túi từ)
 
-2. Hãy thử các kích thước phần: thử 50, 100, 200, và 500 từ trên cùng một tập hợp tài liệu. Đối với mỗi kích thước, chạy cùng 5 truy vấn và đếm bao nhiêu trả lại một phần liên quan ở phần đầu-3. Tìm vị trí ngọt ngào nơi chất lượng tìm kiếm đạt đỉnh.
+2. 块大小实验: trên cùng tập tài liệu cố gắng 50、100、200、500 từ. Mỗi hành trình lớn cũng có 5 câu hỏi, thống kê bao nhiêu lần trở lại các khối liên quan trong top-3 để tìm ra phạm vi tốt nhất của chất lượng truy vấn.
 
-3. Thêm metadata vào mỗi phần (tên tài liệu nguồn, vị trí phần). Thay đổi mẫu yêu cầu để bao gồm thuộc tính nguồn để LLM trích dẫn nguồn của nó.
+3. Vì mỗi khối thêm元数据 (từ: nguồn văn档名称, khối vị trí) ⋅ sửa đổi lời khuyên từ:
 
-4. Thực hiện một đánh giá đơn giản: với 10 cặp câu hỏi-phản ứng, chạy mỗi câu hỏi qua đường ống RAG, và đo lường tỷ lệ phần trăm của các mảnh thu được chứa câu trả lời.
+4. 实现简单评估:给定 10 个问答对,将每个问题送进RAG流水线,测量检索块中包含答案的百分比――这是前 k项检索召回率(Retrieval recall at k)―
 
-5. Xây dựng một đường ống RAG biết chuyện: giữ lịch sử của 3 sàn giao dịch cuối cùng và bao gồm chúng trong thư nhắc bên cạnh các mảnh thu hồi.
+5. 构建对话感知 RAG 流水线:保留近 3次交互历史,与检索块一起放进提示词──用追问测试,例如问价后继续问企业版?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| RAG | "AI that reads your docs" | Retrieve relevant documents, paste them into the prompt, and generate an answer grounded in those documents |
-| Embedding | "Convert text to numbers" | A dense vector representation of text where similar meanings produce similar vectors |
-| Vector database | "Search engine for AI" | A data store optimized for storing vectors and finding the nearest neighbors by similarity |
-| Chunking | "Split docs into pieces" | Breaking documents into smaller segments (typically 256-512 tokens) so each can be embedded and retrieved independently |
-| Cosine similarity | "How similar are two vectors" | The cosine of the angle between two vectors; 1 = identical direction, 0 = orthogonal, -1 = opposite |
-| Top-k retrieval | "Get the k best matches" | Return the k most similar chunks to the query from the vector store |
-| Context window | "How much text the LLM can see" | The maximum number of tokens the LLM can process in a single request; retrieved chunks must fit within this |
-| Augmented generation | "Answer using given context" | Generating a response using retrieved documents as context rather than relying solely on trained knowledge |
-| TF-IDF | "Word importance scoring" | Term Frequency times Inverse Document Frequency; weights words by how distinctive they are within a corpus |
-| Indexing | "Preparing docs for search" | The offline process of chunking, embedding, and storing documents so they can be searched at query time |
+| RAG | “读你文档的 AI” | 检索相关文档，粘贴进提示词，并以这些文档为依据生成答案 |
+| 嵌入（Embedding） | “文本转数字” | 文本的稠密向量表示，相似含义产生相似向量 |
+| 向量数据库（Vector database） | “AI 搜索引擎” | 为向量存储和按相似度查找最近邻优化的数据存储 |
+| 分块（Chunking） | “把文档切碎” | 将文档分为较小片段（通常 256-512 词元），使每段可独立嵌入与检索 |
+| 余弦相似度（Cosine similarity） | “两个向量有多像” | 两向量夹角的余弦；1 = 同向，0 = 正交，-1 = 反向 |
+| Top-k 检索（Top-k retrieval） | “取 k 个最佳匹配” | 从向量存储返回与查询最相似的 k 个块 |
+| 上下文窗口（Context window） | “LLM 能看到多少文本” | LLM 单次请求可处理的最大词元数；检索块必须能容纳于其中 |
+| 增强生成（Augmented generation） | “用给定上下文回答” | 以检索文档为上下文生成回答，而不只依赖训练知识 |
+| TF-IDF | “词重要性评分” | 词频乘以逆文档频率，按词在语料中的区分度赋权 |
+| 索引构建（Indexing） | “让文档可供搜索” | 对文档分块、嵌入和存储的离线过程，使其可在查询时搜索 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Lewis et al., "Tổ thế tăng cường tìm kiếm cho các nhiệm vụ NLP chuyên sâu về kiến thức" (2020) - bài báo RAG ban đầu từ Nghiên cứu AI của Facebook đã chính thức hóa mô hình tìm kiếm sau đó tạo ra
-- Tài liệu RAG của Anthropic (docs.anthropic.com) - hướng dẫn thực tế cho kích thước mảnh, xây dựng nhanh chóng và đánh giá
-- Trung tâm học tập Pinecone, "RAG là gì?" - những lời giải thích trực quan rõ ràng về đường ống dẫn RAG với các cân nhắc sản xuất
-- Câu-BERT: Reimers & Gurevych (2019) -- bài báo đằng sau các mô hình nhúng MiniLM, cho thấy cách đào tạo các bộ mã hóa hai cho sự tương đồng ngữ nghĩa
-- [Karpukhin et al., "Dense Passage Retrieval for Open-Domain Question Answering" (EMNLP 2020)](https://arxiv.org/abs/2004.04906)- giấy DPR chứng minh việc lấy lại mật độ hai mã hóa vượt qua BM25 trên QA khu vực mở và đặt khuôn mẫu cho các máy lấy lại RAG hiện đại.
-- [LlamaIndex High-Level Concepts](https://docs.llamaindex.ai/en/stable/getting_started/concepts.html)-- các khái niệm chính cần biết khi xây dựng đường ống RAG: bộ tải dữ liệu, bộ phân chia nút, chỉ số, máy lấy lại, bộ tổng hợp phản ứng.
-- [LangChain RAG tutorial](https://python.langchain.com/docs/tutorials/rag/)- trình tạo nhạc cụ hương vị ngược lại; chuỗi các runnable xem cùng một mô hình lấy lại sau đó tạo ra.
+- Lewis 等,面向知识密集型 NLP 任务的检索增强生成(Tái phát-Tăng thế hệ cho NLP Nhiệm vụ-Thiết-Tăng cường NLP,2020):Facebook AI Research's original RAG 论文,将先检索后生成模式形式化
+- 文档(docs.anthropic.com):块大小、提示词构建和评估的实践指南
+- Pinecone 学习中心,什么是RAG?(RAG là gì?):清晰展示RAG 流水线,并讨论生产考量
+- Câu-BERT:Reimers 与 Gurevych(2019):all-MiniLM 嵌入模型背后的论文, trình bày làm thế nào để đào tạo cho các trình lập trình đôi tương tự ngữ义
+- [Karpukhin 等，《开放领域问答的稠密段落检索》（Dense Passage Retrieval for Open-Domain Question Answering，EMNLP 2020）](https://arxiv.org/abs/2004.04906):DPR 论文,证明开放领域问答中密双编码器检索优于BM25,奠定现代RAG 检索器的模式──
+- [LlamaIndex 高层概念（High-Level Concepts）](https://docs.llamaindex.ai/en/stable/getting_started/concepts.html): xây dựng RAG 流水线应掌握主要概念: dữ liệu tải bộ, phân tích các điểm, chỉ dẫn, kiểm tra bộ, trả lời bộ tổng hợp bộ.
+- [LangChain RAG 教程（RAG tutorial）](https://python.langchain.com/docs/tutorials/rag/): Một kiểu khác của bộ sắp xếp, để thực hiện cùng một mô hình tạo trước và sau khi truy cập.
