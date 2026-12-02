@@ -1,134 +1,134 @@
-# Emu3: Resim ve Video Yüklemesi İçin Sonraki Konuşulan Tahmin
+# Emu3:用于图像与视频生成的下一词元预测(Emu3: Next-Token Prediction for Image and Video Generation)
 
-> BAAI'nin Emu3 (Wang et al., Eylül 2024) yayılma karşı-autoregressive tartışmayı bitirecek olan 2024 sonucu. Tek bir Llama tarzı dekoder-tek dönüştürücü, sadece bir sonraki belirti-bunu tahmin amacıyla eğitilmiş, tek bir kelime birikimi üzerinden metin + VQ görüntü belirtiler + 3D VQ video belirtiler, görüntü üretimi SDXL ve algılama LLaVA-1.6 yener. Klip kaybı yok. Yayılma programı yok. Kalite için sonuca çıkarma için sınıflandırıcı dışı rehberlik kullanılır, ancak temel eğitim amacı öğretmen zorlama ile bir sonraki belirti tahminidir. Nature dergisinde yayınlandı. Bu ders Emu3 tezini okuyor  neden daha iyi bir tokenizer artı ölçek tüm ihtiyacınız  ve difüzyon yaklaşımlarıyla karşıt.
+> BAAI'nın Emu3(Wang 等人,2024 yılının 9 月) ise kendi kendine dönüş tartışmasının 2024 yılı sonucu olarak gerçekleşmiştir. Tek bir Llama 式 単解码器変換器, 统一文 + VQ 图像词元 + 三维 VQ 视频词表上, 単一词元预测 (Bazı VQ 视频词表) ile sadece aşağıdaki kelimeleri kullanarak gerçekleşmiştir.
 
 **Type:** Learn
-**Languages:** Python (stdlib, 3D video tokenizer math + autoregressive sampler skeleton)
-**Prerequisites:** Phase 12 · 11 (Chameleon)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，3D视频分词器数学 + 自回归采样器框架）
+**Prerequisites:** 阶段 12 · 11（Chameleon）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Emu3'ün tek kayıp bir sonraki belirti hedefi, görüntü kalitesi için yayılma gerekli olduğu uzun zamandır kabul edilen varsayıma rağmen neden işe yaradığını açıklayın.
-- 3D video tokenizer'i açıklayın: uzay-zamanlı VQ kod defteri nasıl görünüyor, neden yamalar zaman geçirir.
-- Emu3 vs. Stable Diffusion XL ile karşılaştırın (öğrenme hesaplama, sonucu çıkarma maliyeti, kalite tavanı).
-- Aynı Emu3 modeli oynayan üç rolü isimlendirin: Emu3-Gen (resim gen), Emu3-Chat (görüş), Emu3-Stage2 (video gen).
+- 解释为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为为
+- 描述三维视频分词器:时空 VQ码本是什么样子,为什么图像块跨越时间──
+- Emu3 ile Stabil Diffusion XL'yi karşılaştırmak için,
+- Konuşma: Emu3 模型的三个角色:Emu3-Gen(图像生成)、Emu3-Chat(感知)、Emu3-Stage2(视频生成)。
 
-## Sorun
+## 问题(Problem)
 
-2024 yılına kadar geleneksel bilgelik: görüntü üretimi yayılmaya ihtiyaç duyar. Dövüş: ayrı görüntü belirtileri ayrıntıları yeniden yapılandırmak için çok fazla bilgi kaybeder ve autoregressive örnekleme binlerce belirti boyunca hata biriktirir. Dall-E 3, Imagen, Midjourney, her biri bir çeşit difüzyon kullanıyor. Chameleon (Düşünme 12.11) bunu küçük ölçekte kısmen reddetti ancak kalitede SDXL ile eşleşmedi.
+2024 yılına kadar, geleneksel görüş hala görüntü üretimin yayılmaya ihtiyacı olduğunu düşünmektedir.
 
-Emu3, argümanın önüne saldırdı. İddia: daha iyi görsel tokenizer + yeterli ölçek + sonraki token kaybı = algılama yapan aynı modelde difüzyon-beating görüntü üretimi.
+Emu3 正面挑战论文──其主张是:更好的视觉分词器 + 足够规模 + 下一词元损失 = 超越扩散的图像生成,而且同样模型还能感知──
 
-Bahis yayınlandığında tartışmalıydı. İki yıl sonra, açık kaynaklı tek nesil ailesi (Emu3, Show-o, Janus-Pro, Transfusion) araştırma için varsayılan yoldur; üretim sınır modelleri bazı variantları kullanıyor gibi görünüyor.
+发表时,这个判断有争议――两年后,开放源码统一一生成家族 (Emu3、Show-o、Janus-Pro、Transfusion) araştırmanın standart yolu haline geldi; üretim ön kenar modelleri de bir çeşit değişimi kabul etti gibi görünüyor――
 
-## Anlaşım
+## 概念(Konsep)
 
-### Emu3 Tokenizer
+### Emu3 分词器(Emu3 işaretleyicisi)
 
-Ana bileşen görsel tokenizer. Emu3 bir token başına 8x8 çözünürlük azaltma ile özel IBQ sınıfı tokenizer (Inverse Bottleneck Quantizer, SBER-MoVQGAN ailesi) eğitir. 512x512 bir görüntü 64x64 = 4096 token kod defteri büyüklüğünde 32768 olur.
+关键是视觉分词器──Emu3 训练定制 IBQ 类分词器(逆瓶量化器,Inverse Bottleneck Quantizer,属于SBER-MoVQGAN 家族),每个词元将分辨率缩小8x8──512×512 图像变成64x64 = 4096 词元,码本大小为 32768──
 
-Bu, Chameleon'un 512x512 başına 1024 tokenden daha büyüktür, ancak her token için daha ucuz (kodu defteri araması, daha basit kodek). Ana metrik: 30,5 dB'de PSNR yeniden inşa edilmesi, Stable Diffusion'ın 32 dB'de sürekli gizli alanıyla rekabetçi.
+Bu, Kameleon'a kıyasla her 512x512 ı görüntü k=8192 ı zamanın 1024 ı ikiden daha büyüktür: ı sözcük sayısı 4 katına ulaşır, kodın büyüklüğü de 4 katına ulaşır. Ekstra kapasite daha yüksek yeniden inşaat kalitesi için değiştirilmiştir.
 
-Video için: 3D VQ tokenizer bir uzay-zaman yama (4x4x4 piksel) bir tamsayı kodlar. 8 FPS'de 4s klipi 32 çerçeveye sahiptir; 4x uzay ve 4x zamanlı azaltma ile 256x256'da, token sayısı (256/4) * (256/4) * (32/4) = 64 * 64 * 8 = 32,768 token.
+视频方面,三维 VQ 分词器将一个时空图像块(4  x 8 x 8 像素)编码为一个整数──4s、8 FPS 片段有 32 ;256x256、空间缩减 8 倍、时间缩减 4 倍时,词元数为 (256/8) * (256/8) * (32/4) = 32 * 32 * 8 = 8,192──
 
-Tokenizer kalitesi tavan. Emu3'ün katkı kısmen "çok iyi bir tokenizer eğittik".
+                                                                                                                                                                                                                                                              
 
-### Tek Kayıp Eğitim
+### 单损失训练 (tek kayıplı eğitim)
 
-Emu3 bir hedef kullanır: metin jetonları, 2D görüntü jetonları ve 3D video jetonları arasında paylaşılan bir kelime birikimine bağlı bir sonraki jeton öngörümü.
+Emu3 Using a goal: in跨文本词元、二维图像词元、三维视频词元的共享词表中预测下一词元── eğitim sırasında belirli bir ağırlık biçimini çarpıp dengeleme katkılarını, ancak kayıp işlevi aynı──
 
-Tren, bir karışım üzerinde:
-- Resim gen: `<text caption> <image> image_tokens </image>`
-- Resim algısı: `<image> image_tokens </image> <question> text_tokens`
-- Video Gen: `<text caption> <video> video_tokens </video>`
-- Video algısı: Analog.
-- Tekst: Standart NTP.
+訓練混合 aşağıdaki veriler:
+- Şekil oluşturma:`<text caption> <image> image_tokens </image>`
+- 图像感知:`<image> image_tokens </image> <question> text_tokens`
+- 视频生成:`<text caption> <video> video_tokens </video>`
+- 视频感知: benzer¬¬¬¬¬¬¬
+- 纯文本:标准下一词元预测(NTP)。
 
-Model, verilerin dağıtımından görüntü jetonları vs metin jetonları ne zaman yayılacağını öğrenir.`<image>`- Etiket.
+模型 from data distribution learning 何時输出图像词元、何時输出文本词元──在 `<image>`标签后预测图像词元, 已产生生成能力──
 
-### Sınıflandırıcı olmayan yönlendirme ve sıcaklık
+### 无分类器引导与温度 (Klasifikasyonsız yönlendirme ve sıcaklık)
 
-Autoregressive görüntü oluşturma, sınıflandırıcısız rehberlik (CFG) ile sonuçlandırma sırasında çok daha iyi hale gelir. Emu3 onu kullanır: iki kez, bir kez tam başlık ile, bir kez boş başlık ile oluşturun, logitleri rehberlik ağırlığıyla karıştırın (tipik 3.0-7.0). Bu aynı CFG numara yayılması kullanımıdır, autoregressive ayarına ödünç alınmıştır.
+推理时使用无分类器引导(CFG),自归图像生成会好很多──Emu3 采用它:生成两次,一次使用完整描述,一次使用空描述,再通过引导权重混合未归化分数(Logits,典型 3.0-7.0)──这是扩散使用的相同 CFG 技巧,被借用自归场景──
 
-Sıcaklık önemli: çok yüksek, eserler; çok düşük, mod çöküşü.
+温度(temperatür) Çok önemli: Çok yüksek sahte bir görüntü oluşur, çok düşük bir görüntü oluşur.
 
-### Üç rol, bir model.
+### Üç rol, bir model)
 
-Emu3 gemileri, üç işlevsel olarak farklı API'de, ancak bir temel ağırlık seti olarak:
+Emu3  üç farklı API'yi sunar, ancak alt katı bir kitlemedir:
 
-- Emu3-Gen. Resim oluşturma. Giriş metni, çıkış resim belirtileri.
-- Emu3-Chat. VQA ve başlıklama. Giriş görüntü (token), çıkış metni.
-- Emu3-Stage2. Video oluşturma ve video VQA. Giriş metni veya video, çıkış metni veya video.
+- Emu3-Gen: görüntü üretimi,输入文本,输出图像词元──
+- Emu3-Chat:VQA 和描述,输入图像词元,输出文本──
+- Emu3-Stage2: Video oluşturmak ve VQA,输入文本或视频,输出文本或视频──
 
-Görev özel başlık yok, farklı istek şablonları, aynı kontrol noktası.
+没有任务特定输出头,只是提示词模板不同──使用相同检查点──
 
-### Önyargılar
+### 基准(Benchmarks)
 
-Emu3 makalesinden (Ecuba 2024):
+根据 Emu3 论文(2024年 9 月):
 
-- Resim üretimi: MJHQ-30K FID (5.4 vs 5.6) üzerinde SDXL'i yener, GenEval genel olarak (0.54 vs 0.55  istatistiksel denge) ve Deep-Eval'in bileşik eşdeğerini.
-- Görüntü algısı: VQAv2'de LLaVA-1.6'u (75.1 vs. 72.4) yener ve MMMU'da yaklaşık olarak eşleşir.
-- Video üretimi: 4 saniyelik video kalitesi, Sora çağının kamuoyuna göre standartlaştırılmış modelleri ile rekabetçi FVD'de.
+- 图像生成:MJHQ-30K FID 超越SDXL(5.4对5.6),GenEval 总体(0.54对0.55,统计上持平),Deep-Eval 综合指标相当──
+- 图像感知:在 VQAv2(75.1对 81.8) ve MMMU(31.6对 35.1) 上落后于 LLaVA-1.6,但在 SEED-Bench、OCRBench 和 ChartQA 上胜出──
+- 视频生成:4 秒片段 FVD 上可与 Sora 时期公开测试的模型竞争──
 
-Sayılar her zaman kazanmıyor  Emu3 burada bir noktayı bir noktaya karşı tutar  ama "sonraki jeton tahmininin tek ihtiyacı olan şey" iddiası, modaliteler arasında savunulabilir.
+Bu rakamlar öncü değil, farklı projelerde her birimizin bir kazancı vardır; ancak 下一词元预测就是全部需要的主张, her türlü biçimde haklı bir temel vardır.
 
-### Hesaplama maliyeti
+### 计算成本(Bilgileme maliyeti)
 
-Emu3 yaklaşık 300 milyar multimodal jeton üzerinde 7B parametre modeli ile eğitilmiştir. GPU saatleri Llama-2-7B öncesi eğitimiyle (A100 sınıfı silikon üzerinde 2k-4k GPU yılları) yaklaşık olarak karşılaştırılabilir. Stable Diffusion 3 gibi difüzyon modelleri benzer bütçelerde trenler ancak ayrı metin kodlayıcılara ve daha karmaşık boru hattlarına ihtiyaç duyar.
+Emu3 bir 8B 参数 modeli. Yapılan çalışmalarda, Llama-2-7B 预训练使用了约184k A100 GPU 小时,约合21 GPU年──稳散分散3等 扩散模型训练预算近,但需要独立文本编码器和更复杂流水线──
 
-Sonuç olarak, Emu3 görüntü başına SDXL'den daha yavaş: 30 tok/s'de 4096 görüntü jetonu, 512x512 görüntü başına ~ 2 dakika, SDXL için 2-5 saniye. Speküel çözme ve KV-cache optimizasyonu boşluğu daraltır, ancak kapatmaz. Autoregressive görüntü gen hesaplama ağırdır; bu daimi pazarlama.
+推理时,Emu3 每图慢于SDXL:4096 个图像词元、30 tok/s,生成一张 512x512 图像约需要2分钟,而SDXL为2-5秒──推测解码(Spekülatîf dekoding)
 
-### Neden önemli?
+### 重要性(Ne için önemli)
 
-Emu3'ün derin katkı konseptaldir. Eğer bir sonraki belirti tahmininin görüntü üretimi üzerinde yayılma ile eşleşmesi için ölçekleri varsa, tek bir model yolu (bir kayb, bir omurgan, herhangi bir modalik) uygulanabilirdir. Gelecek modeller ayrı metin kodlayıcılarına, ayrı yayılma programcılarına, ayrı VAE'lere ihtiyaç duymaz.
+Emu3'ün derin katkıları kavramda. Eğer aşağıdaki kelime tahmininin genişletilmesi genişletilmiş bir görüntü üretimine uygun bir görüntü üretimine ulaşabilirse, o zaman bir bütünleşmiş model yolu, yani bir kayıp, bir kemik ağı, herhangi bir biçim, bu mümkündür.
 
-Show-o, Janus-Pro ve InternVL-U, tümü bu tez üzerinde inşa ediyor veya meydan okuyor. Çin laboratuvarları (BAAI, DeepSeek) 2025 yılına kadar ABD laboratuvarlarından daha agresif bir şekilde bu yönde yayın yapıyor.
+Show-o、Janus-Pro 和 InternVL-U 都在延续或挑战这一论点──直到2025年,中国实验室(BAAI、DeepSeek)
 
 ```figure
 l5-emu3-next-token
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`İki oyuncak parça yapar:
+`code/main.py`İki oyuncak bileşeni oluştur:
 
-- 2D vs 3D VQ tokenizer sayım hesaplayıcı: verilen ( çözünürlük, yama, clip_length, FPS), hesaplama simgelerinin görüntü vs. video sayıları.
-- Sınıflandırıcı olmayan sıcaklık yönlendirici bir autoregressive image-token sampleler.
+- İki boyut ve üç boyut VQ 分词器 量计算器:给定 ( çözünürlük, yama, klip_uzunluğu, FPS),计算图像与视频词元数──
+- 带无分类器引导、按温度采样自归图像词元采样器──
 
-CFG uygulaması Emu3'ün reçetesine  şartlı ve koşulsuz logitleri bir rehberlik ağırlığı ile karıştırır.
+CFG'nin Emu3 programını takip etmeyi, koşullu ve koşulsuz birleştirilmemiş  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %  %
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-token-gen-cost-analyzer.md`. Bir jenerasyon ürün özellikini (resim veya video, hedef çözünürlük, kalite seviyesini, gecikme bütçesini) göz önüne alarak, token sayısını, sonuç maliyetini hesaplar ve Emu3 ailesini yayılma karşısında seçer.
+本课交付 `outputs/skill-token-gen-cost-analyzer.md`△ belirlenmiş üretim ürün kuralları, △ görüntü veya video △ hedef çözünürlük △ kalite △ geçici bütçe), △ hesaplama sözcük sayısı △ tahmin maliyeti, △ seçmek Emu3 aile veya yayılma △
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Emu3 512x512 görüntü başına 4096 token üretir. 8x8 azaltımıyla. 1024x1024 ve 2048x2048 için eşdeğer hesaplayın.
+1. Emu3 在 8x8 缩减下,每张 512x512 图像生成 4096 词元──计算 1024x1024 和 2048x2048 的对应值──推理延迟会如何变?
 
-2. Emu3'ü video tokenizer'deki 3.3 bölümde okuyun. 3D VQ yama şeklini ve neden 8x8x1 değil 4x4x4 olduğunu açıklayın.
+2. 阅读 Emu3 第 3.3 节的视频分词器内容──描述三维 VQ 图像块形,以及为什么它跨越4  x 8x8 像素,而不是单──
 
-3. Sınıflandırıcısız rehberlik ağırlığı 5.0 vs 3.0: hangi görsel etki? Matematikleri izleyin `code/main.py`- Evet .
+3. 无分类器引导权重5.0 ve 3.0 arasında hangi görsel fark var?  `code/main.py`Orta matematik süreci:
 
-4. Emu3-7B için FLOP'leri hesaplayın ve Stable Diffusion 3 ile karşılaştırın.
+4. 計算 Emu3(8B) Futse 300B 词元 üzerinde yapılan eğitim浮点运算量, Stable Diffusion 3 ile karşılaştırılmaktadır.
 
-5. Emu3 FID'de SDXL'yi yener, ancak VQAv2 vs. uzmanlaşmış VLM'lerde değil.
+5. Emu3 FID'de SDXL'den daha fazla, ancak VQAv2 özel VLM gibi değildir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Next-token prediction | "NTP" | Standard autoregressive loss: predict token[i+1] given token[0..i]; works for every modality when tokenized |
-| IBQ tokenizer | "Inverse bottleneck quantizer" | A class of VQ-VAE with larger codebooks (32768+) and better reconstruction than Chameleon's |
-| 3D VQ | "Spatiotemporal quantizer" | Codebook indexed by (time, row, col); one token covers a 4x4x4 pixel cube |
-| Classifier-free guidance | "CFG" | Mix conditional and unconditional logits with weight gamma; boosts image quality at inference |
-| Unified vocabulary | "Shared tokens" | Text + image + video all draw from the same integer space; model predicts whichever modality comes next |
-| MJHQ-30K | "Image gen benchmark" | Midjourney-quality benchmark with 30k prompts; Emu3 reports FID here |
+| 下一词元预测（Next-token prediction） | “NTP” | 标准自回归损失：给定 token[0..i] 预测 token[i+1]；分词后适用于每种模态 |
+| IBQ 分词器（IBQ tokenizer） | “逆瓶颈量化器” | 一类码本更大（32768+）、重建优于 Chameleon 的 VQ-VAE |
+| 三维 VQ（3D VQ） | “时空量化器” | 按时间、行、列索引的码本；一个词元覆盖 4 帧 x 8x8 像素 |
+| 无分类器引导（Classifier-free guidance） | “CFG” | 用 gamma 权重混合有条件与无条件的未归一化分数，提升推理图像质量 |
+| 统一词表（Unified vocabulary） | “共享词元” | 文本 + 图像 + 视频都来自同一整数空间，模型预测接下来任意模态的词元 |
+| MJHQ-30K | “图像生成基准” | 包含 30k 提示词的 Midjourney 质量基准，Emu3 在此报告 FID |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Wang et al. — Emu3: Next-Token Prediction is All You Need (arXiv:2409.18869)](https://arxiv.org/abs/2409.18869)
-- [Sun et al. — Emu: Generative Pretraining in Multimodality (arXiv:2307.05222)](https://arxiv.org/abs/2307.05222)
-- [Liu et al. — LWM (arXiv:2402.08268)](https://arxiv.org/abs/2402.08268)
-- [Yu et al. — MAGVIT-v2 (arXiv:2310.05737)](https://arxiv.org/abs/2310.05737)
-- [Tian et al. — VAR (arXiv:2404.02905)](https://arxiv.org/abs/2404.02905)
+- [Wang 等人：《Emu3：下一词元预测就是全部所需（Next-Token Prediction is All You Need）》（arXiv:2409.18869）](https://arxiv.org/abs/2409.18869)
+- [Sun 等人：《Emu：多模态生成式预训练（Generative Pretraining in Multimodality）》（arXiv:2307.05222）](https://arxiv.org/abs/2307.05222)
+- [Liu 等人：LWM（arXiv:2402.08268）](https://arxiv.org/abs/2402.08268)
+- [Yu 等人：MAGVIT-v2（arXiv:2310.05737）](https://arxiv.org/abs/2310.05737)
+- [Tian 等人：VAR（arXiv:2404.02905）](https://arxiv.org/abs/2404.02905)

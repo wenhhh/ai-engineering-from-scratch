@@ -1,142 +1,142 @@
-# Uzun Videolar Milyonlarca Konuşulan Kontextta Anlaşılıyor
+# 百万词元上下文中的长视频理解(Million-Token Kontext'ta Uzun Video Anlayışı)
 
-> 24 FPS'de 1 saatlik 4K video, çişilmiş ve gömülü 60 milyon token üretir. 2 saatlik podcast bölümünün transkripsi 30.000 token. Blu-ray'de tam bir film, agresif bir gruplama ile sıkıştırılmış bile olsa, yüz binlerce token. Google'ın Gemini 1.5 (Mart 2024) bu çağı 10 milyon token bağlamıyla açtı. Bir saatlik videolar boyunca güvenilir bir iğne-haystack hatırlatması yaptı. LWM (Liu et al., Şubat 2024) halka dikkatinin ölçeklenme yolunu gösterdi. LongVILA ve Video- XL alımını daha da arttırdı. VideoAgent, çürük bağlamı ajantik çekim için değiştirdi. Her yaklaşım, hesaplama, hatırlama ve mühendislik karmaşıklığı konusunda farklı bir ödeme. Bu ders onları yan yana okuyor.
+> 1 saat、24 FPS'in 4K videoları görüntü blokları arasında bölünmüş ve yerleştirildikten sonra yaklaşık 6.000.000 sözcüğü üretir. 2 saat播客 programı için kaydedilen metin yaklaşık 30.000 sözcüğü üretir. Tam bir Blu-ray uzun filmi, güçlü bir baskı kullansa bile, yüz binlerce sözcüğü de içerir. Google'ın Gemini 1.5 (Mart 2024) bu çağı 1000.000 sözcük üzerinde başlattı. Bir saatlik videolarda güvenilir bir şekilde büyük deniz ücreti tamamlayabilir.
 
 **Type:** Build
-**Languages:** Python (stdlib, needle-in-haystack simulator + agentic-retrieval router)
-**Prerequisites:** Phase 12 · 17 (video temporal tokens)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，大海捞针模拟器 + 智能体式检索路由器）, TypeScript
+**Prerequisites:** 阶段 12 · 17（视频时间词元）
+**Time:** ~180 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Uzun format videoları için toplam görsel işaret sayısını değişen FPS ve birleştirme ile hesaplayın.
-- Ölçekleme yollarını açıklayın: kaba bağlam (Gemini 1.5), yüzük dikkat (LWM), simge sıkıştırma (LongVILA / Video-XL).
-- Doğruluk ve gecikme konusunda çiğ bağlam video VLM'leri vs. ajantik-içtikleme video VLM'leri (VideoAgent) karşılaştırın.
-- 30 dakikalık bir video için bir iğne-hay asmak testi tasarlayın ve belirli bir dakikada hatırlama ölçün.
+- 計算不同率和池化配置 下长视频的视觉词元总数──
+- 解释四条扩展路径:直接扩大上下文(Gemini 1.5)、环形注意力(LWM)、词元压缩(LongVILA / Video-XL)、智能体式检索(VideoAgent)。
+- Doğruluk oranı ve gecikme oranı, orijinal karşılaştırma yapılır.
+- 30 dakika video tasarımı,                                                                                                                                                                                                                                                            
 
-## Sorun
+## 问题(Problem)
 
-Qwen2.5 VL boyutlu bir çubuk, 384 yerel çözünürlükte ~729 token. 3x3 birleştirme ile bu, çerçeve başına 81 token. 1 FPS = 1800 çerçeve = 145.800 token. 2025 yılına kadar yapılabilir açık VLM'ler, sıkı. 2 FPS'de 291.600 token  sadece en büyük bağlamlar uygundur.
+采用Qwen2.5-VL 大小的图像块,在384 原生分辨率下,单约有729个词元──使用3x3 池化后,每为81个词元──30 分钟片段按1 FPS 采样 = 1800  = 145,800个词元──2025年开放 VLM 勉强可以处理──若为2 FPS,则有291,600个词元,只有最大的下文才能容纳──
 
-1 FPS'de 2 saatlik bir film 583k jeton tutar. 2026 açık modellerinin çoğundan öte; Gemini 2.5 Pro veya daha agresif birleştirme gerektirir.
+2 saat film 1 FPS altında 583k 个词元── 2026 yılının açık modelinin genişliğinden çok daha fazla, Gemini 2.5 Pro veya daha güçlü bir toplam gerektirir──
 
-Üç merdiven yolu ortaya çıktı.
+Bu nedenle dört genişleme yolu ortaya çıktı.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Yolu 1: Kırmızı bağlam (Gemini 1.5, Claude Opus)
+### 路径 1:直接扩大上下文(Path 1: Brute context (Gemini 1.5, Claude Opus))
 
-Soruna donanım atın, bağlamı milyonlarca tokene kadar ölçeyin, her şeyi bir ileri geçişle işleyin.
+Daha fazla donanımlı çözümle­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­
 
-Gemini 1.5 Pro 1M token ile piyasaya sürüldü; Gemini 1.5 Ultra 10M; Gemini 2.5 Pro 2026'da saatlerce video güvenilir bir şekilde yapar.
+Gemini 1.5 Pro  yayınlama sırasında destek 1M 词元; Gemini 1.5 Ultra  ulaşmak 10M; 2026 yılının Gemini 2.5 Pro 能可靠处理数小时视频──论文(arXiv:2403.05530) yaklaşık 9.5M 词元 aralığında 99.7% 'ın büyük deniz ipleri çağrısı oranını kaydetti.
 
-Mühendislik: hafıza hiyerarşisi (yerel + küresel + nadir) ve uzun bağlamlı verimlilik için MoE uzman yönlendirme ile özel bir dikkat uygulaması. Tam ayrıntılı olarak yayınlanmamış. Açık kaynaklı değil.
+工程实现:带储备层次结构 (局部 + 全局 + 稀疏) 定制注意力实现,加上混合专家 (HK) 专家路由,以提高长上下文效率──完整细节未公开,也未开源──
 
-### Yolu 2: Yüzük dikkat (LWM, LongVILA)
+### 路径 2:环形注意力(Path 2: Yüzük dikkat (LWM, LongVILA))
 
-Yüzük dikkat, her bir cihazın bir parça tutduğu bir "zeng"deki cihazlar arasında uzun diziler dağıtır.
+Çemberde dikkat, cihazların oluşturduğu çemberde yayılacak, her cihaz bir parça kaydetecek.
 
-LWM (Liu et al., 2024) 1M-token bağlam modeli bu şekilde eğitildi. Eğitim hesaplama ölçekleri bağlam ile doğrusal olarak, karadesel olarak değil  dikkat üzerinde karadesel vurma halka cihazları boyunca amortize edilir.
+LWM ((Liu 等人,2024) bu şekilde 1M 词元上下文模型を訓練した. Her bir cihazın内存ı, saklanan bölük büyüklüğünde genişledi, bu nedenle, cihazın büyük ölçüde linear olarak genişleyebileceği şekilde genişledi.
 
-LongVILA (arXiv:2408.10188) örneği VLM'lere uyarladı. 1400-frame videoları çerçeve başına 192 token = 268k bağlamda, 8 yön paralellik boyunca halka dikkatle eğitilmiştir.
+LongVILA(arXiv:2408.10188) bu modayı VLM için kullanılacak.
 
-### Yolu 3: Token sıkıştırma (Video-XL, LongVA)
+### 路径 3:词元压缩(Path 3: Token sıkıştırma (Video-XL, LongVA))
 
-Kötü bağlamdan daha ucuz: LLM'nin sırayı görmeden önce agresif bir şekilde sıkıştır.
+Bille directe ampliar上下文更便宜: LLM'de 看到序列之前强压缩──
 
-Video-XL (arXiv:2409.14485) görsel bir özetleme simgesi kullanır: N çerçevelerinin her bir klipi, N üzerinde bulunan tek bir "özetleme" simgesi üretir. Sonuç olarak, LLM, her bir klibe bir özetleme simgesi görür ve bağlamı önemli ölçüde küçültür.
+Video-XL(arXiv:2409.14485) kullanın: her N                                                                                                                                                                                                                                                      
 
-LongVA, "uzun bağlam transfer" tekniği ile LLM bağlamını 200k'ten 2M'ye uzattı.
+LongVA 通過长上下文迁移技术将 LLM 上下文 200k 扩展至2M──先在长上下文文文文上训练,再通过共享表示迁移至长上下文视频──
 
-Token sıkıştırması, ölçeklendirme için belirli zaman damlalarında hatırlama işlemlerini değiştirir.
+词元压缩到特定时间的召回率换取可扩展性──模型大致知道发生了什么,但有时会遗漏精确──
 
-### Yolu 4: Ajantik geri alım (VideoAgent)
+### 路径 4:智能体式检索(Path 4: Ajantik geri alım (VideoAgent))
 
-LLM'ye tam videoyu eklemeyin. Bunun yerine, videoyu bir veritabanı olarak ele alın ve sorgulamak için LLM kullanın.
+Tam videoyu LLM'ye göndermek yerine videoyu bir veri tabanı olarak bulur, LLM'yi kullanarak sorar.
 
-VideoAgent (arXiv:2403.10517):
+VideoAgent ((arXiv:2403.10517):
 
-1. LLM soruyu okuyor.
-2. LLM ilgili klipler için bir geri alma aracı istiyor ("meşhengle segmentleri gösterin").
-3. Araç, klip zaman damgalarına eşleşen bir görüntü verir.
-4. LLM, bu klipleri VLM üzerinden okuyor.
-5. LLM cevapları oluşturur veya takip sorular sorar.
+1. LLM 阅读问题──
+2. LLM Lütfen kontrol et araçlar aramak ilgili bölümler
+3. 工具返回匹配片段的时间──
+4. LLM  VLM 阅读这些片段──
+5. LLM  organize answer, veya gönderilmesi sonrası sorgu
 
-Bu, uzun videolara uygulanan LLM-as-agent örneğidir. Daha ucuz sonuç (sadece ilgili klipler kodlanmış), daha zor mühendislik (içindeki kalitesini geri almak boğaz haline gelir).
+Bu nedenle, bu programın daha kolay ve daha kolay bir şekilde yapılması için daha fazla bilgi almak için daha fazla bilgi almak gerekir.
 
-### İğne-hay döşek referans değerleri
+### Büyük denizde su çekimleri (Satır)
 
-Standart uzun bağlam testi: Video'daki rastgele bir noktada benzersiz bir görsel veya metin işaretçisi ekle, sonra onu hatırlamanızı gerektiren bir soru sor.
+标准长上下文测试: videoda her zamanki konumunda benzersiz bir görüntü veya metin işaretini ekle, tekrar bir soru cevaplamak için hatırlama ihtiyacı olan bir işaret ortaya koyun.
 
-Metrik: Video uzunluğu ve işaretçi pozisyonu boyunca Recall@k.
+標標:不同视频长度和标记位置 下 Recall@k。
 
-Gemini 2.5 Pro, 90 dakikalık videolarda %99'luk hatırlama puanı elde eder. Açık 72B modelleri (Qwen2.5-VL-72B, InternVL3-78B) 30 dakikada ~85-90% puan alır ve 60'dan aşağı düşürülür.
+Gemini 2.5 Pro, en uzun 90 dakikada %99'a ulaştı.
 
-VideoAgent 2+ saatte çiğ bağlamlı modellerle eşleşebilir veya yenemez çünkü araç iyiyse geri alım iğneye çarpar.
+VideoAgent, 2+ saat video üzerinde orijinal aşağıdaki model ile eşleşebilir veya üstesinden gelebilir, çünkü araç yeterince iyi olursa, araştırma o köken bulabilir.
 
-### Hangi yolu seçmeliyiz?
+### 选择哪条路径(Kimin yolu seçilir)
 
-Sınır doğruluğunda 15 dakikalık bir klip için: açık 72B + yerel bağlam genellikle çalışır.
+对于要求前沿准确率的15 分片段:开放 72B + 原生上下文通常可行──选择 Qwen2.5-VL-72B──
 
-30 dakikalık 1 saatlik içerik için: LongVILA veya Video-XL açıktır; Gemini 2.5 Pro kapalıdır.
+对于30分到1小时内容:开放方案使用LongVILA或Video-XL;闭源方案使用Gemini 2.5 Pro──质量门很重要,前沿要求应选闭源──
 
-2+ saatlik içerik için: VideoAgent veya benzer arama kalıpları. Alternatif olarak, daha küçük parçalara özetle ve hiyerarşik özetleri besleyin.
+2+ saat içerik için: VideoAgent veya benzer bir arama modeli kullanın.
 
-### 2026 üretim modeli
+### 2026 yıl üretim modeli (2026 üretim modeli)
 
-Pratik olarak, üretim uzun video boru hattları hibriddir:
+实践中,生产长视频流水线混合方案:
 
-1. Tüm videoda dinamik FPS örnekleme + agresif birleştirme çalıştırın (100k token küresel bir temsil elde edin).
-2. Küresel bir özet için 72B VLM'ye geçin.
-3. Kullanıcı ayrıntılı sorular sorarsa, bir indeks olarak özet kullanarak ajantik geri alımı çalıştırın.
+1. Tüm video için  强池化 (%1) %100 词元全局表示)
+2. 72B VLM'ye teslim et.
+3. Kullanıcı ayrıntılı bir soru sorduğunda, bir anket için bir indeks oluşturarak akıllı beden biçiminde bir arama yapın.
 
-Bu, küresel anlayış için kaba bağlamı ve yerel ayrıntıları bulmak için birleştirir.
+Bu, genel anlamda kullanılacak doğrudan üst-üstün yazılım işleme ile yerel ayrıntıların araştırılması ile birleştirilmiştir.
 
 ```figure
 mm-video-token-budget
 ```
 
-## Kullan
+## 动手使用(Yap)
 
 `code/main.py`- ...
 
-- Videolar için 1 dakikadan 3 saate kadar değişen FPS + birleştirme ile token bütçelerini hesaplar.
-- İğneyi bir çiy yığını içinde çalıştırmayı simüle eder: rastgele bir zaman damgasına bir işaretçi enjekte eder, bir soru sorar, puan geri alır.
-- Aşağı akıntılı bir VLM'ye beslemek için belirli klipleri seçen bir ajantik-içimi yönlendirme simülatörü içerir.
+- 計算 率與池化配置下, 1 分~3 小時视频的词元预算──
+- 模拟大海捞针测试:随时插入标记,提出问题,计算召回率──
+- 包含智能体式检索路由模拟器,选择具体片段送入下游 VLM。
 
-Bütçe masasını çalıştır ve ölçek boşluğunu hissedin.
+运行预算表,体会规模差距──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-long-video-strategy-planner.md`. Video süresi ve sorgu karmaşıklığı göz önüne alındığında, kaba bağlam, sıkıştırma ve ajantik geri alım arasında seçim yapar ve gecikme + kalite beklentilerini hesaplar.
+本课产 出 `outputs/skill-long-video-strategy-planner.md`❖ Video süresi ve sorgu karmaşıklığı verildiğinde, doğrudan genişleyen aşağıdaki metin ❖ sıkıştırma ve akıllı bedenli sorgu arasında seçim yapılır, ve beklenen gecikme ve kaliteyi hesaplar.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. 45 dakikalık bir ders, 1 FPS, her çerçeveye 81 token.
+1. 45 分钟讲座,1 FPS, her  81 词元。 toplam sözcüğ sayısı nedir? Hangi modelleri üst aşağıda yerleştirebiliriz?
 
-2. İğne-hay yığını testi tasarlayın: Marker'i hangi dakikada enjekte edersiniz ve sorgu şekli tam olarak nedir?
+2. 设计大海捞针测试: ilk birkaç dakikada işaretleme yerleştirmek sorguların kesin biçimi nedir?
 
-3. 1 saatlik bir videoda Kwen2.5-VL-72B (80k bağlam) ile VideoAgent (Claude 3.5 + kurtarma) karşılaştırın. Hangi geri çağırma üzerinde kazanır? Hangi gecikme üzerinde kazanır?
+3. 1 saat video üzerinde doğrudan kullanımı ile karşılaştırın Qwen2.5-VL-72B(80k 上下文) ve VideoAgent(Claude 3.5 + 检索) ・・・ kimin çağrı oranı daha yüksek? kimin gecikmesi daha düşük?
 
-4. Ring dikkatinin hafıza maliyetleri, dizilerin uzunluğunda ve cihaz sayısında doğrusal olarak ölçeyor.
+4. Çemberde dikkat çekilen her cihazın kaydını, sıradaki uzunluktan sonra cihaz sayısının genişlemesi ile birlikte, toplam dikkat hesaplama miktarı iki kez kalır.
 
-5. Gemini 1.5 Bölüm 5'i okuyun. 1M vs 10M token sınırında hatırlama hakkında ne buldu?
+5. 阅读 Gemini 1.5 第 5 节 大海捞针测试――论文 1M ve 10M 词元边界处的召回率有什么发现?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Brute context | "Just more tokens" | Scale LLM context to millions of tokens; process everything in one pass |
-| Ring attention | "LWM-style parallel" | Distributed attention pattern where each device holds a chunk and rotates |
-| Token compression | "Summary tokens" | Reduce per-clip tokens via a learned compressor before the LLM |
-| Needle-in-haystack | "NIH test" | Insert a unique marker at a random point, ask model to recall it at test time |
-| Agentic retrieval | "LLM as query planner" | LLM asks a retrieval tool for relevant clips, reads them via a VLM, composes answer |
-| VideoAgent | "Retrieval pattern for video" | Canonical agentic-retrieval design: question -> tool -> clip -> answer |
+| 直接扩大上下文（Brute context） | “只是更多词元” | 将 LLM 上下文扩展到数百万词元，一次处理所有内容 |
+| 环形注意力（Ring attention） | “LWM 式并行” | 每台设备保存分块并轮转的分布式注意力模式 |
+| 词元压缩（Token compression） | “摘要词元” | 在 LLM 前通过可学习压缩器减少每片段的词元 |
+| 大海捞针（Needle-in-haystack） | “NIH 测试” | 在随机位置插入独特标记，测试时要求模型回忆 |
+| 智能体式检索（Agentic retrieval） | “LLM 作为查询规划器” | LLM 请求检索工具查找相关片段，通过 VLM 阅读并组织答案 |
+| VideoAgent | “视频检索模式” | 典型的智能体式检索设计：问题 -> 工具 -> 片段 -> 答案 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Gemini Team — Gemini 1.5 (arXiv:2403.05530)](https://arxiv.org/abs/2403.05530)
-- [Liu et al. — LWM / RingAttention (arXiv:2402.08268)](https://arxiv.org/abs/2402.08268)
-- [Xue et al. — LongVILA (arXiv:2408.10188)](https://arxiv.org/abs/2408.10188)
-- [Shu et al. — Video-XL (arXiv:2409.14485)](https://arxiv.org/abs/2409.14485)
-- [Wang et al. — VideoAgent (arXiv:2403.10517)](https://arxiv.org/abs/2403.10517)
+- [Gemini 团队：Gemini 1.5（arXiv:2403.05530）](https://arxiv.org/abs/2403.05530)
+- [Liu 等人：LWM / RingAttention（arXiv:2402.08268）](https://arxiv.org/abs/2402.08268)
+- [Xue 等人：LongVILA（arXiv:2408.10188）](https://arxiv.org/abs/2408.10188)
+- [Shu 等人：Video-XL（arXiv:2409.14485）](https://arxiv.org/abs/2409.14485)
+- [Wang 等人：VideoAgent（arXiv:2403.10517）](https://arxiv.org/abs/2403.10517)

@@ -1,160 +1,160 @@
-# Multimodal RAG ve Cross-Modal Retrieval
+# 多模态检索增强生成与跨模态检索(Multimodal RAG ve Cross-Modal Retrieval)
 
-> Görüş-doğal belge RAG bir parça. Üretim multimodal RAG daha geniş bir alanı açar. Bu süreçte seyahat planlaması ("doğal ışıkla sakin bir vegan brunch bul") gibi iş akımları için metin, görüntü, ses ve video alınır. Üç 2025 anketleri  Abootorabi et al., Mei et al., Zhao et al.  alt sorunları kodlaştırdı: çapraz modal geri alım, geri alım birleşimi, üretim yerleştirme, multimodal değerlendirme. Bu ders, anketleri okur ve üretim borusunu tasarlar.
+> 视觉原生文档检索增强生成(RAG) sadece bir bölümdür. 生产多模态 RAG 更广,跨文本、图像、音频和视频检索,支持旅行规划(帮我找到一个安静的有自然光的纯素早餐店) 医疗分诊( Bu fotoğraf ve bu notlar hangi türlü yaralara karşı  电商(找到与这张自拍的穿搭相似且有我的尺寸的服) 和现场服务  结合这段动机声音诊断和零件照片) 等工作流──2025 yılının üç makale özetleri, Abotorabi 等人 、 Mei 等人 ٬ Zhao 等人 tarafından kaleşip, sistematik olarak düzenlenen sorunlar: 跨模索检查 检查 融合 产生 关关键 模拟设计 评估 综合流 阅读并购 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读
 
 **Type:** Build
-**Languages:** Python (stdlib, cross-modal retriever with fusion + grounded generator)
-**Prerequisites:** Phase 12 · 23 (ColPali), Phase 11 (RAG basics)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，带融合的跨模态检索器 + 有据生成器）, TypeScript
+**Prerequisites:** 阶段 12 · 23（ColPali），阶段 11（RAG 基础）
+**Time:** ~180 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Modal çaplı çekim tasarımı: metin → resim, resim → metin, ses → video vb.
-- Üç füzyon stratejisini karşılaştırın: puan füzyonu, dikkat tabanlı füzyon, MoE füzyonu.
-- Nesil yerleştirmesini açıklayın: kaynaklar bir karışım modaliteler olduğunda "aykın kaynaklarınızı alıntılamak" nasıl görünüyor.
-- 2025'te yapılan üç kanonik multimodal RAG anketinin ve alt sorun taksonomlarının adını verin.
+- 设计跨模态检索:文本 → 图像、图像 → 文本、音频 → 视频等──
+- Bireysel olarak, bu konudaki en önemli konularda, bir araya gelmek ve bir araya gelmek için çok fazla bilgi edinmek gerekir.
+- 解释生成依据关联:当来源混合多种模态时,引用来源是什么样──
+- 列出 2025年三篇 klasik多模态 RAG 综述及其子问题分类──
 
-## Sorun
+## 问题(Problem)
 
-Tek modal RAG çözülmüş bir örnektir: göm sorgu, göm parçalar, geri almak, LLM'ye eşyalar.
+单模态 RAG 已是成熟模式:嵌入查询、嵌入分块、检索、填入大语言模型(LLM) ――多模态 RAG 需要:
 
-1. Çoklu çekim başları (her modalite uyumlu bir alanda yerleştirilmelidir).
-2. Arama sonuçlarının modaletler arasında birleşmesi.
-3. Modeller arasında kaynakları belirleyen nesil yerleşimi.
-4. Modal çaplı sinyalleri kapsayacak değerlendirme ölçümleri.
+1. Çok sayıda kontrol başlığı vardır. Her model, uyumlu bir alanın içine yerleştirilmelidir.
+2. 融合不同模态的检索结果──
+3. 跨模态引用来源的生成依据关联──
+4. 覆盖跨模态信号的评估指标──
 
-2025 anketleri hepsi aynı taksonomide.
+2025 yılındaki genel kayıtlar aynı sınıflandırma ile sonuçlandı.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Modal çaplı çekim
+### 跨模态检索(Kross-modal geri alım)
 
-A. Modalite sorgulaması ile B modalite belgelerini alın. Üç örneği:
+给定模态 A 的查询,检索模态 B 的文档──有三种模式:
 
-1. Paylaşılan yerleştirme alanı. CLIP ve CLAP paylaşılan bir alanda metin + görüntü / metin + ses yerleştirmeleri üretir. Modaliteler arasında kozine benzerliği doğrudan çalışır. CLIP eğitilmiş çiftlere sınırlıdır.
+1. 共享嵌入空间──CLIP 和 CLAP 在共享空间产生文本 + 图像 / 文本 + 音频嵌入──跨模态余弦相似度可直接使用──仅限 CLIP 训过的配对──
 
-2. Per-modality kodlayıcı + çevirim. Metin kodlayıcı + görüntü kodlayıcı + küçük bir çevirmen modülü boşluklar arasında haritası. Sen2Sen by Gupta et al. ve diğer 2024 tasarımları. Eğlenceli ancak karmaşıklığı artırır.
+2. 逐模态编码器 + 转换──文本编码器 + 图像编码器 + 在空间之间映射的小型转换模块──包括 Gupta 等人的 Sen2Sen 和其他 2024年设计──灵活,但增加复杂性──
 
-3. VLM'nin desteklediği her modalite işe yarıyor. Daha yüksek kalite, daha pahalı.
+3. 将视觉语言模型(VLM) olarak kodlayıcı. VLM 隐藏状态作为检索表示.
 
-Seçim: Metin + Resim için CLIP / SigLIP 2; Metin + Ses için CLAP; Sınır kalitesi ile çapraz modal için VLM-gizli durumlar.
+选择:文本 + 图像用 CLIP / SigLIP 2;文本 + 音频用 CLAP;追求前沿跨模态质量时用 VLM 隐藏状态──
 
-### Füzyon stratejileri
+### 融合策略(Fusion stratejileri)
 
-10 sonuç aldınız: 5 görüntü, 3 metin pasajı, 2 ses klipi. Nasıl birleştiriyorsunuz?
+检索到了 10 个结果:5 张图像、3 段文本、2 个音频片段──如何合并?
 
-Skor füzyonu (en ucuz). Her modalitetin kendi retriever'i vardır, her biri puanlar verir.
+Bu nedenle, bu yöntemlerin birbiriyle bağlantılı olarak, bir diğer yöntemin de kullanılması gerekir.
 
-Dikkat tabanlı bir birleşim. Tüm alınan eşyaları birleştirin, küçük bir dikkat ağının ağırlığını almasına izin verin.
+基于注意力融合──拼接所有检索项,让小型注意力网络赋权──需要训练──
 
-MoE birleşimi. Modalite-specifik uzmanlara ağ yollarını açmak. Farklı sorgu türleri farklı yönlendirir  görsel bir soru görüntülerin daha yüksek ağırlık taşıdığı bir sorgu.
+MoE 融合──门控网络路由到模态专属专家── farklı sorgu türlerini farklı yollarla kullanmak; görüntü sorunları görüntüye daha yüksek ağırlıklılık sağlamak──
 
-Üretim standart: sorunun baskın modaliteye karşı hafif bir önyargı ile puan birleşimi. A / B alanınızda açık kazanç gösterirse MoE'ye yükseltin.
+Üretim standart uygulaması:分数融合,略偏向查询的主导模态──A/B testiniz alanınızda belirgin bir fayda olduğunu gösterirse, MoE'ye yeniden yükseltin──
 
-### Nesil yerleştirme
+### 生成依据关联(Yeni nesil yerleşimi)
 
-LLM, her bir talebi hangi alınmış maddeyle yönlendirdiğini belirtmelidir.
+LLM 引用支每主张的检索项──对多模态:
 
-- Metin kaynağı: standart alıntı `[1]`- Evet .
-- Resim kaynağı: `[img 3]`Kısa bir başlıklı.
-- Ses: `[audio 2 at 0:34]`- Evet .
+- 文本来源: standart引用 `[1]`- Evet.
+- 图像来源:`[img 3]`...ve kısa bir açıklama...
+- 音频:`[audio 2 at 0:34]`- Evet.
 
-Yükleme bilgisi ile jeneratörü eğit: eğitim hedefinin her iddiası kaynak indeksle etiketlenir.
+Bu nedenle, bu programın en önemli yönleri, bu programın en önemli yönleri ve en önemli yönleri, bu programın en önemli yönleri ve en önemli yönleri, bu programın en önemli yönleri ve en önemli yönleri, bu programın en önemli yönleri ve en önemli yönleri, bu programın en önemli yönleri ve en önemli yönleri, bu programın en önemli yönleri ve en önemli yönleri, bu programın en önemli yönleri ve en önemli yönleri, bu programın en önemli yönleri ve en önemli yönleri, bu programın en önemli yönleri ve en önemli yönleri, bu programın en önemli yönleri, bu programın en önemli yönleri ve en önemli yönleri ile yapılmıştır.
 
-### 2025 anketleri
+### 2025年综述 (Yüzün 2025 anketleri)
 
-Abootorabi et al. (arXiv:2502.08826, "Herhangi bir Modalite'de Sorun"): multimodal RAG için taksonom. Geri alınma, füzyon, jenerasyon kapsamaktadır. En geniş kapsam.
+Abootorabi 等人(arXiv:2502.08826,以任意模态提问(Ask in Any Modality) ):多模态 RAG 分类──覆盖检索、融合、生成──覆盖面最广──
 
-Mei et al. (arXiv:2504.08748, "Multimodal RAG'nin Bir Anket"): alt görev referans değerlerine ve başarısızlık modlarına odaklanır.
+Mei 等人(arXiv:2504.08748,多模态 RAG 综述(A Survey of Multimodal RAG) ):侧重子任务基准和故障模式──对评估设计有用──
 
-Zhao et al. (arXiv:2503.18016): vizyon odaklı anket.
+Zhao 等人(arXiv:2503.18016):面向视觉的综述──对 ColPali 系列工作介绍较强──
 
-Üçünü de okuduktan sonra 2025 baharına kadar en son gelişmeleri göreceksiniz.
+阅读三者可了解 2025 yılın ilkbaharında en iyi teknik seviyede olanların çoğu sorun hâlâ çözülmedi.
 
-### MuRAG  temel kağıt
+### MuRAG:奠基论文 (MüRAG, temel kağıt)
 
-MuRAG (Chen et al., 2022) ilk multimodal RAG'di. Bir multimodal KB'den görüntü + metin alınarak cevaplar üretildi. VLM dalgasından önce uygulanabilirliği gösterdi. Modern sistemler (REACT, VisRAG, M3DocRAG) buna dayanıyor.
+MuRAG(Chen 等人,2022) ilk çok modelli RAG¬ı.
 
-### Üretim seyahat planlaması örneği
+### 生产旅行规划器示例 (Bir üretim seyahat planlaması örneği)
 
-Sorum: "Bana doğal ışıkla sessiz bir vegan kahvaltı bul".
+Sorgu: Help me find a quiet  has natural light of pure素早餐店──
 
-Kök hattı:
+流水线:
 
-1. Sorguyu parçala. "sessiz" → sesli / inceleme anahtar kelime; "veyan brunch" → menü öğesi; "doğal ışık" → görüntü özelliği.
-2. Modalite başına geri alın:
-   - Yorumlar için metin alınması: "Vegan brunch, sakin ortam".
-   - Restoran fotoğraflarından görüntü alımı: "Doğal ışık, hava".
-   - Çevre ses klipleri üzerinde ses çıkarma: "Uzun decibel, müzik yok".
-3. Her restoranın bileşik puanları var.
-4. Top-k restoranlar → VLM jeneratörü tüm kanıtlarla → cevap alıntılarla.
+1. 分解查询──安静 → 音频/评论关键词;纯素早餐 → 菜单项;自然光 → 图像特征──
+2. 逐模态检索:
+   - Bu yüzden, bu konuda bir şey yapmamalıyız.
+   - Fotoğrafları otel fotoğraflarında çekilmek için:
+   - Çevre sesli filmlerde sesli arama yapın: 低分贝,无音乐──
+3. 融合分数── her restoranın bir bütün vardır──
+4. Önceki İçerikler → 带全部证据的 VLM 生成器 → 带引用的答案──
 
-Bu, metin-RAG'den çok daha fazlasıdır. Her modalitenin tek başına metin kaçırdığı bir sinyal eklenir.
+Bu çok fazla metin RAG'dir. Her model sadece metin topluluğunun atık sinyallerine dayanarak tamamlanmıştır.
 
-### Ajantik multimodal RAG
+### 智能体式多模态 RAG(Agent multimodal RAG)
 
-Multi-hop: ilk arama yüksek güvenle cevap vermezse, LLM yeniden formüle eder ve tekrar alır.
+Do jump: Eğer ilk arama cevapları yüksek güvenle geri dönmezse, LLM yeniden arama yapmayı ve tekrar arama yapmayı başaracak.
 
-- İlk top-10'u geri alın → LLM "çok gürültülü, <40 dB'lik filtre" → yeniden alın.
-- Resimleri geri alın → LLM bir menü var görüyor → menü metnini geri alın → cevap.
+- 检索初始前 10 个结果 → LLM 提出太了,选 <40 dB → 再次检索──
+- 检索图像 → LLM 发现一张含菜单 → 检索菜单文本 → 回答──
 
-Karmaşıklık ekler ama tek çekimle geri alınamayan sorularla ilgilenir.
+Karmaşıklığı arttırır, ancak tek bir soruyu ele alabilir.
 
-### Değerlendirme
+### 评估(Beyalanma)
 
-Modal çaplı değerlendirme henüz olgunlaşmamış.
+跨模态评估仍未成熟──常见代理指标:
 
-- Her modaliteye göre hatırlatma.
-- Top-k doğruluğu.
-- İnsan tarafından değerlendirilmiş son-son tatmin edici.
-- Görev-özel (tüm rezervasyonlar tamamlandı, satın alınmıştır).
+- Her türlü biçimden hatırlatma
+- 融合后前 k 个结果的准确率──
+- İnsanlık değerlendirmesinin sonu sonu sonu tamamıyla.
+- 任务专属指标(完成的预订、发生的购买)
 
-Standart bir referans değeri tüm yöntemleri kapsamamaktadır.
+没有标准基准覆盖所有模态──多数论文在领域专属任务上评估──
 
 ```figure
 contrastive-matrix
 ```
 
-## Kullan
+## 动手使用(Yap)
 
 `code/main.py`- ...
 
-- Ortak restoranlar üzerinde çalışan üç sahte retriever (metin, görüntü, ses).
-- Modalite puanlarını yapılandırılabilir ağırlıklar ile birleştiren puan birleşimi.
-- Son cevabı alıntılarla yayınlayan bir jeneratör.
-- Güven düşükse soruyu yeniden formüle eden basit bir ajanik döngü.
+- Üç模拟检索器 (文本、图像、音频),
+- Kullanılabilir yapılandırılabilir güçleme biçimi
+- 输出带引用最终答案的生成器──
+- 置信度较低时改写查询的简单智能体循环──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-multimodal-rag-designer.md`Multimodal sorgu akışı olan bir ürün özellikine göre, retriever, füzyon, jeneratör ve değerlendirme tasarımı.
+本课产 出 `outputs/skill-multimodal-rag-designer.md`❖ Çok yönlü sorgu süreci ürün özellikleri, tasarım sorgu cihazları, birleşim, üreticiler ve değerlendirmeler
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Tıbbi-triage multimodal RAG önerin: sorgu = yaralanma fotoğrafı + metin semptomları. Hangi modaliteleri hangi KB'den elde etmek?
+1. 提出医疗分诊多模态 RAG:查询 = 伤处照片 + 文本症状── hangi modeller hangi bilgi kütüphanelerinden kontrol edilir?
 
-2. Skor füzyonu basit bir ağırlıklı toplamdır. MoE füzyonu kaçınılması için hangi başarısızlık moduna sahip?
+2. Bölümsel birleşim basit bir güçlendirme ve oluşum.
 
-3. Abootorabi et al.'ın taksonomisi (Bölüm 3) okuyun. Üç kanonik alt sorununun adı nedir ve seçtiğiniz ürüne nasıl haritası yapılır?
+3. 阅读 Aboutorabi 等人的分类(第 3 节) ・・・三种经典子问题是什么?
 
-4. Trip-planner multimodal RAG için bir eval spesifikasyonu tasarlayın.
+4. Çeviri: R.A.G. 设计评估规格.
 
-5. Agent Multi-Hop RAG'de geri dönüş için gecikme vergisi vardır. Hangi sorgu zorluğu doğruluk kazanımını gecikmeyi haklı çıkarır?
+5. 智能体式多跳 RAG'ın her dönüşü gecikme bedeli taşır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Cross-modal retrieval | "Query one modality, retrieve another" | Text query retrieves images; image query retrieves text; requires a shared space or translator |
-| Score fusion | "Combine scores" | Weighted sum of per-modality retrieval scores; simplest fusion |
-| MoE fusion | "Modality-routed experts" | Gating network picks which modality's scores to trust per query |
-| Grounded generation | "Cite your sources" | Each claim in the answer tagged with the source index |
-| MuRAG | "First multimodal RAG" | 2022 paper that established the multimodal RAG pattern |
-| Agentic multi-hop | "Reformulate and retry" | LLM re-queries retrievers when first-pass confidence is low |
+| 跨模态检索（Cross-modal retrieval） | “用一种模态查询，检索另一种” | 文本查询检索图像；图像查询检索文本；需要共享空间或转换器 |
+| 分数融合（Score fusion） | “合并分数” | 对逐模态检索分数加权求和；最简单的融合 |
+| MoE 融合（MoE fusion） | “按模态路由的专家” | 门控网络为每个查询选择信任哪种模态的分数 |
+| 有据生成（Grounded generation） | “引用来源” | 答案中的每个主张都标注来源索引 |
+| MuRAG | “首个多模态 RAG” | 奠定多模态 RAG 模式的 2022 年论文 |
+| 智能体式多跳（Agentic multi-hop） | “改写并重试” | 首轮置信度较低时，LLM 重新查询检索器 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Abootorabi et al. — Ask in Any Modality (arXiv:2502.08826)](https://arxiv.org/abs/2502.08826)
-- [Mei et al. — A Survey of Multimodal RAG (arXiv:2504.08748)](https://arxiv.org/abs/2504.08748)
-- [Zhao et al. — Vision RAG Survey (arXiv:2503.18016)](https://arxiv.org/abs/2503.18016)
-- [Chen et al. — MuRAG (arXiv:2210.02928)](https://arxiv.org/abs/2210.02928)
-- [Liu et al. — REACT (arXiv:2301.10382)](https://arxiv.org/abs/2301.10382)
+- [Abootorabi 等人：以任意模态提问（Ask in Any Modality，arXiv:2502.08826）](https://arxiv.org/abs/2502.08826)
+- [Mei 等人：多模态 RAG 综述（A Survey of Multimodal RAG，arXiv:2504.08748）](https://arxiv.org/abs/2504.08748)
+- [Zhao 等人：视觉 RAG 综述（Vision RAG Survey，arXiv:2503.18016）](https://arxiv.org/abs/2503.18016)
+- [Chen 等人：MuRAG（arXiv:2210.02928）](https://arxiv.org/abs/2210.02928)
+- [Liu 等人：REACT（arXiv:2301.10382）](https://arxiv.org/abs/2301.10382)

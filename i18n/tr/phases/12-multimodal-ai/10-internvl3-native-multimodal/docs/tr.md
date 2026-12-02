@@ -1,141 +1,141 @@
-# InternVL3: Yerli Multimodal Eğitim
+# InternVL3:原生多模态预训练(InternVL3: Yerli Çok Modal Pretraining)
 
-> InternVL3'den önceki her açık VLM aynı üç adımlı tarifi izledi: trilyonlarca metin tokeni üzerinde eğitilmiş bir metin LLM alın, bir görme kodleyicisine bağlanın, sonra dikişleri ince ayarlayın. Bu işlevsel ama uyum borcudur  metin LLM tüm eğitim öncesi bütçesini saf metin için harcadı ve görsel tokenleri doğuştan anlamıyor. Görüş sonrası eklediğinizde, LLM'nin metni unutmadan görsel girişleri metin mantıklarına nasıl bağlayacağını yeniden öğrenmesi gerekir. InternVL3 (Zhu et al., Nisan 2025) post-hoc yaklaşımını reddediyor: bir antrenman öncesi koşusu, bir adımdan beri birbirine karışan metin ve multimodal. Sonuç, MMMU-Pro'da Gemini 2.5 Pro'yla 78B param açık. Bu ders, yerli önceden eğitim için olan durum ve bunu yaptığınızda neler değiştiğini anlatır.
+> InternVL3 'den önce, her açık VLM aynı üç adımlı programı izledi: birkaç milyar metin kelime üzerinde eğitilmiş bir metin LLM almak, bir görsel kodlayıcıya bağlanmak, yeniden inceleme bağlantı bölümünü yeniden düzenlemek. Bu uygulama işe yarıyor, ancak bir bütün borç yüklenecektir.
 
 **Type:** Learn
-**Languages:** Python (stdlib, training-corpus mixer)
-**Prerequisites:** Phase 12 · 05, Phase 12 · 07 (recipes)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，训练语料混合器）
+**Prerequisites:** 阶段 12 · 05、阶段 12 · 07（方案）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Post-hoc VLM eğitiminin neden üç ölçülebilir semptomı (kazahatli unutma, cevap sürüşü, görsel-metin tutarlılığı) belirterek uyum borcunu biriktirdiğini açıklayın.
-- InternVL3'ün yerel antrenman öncesi corpus karışımını ve metin oranının neden önemli olduğunu açıklayın.
-- V2PE (değişken görsel pozisyon kodlaması) ile Qwen2-VL'nin M-RoPE'si karşılaştırın.
-- Görsel Kararlılık Router (ViR) ve Çıkarılmış Görme-Dil (DvD) dağıtım optimizasyonlarını isimlendirin.
+- 解释事后 VLM 训练为何积累对齐债,引用三种可测症状:灾难性遗忘、回答漂移、视觉文本不一致──
+- 描述 InternVL3 原生预训语料混合,以及文本: 交错: 描述比例的重要性──
+- Qwen2-VL'nin M-RoPE ile karşılaştırın.
+- Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çıktı: Çı: Çıktı: Çı: Çıktı: Çı: Çı: Çıktı: Çı: Çı: Çı: Çıktı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çı: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık: Çık
 
-## Sorun
+## 问题(Problem)
 
-Post-hoc VLM eğitimleri varsayılan bir yöntemdir. LLaVA, BLIP-2, Qwen-VL, Idefics  hepsi önceden eğitilmiş bir LLM (Llama, Vicuna, Qwen, Mistral) alır ve görme ekler. Eğitim aşamaları tipik olarak şöyle görünür:
+VLM eğitimi, bir ön eğitimli LLM (Llama, Vicuna, Qwen, Mistral) olarak kabul edilir.
 
-1. Dondurulmuş LLM + dondurulmuş görme kodlayıcısı + eğitimli projektor, gömülmeleri düzeltmek için başlık çiftlerinde eğitilmiştir.
-2. LLM'yi dondurma, eğitim verileri üzerine eğitim (LLaVA-Instruct, ShareGPT4V).
-3. Seçeneğe göre görev özel ince ayarlama.
+1. 结 LLM + 结视觉编码器 + 可训练投影机, 结视觉编码器 + 可训练投影机, 结视觉编码器 + 可训练投影机, 结视觉编码器 + 结视觉编码器 + 可训练投影机, 结视觉编辑器 + 结视觉编辑器 + 结视觉编辑器 + 结视觉编辑器 + 结视觉编辑器 + 结视觉编辑器 + 结视觉编辑器 + 结视觉编辑器
+2. 解 LLM,在指令数据(LLaVA-Instruct、ShareGPT4V) 上訓練──
+3. Seçim görevi belirtilmiş.
 
-Düzeltme borcunun üç semptomı ortaya çıkıyor:
+Üç farklı borç belirti ortaya çıkacak:
 
-- Katastrofal unutma. Post-hoc VLM sadece metin becerilerini unutur. GSM8K puanları 5-10 puan düşer. Hellaswag puanları düşer. Temiz metin ajanları geri döner.
-- Aynı görsel sorunun küçük ifadeleri farklı cevaplar alır. Görsel kodlayıcı LLM'nin kendi tokenlerinden daha zayıf bağlarla LLM'ye bağlanır.
-- VLM bir resmi doğru bir şekilde tanımlayabilir ve ardından kendi açıklamasına aykırı bir soruya cevap verebilir. Görsel jetonlar LLM'nin iç tutarlılık kontrollerine metin gibi katılmaz.
+- 灾难性遗忘 (Katastrofic forgetting) 事后 VLM 遗忘纯文体技能──GSM8K 分数下降 5-10 个百分点,Hellaswag 分数下降,纯文本智能体退化──
+- 回答漂移(Response drift) ―― Aynı görsel sorunun kelime biçiminde biraz değişiklik, farklı cevaplar elde edilir── görsel kodlayıcı ile LLM'nin bağlantısı LLM'nin kendi kelimeleri arasındaki bağlanmaya zayıflar──
+- 视觉文本不一致 (Visual-text inconsistency) VLM 能正确描述图像,随后回答问题却与自己的描述矛盾──视觉词元不像文本那样参与 LLM 内部一致性检查──
 
-Bu semptomlar iyi belgelenmiştir. MM1.5 Bölüm 4 onları ölçüyor. LLaVA-OneVision'ın ablationları onlara işaret ediyor.
+Bu belirtiler yeterince kaydedilmiştir. MM1.5 Bölüm 4 ölçülmüştür.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Doğal multimodal öncesi eğitim
+### 原生多模态预训练(Doğal multimodal öncesi eğitim)
 
-InternVL3 başlangıçtan itibaren bir korpus üzerinde çalışmaktadır.
+InternVL3 Zero'dan eğitim, dil malzemesi ilk adımdan orijinal çok modoldur.
 
-- %40 tek metin verileri (FineWeb, Proof-Pile-2, vb.)
-- %35 birbirine karışmış görüntü-metin verileri (OBELICS, MMC4 tarzı)
-- % 20 çiftleştirilmiş görüntü başlıklı veriler
-- %5 video metin verileri
+- % 40 純文本資料(FineWeb、Proof-Pile-2 etg.)
+- %35 交错图文数据(OBELICS、MMC4 风格)
+- % 20 配对图像描述数据
+- % 5 视频文本数据
 
-Görme simgelerinin, metin simgelerinin ve modal çapraz etkileşimlerin hepsi ilk gradient adımından itibaren aynı kayıpta yer alıyor.
+视觉词元、文本词元和跨模态交互, ilk aşama aşamasından itibaren aynı kayıpta bulunmaktadır.
 
-Eğitim temel model için tek bir aşamadır. Eğitim ayarlaması takip eder, ancak temel model zaten görsel jetonları birinci sınıf vatandaşlar olarak anlar.
+Basis modeli tek aşamalı eğitim kullanır, sonra da talimatları düzenler, ancak basis modeli artık görsel kelimeyi birincil giriş olarak görüyor ve anlayabiliyor.
 
-### V2PE (değişken görsel pozisyon kodlaması)
+### V2PE:可变视觉位置编码(V2PE (değişken görsel pozisyon kodlaması))
 
-Qwen2-VL, sabit eksel tahsisli M-RoPE kullanır. InternVL3 V2PE'yi tanıttı: pozisyon kodlaması, öğrenilebilir ölçeklendirme ile modalite türüne (metin, görüntü, video) göre değişir.
+Qwen2-VL'nin M-RoPE kullanımı sabit aksel dağılımı。InternVL3  giriş V2PE: konum kodlaması biçim tipi(文本、图像、视频) değişim,并具有可学习缩放──实践中:
 
-- Metin işaretleri 1 boyutlu konum alırlar (metin indeksleri).
-- Resim yamaları 2 boyutlu konum elde eder (sır, sütun).
-- Video çerçeveleri 3 boyutlu konum alırlar (zaman, satır, kol).
+- 文本词元使用一维位置 (文本索引)
+- 图像块使用二维位置(行、列) 』
+- 视频使用三维位置(时间、行、列)
 
-Üçü aynı RoPE frekans tabanını paylaşır, ancak her bant için gizli-dim tahsis edilmesi sabit bir bölünme yerine öğrenilmiş bir parametredir.
+Üç kişi aynı RoPE frekans temel sayısını paylaşır, ancak her bölgeye gizli boyut dağılımı, sabit bir bölünme değil, öğrenilme görevi olarak yapılır.
 
-V2PE'nin ablasyon iddiası: Aynı hesaplama sırasında M-RoPE'ye göre video referansları için 1-2 puan.
+V2PE'nin giderek daha fazla kaydedilen video sayısı var.
 
-### Görsel çözünürlük yönlendiricisi (ViR)
+### 视觉分辨率路由器(Visual Resolution Router,ViR)
 
-Uygulama optimizasyonu. Tüm görüntülerin tam çözünürlüklü kodlama gerektirmemesi gerekir. Düşük detaylı bir nesne ile bir fotoğraf, 1280px yerli kodlandığında jetonları atır. ViR, soruyu cevaplamak için gerekli olan en az çözünürlüğü kodlamadan önce tahmin eden küçük bir sınıflandırıcıdır.
+Bu bir uygulama optimizasyonu. Tüm görüntülerin tam çözünürlük kodlaması gerekmiyor. Bir tane sadece bir nesne, küçük bir bölüm.
 
-Routing üç katı: düşük çözünürlüklü (256 token), orta (576), yüksek (2048+). Üretim trafiğinde sorguların %60'ı için düşük veya orta yeterlidir. Net etki: eşit kalitede 2-3x geçiş.
+路由分三档:低分辨率(256 词元) 中等(576) 、高分辨率(2048+) ・・・ üretim trafiğinin %60'ının sorgu kullanımı düşük veya orta sınıfta yeterli olmuştur。 net etki aynı kaliteli altında, 吞吐量 2-3 倍に ulaşmaktadır。
 
-### İlişkilendirilen Görme-Dil (DvD) dağıtım
+### 视觉语言解部署(Kısıtlı Görüş-Dil konuşma,DvD)
 
-Büyük bir VLM'ye hizmet verdiğinizde, görüntü kodlayıcı bir görüntü başına bir kez çalışır ancak LLM her çıkış jetonu için autoregressively çalışır. İki bileşen farklı şişlik boynuzları vardır (görüş = GPU bellek bant genişliği için conv + dikkat; LLM = KV önbelleği).
+服务大型VLM 时,视觉编码器每张图像运行一次,LLM 则为每输出词元自归运行──两部分瓶不同:视觉是卷积与注意力的 GPU 内存带宽,LLM是KV缓存──DVD将它们分为不同的 GPU,以流式方式交接──
 
-8B + 400M kodlayıcı modeli için, DvD, düğüm başına çıkış oranı ile birlikte yerleşik oranı yaklaşık olarak ikiye katlanır.
+8B + 400M kodlayıcı modelinde, DVD'nin tek düğüm nüfuzu, aynı yerleşimlerin iki katına denk gelir.
 
-### Tek aşamalı vs. çok aşamalı kalite
+### 单阶段与多阶段质量(Tek aşamalı vs. çok aşamalı kalitesi)
 
-InternVL3'in ana referans iddiası: 78B paramlarda, Gemini 2.5 Pro'nun MMMU-Pro'yla eşleşir. 38B'de, GPT-4o ile eşleşir. 8B'de, açık-8B liderlik tabloyu liderlik et. Hepsi tek aşamalı bir tren öncesi + talimat-tune tarifi üzerine.
+InternVL3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
-Düzeltme borcu hipotezi ölçülebilir: InternVL3-8B, görme-benchmark kazanç biriminden daha az metin değer puanı (MMLU, GSM8K) kaybeder.
+ZZ borç hipotezi ölçülebilir: elde edilen birim için görsel temel yükseltme, InternVL3-8B  kaybı metin temel bölümü
 
-### InternVL3.5 ve InternVL-U
+### InternVL3.5 ile InternVL-U(InternVL3.5 ve InternVL-U)
 
-InternVL3.5 (Avgust 2025) tarihini ölçeklendirir. Aynı yerel önceden eğitim yaklaşımı, daha fazla veri, daha fazla param. MMMU geliştirmeleri artışsaldır.
+InternVL3.5(2025 yıl 8 月) genişletmek için bu programı kullanmak.
 
-InternVL-U (2026) aynı omurganın üzerine MMDiT başlıkları üzerinden birleşik nesil  görüntü çıkışı ekler. "U" Transfusion tarzı birleşik modelleri kovalayan "Anlama + nesil" anlamına gelir (Denevi 12.13). Aynı yerel önceden eğitilmiş omurgan hem anlayış hem de nesil başlıklarını destekler.
+InternVL-U(2026) 加入统一一生成:在同一骨干网络之上通过MMDiT 输出头生成图像──U代表理解 + 生成(理解 + nesil) ,追求输血式统一模型(第 12.13 课)──同一原生预训骨干网络支持理解头与生成头──
 
-### Doğal eğitim öncesi eğitimlerin karşılaştırılması
+### Doğum öncesi eğitimden çıkar)
 
-Doğal öncesi eğitim ücretsizdir:
+Önemli olan,
 
-- Bilgisayar. Yeni bir VLM'yi sıfırdan eğitmek, bir metin LLM'yi eğitmek ile aynı maliyeti taşır.
-- Veriler. Ölçülü olarak birbirine karışan görüntü-metin korpusları nadirdir. OBELICS 141M belgeler; MMC4 571M. Tekest tek başına 15T jetonlarda gönderir. Multimodal önceden eğitim verileri kıtlığı zor bir zorunludur.
-- Ürünler: Llama-3-1 ve Llama-4'e dönüştürülür.
+- 計算──零訓練 新 VLM 費用與訓練文本 LLM 類似,需要数百万GPU 小時──事後适配重复既有LLM 权重,省大部分成本──
+- Öbür ülkelerde de, bu kadar çok sayıda eğitim alındı ki, bu süreçte, daha fazla eğitim alındı.
+- 基础 LLM 复用──原生预训练 放弃后直接替换新 LLM 的选项──事后方式只需重新训练适配器,就能将 Llama-3.1 换成 Llama-4──
 
-InternVL3'ün yaptığı bahis: Düzeltme borcu yeniden kullanım kaybından daha kötüdür. Benchmarks iddiayı destekler. Üretim maliyeti gelecek laboratuvarları ucuz kopyalamaktan engeller. Post-hoc VLM'ler mevcut olmaya devam edecek çünkü çoğu proje için daha ucuz kalırlar.
+InternVL3'ün yargısı: Zengin borçların yeniden kullanımı kaybetmekten daha büyük fiyatları vardır.
 
 ```figure
 l5-native-pretrain
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Eğitim-korpus karıştığı ve ViR yönlendirme simülatörüdür.
+`code/main.py`Bu, bir dil biçimlendiricisi ve bir dil biçimlendiricisi.
 
-- Hedef korpus karışımı (% metin, %interleaved, %caption, %video) alır ve modalite başına beklenen adımları hesaplar.
-- Bir parti sorgularda ViR yönlendirmeyi simüle eder (tütle: 50% düşük detaylı, 30% orta, 20% yüksek detaylı) ve ortalama token sayısını bildirir.
-- Kodlayıcı ile LLM FLOP'lar arasındaki DvD throughput tahminlerini rapor eder.
-- Param, hesaplama, veriler ve beklenen uyum- borç semptomları için post-hoc vs. yerli önceden eğitimlerin birbiriyle bir arada basılıyor.
+- 接收目标语料比例 ((文本%、交错%、描述%、视频%),计算每种模态的预期步骤数──
+- Bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya benzer bir grup sorguya olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak bir grup olarak rapor edildimekilmektedir.
+- 编码器 ve LLM 浮点运算量 raporlarına göre DvD 吞吐量估算──
+- Bu, bir önceki dönemlerde yapılan eğitimlerin, önceki dönemlerde yapılan çalışmaların, önceki dönemlerde yapılan çalışmaların ve önceki dönemlerde yapılan çalışmaların, önceki dönemlerde yapılan çalışmaların, önceki dönemlerde yapılan çalışmaların ve önceki dönemlerde yapılan çalışmaların, önceki dönemlerde yapılan çalışmaların, önceki dönemlerde yapılan çalışmaların ve önceki dönemlerde yapılan çalışmaların, önceki dönemlerde yapılan çalışmaların ve önceki dönemlerde yapılan çalışmaların, önceki dönemlerde yapılan çalışmaların ve önceki dönemlerin, önceki dönemlerde yapılan çalışmaların ve sonraki dönemlerin, önceki dönemlerde yapılan çalışmaların ve sonraki dönemlerin, önceki dönemlerin, önceki dönemlerin ve sonraki dönemlerin, önceki dönemlerin, önceki dönemlerin ve sonraki dönemlerin, önceki dönemlerin, önceki dönemlerin ve sonraki dönemlerin, önceki dönemlerin, önceki dönemlerin ve sonraki dönemlerin, önceki dönemlerin, önceki dönemlerin, önceki dönemlerin ve sonraki dönemlerin, önceki dönemlerin, önceki dönemlerin, önceki dönemlerin ve sonraki dönemlerin, önceki dönemlerin, önceki dönemlerin, önceki dönemlerin ve sonraki dönemlerin, önceki dönemlerin, önceki dönemlerin, önceki dönemlerin, önceki dönemlerin, de dahilinde olan durumlarının, önceki dönemlerin, önceki dönemlerin, önceki dönemlerin ve sonraki dönemlerin, de dahilinde olan durumlarının, önceki dönemlerin, önceki dönemlerin, de dahilinde olan durumlarının, önceki dönemlerin, de dahilinde görüldür.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-native-vs-posthoc-auditor.md`Önerilen VLM eğitim planı göz önünde bulundurularak, yerel veya post-hoc olup olmadığını denetlemektedir, uyumlulık- borç riskini belirler ve bir corpus karışımı önerir.
+本课交付 `outputs/skill-native-vs-posthoc-auditor.md` Önerilen VLM  eğitim planı, denetim yaparak, başlangıç veya sonrası yöntemleri seçmeli, borç risklerini belirlemeli, ve konuşma oranını önermelidir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. InternVL3-8B (doğal tren öncesi) ve LLaVA-OneVision-7B (post-hoc) arasındaki hesaplama delta'sını tahmin edin.
+1. 估算 InternVL3-8B (原生预训练) ile LLaVA-OneVision-7B (事后适配) 計算量差──GPU 小时比大约是多少?
 
-2. InternVL3 %40 metin / %35 birbirine karışık / %20 başlık / %5 video rapor ediyor. Eğer hedef göreviniz video ağırsa, yeni bir oran önerin ve temel modelin neden hala önemli metin ve başlık verilerine ihtiyacı olduğunu tartışın.
+2. InternVL3  rapor 40% 文本 / 35% 交错 / 20% 描述 / 5% 视频──若目标任务以视频为主,提出新比例,并论证为何基础模型仍需要大量文本和描述数据──
 
-3. MM1.5 4. bölümünü okuyun unutma. Post-hoc eğitiminin en büyük gerileme gösterdiği tam referans değerini söyleyin. Gerileme maliyeti ne kadar?
+3. 阅读 MM1.5 第4节 关于遗忘的内容――说出后训练退化最大的具体基准,退化幅度是多少?
 
-4. ViR trafiğin %60'ını düşük çözünürlüklü kodlama yönlendirir. Hangi sorguları yanlış yönlendirir (yüksek çözünürlük gerekirse düşük çözünürlüklere gönderir)?
+4. ViR, %60'lık akışın düşük çözünürlüklü kodlama yoluyla yönlendirilmesini planlıyor. Hangi sorular yanlış yönlendiriliyor, yani yüksek çözünürlükle düşük çözünürlükle yönlendirilmesi gerekiyor?
 
-5. DvD görme ve LLM'yi ayrı GPU'lara ayırır. Hangi trafik kalıbı altında DvD, yardımı yerine geçiş hızını inceler?
+5. DVD'nin görüntüleme ve LLM'yi farklı GPU'lara ayırması ne kadar akım modunda DVD'nin toplama oranını arttırmak yerine azaltması gerekir?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Native multimodal pretraining | "From scratch together" | Text + image + video tokens participate in the loss from step 1, not bolted on later |
-| Alignment debt | "Post-hoc penalty" | Measurable regression in text skills and answer consistency that comes from bolting vision onto a frozen LLM |
-| V2PE | "Variable visual pos encoding" | Per-modality learnable position encoding allocation; InternVL3's M-RoPE successor |
-| ViR | "Resolution router" | Small classifier that picks minimum resolution needed per query before encoding, saving inference tokens |
-| DvD | "Decoupled deployment" | Vision encoder on one GPU, LLM on another, with stream handoff; doubles throughput for large VLMs |
-| InternVL-U | "Unified understanding + generation" | 2026 follow-up that adds image-generation heads to the native-pretrain backbone |
-| Interleaved corpus | "OBELICS / MMC4" | Documents with text and images in natural reading order; the raw material for native pretraining |
+| 原生多模态预训练（Native multimodal pretraining） | “一起从零训练” | 文本 + 图像 + 视频词元从第 1 步起参与损失，而非事后添加 |
+| 对齐债务（Alignment debt） | “事后代价” | 向冻结 LLM 添加视觉导致的、可测量的文本技能与回答一致性退化 |
+| V2PE | “可变视觉位置编码” | 按模态学习位置编码分配，是 InternVL3 对 M-RoPE 的后继方案 |
+| ViR | “分辨率路由器” | 编码前逐查询选择最低所需分辨率的小分类器，节省推理词元 |
+| DvD | “解耦部署” | 视觉编码器在一个 GPU，LLM 在另一个，通过流交接；大型 VLM 吞吐量翻倍 |
+| InternVL-U | “统一理解 + 生成” | 2026 年后续模型，为原生预训练骨干网络增加图像生成头 |
+| 交错语料（Interleaved corpus） | “OBELICS / MMC4” | 按自然阅读顺序包含文本和图像的文档，是原生预训练原料 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Chen et al. — InternVL 1 (arXiv:2312.14238)](https://arxiv.org/abs/2312.14238)
-- [Zhu et al. — InternVL3 (arXiv:2504.10479)](https://arxiv.org/abs/2504.10479)
-- [InternVL3.5 (arXiv:2508.18265)](https://arxiv.org/abs/2508.18265)
-- [InternVL-U (arXiv:2603.09877)](https://arxiv.org/abs/2603.09877)
-- [Zhang et al. — MM1.5 (arXiv:2409.20566)](https://arxiv.org/abs/2409.20566)
+- [Chen 等人：InternVL 1（arXiv:2312.14238）](https://arxiv.org/abs/2312.14238)
+- [Zhu 等人：InternVL3（arXiv:2504.10479）](https://arxiv.org/abs/2504.10479)
+- [InternVL3.5（arXiv:2508.18265）](https://arxiv.org/abs/2508.18265)
+- [InternVL-U（arXiv:2603.09877）](https://arxiv.org/abs/2603.09877)
+- [Zhang 等人：MM1.5（arXiv:2409.20566）](https://arxiv.org/abs/2409.20566)

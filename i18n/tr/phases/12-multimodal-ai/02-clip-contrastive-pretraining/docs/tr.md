@@ -1,51 +1,51 @@
-# CLIP ve Kontrast Görüş Dilü Eğitimleri
+# CLIP ile karşılaştırmalı görsel dil öncesi eğitim (CLIP ve kontrast görüş dili öncesi eğitim)
 
-> OpenAI'nin CLIP (2021) projesi, önümüzdeki beş yıl boyunca güç sağlayacak kadar büyük bir fikir olduğunu kanıtladı: Sadece gürültülü web görüntü başlık çiftlerini kullanarak bir görüntü kodleyicisi ve bir metin kodleyicisini aynı vektör alanına doğru birleştirmek ve kontrast kaybı. - Null denetim etiketi. 400 milyon çift. Sonuçta yerleştirme alanı sıfır çekim sınıflandırma, görüntü metni kurtarma ve görme kule olarak her 2026 VLM'ye bağlanır. SigLIP 2 (2025) softmax' ı sigmoid ile değiştirdi ve daha düşük maliyetle CLIP' i geçti. Bu ders, InfoNCE'den sigmoid çiftlik kaybına kadar matematik yürür ve stdlib Python'da eğitim adımını inşa eder.
+> OpenAI'nin CLIP(2021) sonraki beş yıllık gelişimi için yeterli bir fikir olduğunu kanıtladı: Sadece gürültülü bir web sayfa görüntüsünü kullanmak ve karşılaştırma kaybını tanımlamak için kontrastlı bir kaybı), aynı vektor alanında bir resim kodlayıcıyı ve metin kodlayıcıyı bir araya getirmek için yeterli olduğunu kanıtladı.
 
 **Type:** Build
-**Languages:** Python (stdlib, InfoNCE + sigmoid loss implementations)
-**Prerequisites:** Phase 12 · 01 (ViT patches), Phase 7 (Transformers)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，InfoNCE + sigmoid 损失实现）
+**Prerequisites:** 阶段 12 · 01（ViT 图像块）、阶段 7（变换器，Transformers）
+**Time:** ~180 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Karşılıklı bilgi ile InfoNCE kaybını çıkarın ve sayısal olarak sabit vektörlü bir sürüm uygulayın.
-- Sigmoid çiftlik kaybının (SigLIP) toplam üst maliyetli softmax talepleri olmadan 32768+ partiye neden ölçeğini açıklayın.
-- Metin şablonları oluşturarak sıfır çekim ImageNet sınıflandırmasını çalıştır (`a photo of a {class}`) ve argmax' ı cosine benzerliği yerine alıyor.
-- CLIP / SigLIP öncesi eğitiminin size verdiği dört kaldırağı isimlendirin: parti boyutu, sıcaklık, istek şablonu, veri kalitesi.
+- İnfoNCE 损失,实现数值稳定的向量化版本──
+- Sigmoid 成对损失 (SigLIP) neden 32768+'ün büyüklüğüne genişletebildiği açıklanıyor.
+- 通過构造文本模板(`a photo of a {class}`)并对余弦相似度取 argmax,执行 ImageNet 零样本分类──
+- CLIP / SigLIP 预训练 tarafından sağlanan dört düzenleme aracı:
 
-## Sorun
+## 问题(Problem)
 
-Pre-CLIP vizyonu denetlendi. Etiketlenmiş veri kümelerini toplayın (ImageNet: 1.2M görüntüler, 1000 sınıf), bir CNN'yi eğitiniz, gönderin. Etiketler pahalı, etiketler etiketlercilerin anlaşabildiği şeylere kaygı duyulur ve etiketler ince ayarlama olmadan yeni görevlere aktarılmaz.
+CLIP 之前的视觉采用监督学习──收集带标签的数据集(ImageNet:1.2M 张图像、1000 个类别), CNN eğitimi, sonra teslimat──标签成本高,偏向标志者能够达成一致的内容,而且未经微调就无法迁移到新任务──
 
-Resim başlıklı web, bir milyardan fazla serbest etiketli çiftleri ücretsiz olarak içerir. Alt metinde "köpeğim Max parkta" yazılı bir altın retriever resmi bir denetim sinyali taşır.
+网络图像描述数据免费提供了超过10亿的宽松标签的样本──一张金毛寻回狗的图片,替代文字是我的狗 Max 在公园里,就带着监督信号:文本描述图像──问题是,能否将这变成有用的训练?
 
-CLIP'in cevabı: Resim-başlık çiftlerini eşleştirme görevi olarak ele alın. N resim ve N başlıklı bir parti verildiğinde, N-1 dikkat dağıtıcılarına karşı her resmini kendi başlıklarına eşleştirmeyi öğrenin. Gözetim "bu iki şey bir araya gelmektedir; bu N-1 yapmaz".
+CLIP'in cevabı, görüntülerin birbiriyle uyumlu bir göreve tanımlanmasıdır. N 张图像和 N 条 条 条 条 条 条 条 条 条 条 条 条                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-Sonuçta yerleştirme alanı CLIP'in eğitilmesinden daha fazlasını yapar. ImageNet sıfır çekim çalışmaktadır çünkü "bir kedinin fotoğrafı" açıkça kedilerle etiketlenmemiş kedilerin resimlerinin yanına yerleştirilmiştir.
+得到的嵌入空间能完成超越 CLIP 训练目标的事情──ImageNet 零样本分类之所以有效,因为一张猫的照片的嵌入靠近那些从未明确标记为猫的猫的图像──这个设想产生了2026年每一个VLM──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Çift kodlayıcı
+### 双编码器 (ikili kodlayıcı)
 
-CLIP'in iki kulesi var:
+İki tane kule var.
 
-- Resim kodlayıcı`f`: ViT veya ResNet, görüntü başına bir D-dim vektörü çıkarır.
-- Metin kodlayıcı`g`: küçük transformatör, başlık başına bir D-dim vektörü çıkarır.
+- 图像编码器 `f`:ViT veya ResNet, için her görüntü için bir D 维向量
+- 文本编码器 `g`:小型变换器,为每条描述输出一个 D 维向量──
 
-İki kule de çıkışlarını birim uzunluğuna normalleştirir.`cos(f(x), g(y)) = f(x)^T g(y)`Her ikisi de birim normudur.
+两座塔都将输出归结为单位长度──由于两座塔都范数均为1,相似度为`cos(f(x), g(y)) = f(x)^T g(y)`- Evet.
 
-N (resim, başlık) çiftleri bir parti için benzerlik matrisi oluşturun `S`şekli ile`(N, N)`- ...
+İçeriği için$N$个(图像、描述) 对于的批次,构建形为`(N, N)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `S`- ...
 
+```math
+S[i, j] = \cos(f(x_i), g(y_j)) / \tau
 ```
-S[i, j] = cos(f(x_i), g(y_j)) / tau
-```
 
-nerede`tau`öğrenilen bir sıcaklık (CLIP 0.07 olarak initializes; log- uzayda öğrenilen).
+İçlerinden `tau`Yapılacak çalışma sıcaklığı:
 
-### InfoNCE Kayıpları
+### InfoNCE 损失(InfoNCE kaybı)
 
-CLIP, satır ve sütunlar üzerinde simetrik çapraz entropi kullanır:
+CLIP için行和列使用对称交叉(Kruç entropy):
 
 ```
 loss_i2t = CE(S, labels=identity)     # each image's positive is its own caption
@@ -53,108 +53,108 @@ loss_t2i = CE(S^T, labels=identity)   # each caption's positive is its own image
 loss = (loss_i2t + loss_t2i) / 2
 ```
 
-Bu InfoNCE. CE'deki yumuşak maksimum, her resmin batch'taki diğer tüm başlıklardan daha fazla başlıklarına uymasını zorlar. "Negatifler" diğer tüm batch öğeleri. Büyük batchlar = daha fazla negatif = daha güçlü sinyal. CLIP 32k batch'ta eğitilmiştir; ölçek önemlidir.
+Bu, InfoNCE'de bulunan 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交叉 交交交交交交交交交交交交交交交交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交 交
 
-### Temperatür
+### 温度(Hava)
 
-`tau`Bu nedenle, bu testler, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer testin en yüksek seviyesinde, bir diğer seviyesinde, bir diğer seviyesinde, bir diğer seviyesinde, bir diğer seviye olarak, bir diğer seviye olarak, bir diğer seviye olarak, bir diğer seviye olarak, bir diğer seviye olarak, bir diğer seviye olarak, bir diğer seviye olarak, bir diğer seviye olarak, bir diğer seviye olarak, bir diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviye olarak, diğer seviyeye olarak, diğer seviyeyeyeyeyeyeyeyeyeyeyeyeyeyeye, diğer seviyeyeyeyeyeyeyeyeyeye, diğer seviyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeye
+`tau`控制 softmax 的尖程度──低 $\tau$→ 分布尖,产生难负样本挖掘(Koru negatif madencilik) 效果──高$\tau$→ 分布平缓,所有样本都贡献信号――CLIP 学习 $\log(1/\tau)$,并进行截断以防塌──SigLIP 2 固定初始 $\tau$, dönüştürmek ve kullanmak için kullanılabilir.
 
-### Sigmoid neden daha iyi ölçekler (SigLIP)
+### Neden sigmoid 扩展得更好? Sigmoid neden daha iyi ölçekler, SigLIP)
 
-Softmax bütün benzerlik matrisini senkronize ederek kullanır. dağıtılmış eğitimde her gömleği her kopyasına toplayıp sonra softmax yapmalısınız.
+Softmax  needs to synchronize complete of similarity matrix── Distributed training, must be each embedded fully collected to each copy, then calculate softmax── iletişim hacmi süreç toplamına göre dünya boyutuna göre ikinci bir büyümeye göre──
 
-SigLIP softmax ' i elementli sigmoid ile değiştirir: her çift için `(i, j)`, kaybı "bu eşleşen çift mi?" ikili sınıf sınıflandırmasıdır.
+SigLIP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `(i, j)`, Kayıplar karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı
 
-```
-L = -1/N sum over (i, j) [ y_ij log sigmoid(S[i,j]) + (1-y_ij) log sigmoid(-S[i,j]) ]
-```
-
-`y_ij = 1`Eğer`i == j`Her GPU'nun yerel blok ve toplamlarını hesaplaması gerekir. SigLIP 2 32k-512k'lık bir seri olarak ucuz bir şekilde ölçebilir. CLIP'in nispeten daha fazla iletişim gerekecektir.
-
-### sıfır atış sınıflandırması
-
-N sınıf adları verildiğinde, her sınıf için bir metin şablonu oluşturun:
-
-```
-"a photo of a {class}"
+```math
+L = -\frac{1}{N} \sum_{(i, j)} \Big[ y_{ij} \log \mathop{\mathrm{sigmoid}}(S[i,j]) + (1-y_{ij}) \log \mathop{\mathrm{sigmoid}}(-S[i,j]) \Big]
 ```
 
-Her şablonun metin kodlayıcıyla yerleştirilmesi. Resminizi resim kodlayıcıyla yerleştirin. Argmax cosine benzerliği = tahmin sınıfı. Hedef sınıfları üzerinde eğitim yok.
+Eğer`i == j`,则 `y_ij = 1`, yoksa 0 ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ % ⋅ %                                                                                                                                                                                                                                                                     
 
-Hızlı şablonlar önemlidir. CLIP'in orijinal kağıdı sınıf başına 80 şablon kullanıyordu (sırın, sanatsal, fotoğraf, resim vb.) ve yerleşimleri ortalama olarak ölçüyordu. +3 ImageNet puanları. Modern kullanım tipik olarak bir veya iki şablon seçer.
+### 零样本分类(Zero-shot sınıflandırması)
 
-### Düzsel araştırma ve ince ayarlama
+给定 N 个类名称,为每类构建一个文本模板:
 
-ZERO-shot bir temel çizgidir. Bir çizgi zond (ziyaret sınıflarınız için dondurulmuş CLIP özelliklerinin üzerine bir çizgi katmanı hazırlayın) alan içindeki görevlerde sıfır çekimi yener. Tam ince ayarlama alan içindeki çizgi zondayı yener ancak sıfır çekim transferini etkileyebilir. Üç değişikliğe sahip üç rejim.
+```
+"一张{class}的照片"
+```
 
-### SigLIP 2: NaFlex ve yoğun özellikler
+Her modelle metin kodlayıcıla, resim kodlayıcıla resim yerleştirilmiştir.
 
-SigLIP 2 (2025) şunları ekliyor:
-- NaFlex: tek model değişken boyut oranlarını ve çözünürlüklerini ele alır.
-- Segmanlama ve derinlik tahminleri için daha iyi yoğun özellikler, VLM'lerde donmuş omurgan olarak kullanımı hedeflemiştir.
-- Çok dilli: CLIP'nin sadece İngilizce olduğu 100'den fazla dilde eğitim görmüştür.
-- 1B param ölçeğinde CLIP 400M'de en üst düzeye çıktı.
+提示词模板 çok önemlidir. CLIP, her sınıf için 80 模板 kullanır.
 
-2026 açık VLM'lerde, SigLIP 2 SO400m/14 varsayılan görme kulesi olarak kalır. CLIP, belirli LAION-2B eğitim dağılımının sorgu örneğinize eşleştiği saf görüntü metin kurtarma için varsayılan olarak kalır.
+### 线性探测与微调 (Linear probes ve ince ayarlama)
 
-### ALIGN, BASIC, OpenCLIP, EVA-CLIP
+零样本是基线──线性探测(Linear probe, yani 结的 CLIP özelliklerinin üstündeki hedef sınıfı eğitimi bir 线性层)
 
-ALIGN (Google, 2021): CLIP ile aynı fikir, 1.8B çift ölçek, 90% gürültülü. Sıkı gürültülü veri ölçekleri kanıtlanmıştır. OpenCLIP (LAION): CLIP'in açık yeniden üretimi LAION-400M / 2B, birden fazla ölçek, açılış kontrol noktası. EVA-CLIP: maskeli görüntü modelleme ile başlatır; VLM'ler için güçlü omurgan. BASIC: Google'ın CLIP+ALIGN hibrid. Hepsi aynı aile, farklı veriler ve ayarlama.
+### SigLIP 2: NaFlex 与密集特征(SigLIP 2: NaFlex ve yoğun özellikler)
 
-### - Çatı sıfır çekim
+SigLIP 2(2025) 新增:
+- NaFlex: Single model handling可变宽高比和分辨率──
+- Daha iyi bölünme ve derinlik tahmin yoğunluk özellikleri, VLM'de 结骨干网络的用途面向──
+- 多语言: 100+ 种语言训练, CLIP ise sadece İngilizce kullanıyor.
+- 参数 ölçeği 1B'ye ulaşırken CLIP maksimum 400M'dir.
 
-CLIP sınıfı modeller, ImageNet sıfır çekiminin (CLIP-G, OpenCLIP-G) yaklaşık %76'sini kaplıyor. Bunun ötesinde çok daha büyük veri (SigLIP 2 %80'e ulaşır) veya mimari değişiklikleri (genergeleştirilmiş başlar, daha fazla parametreler) gerekmektedir.
+2026 yılında açılan VLM'de, SigLIP 2 SO400m/14 bir öntanımlı görme kulesi olarak kullanılmıştır.
+
+### 模型家族:ALIGN、BASIC、OpenCLIP、EVA-CLIP(ALIGN, BASIC, OpenCLIP, EVA-CLIP)
+
+ALIGN(Google,2021): CLIP ile aynı düşünce, ölçüsü 1.8B'dir, veriye,% 90'ı gürültü ile, gürültü verilerini kanıtlayabilir.OpenCLIP(LAION): LAION-400M / 2B'de açıktır.
+
+### 零样本上限 (Zero çekim tavanı)
+
+CLIP 类 modelinin ImageNet 零 sample performans sınırı yaklaşık %76'dır.
 
 ```figure
 multimodal-fusion
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Uygulamaları:
+`code/main.py`实现:
 
-1. Oyuncak çift kodlayıcı (hash tabanlı görüntü özellikleri, metin grafik özellikleri) böylece InfoNCE şeklini numpy olmadan görebilirsiniz.
-2. Saf Python'da InfoNCE kaybı (log-sum-exp yoluyla sayısal istikrar).
-3. Karşılaştırma için Sigmoid çiftlik kaybı.
-4. sıfır çekim sınıflandırma rutin: bir dizi metin isteklerine karşı kosinus benzerliğini hesaplayın, tahmin için argmax.
+1. 玩具双编码器(哈希'in resim özelliklerini,文本字符特征lerini temel alıyor),让你不用numpy 就能观察InfoNCE'nin形状──
+2. 純 Python InfoNCE 损失(通過日記-合計-exp保证数值稳定)
+3. Karşılıklı Sigmoid, Karşılıklı Kayıp.
+4. 零样本分类流程:计算与一组文本提示词的余弦相似度,通过 argmax 得到预测──
 
-Bu sayılar oyuncak, şekli gerçek bir CLIP eğitmeninin yaydığı ile eşleşir.
+运行它并观察损失曲线──绝对数值来自玩具示例,但曲线形态与真实CLIP 训练机的输出一致──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-clip-zero-shot.md`. Bir görüntü kümesi (yol yoluyla) ve hedef sınıflar listesini göz önüne alarak, CLIP şablonu ile metin isteklerini oluşturur, her iki tarafı belirtilen bir kontrol noktasıyla yerleştirir (örneğin, `openai/clip-vit-large-patch14`), ve benzerlik puanları ile ilk-1 / ilk-5 tahminlerini gönderir.
+本课交付 `outputs/skill-clip-zero-shot.md`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                                               `openai/clip-vit-large-patch14`) iki tarafına gömülür,并返回带相似度分数的 top-1 / top-5 预测── bu beceri, öneriler listesi dışında sınıflara karar vermekten kaçınır.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. 4 çiftli bir parti için InfoNCE'yi el ile uygulayın. 4x4 benzerlik matrisini oluşturun, softmax çalıştırın, diyagonalı seçin, çapraz entropi hesaplayın. Python uygulamasını bu el hesaplama ile doğrulayın.
+1. Örnekler için 4 adet InfoNCE oluşturmak, 4×4 benzerlik matçları oluşturmak, softmax hesaplamak, köşelerden çıkmak, hesaplama yapmak, hesaplama yapmak, Python'u gerçekleştirmek için kullanmak
 
-2. SigLIP bir önyargı parametre kullanır `b`sıcaklıktan başka: `S'[i,j] = S[i,j]/tau + b`- Ne rolü var ?`b`Bir seri için olumlulardan çok olumsuz olan büyük bir sınıf dengesizliği olduğunda oynayın. SigLIP Bölümü 3'ü okuyun (arXiv:2303.15343).
+2. SigLIP temperature dışında de kullanılır `b`- ...`S'[i,j] = S[i,j]/tau + b`◊ sınıflar ağır dengesizlik halinde`b`起什么作用?阅读 SigLIP 第3节(arXiv:2303.15343)
 
-3. Kediler ve köpekler için sıfır atış sınıflandırıcısı oluşturun.`a photo of a {class}`ve `a picture of a {class}`Test görüntülerinin 100'ü üzerinde doğruluğu ölçün. Şablonların ansamblının tek bir çarpması var mı?
+3. 构建猫狗零样本分类器──尝试两个提示词模板:`a photo of a {class}`和 `a picture of a {class}`◊ 100 张测试图像上测准确率──模板集成单模板ten daha iyi midir?
 
-4. 512-GPU çalıştırma için 32k partide softmax InfoNCE vs sigmoid iletişim maliyetini hesaplayın. Hangi ölçekler O(N), hangi O(N ^ 2) olarak? SigLIP Bölümü 4.
+4. 計算 512  GPU 量 32k 时软max InfoNCE ve sigmoid 成对损失的通信成本──哪种按 $O(N)$扩展,哪种按 $O(N^2)$扩展?引用 SigLIP 第4 节──
 
-5. OpenCLIP ölçekleme yasaları kağıdını okuyun (arXiv:2212.07143, Cherti et al.). Verilerin ölçeklenmesi için sonuçlarını rakamlardan üretin: sabit model boyutunda, ImageNet sıfır çekim doğruluğu ile eğitim verileri boyutu arasındaki log-lineer ilişki nedir?
+5. 阅读 OpenCLIP 缩放定律论文(arXiv:2212.07143,Cherti 等人) ◦ Şekilye göre, restore edilmiş model boyutunda, ImageNet 零样本准确率 ile eğitim verileri boyutu arasında ne kadar linear ilişki vardır?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| InfoNCE | "Contrastive loss" | Cross-entropy over a batch's similarity matrix; each item's positive is its paired item, negatives are everything else |
-| Sigmoid loss | "SigLIP loss" | Per-pair binary cross-entropy; no softmax, no all-gather, scales cheaply in distributed training |
-| Temperature | "tau" | Scalar that scales logits before softmax/sigmoid; controls sharpness of the distribution |
-| Zero-shot | "no-finetune classification" | Use text prompts to construct class embeddings and classify by cosine similarity; no training on target classes |
-| Prompt template | "a photo of a ..." | Text scaffold around a class name; affects zero-shot accuracy by 1-5 points |
-| Dual encoder | "Two-tower" | One image encoder + one text encoder, outputs in shared D-dim space |
-| Hard negative | "Tough distractor" | A negative similar enough to the positive that the model has to work to separate them |
-| Linear probe | "Frozen + one layer" | Train only a linear classifier on top of frozen features; measures feature quality |
-| NaFlex | "Native flexible resolution" | SigLIP 2 capability to ingest images at any aspect ratio and resolution without resizing |
-| Temperature scaling | "log-parametrized tau" | CLIP parametrizes `log(1/tau)` so gradients behave; clips to prevent collapse to near-zero tau |
+| InfoNCE | “对比损失” | 对批次相似度矩阵计算交叉熵；每项的正样本是其配对项，其余全部是负样本 |
+| Sigmoid 损失（Sigmoid loss） | “SigLIP 损失” | 逐对二元交叉熵；无需 softmax 或全收集，在分布式训练中可低成本扩展 |
+| 温度（Temperature） | “tau” | 在 softmax/sigmoid 前缩放未归一化分数（Logits）的标量；控制分布的尖锐程度 |
+| 零样本（Zero-shot） | “无需微调的分类” | 使用文本提示词构建类别嵌入，按余弦相似度分类；不对目标类别训练 |
+| 提示词模板（Prompt template） | “一张……的照片” | 包围类别名称的文本框架；影响零样本准确率 1-5 个百分点 |
+| 双编码器（Dual encoder） | “双塔” | 一个图像编码器 + 一个文本编码器，输出位于共享 D 维空间 |
+| 难负样本（Hard negative） | “难以区分的干扰项” | 与正样本足够相似、模型必须努力才能分开的负样本 |
+| 线性探测（Linear probe） | “冻结 + 一层” | 只在冻结特征之上训练线性分类器；衡量特征质量 |
+| NaFlex | “原生灵活分辨率” | SigLIP 2 不经缩放就接收任意宽高比和分辨率图像的能力 |
+| 温度缩放（Temperature scaling） | “对数参数化的 tau” | CLIP 将 `log(1/tau)` 参数化以改善梯度行为；通过截断防止坍塌到接近零的 tau |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Radford et al. — Learning Transferable Visual Models From Natural Language Supervision (arXiv:2103.00020)](https://arxiv.org/abs/2103.00020)- CLIP kağıdı.
-- [Zhai et al. — Sigmoid Loss for Language Image Pre-Training (arXiv:2303.15343)](https://arxiv.org/abs/2303.15343)Siglip.
-- [Tschannen et al. — SigLIP 2 (arXiv:2502.14786)](https://arxiv.org/abs/2502.14786) çok dilli + NaFlex.
-- [Jia et al. — ALIGN (arXiv:2102.05918)](https://arxiv.org/abs/2102.05918) gürültülü web verileri ile ölçeklendirme.
-- [Cherti et al. — Reproducible scaling laws for contrastive language-image learning (arXiv:2212.07143)](https://arxiv.org/abs/2212.07143) OpenCLIP ölçekleme yasaları.
+- [Radford 等人：《从自然语言监督中学习可迁移的视觉模型（Learning Transferable Visual Models From Natural Language Supervision）》（arXiv:2103.00020）](https://arxiv.org/abs/2103.00020):CLIP 论文。
+- [Zhai 等人：《语言图像预训练的 Sigmoid 损失（Sigmoid Loss for Language Image Pre-Training）》（arXiv:2303.15343）](https://arxiv.org/abs/2303.15343)- Evet.
+- [Tschannen 等人：SigLIP 2（arXiv:2502.14786）](https://arxiv.org/abs/2502.14786):多语言 + NaFlex。
+- [Jia 等人：ALIGN（arXiv:2102.05918）](https://arxiv.org/abs/2102.05918): Use带噪音的网络数据扩展──
+- [Cherti 等人：《对比式语言图像学习的可复现缩放定律（Reproducible scaling laws for contrastive language-image learning）》（arXiv:2212.07143）](https://arxiv.org/abs/2212.07143)AçıkLIP 缩放定律──

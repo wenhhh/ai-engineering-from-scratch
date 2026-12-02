@@ -1,153 +1,153 @@
-# Video Dil Modelleri: Zamanlı İşaretler ve Yerleştirme
+# 视频语言模型:时间词元与定位(Video-Language Models: Zamanlı Token ve Yerleşim)
 
-> Video bir sürü fotoğraf değil. 5 saniyelik bir klip, bir görüntü modeli temsil edemeyeceği sebepçi sırayla, eylem fiillerine ve olay zamanlamasına sahiptir. Video-LLaMA (Zhang et al., Haziran 2023) ilk açık video-LLM'yi ses-görsel yerleştirme ile gönderdi. VideoChat ve Video-LLaVA bu örneği genişletti. 2025 yılına kadar Qwen2.5 VL'nin TMRoPE, sınır özel modelleri ile olan boşluğu kapattı. Her sistem zamanlı tokenleri farklı olarak çözdü. Klip başına Q-former, çerçeve başına concat-pool, token başına TMRoPE. Bu ders, kalıpları okuyor, bir benzerlik karşı dinamik çerçeve örneği oluşturur ve zamanlı yerleştirme görevlerini değerlendirir.
+> Video-LLaMA, Zhang 等人,2023 yılının Haziran ayında) ilk video-Laudio büyük dil modeli ile video-Laudio birleştirildi. VideoChat ve Video-LLaVA bu modeli genişletti. 2025 yılına kadar, Qwen2.5 VL'nin zamanları ZZ-RoPE Zamanı ile uzlaştırıldı.
 
 **Type:** Build
-**Languages:** Python (stdlib, frame sampler + temporal-grounding evaluator)
-**Prerequisites:** Phase 12 · 08 (LLaVA-OneVision)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，帧采样器 + 时间定位评估器）, TypeScript
+**Prerequisites:** 阶段 12 · 08（LLaVA-OneVision）
+**Time:** ~180 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Zamanlı konum kodlaması neden görüntü kodlayıcıdan bağımsız olarak video VLM performansını değiştirdiğini açıklayın.
-- Sekundu başına tokenler vs yerleştirme doğruluğunda benzer, dinamik-FPS ve olay yönlendirilmiş çerçeve örneklemesini karşılaştırın.
-- Q-former-per-clip (Video-LLaMA) vs pooled-per-frame (Video-LLaVA) vs M-RoPE-per-token (Qwen2.5-VL) tasarımlarını açıklayın.
-- VideoMME, TempCompass, EgoSchema, Video-MMMU gibi dört video referans değerini söyleyin.
+- 解释为什么时间位置编码视觉编码器视频视觉语言模型 (VLM) performansını etkilemesine bağımsız olarak kodlanabilir.
+- Saniye başına kelime sayısı ve konum doğruluğu oranı açısından, ortalama ≠ hareket ≠ oran ve olay                                                                                                                                                                                                                                                  
+- 描述每片段 Q-former(Video-LLaMA) 逐池化(Video-LLaVA) 和逐词元时间对齐 M-RoPE(Qwen2.5-VL) 的设计──
+- 列出四个视频基准:VideoMME、TempCompass、EgoSchema、Video-MMMU。
 
-## Sorun
+## 问题(Problem)
 
-30 FPS'de 1 dakikalık bir video 1800 çerçeveye eşittir. Bir çerçeveye 196 görsel token (ViT-B 224) ile, bu, 2024 dönemindeki herhangi bir LLM bağlamından daha büyük 352k token.
+30 FPS'nin 1 dakikalık videolarında 1800 ── hesaplanan 196 个视觉词元按每;; 224 分辨率 ViT-B), toplam 352k 词元, 2024 yılında herhangi bir LLM'nin üst aşağı yazılı uzunluğu üzerinde.
 
-Üç azaltma stratejisi vardır:
+Üç tane kısaltma stratejisi var:
 
-1. Alt örnek çerçeveleri (1-8 FPS içeriğe bağlı olarak).
-2. Her çerçevenin patch tokenlerini agresif bir şekilde (3x3 veya 4x4 binar havuz) birleştirin.
-3. 16 kadro klipini alıp 64 token çıkaran bir Q-former ile sıkıştır.
+1. Ürünler için 1-8 FPS seçeneğine göre
+2. Her bir görüntü blok sözcüğü için güçlü bir kümeleme yapılır.
+3. 通过 Q-former 压缩,将16 片段作为输入,输出64 个词元──
 
-Her bir değişim farklıdır. Alt örnekleme zamansal ayrıntıları kaybeder. Birleştirme uzaysal ayrıntıları kaybeder.
+Her türlü ağırlık farklıdır. Zaman kaybı, boşluk kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zaman kaybı, zamanı, zaman kaybı, zamanı, zaman kaybı, zamanı, zaman kaybı, zamanı, zaman kaybı, zamanı, zamanı, zaman kaybı, zamanı, zamanı, zamanı, zamanı, zamanı, zamanı, zamanı, zamanı, zamanı var.
 
-Zamanlı konum kodlaması diğer eksendir: model frame 5'in frame 6'dan önce geldiğini nasıl biliyor? Seçenekler arasında basit 1D temporal RoPE (Video-LLaMA), öğrenilmiş temporal embedments (Video-LLaVA) ve TMRoPE (Qwen2.5-VL, tam 3D) bulunur.
+时间位置编码是另一个维度:模型如何知道第5 在第6 之前?选项包括简单一维时间旋转位置编码(RoPE,Video-LLaMA) 、学习式时间嵌入(Video-LLaVA) 和时间对齐 M-RoPE(Qwen2.5-VL,完整三维) 👇
 
-## Anlaşım
+## 概念(Konsep)
 
-### Video-LLaMA: Klip başına Q-former + ses dalı
+### Video-LLaMA: 每片段 Q-former + 音频分支(Video-LLaMA: Video-LLaMA: Q-former per clip + audio branch)
 
-Video-LLaMA (2023) ilk açık video-LLM oldu.
+Video-LLaMA(2023) ilk açılış videosu LLM.
 
-- 16 kadro klipler 2 FPS'de (böylece 8 saniye).
-- Bir çerçeveye ViT özellikleri -> 16 çerçeveyi çapraz olarak takip eden Video Q-former -> 32 öğrenilmiş sorgu -> LLM.
-- Paralel ses dalgası: dalga biçimi -> ImageBind ses kodlayıcı -> Audio Q-former -> 32 sorgu -> LLM.
+- E2 FPS 采样 16 片段 ((即 8 秒) ⋅
+- 逐 ViT 特征 -> 在全部 16 上执行交叉注意力视频 Q-former -> 32 个可学习查询 -> LLM。
+- Ve sonra da bir video yayınladık.
 
-Güç: sesli-görsel ortak düşünce. Zayıflık: sabit klip uzunluğu, keyfi zaman yerleştirme yok.
+优势:视听联合推理──弱点:片段长度固定,不支持任意时间定位──
 
-### VideoChat ve Video-LLaVA
+### VideoChat & Video-LLaVA(VideoChat & Video-LLaVA)
 
-VideoChat, Video-LLaMA fikrini korudu ancak sesini düşürdü ve basitleştirdi. Video-LLaVA (Lin ve diğerleri, 2023) hem görüntüler hem de video çerçeveleri üzerinde tek bir görsel kodlayıcıyı ("projeksiyona kadar uyum") eğitmiştir.
+VideoChat Video-LLaMA'nın düşüncelerini korudu, ancak ses seslerini kaldırdı ve yapılandırmayı basitleştirdi.
 
-İkisi de uzun videoları kullanmıyor.
+两者都无法处理长视频, hepsi 8-16 系统──
 
-### Qwen2.5-VL ve TMRoPE
+### Qwen2.5-VL & time对齐 M-RoPE(Qwen2.5-VL ve zaman uyumlu M-RoPE)
 
-Qwen2.5-VL TMRoPE  Zamanlı-Modelli Rotary Position Embedding'i tanıttı. Her patch tokeninde t gerçek zaman damgası (cadra endeksi değil) olduğu (t, h, w) bir pozisyon vardır.
+Qwen2.5-VL, Qwen2-VL'nin M-RoPE'sini korudu, çok modoldur döner pozisyonu yerleştirildi, çok modoldur döner pozisyonu yerleştirildi),并将其时间轴与绝对时间对齐齐.
 
-Basit temporal yerleştirme ile ilgili temel farklar:
+Basit zamanlı yerleşimden önemli farklar:
 
-- Model "4,2 saniye" olarak görüyor, "15 çerçeve" olarak görmüyor.
-- Her bir görüntü simgesi zaman damlasıyla bağımsız olarak döner.
-- Eğer burada 2 FPS ve orada 4 FPS ile örnek alırsanız, TMRoPE eşitsiz mesafeyi doğal olarak ele alır.
+- İstifadesi: Absolute Time, Not Index.
+- 按词元旋转,而非按片段──每个视觉词元根据自己的时间独立旋转──
+- 兼容动态率──如果这里按2 FPS、那里按4 FPS 采样,时间对齐 M-RoPE 原生支持这种不均间隔──
 
-TMRoPE, "Kedi kaç saniye atlar?" sorularını etkinleştirir. Modelle "4,2 saniye" çıkarabilir. Video-LLaMA sadece "klipteki erken saatler" diyebilir.
+时间对齐 M-RoPE 支持猫在几秒跳起? Bu tür sorular模型可以输出在 4.2秒──视频-LLaMA sadece 片段开头──
 
-### Çerçeve örnekleme stratejileri
+### 采样策略(Kadre örnekleme stratejileri)
 
-Bir yandan, N çerçeveleri eşdeğer olarak süresi boyunca.
+均采样: ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎
 
-Dinamik FPS: Hareket yoğunluğuna göre örnekleme uyarlayıcı olarak. Optik akış veya çerçeve farklılığı yoğun örnekleme için yüksek hareketi segmentleri seçer. Qwen2.5-VL bu üzerinde trenler.
+动态率(Dynamic FPS): 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态率: 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态 动态
 
-Olaylara dayalı: hafif bir detektör çalıştırın, eylemlerin olduğu yerlerde daha fazla örnek alın.
+事件驱动:运行轻量检测器, 动作发生处增加采样──VideoAgent 使用该方式──
 
-Anahtar çerçeve + bağlam: çekim sınırları + birkaç bitişik çerçeve örnek.
+关键 + 上下文: 在镜头边界及其相邻的若干采样──用于电影类内容──
 
-### Çerçeve başına birleştirme
+### 逐池化 (Ram başına yüzme)
 
-1 FPS ve 576 token bir çerçeve, 5 dakikalık bir klip 172.800 token. Qwen2.5-VL-72B'nin 128k bağlamıyla yapılabilir ama pahalı.
+1 FPS ⋅ 576 ⋅ sözcük hesaplama,5 分片段 ⋅ 172.800 ⋅ sözcük ⋅ Bu, Qwen2.5-VL-72B'nin 128k ⋅ 下文inden fazlasını yapar, bu nedenle önce  率 azaltmak veya  ⋅ sözcük için birikim yapmak gerekir.
 
-3x3 binlineer havuzu, çerçeve başına 64 tokene kadar azalır -> 5 dakika boyunca 19.200 tokene.
+3x3 双线性池化 her  词元'a kadar azalır -> 5 分共 19,200 词元── bu çoğu görevin uygun kesintisi noktaları──
 
-Yerel ayrıntıların daha az önem verdiği ajan iş akışları için daha agresif bir şekilde (6x6 -> 16 token per frame) bir araya getirin.
+空间细节较不重要智能体工作流,可使用更强的池化(6x6 -> 每 16个词元) ⋅
 
-### Dört video referans göstergesi
+### dört video standartı)
 
-- VideoMME: kapsamlı video anlayışı, kısa + orta + uzun.
-- TempCompass: ince tanelerli zamansal düşünce, "önce" / "sonra" sorular.
-- EgoSchema: Uzun boyutlu ilk kişilik video.
-- Video-MMMU: Multimodal multi-disiplin video soruları.
+- VideoMME:全面的视频理解,覆盖短、中、长视频──
+- TempCompass:细粒度时间推理, 之前 / 后问题──
+- EgoSchema:长时域第一人称视频──
+- Video-MMMU:多模态、多学科视频问题──
 
-Tam bir video-VLM değerlendirme dörtü de vurgulamaktadır. Farklı ekseller üzerinde vurgular  TempCompass sipariş etmekle ilgilidir, EgoSchema yaklaşık 3+ dakika akıl yürütme, VideoMME süreleri kapsamaktadır.
+完整的视频 VLM 评估应覆盖四者──它们强调不同维度:TempCompass 专注顺序,EgoSchema 专注 3+ 分钟推理,VideoMME 跨越多种时长──
 
-### Yerleştirme çıkış biçimleri
+### 定位输出格式(Düzeltme çıkış biçimleri)
 
-Zamanlı yerleştirme için çıkış biçimleri:
+时间定位的输出格式:
 
-- "Kedi 4 saniyelik çizginin etrafında atlar". Anlamak kolaydır ama net değil.
-- Yapılandırılmış JSON: `{"event": "jump", "start": 4.1, "end": 4.3}`- Qwen2.5 VL bu şekilde çalıştırıyor.
-- Token tabanlı: özel `<time>4.1</time>`Bu, Qwen2.5VL'nin iç biçimi.
+- Özgürlük: 猫大約4秒跳起──易解,但不精确──
+-  Yapılandırılmış JSON:`{"event": "jump", "start": 4.1, "end": 4.3}`Bu tür eğitim için 2,5 VL
+- 基于词元:特殊的 `<time>4.1</time>`词元与答案交错──部分视频模型采用这种方式;而 Qwen2.5 VL ise M-RoPE 位置 ID'de zaman kodunu kullanır ve metin veya JSON 形式作答──
 
-Token tabanlı, aşağı akıntılı kullanım için en doğru. Qwen2.5-VL'nin JSON çıkış biçimi doğrudan analiz edilir.
+基于词元的格式对下游使用最准确──Qwen2.5-VL'nin JSON 输出格式可以直接解析──
 
-### 2026 En iyi uygulamalar
+### 2026 yılın en iyi uygulamaları
 
-2026'da video VLM'ler için:
+2026 yılının videoları için:
 
-- Kodlayıcı: SigLIP 2 M-RoPE veya TMRoPE (Qwen2.5-VL) ile.
-- Çerçeve örneği: dinamik FPS (1-4 hareketine bağlı olarak) maksimum çerçeve kapalı.
-- Çerçeve başına birleştirme: 3x3 milyar.
-- Çıktı: zaman + olay alanları ile yapılandırılmış JSON.
-- Benchmarks: VideoMME + TempCompass for general; EgoSchema for long horizon.
+- 编码器:SigLIP 2 或原生分辨率 ViT, ve LLM 中配合时间对齐 M-RoPE(Qwen2.5-VL) ⋅
+- 采样:动态率(根据运动选择 1-4), set up maksimum 数上限──
+- 逐池化:3x3 双线性──
+- 输出:包含时间和事件字段的结构化 JSON。
+- 基准: VideoMME + TempCompass ile genel görev;长时域用 EgoSchema。
 
 ```figure
 video-temporal-patches
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`içerir:
+`code/main.py`包含:
 
-- Teker teker ve dinamik FPS çerçeve örnekleri.
-- Oyuncak zamansal yerleştirme değerlendiricisi: T zamanında "yerçek gerçek" olayı ve bir model çıkışı verildiğinde, doğruluğu tolerans ile puanlayın.
-- Video-LLaMA (16 çerçeve, eski Q), Video-LLaVA (8 çerçeve, MLP), Qwen2.5-VL (dinamik FPS + TMRoPE) arasındaki bir karşılaştırma.
+- 均与动态 率采采器──
+-  simplification time position assessment:  real mark  events and model output,                                                                                                                                                                                                                                                      
+- Video-LLaMA ((16 ,Q-eski) 、Video-LLaVA ((8 ,MLP) 、Qwen2.5-VL(动态率 + 时间对齐 M-RoPE) ⋅
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-video-vlm-frame-planner.md`. Bir video görevi (yakutma, eylem tanıma, zamanlı yerleştirme, özetleme) verildiğinde, çerçeve örneğini, birleştirme faktörünü, çıkış biçimini ve beklenen doğruluk seviyesini seçer.
+本课产 出 `outputs/skill-video-vlm-frame-planner.md`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                                
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. 3 dakikalık bir yemek demosu için, üniforma vs dinamik FPS seçin.
+1. 对于 3 分钟演示,选择均还是动态率采样──用词元数论证──
 
-2. TMRoPE, basit bir zamanlı yerleştirme tablosunun yapamayacağı özel olarak neyi ekliyor?
+2. Zamanla M-RoPE'ye göre hangi basit zamanlı yerleşim şeması yeteneklerini artırıyor?
 
-3. VLM'nin yaymayı öğrenebileceği zamanlı yerleştirme için JSON şeması yazın. Hata durumlarını da dahil edin.
+3. 编写 VLM 可以学习输出时间定位 JSON 模式──包含错误情况──
 
-4. Video-LLaVA'nın "Projeksiyondan Önce Uyumlandırma" başlıklı 3. bölümünü okuyun.
+4. Video-LLaVA bölüm 3. Projection Pre Pre对齐── Neden görüntü kodlayıcı ve video kodlayıcıları ayırmak için daha iyi bir eğitim?
 
-5. VideoMME liderlik tabloyu göz önüne alındığında, 2026 yılına kadar en üst açık model ile en üst özel model arasındaki fark nedir? Bu farkın ne kadarı zaman kodlama ile temel LLM ölçeği arasında ilişkilendirilir?
+5. VideoMME'ye göre, 2026 yılına kadar, en güçlü açık model ile en güçlü özel model arasındaki fark nedir? Bunlardan ne kadarı temel LLM ölçeğine değil, zaman kodlamaya bağlıdır?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Temporal grounding | "Time-localized answers" | VLM outputs a specific timestamp range for when an event happens |
-| TMRoPE | "Time-Multimodal RoPE" | 3D rotary position with absolute timestamps, used by Qwen2.5-VL |
-| Dynamic FPS | "Motion-aware sampling" | Sample more frames in high-motion segments, fewer in static ones |
-| Frame pooling | "Spatial compress per frame" | Reduce patches per frame with bilinear interpolation before the LLM |
-| Video Q-former | "Clip compressor" | Cross-attention bottleneck mapping N frames to K learned queries |
-| VideoMME | "Video bench" | Comprehensive short/medium/long video benchmark, 2500+ samples |
+| 时间定位（Temporal grounding） | “带时间定位的答案” | VLM 输出事件发生的具体时间戳范围 |
+| 时间对齐 M-RoPE（Time-aligned M-RoPE） | “TMRoPE” | 时间轴跟随绝对时间戳的三维旋转位置编码；Qwen2.5-VL 将其用于视频，Qwen2.5-Omni 将其音视频形式命名为 TMRoPE |
+| 动态帧率（Dynamic FPS） | “运动感知采样” | 高运动片段采更多帧，静态片段采更少帧 |
+| 帧池化（Frame pooling） | “逐帧空间压缩” | 在进入 LLM 前，通过双线性插值减少每帧图像块 |
+| 视频 Q-former（Video Q-former） | “片段压缩器” | 将 N 帧映射为 K 个可学习查询的交叉注意力瓶颈 |
+| VideoMME | “视频基准” | 全面的短、中、长视频基准，包含 2500+ 个样本 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Zhang et al. — Video-LLaMA (arXiv:2306.02858)](https://arxiv.org/abs/2306.02858)
-- [Li et al. — VideoChat (arXiv:2305.06355)](https://arxiv.org/abs/2305.06355)
-- [Lin et al. — Video-LLaVA (arXiv:2311.10122)](https://arxiv.org/abs/2311.10122)
-- [Qwen Team — Qwen2.5-VL (arXiv:2502.13923)](https://arxiv.org/abs/2502.13923)
-- [Lin et al. — VILA-1.5 (arXiv:2312.07533)](https://arxiv.org/abs/2312.07533)
+- [Zhang 等人：Video-LLaMA（arXiv:2306.02858）](https://arxiv.org/abs/2306.02858)
+- [Li 等人：VideoChat（arXiv:2305.06355）](https://arxiv.org/abs/2305.06355)
+- [Lin 等人：Video-LLaVA（arXiv:2311.10122）](https://arxiv.org/abs/2311.10122)
+- [Qwen 团队：Qwen2.5-VL（arXiv:2502.13923）](https://arxiv.org/abs/2502.13923)
+- [Lin 等人：VILA-1.5（arXiv:2312.07533）](https://arxiv.org/abs/2312.07533)

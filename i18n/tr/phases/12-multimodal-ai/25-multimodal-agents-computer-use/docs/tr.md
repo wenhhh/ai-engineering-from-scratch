@@ -1,173 +1,173 @@
-# Multimodal ajanlar ve bilgisayar kullanımı (Capstone)
+# 多模态智能体与计算机操作:综合项目(Multimodal Ajanlar ve Bilgisayar Kullanımı (Capstone))
 
-> 2026 sınır ürünü ekran görüntüleri okuyan, düğmeler üzerinde tıklayan, web UI'lerini gezinen, formları dolduran ve iş akışlarını sonundan sonuna tamamlayan bir multimodal ajan. SeeClick ve CogAgent (2024) GUI-burunlama ilkelerini kanıtladı. Ferret-UI'ye mobil eklendi. ChartAgent, grafikler için görsel araç kullanımı tanıttı. VisualWebArena ve AgentVista (2026) sınır kovalamaları  ve hatta Gemini 3 Pro ve Claude Opus'un zor görevlerinde %30'luk puanı var. Bu kapı taşı 12 aşamasının her ipini bir araya getiriyor: algılama (yüksek çözünürlüklü VLM), mantıklama (cilt kullanımı ile LLM), yerleştirme (koordinat çıkışı), uzun ufukta hafıza ve değerlendirme.
+> 2026 yılının ön kenar ürünleri, çizim okuyabilmektedir, tıklama tıklamaları yapmaktadır, web sayfaları arayüzünü tarayabilmektedir, iş akışının tek ve son bitmesine kadar bir tablo doldurabilmektedir.SeeClick 和 CogAgent(2024) grafik kullanıcı arayüzünün temel konumlandırma yeteneğini doğruladı.
 
 **Type:** Capstone
-**Languages:** Python (stdlib, action schema + agent loop skeleton)
-**Prerequisites:** Phase 12 · 05 (LLaVA), Phase 12 · 09 (Qwen-VL JSON), Phase 14 (Agent Engineering)
-**Time:** ~240 minutes
+**Languages:** Python（标准库，动作模式 + 智能体循环骨架）, TypeScript
+**Prerequisites:** 阶段 12 · 05（LLaVA），阶段 12 · 09（Qwen-VL JSON），阶段 14（智能体工程）
+**Time:** ~240 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Multimodal bir ajan döngüsünü tasarlayın: algı → neden → eylem → gözlem → tekrar.
-- VLM'nin JSON olarak yayınlayabileceği bir GUI yerleştirme çıkış şeması oluşturun (klik koordinatları, metin yazma, kaydırma, çekme).
-- Sadece ekran görüntüsü ajanları vs erişilebilirlik ağacı ajanları vs hibrit ajanları karşılaştırın.
-- Küçük bir VisualWebArena parçası üzerinde multimodal ajan referans değerlendirmeyi oluşturun.
+- 设计多模态智能体循环:感知 → 推理 → 行动 → 观察 → 重复。
+- VLM yapılandırılabilir JSON 输出 GUI 定位模式(点击坐标、输入文本、滚动、拖动)
+- Sadece keskin akıllı vücutlar ✓ engelleri olmayan ağaç akıllı vücutlar ve karıştırılmış akıllı vücutlar ✓
+- VisualWebArena'nın küçük alt bölümünde çok modelli akıllı beden temel değerlendirmeleri oluşturmak.
 
-## Sorun
+## 问题(Problem)
 
-Bir rezervasyon sitesi iş akışı: "15 Nisan için Tokyo'ya bir uçak bul bana, 800 dolardan az bir koridor koltuğu, rezervasyon yap".
+Bir rezervasyon sitesi çalışma akışı: 帮我找 4 月 15 日前往东京的航班,靠过道座位,价格低于800美元,并预订──
 
-Bir multimodal ajanın:
+Çok modolu akıllı vücut ihtiyaçları:
 
-1. Tarayıcı ekran görüntüsünü çek.
-2. Ekran çekimini + URL + hedefi bir plana ayırın.
-3. Yapılandırılmış bir eylem yapın: tıklayın (x,y), "Tokyo" yazın (E elementinde), aşağıya kaydırın, seçin (radio düğmesi).
-4. Eylemleri tarayıcıya uygulayın.
-5. Yeni durumu izleyin (sonraki ekran görüntüsü).
-6. Görev bitene kadar tekrarlayın.
+1. 获取浏览器截图──
+2. 将截图 + URL + 目标解析成计划──
+3. 输出结构化动作:点击(x,y 处) 输入Tokyo(element E 处) 向下滚动、选择(单选按) 
+4. Çözüm:
+5. 观察新状态 (New State)
+6. Görev tamamlanana kadar 重复
 
-Her adım bir multimodal VLM çağrısıdır. VLM çıkışı parse edilebilir JSON olmalıdır. Hatalar adımlar arasında karmaşık, bu yüzden kurtarma önemlidir.
+Her adım bir çok biçimli VLM 调用──VLM 输出必须是可解析 JSON──错误会跨步骤累积,因此恢复很重要──
 
-## Anlaşım
+## 概念(Konsep)
 
-### GUI yerleştirme  ilkel
+### GUI 定位:基本能力(GUI yerleştirme  ilkel)
 
-GUI yerleştirme: bir ekran görüntüsü ve doğal dil talimatı verildiğinde, tıklamak için (x, y) koordinatını çıkartın (veya diğer eylem).
+GUI 定位是:给定截图和自然语言指令,输出要点击的 (x, y) 坐标(或其他动作)
 
-SeeClick (arXiv:2401.10935) ölçekte ilk açık sonuç oldu: sentetik + gerçek GUI verilerine bir VLM'yi ince ayarlayın, çıkış koordinatları düz metin işaretleri olarak çalıştırın.
+SeeClick(arXiv:2401.10935) ilk büyük çapta açık bir başarıdır:
 
-CogAgent (arXiv:2312.08914) yoğun UI için 1120x1120 yüksek çözünürlüklü kodlama ekledi.
+CogAgent(arXiv:2312.08914) için yoğun interfaces 1120x1120 Yüksek çözünürlüklü kodlanmaya katılın.
 
-Ferret-UI (arXiv:2404.05719) mobil UI'lere odaklanır, iOS erişilebilirlik verileri ile entegre edilir.
+Ferret-UI(arXiv:2404.05719)
 
-Çıktı biçimi genellikle JSON:
+输出 biçimi genellikle JSON olarak:
 
 ```json
 {"action": "click", "x": 384, "y": 220, "element_desc": "Search button"}
 ```
 
-- Evet .`element_desc`kurtarmaya yardımcı olur: Eğer koordinatlar ekran görüntüleri arasında hareket ederse, semantik ipucu sistemi yeniden yerleştirir.
+`element_desc`Geri dönüşüm için yardımcı: Eğer iki kesim arasında bir konum kaydırılırsa, sistem yeniden konumlandırılmasına yardımcı olabilir.
 
-### Eylem düzenlemeleri
+### 动作模式(İş planları)
 
-Tipik bir eylem şeması 6-10 eylem türüne sahiptir:
+Tipik hareket modülünde 6-10 çeşit hareket türü vardır:
 
-- `click`(x, y)
-- `type`(seks, x?, y?)
-- `scroll`: (yön, miktar)
-- `drag`(x0, y0, x1, y1)
-- `select`: (option_index)
-- `hover`(x, y)
-- `navigate`- Evet .
-- `wait`(ms)
-- `done`: (Başarısı, açıklama)
+- `click`:(x, y)
+- `type`:(seks, x?, y?)
+- `scroll`:(yön, miktar)
+- `drag`:(x0, y0, x1, y1)
+- `select`:(option_index)
+- `hover`:(x, y)
+- `navigate`- Ne?
+- `wait`(s)
+- `done`Başarı, açıklama)
 
-Ajan her adımda bir eylem çıkarır. Tarayıcı sarısı yeni durumu yürütür ve gönderir.
+智能体每步输出一个动作──浏览器封装层执行并返回新状态──
 
-### Sadece ekran görüntüsü vs erişilebilirlik ağacı
+### 仅截图与无障碍树(Screenshoot-only vs. accessibility-tree)
 
-İki giriş modusu:
+两种输入模式:
 
-- Sadece ekran görüntüsü: tam görüntü, yapısal bilgi yok. En genel; herhangi bir uygulamada çalışır.
-- Erişilebilirlik ağacı: yapılandırılmış DOM / iOS erişilebilirlik bilgileri. Yerleşim için çok daha güvenilir; ağaç mevcut olduğunda çalışır.
-- İkili de, atomik eylemler için güvenilir bir temel olarak ağaç ve semantik bağlam için ekran görüntüsü ile.
+- 截图:完整图像,没有结构信息──最通用,适用于任何应用──
+- 无障碍树(Accessibility tree): yapılandırılmış DOM / iOS 无障碍信息──定位可靠多;适用于能获得树的环境──
+- 混合: 两者兼用,树为原子动作提供可靠定位,截图提供语义上下文──
 
-Üretim ajanları mümkün olduğunda hibrid kullanırlar. Tarayıcı otomasyonu (Selenium + erişilebilirlik) her zaman ağacı vardır; masaüstü uygulamaları bazen yapar.
+Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Ç Ç Ç Ç Ç Ç Ç Çvivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivivi
 
-### Uzun uzayda hafıza
+### 长时域记忆 (Uzun hafıza)
 
-20 adımlı bir iş akışı 20 ekran görüntüsü oluşturur. VLM'nin bağlamı hızlı bir şekilde doldurulur.
+20 步工作流产生 20 张截图──VLM 上下文快快填满──三种压缩策略:
 
-- Özet zinciri: her 5 adımdan sonra, olanları özetleyin, eski ekran görüntüleri bırakın.
-- Atlama çerçeve: ilk, son ve her 3. ekran görüntüsünü tutun.
-- Araç kayıtlı günlüğü: eylemleri gerçekleştirin, yapılanların metin günlüğünü tutun; eski ekran görüntüleri tekrar görmeyin.
+- 摘要链(Summarize-chain): Her 5 adımda olup bitenlerin sonucunda eski resimleri terk etmektedir.
+- 跳: 首张、末张,以及每隔3张的截图──
+- 工具记录日志:执行动作,保留已执行内容的文本日志;不再查看旧截图──
 
-Claude'un bilgisayar kullanımı API'si günlük örneğini kullanıyor.
+Claude'un bilgisayar işletim API 日志 mode  daha basit  daha güvenilir 
 
-### Görsel araç kullanımı
+### 视觉工具使用(Vizual araç kullanımı)
 
-ChartAgent (arXiv:2510.04514) grafik anlama için görsel araç kullanımı sunar: biçim, zoom, OCR, dış algılama çağrısı. Ajan "çeviri bölgeye (100, 200, 300, 400) çıkarabilir, sonra bir araç çağrısı olarak OCR çağrısı yapabilir. Alet metni iade eder; VLM mantıklamaya devam eder.
+ChartAgent(arXiv:2510.04514) giriş giriş grafik anlama görsel araç kullanımı: kesim, kısaltma, OCR, dış kontrolü kullanmak.
 
-Bu örnekteki genelleştirmeler: işaret setini istekleme, bölge notasyonu ve dış algılama araçları hepsi aynı "bir araç çağrısı çıkart, yapılandırılmış bir yanıt al" şemasıyla uyumludur.
+Bu model de yayılabilir: işaretleme koleksiyonu, işaretleme seti, işaretleme, bölge işaretleme ve dış denetim araçları aynı  çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çıkış, çık
 
-### 2026 referans değerleri
+### 2026 yıl kılavuzlama (BİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİLİL
 
-- ScreenSpot-Pro. GUI'nin yerleştirilmesi 1k web ekran görüntüsüne. SOTA Qwen2.5-VL-72B ~85% Açık.
-- VisualWebArena. Web görevleri (dükkan, forum, sınıflandırma reklamları). SOTA ~ 20% Açık. Gemini 3 Pro ~ 27%
-- AgentVista (arXiv:2602.23166). 2026'da en zor standart. 12 alan arasında gerçekçi iş akışları. Sınır modelleri yüzde 27-40 puan alır; açık modeller yüzde 10-20 puan alır.
-- WebArena / WebShop. Eski referanslar; sınır ile doymuş.
+- ScreenSpot-Pro. %85'i, ön kenarında %90'ı.
+- VisualWebArena──端到端网页任务(购物、论坛、分类信息)──开放模型最佳水平约20%,Gemini 3 Pro 约27%──
+- AgentVista(arXiv:2602.23166)──2026 yılının en zor基准──跨 12 个领域的真实工作流──前沿模型分数为27-40%;开放模型为20-20%──
+- WebArena / WebShop── daha eski bir temel, ön kenar model 和──
 
-### Neden hala zor?
+### Neden hâlâ zor?
 
-Ajanın performansındaki boğazlar:
+智能体性能瓶:
 
-1. "Küçük X'e tıklayın" genellikle mobil çözünürlükte başarısız olur.
-2. 10 eylemden sonra ajan hedefi terk eder.
-3. Hata kurtarma. Bir tıklama başarısız olduğunda (hatalı düğme), tespit + kurtarma nadiren eğitimli veridir.
-4. Sayfalar arası bağlam. Sekmeler veya uzun formlar arasında atlamak durumunu kaybeder.
+1. 精细尺度视觉定位──在移动分辨率下,点击小 X经常失败──
+2. 长时域规划──10 个动作后,智能体偏离目标──
+3. 错误恢复──点击失败(按错误) zamanında yapılan incelemeler ve kurtarmalar eğitim verilerinde çok az görülüyor──
+4. 跨页上下文──在标签页或长表单之间跳转会失败状态──
 
-Araştırma yönleri: hafıza mimarileri, açık bir yeniden planlama, multimodal doğrulama (eğer bir eylem başarısı için ekran görüntüsü eşleşir).
+Araştırma yönü: anı yapı, açık yeniden planlama, çok modellik test etmesi,
 
-### Başta taş inşa-o
+### 综合项目实践(Kök taşı inşaat-i)
 
-Son görev: bilgisayar kullanımı ajanı oluşturmak:
+综合项目任务:构建一个计算机操作智能体,能够:
 
-1. Bir rezervasyon sitesi sahte sayfasının HTML + ekran görüntüsünü okuyor.
-2. Çok adımlı bir dizi planlar: arama → seç → doldur formu → gönder.
-3. Eylem şemasıyla eşleşen JSON eylemlerini gönderir.
-4. - 10 görevi olan sabit bir parça ile değerlendiriyor.
+1. 阅读模拟预订网站页面的HTML与截图──
+2. 规划多步序列:搜索 → 选择 → 填表 → 提交──
+3. 输出符合动作模式的 JSON 动作──
+4. 10 görevden sonra değerlendirilmiş.
 
-Ders, gerçek bir tarayıcıya kolayca yayılabilecek bir asfalt kodu sağlar.
+Bu ders gerçek tarayıcıların yapısal kodlarına kolayca genişletilmesini sağlar.
 
 ```figure
 mm-agent-loop
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`- Taşlı bir asfalt:
+`code/main.py`Yapılan proje yapı:
 
-- Eylem şeması JSON tanımlaması (10 eylem).
-- Sahte tarayıcı durumu dikt olarak.
-- Ajan kemiri: alış, hareket, uygula, kemir.
-- 10 görevli mini-benchmark (sentezik sayfalar) son-son başarıyı ölçmek için.
-- Bir eylem başarısız olduğunda hata kurtarma hokusu.
+- 动作模式 JSON 定义(10 种动作:上述九种外加 `screenshot_region`, bir biçim kesim + 缩放工具)
+- 以字典表示的模拟浏览器状态──
+- 智能体循环骨架:接收状态、输出动作、执行、循环──
+- 10 任务微型基准(合成页面),测量端到端成功率──
+- 动作失败时的错误恢复子──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-multimodal-agent-designer.md`. Bilgisayar kullanım ürünü (domain, eylem seti, değerlendirme hedefi) göz önüne alındığında, tam ajan döngüsünü, hafıza stratejisini, yerleştirme modunu ve beklenen referans puanını tasarlar.
+本课产 出 `outputs/skill-multimodal-agent-designer.md` belirlenmiş bilgisayar işletim ürünleri (s)  alan  hareket toplam  değerlendirme hedefleri (target), tasarlanmış tam akıllı vücut döngüsü  hafıza stratejisi  konum modeli ve öngörülen kılavuz oranı 
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Eylem şeması ile genişlet `screenshot_region`Hangi görevler yararlıdır?
+1. Kod modülü dokuz çekirdek hareketi dışında eklendi.`screenshot_region`工具(裁剪 + 缩放) ―― hangi görevlerden yararlanılır?
 
-2. AgentVista'yı okuyun (arXiv:2602.23166). En zor görev kategorisini ve neden sınır modelleri hala başarısız olduğunu açıklayın.
+2. 阅读 AgentVista(arXiv:2602.23166)。 Description of the most difficult task categories, as well as why the foreground model is still failing―
 
-3. Uzun uzayda hafıza sıkıştırması: ≤4 ekran görüntüsü canlı tutulan, herhangi bir sayı kaydedilen bir özet zinciri tasarlayın.
+3. 长时域记忆压缩:设计摘要链,保持活跃的截图 ≤4 张,日志数不限──
 
-4. Hata kurtarma hokunu oluşturun: eylem başarısız olduğunda (buton bulunamadı), ajan daha sonra ne yapar?
+4. 构建错误恢复子:动作失败(找不到按) Sonra, akıllı bedenin bir sonraki adımı ne?
 
-5. Sadece ekran görüntüsü olan Claude 4.7 ile 10 web görevinde hibrit ekran görüntüsü + erişilebilirlik ağacı Qwen2.5 VL'yi karşılaştırın. Hangisi hangisiyle kazanır?
+5. 10 web sayfasındaki görevlerde, sadece Claude 4.7 ile karışık bir çizim karşılaştırın.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| GUI grounding | "Click coordinates" | Model outputs (x,y) for the target of an instruction on a screenshot |
-| Action schema | "Tool definitions" | JSON description of valid actions (click, type, scroll, drag) |
-| Accessibility tree | "Structured DOM" | Machine-readable UI hierarchy from browser/iOS APIs |
-| Hybrid agent | "Screenshot + tree" | Uses both image and structured info; more reliable than either alone |
-| Visual tool use | "Zoom/crop/detect" | Agent calls external vision tools (OCR, detection) mid-plan |
-| Summary-chain | "Memory compression" | Periodic text summaries replace long screenshot history |
-| VisualWebArena | "E2E web bench" | 2024 benchmark for end-to-end web tasks |
-| AgentVista | "2026 hard bench" | 12-domain realistic workflows; even Gemini 3 Pro scores ~30% |
+| GUI 定位（GUI grounding） | “点击坐标” | 模型为截图中指令的目标输出 (x,y) |
+| 动作模式（Action schema） | “工具定义” | 合法动作（点击、输入、滚动、拖动）的 JSON 描述 |
+| 无障碍树（Accessibility tree） | “结构化 DOM” | 由浏览器/iOS API 提供的机器可读界面层次结构 |
+| 混合智能体（Hybrid agent） | “截图 + 树” | 同时使用图像和结构信息；比单用任一种更可靠 |
+| 视觉工具使用（Visual tool use） | “缩放/裁剪/检测” | 智能体在计划执行中调用外部视觉工具（OCR、检测） |
+| 摘要链（Summary-chain） | “记忆压缩” | 定期用文本摘要替换较长截图历史 |
+| VisualWebArena | “端到端网页基准” | 2024 年端到端网页任务基准 |
+| AgentVista | “2026 年困难基准” | 12 领域真实工作流；即使 Gemini 3 Pro 也只有约 30% |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Cheng et al. — SeeClick (arXiv:2401.10935)](https://arxiv.org/abs/2401.10935)
-- [Hong et al. — CogAgent (arXiv:2312.08914)](https://arxiv.org/abs/2312.08914)
-- [You et al. — Ferret-UI (arXiv:2404.05719)](https://arxiv.org/abs/2404.05719)
-- [ChartAgent (arXiv:2510.04514)](https://arxiv.org/abs/2510.04514)
-- [Koh et al. — VisualWebArena (arXiv:2401.13649)](https://arxiv.org/abs/2401.13649)
-- [AgentVista (arXiv:2602.23166)](https://arxiv.org/abs/2602.23166)
+- [Cheng 等人：SeeClick（arXiv:2401.10935）](https://arxiv.org/abs/2401.10935)
+- [Hong 等人：CogAgent（arXiv:2312.08914）](https://arxiv.org/abs/2312.08914)
+- [You 等人：Ferret-UI（arXiv:2404.05719）](https://arxiv.org/abs/2404.05719)
+- [ChartAgent（arXiv:2510.04514）](https://arxiv.org/abs/2510.04514)
+- [Koh 等人：VisualWebArena（arXiv:2401.13649）](https://arxiv.org/abs/2401.13649)
+- [AgentVista（arXiv:2602.23166）](https://arxiv.org/abs/2602.23166)

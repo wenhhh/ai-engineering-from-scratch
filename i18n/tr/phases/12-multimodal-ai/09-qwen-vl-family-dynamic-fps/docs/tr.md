@@ -1,102 +1,104 @@
-# Qwen-VL Aile ve Dinamik-FPS Video
+# Qwen-VL 家族与动态率视频(Qwen-VL Aile ve Dinamik-FPS Video)
 
-> Qwen-VL ailesi  Qwen-VL (2023), Qwen2-VL (2024), Qwen2.5-VL (2025), Qwen3-VL (2025)  2026'da en etkili açık görüş dil model soyundadır. Her nesil, açık ekosistemin geri kalanının on iki ay içinde kopyaladığı tek bir kararlı mimari bahis yaptı: M-RoPE üzerinden yerel dinamik çözünürlük, mutlak zaman ayarıyla dinamik-FPS örnekleme, ViT'deki pencerelerin dikkatini ve yapılandırılmış ajan çıkış biçimlerini. Qwen3-VL tarafından, reçete istikrarlı hale geldi: 2D-RoPE-ViT kodlayıcı, yerel açı oranı girişleri, büyük bir Qwen3 dil tabanına bir MLP projeksiyonu ve birinci sınıf hedefler olarak OCR, yerleştirme ve ajan davranışını vurgulayan eğitim aşamaları. Bu ders aileyi kronolojik olarak okuyor, böylece her düğmenin neden olduğu yeri anlayabiliyorsun.
+> Qwen-VL ailesi Qwen-VL'yi içerir.2023) ✓Qwen2-VL ✓2024) ✓Qwen2.5-VL ✓2025) ✓Qwen3-VL ✓2025, 2026 yılının en etkili açık görsel dil modelleri dizisi. Her nesil kararlı bir yapı seçimi yapmıştır.
 
 **Type:** Learn
-**Languages:** Python (stdlib, M-RoPE encoder + dynamic-FPS sampler)
-**Prerequisites:** Phase 12 · 06 (patch-n'-pack)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，M-RoPE 编码器 + 动态 FPS 采样器）
+**Prerequisites:** 阶段 12 · 06（分块打包，Patch-n'-pack）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- M-RoPE'nin üç ekseni dönümlerini (zaman, yüksekliği, genişliği) hesaplayın ve neden bunların hepsine ihtiyaç duyduğunu açıklayın.
-- Bir video için dinamik FPS örnekleme stratejisi seçin ve saniyede token vs olay tespit doğruluğu hakkında düşünün.
-- Dört Qwen-VL nesil yükseltme sırasıyla ve her birinin neyi etkinleştirdiğini söyleyin.
-- Qwen2.5-VL tarzı JSON ajansı çıkış biçimini telleştirin ve VLM yanıtından yapılandırılmış araç çağrılarını analiz edin.
+- 計算 M-RoPE'nin üç aksanı döner, zamanı, yüksekliği, genişliği, neden bu üç aksanın eksikliği gerektiğini açıklıyor.
+- Video Seçim Hızlılık  Rate (Dynamic FPS)
+- 順序表示 Qwen-VL'nin dört nesil yükseltmeleri ve kendi kendine getiren yetenekleri
+- 接入 Qwen2.5 VL 式 JSON 智能体输出格式, VLM 回答中解析结构化工具调用──
 
-## Sorun
+## 问题(Problem)
 
-Qwen-VL, Ağustos 2023'te LLaVA-1.5 ve BLIP-2'ye doğrudan bir cevap olarak gönderildi. Qwen ekibi hedef alan boşluk üçtür: çözünürlük, video ve yapılandırılmış çıkış.
+Qwen-VL, 2023 yılının Ağustos ayında yayımlandı, doğrudan LLaVA-1.5 ve BLIP-2 olarak yayınlandı.
 
-Çözüm: LLaVA-1.5 336x336'da çalıştı. Fotoğraflar için iyi, Çin dilindeki bir fatura veya yoğun bir kalıplama ekran görüntüsü için işe yaramaz. Qwen-VL'nin ilk yeniliği 448x448 ve sınırlama kutusunun çıkışı ile yerleştirilmişti.
+Çözüm:LLaVA-1.5  336x336'da çalışmaktadır, fotoğraflara uygun, ancak Çin'de gönderilen veya yoğun elektronik tablo kesimleri üzerinde başarısızdır.
 
-Video: Video-LLaMA, çerçeve başına kodlayıcıları yığarak LLM'ye gönderdi. Kısa klipler için çalışıyordu, zaman ekseni sinyal olduğu çok dakikalık videolar için değil. Qwen ekibi zamanı anlayan tek bir kodlayıcı istiyordu.
+Video-LLaMA 堆叠逐编码器,再送入LLM──短片适合,但不适合时间轴本身就是信号的多钟视频──Qwen 团队希望单个编码器理解时间──
 
-Yapılandırılmış çıkış: LLaVA serbest biçimli metin yayımladı. Bir ajan JSON'a ihtiyaç duyar. Qwen-VL açık JSON çıkış biçimlerinde eğitim almıştır.
+Strukturel output:LLaVA 输出自由文本,而智能体需要 JSON──Qwen-VL 显式 JSON 输出格式训练,包括作为文本的边界框坐标──
 
-Her Qwen-VL nesli bu üç ekseden birini uzattı.
+Qwen-VL Her nesil bu üç yönden biriyle genişliyor.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Qwen-VL (Avgust 2023)
+### Qwen-VL(2023年 8月)(Qwen-VL (Avgust 2023))
 
-İlk nesil: OpenCLIP ViT-bigG/14 kodlayıcı olarak (2.5B param), LLama uyumlu Q-Former (1-adım 256 sorgu ile), Qwen-7B tabanı. Katkılar:
+İlk generasyon OpenCLIP ViT-bigG/14 编码器(2.5B 参数) 兼容 LLama'nın Q-Former(1 步、256 查询) ve Qwen-7B 基座──贡献包括:
 
-- 448x448 çözünürlüğü (doğrusu açık bir VLM için SOTA).
-- Yerleştirme: açık koordinat-tıkın çıkışı ile görüntü-metin çiftlerinde eğitilmiştir. "Kedi <box>112, 204), (280, 344)</box>'de".
-- Baştan beri Çin + İngilizce çok dilli eğitim.
+- 448x448 çözünürlük, VLM'de en gelişmiş seviyede.
+- 猫位于 <box>(112, 204), (280, 344)</box>──
+- Baştan beri Çin + İngilizce çok dilli eğitimler kullanılıyor.
 
-O zamanlar standartlar: İngilizce'de GPT-4V ile rekabetçi, Çin'de dominançlı.
+O zamanlar temel performans:英语可与 GPT-4V 竞争,中文领先──依据关联监督是真正亮点──
 
-### Qwen2-VL (Eylül 2024)  M-RoPE ve yerli çözünürlük
+### Qwen2-VL(2024 yıl 9 月):M-RoPE 与原生分辨率(Qwen2-VL (Eylül 2024)  M-RoPE ve yerli çözünürlük)
 
-Qwen2-VL sabit çözünürlüklü + Q-Former yığınını doğuştan dinamik çözünürlüklü ViT kodlayıcısı ile değiştirdi. Ana değişiklikler:
+Qwen2-VL UZ原生動态分辨率 ViT 编码器取代固定分辨率 + Q-Former 系统── Ana değişim:
 
-- Doğal dinamik çözünürlük. ViT 28 ile bölünebilir herhangi bir HxW kabul eder (14 patch 2x uzaylı birleşim ile). 1120x672 (40x24 birleşmiş patches) bir görüntü 960 görsel jeton üretir. boyut, bez, küçük resim yok.
-- M-RoPE (Multimodal RoPE). Her token 1D yerine 3D pozisyonunu taşıyor (t, h, w). Resimler için t = 0, video için t = frame_index. RoPE, sorgu / anahtar vektörlerini bir eksesi başına bir frekansla döndürür.
-- MLP projeksiyoncu. Q-Former'ı bırakın.
-- Değişken olarak 1-2 FPS'de örneklenen video, ancak model keyfi çerçeve sayımlarını kabul eder.
+- H、W ı kabul edebilirsiniz 28 整除的任意图像(图像块 14,空间合并 2 倍) ・1120x672 图像(40x24 合并图像块) üretmek 960 个视觉词元──无需缩放、分块或缩略图──
+- M-RoPE(多模态 RoPE) ・・・ her sözcüğ taşıta üç维位置 (t, h, w),而非一维──图像 t=0,视频 t = frame_index──RoPE 按每轴频旋转查询/键向量,无需位置嵌入表──
+- MLP 投影器──去掉 Q-Former,对合并后的图像块词元使用两层 MLP──
+- 动态 FPS 视频──默认按1-2 FPS 采样,但模型接受任意数──
 
-Sonuç: Qwen2-VL-7B, birkaç multimodal referans değerinde GPT-4o ile eşleşti ve DocVQA (94.5 vs 88.4) üzerinde yendi.
+Sonuç:Qwen2-VL-7B birkaç modoldaki temel seviyede GPT-4o 水平'e ulaştı ve DOCVQA'nın üzerinde onu aştı.
 
-### Qwen2,5-VL (Feb. 2025)  dinamik FPS + mutlak zaman
+### Qwen2.5-VL(2025年 2月):动态 FPS + 绝对时间(Qwen2.5-VL (Şubat 2025)  dinamik FPS + mutlak zaman)
 
-Qwen2.5 VL'nin büyük değişikliği videoydu. Dinamik FPS sadece "gerekirse daha fazla çerçeve örneklemek" değil.
+Qwen2.5 VL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-- Kesin zaman işaretleri. konum göstergeleri yerine (sırh 0, 1, 2...), gerçek zaman damgaları kullanın. "0:04, kedi atlar".`<time>0.04</time>`Çerçeve tokenleriyle birbirine karışmış simgeler.
-- Dinamik FPS. 1 FPS'de yavaş görüntüler için örnek, 4+ FPS'de eylem için. Kullanıcı veya eğitmen seçer; M-RoPE uyarlanır.
-- ViT'de pencereler dikkat. Yerel dikkat, geçiş için pencereler (blükler içinde yerel) ve birkaç katman sonra küresel dikkat.
-- Açık JSON çıkış biçimi. Araç çağrı verileri üzerinde eğitilmiş: "{\"ağız\": \"tıklayın\", \"harekler\": [380, 220]}".
-- MRoPE-v2 ölçeklendirme. 10 dakikalık bir video frekans aralığından çıkmasın diye en fazla giriş boyutu ile konum ölçeklendirilir.
+- 位置 ID 中的绝对时间 (Position ID'lerde mutlak zaman)   0、1、2......),M-RoPE'nin zaman akışı doğrudan gerçek zamanla karşı karşıya, bu nedenle iki  ID arasındaki间隔即对应它们的相隔秒数── 0:04'te,猫跳起来──  无需额外文本词元承载时间, bu nedenle bu kodla dizi uzunluğu artmaz──
+- 动态 FPS──缓慢画面使用 1 FPS,动作使用 4+ FPS──由用户或训练者选择,M-RoPE 随之适配──
+- ViT  pencerede dikkat (Vitro) ◊ Space attention limit in window (Vitro) ◊ Block (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊ Window (Bitro) ◊) ◊
+- 显式 JSON 输出格式──使用工具调用数据训练:{\"üçüm\": \"klik\", \"harakter\": [380, 220]}──开箱即可用于智能体──
+- MRoPE-v2  küçültülmüştür.
 
-Benchmarks: Qwen2.5-VL-72B çoğu video benchmark'da GPT-4o'yu yener, belgelerde Gemini 2.0'ya eşleşir ve GUI yerleştirimi için açık model SOTA'yı ayarlar (ScreenSpot: 84% doğruluk vs. GPT-4o için 38%).
+基准方面:Qwen2.5-VL-72B on the majority video 基准上超过GPT-4o, dosyada Gemini 2.0 水平,并创下开放模型 GUI 根据关联最佳水平(ScreenSpot 准确率 84%,GPT-4o 为 38%)
 
-### Qwen3-VL (Kasım 2025)
+### Qwen3-VL(2025年 11月)(Qwen3-VL (Nüyevar 2025))
 
-Qwen3-VL, yeniden icat etmek yerine birleştirilen bir artış yükseltmesidir: daha büyük LLM omurgası (Qwen3-72B), genişletilmiş eğitim verileri, geliştirilmiş OCR, Qwen3 "düşünme modu" aracılığıyla daha güçlü bir mantıklama.
+Qwen3-VL, yeniden yapılandırılmak yerine, daha büyük LLM 骨干网络 (Qwen3-72B) ̊ genişletilmiş eğitim verileri, daha iyi OCR'ler, ve Qwen3 düşünce modeli getiren daha güçlü düşünceleridir.
 
-Soy alınması: 2025 yılına kadar Qwen-VL mimarisi istikrarlı hale geldi.
+Bu tarayın sonucu şu: 2025 yılına kadar, Qwen-VL yapıları sabitleştirilmiştir.
 
-### Matematik olarak M-RoPE
+### M-RoPE 的数学形式(M-RoPE matematik olarak)
 
-Klasik RoPE bir sorguyu döndürür `q`boyutlu `d`Konumlara göre`m`Çift koordinatları kullanılarak:
+经典 RoPE 使用成对坐标,按位置 `m`旋转维度为 `d`Soru sormak`q`- ...
 
+```math
+\begin{aligned}
+q_{\text{rot}}[2i] &= q[2i] \cos(m \theta_i) - q[2i+1] \sin(m \theta_i) \\
+q_{\text{rot}}[2i+1] &= q[2i] \sin(m \theta_i) + q[2i+1] \cos(m \theta_i) \\
+\theta_i &= 10000^{-2i/d}
+\end{aligned}
 ```
-q_rot[2i]   = q[2i]   * cos(m * theta_i) - q[2i+1] * sin(m * theta_i)
-q_rot[2i+1] = q[2i]   * sin(m * theta_i) + q[2i+1] * cos(m * theta_i)
-theta_i     = 10000^(-2i/d)
-```
 
-M-RoPE gizli karanlığı üç gruba ayırır.`d = 96`. 32 dims'i temporal, 32'i yükseklik ve 32'i genişlik olarak belirleyin. Her bant kendi eksesi pozisyonu ile döner.`R_t(5)`- Evet .`R_h(10)`- Evet .`R_w(20)`Üç bandına uygulanır.
+M-RoPE'nin gizli boyutları üç bölüme ayrılmış olacak.`d = 96`, zaman, yükseklik, genişlik, 32 boyutları bölgeye ayırmak, her bölge kendi aksanının konumuna göre dönmek, konum (t=5, h=10, w=20)`R_t(5)`- Evet.`R_h(10)`- Evet.`R_w(20)`Dönüşüm.
 
-Metin işaretleri kullanımı `t = text_index, h = 0, w = 0`(veya normal bir seçim) uyumluluğu korumak için.`t = frame_time, h = row, w = col`Tek görüntü kullanımı`t = 0`- Evet .
+文本词元使用 `t = text_index, h = 0, w = 0`(或某种归一化选择)保持兼容; 视频使用 `t = frame_time, h = row, w = col`;单张图像使用 `t = 0`- Evet.
 
-Avantaj: Bir pozisyon kodlaması, farklı pozisyon tabloları veya şubeler kodları olmadan metin, resim ve videoyu işliyor.
+优势是相同的位置编码无需分支代码或不同位置表,就能处理文本、图像和视频──
 
-### Dinamik-FPS örnekleme mantığı
+### 动态 FPS 采样逻辑(Dynamic-FPS örnekleme mantığı)
 
-Videoyu gösterdiğimizde .`T`saniye ve hedef token bütçesi `B`- ...
+给定时长为 `T`秒的视频,以及目标词元预算 `B`- ...
 
-1. Yapabileceğiniz maksimum FPS'i hesaplayın: `fps_max = B / (T * tokens_per_frame)`- Evet .
-2. Hedef FPS ' den birini seç .`{1, 2, 4, 8}`Bu tatmin eder.`fps <= fps_max`- Evet .
-3. Hareket yüksekse (optik akış heuristik veya açık kullanıcı isteği), daha yüksek FPS seçin.
-4. Seçilen FPS'de örnekler aynı şekilde; ekle `<time>t</time>`Çerçeve arasındaki işaretler.
+1. 计算可承担最大 FPS:`fps_max = B / (T * tokens_per_frame)`- Evet.
+2. - Evet .`{1, 2, 4, 8}`选择满足  Seçim`fps <= fps_max`Hedef FPS:
+3. Eğer hareket daha fazla ise, daha yüksek FPS seçin.
+4. Seçilen FPS 均采样, her 以秒单位时间设置其M-RoPE 时间 ID──
 
-Qwen2.5-VL bu mantığı içeren bir şekilde eğitir; sonuçta kullanıcı `fps`Parametre. 4 FPS'de 60 saniyelik bir eylem dizisi, çerçeve başına 81 token = 19440 token ile, 32k bağlamda yönetilebilir.
+Qwen2.5 VL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `fps`参数控制──60 秒动作片段,4 FPS, her  81 词元 = 19440 词元,32k 上下文可以容纳──
 
-### Yapılandırılmış ajan çıkışı
+### 结构化智能体输出(Strukturlandırılmış ajan çıkışı)
 
-Qwen2.5 - VL'nin ajan eğitiminde açıkça yapılandırılmış araç çağrıları hedefliyor:
+Qwen2.5 VL'nin akıllı vücut eğitimi yapılandırma araçları için kullanımı:
 
 ```
 {
@@ -107,54 +109,54 @@ Qwen2.5 - VL'nin ajan eğitiminde açıkça yapılandırılmış araç çağrıl
 }
 ```
 
-Parsing deterministiktir: JSON.parse modelin çıkışını karşılaştırın. Regex ve belirsizlik işlemeyi gerektiren serbest biçim " (1024, 512) " ile karşılaştırın.
+解析是确定性的:对模型输出执行 JSON.parse。相比之下,自由文本点击 (1024, 512)需要正则表达式和歧义处理。该转变使Qwen2.5-VL'nin ScreenSpot 分数从Qwen2-VL'nin 55% 跳跃至 84%。
 
 ```figure
 mm-mrope-axes
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Uygulamaları:
+`code/main.py`实现:
 
-- M-RoPE konum hesaplama, paketlenmiş bir dizi metin, görüntü yamaları ve video çerçeveleri karıştırmak için.
-- Dinamik-FPS örneklemeci: verilen (durum, bütçe, hareket_ seviyesi), FPS seçin ve çerçeve zaman damgalarını gönderin.
-- Araç çağrılarının koordinat alanlarıyla yanıtlarını işleyen oyuncak Qwen2.5-VL JSON çıkış analizi.
+- M-RoPE  pozisyonu hesaplamak için karışık metin, resim blokları ve video                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
+- 动态 FPS 采样器:给定 (durum, bütçe, hareket_ seviyesi), select FPS 并输出时间──
+- 玩具 Qwen2.5-VL JSON 输出解析器,处理带坐标字段的工具调用答──
 
-5 dakikalık bir videoda sabit-FPS'i dinamik-FPS'e değiştirdiğinizde farkı hissedin.
+运行它,再把 5 分视频的固定 FPS 换成动态 FPS,体会差异──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-qwen-vl-pipeline-designer.md`. Bir video görevi (önetici, ajan, eylem tanıma, erişilebilirlik) verildiğinde, Qwen2.5 VL yapılandırmasını (cadre bütçesi, FPS stratejisi, pencere dikkatliliği bayrağı, ajan çıkış modunu) ve gecikme tahminini yayar.
+本课交付 `outputs/skill-qwen-vl-pipeline-designer.md`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir yama için M-RoPE dönüşümlerini (t=3, h=5, w=7) gizli 48 (16 per bant, temel theta 10000) ile hesaplayın.
+1. Konum (t=3, h=5, w=7) için bir görüntü bloku kullanın.
 
-2. 10 dakikalık güvenlik kamerası 1 FPS'de kaydetmek kaç çorap üretir? 3x havuzlu 384 çözünürlükte toplam kaç token? Qwen2.5 -VL'nin varsayılan 32k bağlamı bunu işliyor mu?
+2. 10 dakika güvenlik kamera kayıtları 1 FPS'de ne kadar ?384 çözünürlük  3 倍 池化, toplam kaç sözcük var?Qwen2.5 VL 默认 32k 上下文能容容量吗?
 
-3. 30 saniyelik tenis rallisi için FPS'i 30 saniyelik tarif demo ile 30 saniyelik UI ajanı kayıtları karşılaştırın.
+3. 30 saniye için                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
-4. Qwen2.5VL, Q-Former'ı tamamen düşürüyor. Neden basit bir MLP 2025'te çalışacak ama 2023'te çalışmayacak?
+4. Qwen2.5 VL  tamamen Q-Former'i ortadan kaldırır.
 
-5. Üç Qwen2.5-VL JSON araç çağrı çıkışlarını Python diktlerine ayırın. Yanlış biçimlendirilmiş JSON'da ne eksikliği var ve Qwen yemek kitabı hangi kurtarma stratejisini önerir?
+5. Üç kısımlı Qwen2.5 - VL JSON 工具调用输出解析为 Python 字典──JSON 格式错误时会在哪里失败?Qwen 实践指南推什么恢复策略?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| M-RoPE | "Multimodal RoPE" | 3D rotary position embedding with temporal, height, and width bands in the hidden dim |
-| Dynamic FPS | "Smart sampling" | Frame sampling rate chosen per video based on motion, duration, and token budget |
-| Absolute time token | "Timestamp token" | `<time>t</time>` interleaved in the sequence so the model sees actual seconds not frame index |
-| Window attention | "Local attention" | Spatial self-attention restricted to small windows for speed; global attention added periodically |
-| Structured agent output | "JSON mode" | Training data supervision teaching the VLM to emit parseable JSON with coords and tool names |
-| min_pixels / max_pixels | "Resolution bounds" | Per-request Qwen2.5-VL controls bounding total pixel count and therefore token count |
-| Grounding | "Point-at-it" | Outputting bounding-box coordinates as text tokens; used since Qwen-VL v1 |
+| M-RoPE | “多模态 RoPE” | 三维旋转位置嵌入，在隐藏维度中划分时间、高度、宽度区段 |
+| 动态 FPS（Dynamic FPS） | “智能采样” | 根据运动、时长和词元预算逐视频选择帧采样率 |
+| 绝对时间编码（Absolute time encoding） | “时间对齐的 M-RoPE” | 根据每帧的时间戳设置时间位置 ID，让模型看到实际秒数而非帧索引，且不增加额外词元 |
+| 窗口注意力（Window attention） | “局部注意力” | 将空间自注意力限制在小窗口以提速，定期加入全局注意力 |
+| 结构化智能体输出（Structured agent output） | “JSON 模式” | 通过训练数据监督，让 VLM 输出包含坐标和工具名的可解析 JSON |
+| min_pixels / max_pixels | “分辨率边界” | Qwen2.5-VL 逐请求控制参数，限制总像素数，从而限制词元数 |
+| 依据关联（Grounding） | “指出它” | 将边界框坐标作为文本词元输出，从 Qwen-VL v1 起使用 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Bai et al. — Qwen-VL (arXiv:2308.12966)](https://arxiv.org/abs/2308.12966)
-- [Wang et al. — Qwen2-VL (arXiv:2409.12191)](https://arxiv.org/abs/2409.12191)
-- [Qwen Team — Qwen2.5-VL Technical Report (arXiv:2502.13923)](https://arxiv.org/abs/2502.13923)
-- [Qwen Team — Qwen3-VL (arXiv:2511.21631)](https://arxiv.org/abs/2511.21631)
-- [Zhu et al. — InternVL3 (arXiv:2504.10479)](https://arxiv.org/abs/2504.10479)
+- [Bai 等人：Qwen-VL（arXiv:2308.12966）](https://arxiv.org/abs/2308.12966)
+- [Wang 等人：Qwen2-VL（arXiv:2409.12191）](https://arxiv.org/abs/2409.12191)
+- [Qwen 团队：《Qwen2.5-VL 技术报告（Technical Report）》（arXiv:2502.13923）](https://arxiv.org/abs/2502.13923)
+- [Qwen 团队：Qwen3-VL（arXiv:2511.21631）](https://arxiv.org/abs/2511.21631)
+- [Zhu 等人：InternVL3（arXiv:2504.10479）](https://arxiv.org/abs/2504.10479)

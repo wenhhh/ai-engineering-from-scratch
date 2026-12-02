@@ -1,160 +1,160 @@
-# MIO ve Herhangi Bir Akışla Çok Modal Modeller
+# MIO ve herhangi bir modoldaki herhangi bir modoldaki çok modoldaki modeller
 
-> GPT-4o, çoğu açık modelin kopyalayamadığı bir ürünü gönderir: Ses işiten, video gören ve gerçek zamanlı olarak konuşan bir ajan. Açık ekosistemle ilgili cevap 2024'ün sonuna kadar MIO (Wang et al., Eylül 2024) idi. MIO metin, görüntü, konuşma ve müziği simgelendirir, birbirine karışmış sekanslar üzerinde bir sebep transformatörü eğitir ve herhangi bir modaliteyi herhangi bir modaliteye üretir. AnyGPT (Zhan et al., Şubat 2024) kavramın kanıtıydı; MIO ölçeklendirme; Unified-IO 2 (Allen AI, Aralık 2023) vizyon + eylem yerleşimi olan kuzendi. Bu ders herhangi bir şekilde  dört tokenizör, bir transformatör, akış dostu dekodlama.
+> GPT-4o, çoğu açık modelin tekrarlanamayacak bir ürün tanıttı:能够听语音、看视频并实时开口回应的智能体── 2024 yılının sonuna kadar, açık ekolojik çözüm MIO(Wang 等人,2024 yılının 9 月)  MIO, metin, resim,语音, müzik kelimelerini oluşturur, bir etki değişkenini (因果变换器)交交交交配序列 üzerinde eğitir,并支持任意模式生成任意模式──AnyGPT(Zhan 等人,2024 yılının 2 月) konsept deneyimi;MIO, ölçekli genişleme;Unified-IO 2Allen ders AI,2023 yılın 12 月) görsel ve hareketli atış kapasitesine sahip olan yakın bir kişi biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biçim biç
 
 **Type:** Learn
-**Languages:** Python (stdlib, four-modality token allocator + streaming decode loop)
-**Prerequisites:** Phase 12 · 11 (Chameleon), Phase 6 (Speech and Audio)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，四模态词元分配器 + 流式解码循环）
+**Prerequisites:** 阶段 12 · 11（Chameleon），阶段 6（语音与音频）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Birlikte paylaşılmış bir kelime kitlesini oluşturun ki, metin, resim, konuşma ve müzik simgelerinin çarpışma olmadan barındırılsın.
-- SEED-Tokenizer (resimler) ve SpeechTokenizer residual-VQ (söz) ile sıkıştırma + yeniden inşaat pazarlamaları karşılaştırın.
-- Herhangi bir nesle oluşturan dört aşamalı ders programını açıklayın.
-- Açık olan üç resepti ve onların temel anlaşmalarını isimlendirin: MIO, AnyGPT, Unified-IO 2.
+- デザイン一个容纳文本、图像、语音和音乐词元且不会发生冲突的共享词表──
+- SEED-Tokenizer (Şekil) ve SpeechTokenizer (Şekil) ile Residual-VQ (Şekil) arasında tartışma
+- 解释逐步建立任意模态互转生成能力的四阶段课程──
+- 列出三种开放的任意模态互转配方及其主要权衡:MIO、AnyGPT、Unified-IO 2──
 
-## Sorun
+## 问题(Problem)
 
-Birleştirilmiş multimodal model iddia etmek kolaydır ve ölçekte inşa etmek zordur. 2024 yılına kadar çoğu "herhangi bir kişiye herhangi bir kişiye" sistemler boru hattında bulunmuştur: vizyon modeli → metin temsilciliği → konuşma modeli → ses. Her hop bilgi kaybeder, gecikme ekler ve eğitimyi karmaşıklaştırır. GPT-4o'nun demo videosu ikinci tepki ile tek model alternatifini göstermiştir; açık sistemler aylarca geriye döner.
+宣称构建统一多模态模型很容易,大规模实现却很难. 2024 yılına kadar, çoğu 任意模态互转系统 halen 流水线:视觉模型 → 文本表示 → 语音模型 → 音频。 her dönüşüm tüm bilgi kaybeder, gecikme artır, ve antrenmanı daha karmaşık yapar. GPT-4o'nun gösterim videoları, iki saniyelik yanıtlı tek bir modelin alternatif programını gösterir; açık sistem birkaç ay sonra düşer.
 
-Mühendislik zorlukları:
+工程 meydan okumaları şunları içerir:
 
-- Tokenizers her modalite için var olmalıdır, yeniden inşa için yeterince kayıpsız sıkıştırmalı ve transformatör tüketebilecek hızlarda token üretmelidir.
-- Tek bir kelime birikimi metin (32k+), görüntü (16k+), konuşma (4k+), müzik (8k+) için alan ayırmalıdır.
-- Eğitim verileri her giriş-çıktı çiftini kapsamalıdır (metin→resim, resim→düşüm, konuşma→resim vb.) veya model oluşturulmalıdır.
-- Inference, konuşma gecikmesi için çıkış jetonlarını yeterince hızlı akıtmalıdır (<500ms time-to-first-audio-byte).
+- Her modelde bir sözcük cihazı olmalıdır, yeniden inşa edilmeyi desteklemek için yeterli bilgiyi korumak ve değişim makinesi tarafından işlenme hızını oluşturmak gerekir.
+- Bir kelimenin göstergesi, yazılı yazı için yapılmalıdır.
+- 訓練データ bütün giriş çıkışları ve yapılarını kapsamalıdır, yoksa model kendi kendine yapılandırma kapasitesini kullanmalıdır.
+- 推理必须足够快地流式输出词元,交谈延迟要求 (BİLGİN) 首音频字节时间 (BİLGİN)
 
-## Anlaşım
+## 概念(Konsep)
 
-### Dört modelle dört tokenizör
+### 四种模态的四个分词器 (dört biçim için dört işaretlemeci)
 
-MIO'nun simgelik yığın:
+MIO'nun 分词器:
 
-- Metin: standart BPE, kelime ~32000.
-- Resim: SEED-Tokenizer (2023)  diskre kod defteri ile kuantist VAE, 4096 giriş, resim başına 32x32 jeton.
-- Konuşma: Konuşma Tokenizer residual-VQ (2023)  16kHz dalga şeklini 8 hiyerarşik kod defterine kodlar; ilk seviyede kaba içerik, daha sonraki seviyelerde prosodi ve hoparlör kimliği eklenir.
-- Müzik: benzer kalan-VQ (Meta'nın MusicGen / Encodec ailesi), 4-8 kod kitabı.
+- 文本:标准字节对编码(BPE),词表约32000──
+- 图像:SEED-Tokenizer(2023), bir ayrılık görüntü分词器, 8192 个码本条目,每张图像生成 32 个词元──
+- 语音:SpeechTokenizer 残差 VQ(2023), 16kHz 波形编码为 8 个分层码本;第一层表示粗粒度内容,后层补充律和说话人身份──MIO 保留内容层加上前三音色层,每层 1024 编码,共 4096 语音 ID──
+- 音乐:类似的残差 VQ(Meta 的 MusicGen / Encodec 系列),4-8 个码本──MIO 本身并未附带音乐分词器( dördüncü biçimi ise video, 形式通过图像分词器); bu dersin oyuncak örnekleri müzik katarak yeni biçimlerin nasıl bir bölümde kullanılacağını göstermektedir.
 
-Her modalitede tam sayı belirtiler üretilir. belirtiler paylaşılan kelimebizinde ayrı tanımlama aralıkları elde eder:
+Her türlü biçim bir dizi kelime oluşturur.
 
 ```
 text:   0..31999
-image:  32000..36095  (4096 image tokens)
-speech: 36096..40191  (4096 speech base tokens, plus residual layers)
-music:  40192..48383  (8192 music tokens)
-sep:    48384..48390  (<image>, <speech>, <music>, </...>, etc.)
+image:  32000..40191  （8192 个图像词元）
+speech: 40192..44287  （4 个码本 x 1024 个语音词元）
+music:  44288..52479  （8192 个音乐词元，玩具示例的扩展）
+sep:    52480..52485  （<image>, <speech>, <music>, </...>）
 ```
 
-Toplam: ~ 48k kelime birikimi. Giriş yerleştirme ve çıkış projeksiyonu tümünü kapsar.
+总计:约52k 词表──输入嵌入和输出投影覆盖整个词表──
 
-### Akışlı dekode
+### 流式解码(Ağlama çözümü)
 
-Konuşma jenerasyonu kalan-VQ kullanır. Transformatör temel (sınıf 0) konuşma belirtilerini tahmin eder; paralel olarak kodlanmış kalan kuantitör sonraki katmanları tahmin eder. Her sıfır 0 belirti 16kHz'de yaklaşık 50 ms ses tutar.
+语音生成使用残差 VQ──变换器预测基础层(第 0 层)语音词元;并行解码的残差量化器预测后续层──每个第 0 层词元大约对应 16kHz 下的 50ms 音频──
 
-Akış tarzı:
+流式处理模式:
 
-1. Kullanıcı mikrofonla konuşur; gerçek zamanlı ses jetonları her 50 ms'de konuşma jetonları yayar.
-2. MIO, gelen tokenleri tüketir (sürekli önceden doldurma + artışlı ileri).
-3. Çıktılık jetonları üretildiği gibi akıyor; paralel bir konuşma dekodörü onları ~ 50-150ms gecikme ile ses örneklerine dönüştürüyor.
-4. MIO kağıdındaki ilk ses baytına kadar zaman: ~300-500 ms, GPT-4o'nun ~250 ms'ine yaklaşmaktadır.
+1. Kullanıcı için: 实时音频分词器每50ms 输出语音词元。
+2. MIO 在词元到达时处理它们 (MIO 在词元到达时处理它们) 提示词预填充 + 增量前向计算) ⋅
+3. 输出词元生成后立即流式传出;并行语音解码器以约50-150ms 延迟将其转换为音频采样──
+4. 首音频字节时间:MIO 论文未报告具体延迟数值──下面的预算将该设计估计在最优约300ms,而GPT-4o 约250ms──下面的预算将该设计估计在最优约300ms,而GPT-4o 约250ms──下面的预算将在最优约300ms,而GPT-4o 约250ms──下面的预算将在最优约300ms,而GPT-4o 约250ms──下面的预算将在最优约300ms,而GPT-4o 约250ms──下面的预算将在最优约300ms,而GPT-4o 约250ms──下面的预算将在最优约300ms,而GPT-4o 约250ms,而GPT-4o 约250ms,而GPT-4o 约250ms,而GPT-4o 首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首首
 
-Mini-Omni (arXiv:2408.16725), GLM-4-Voice (arXiv:2412.02612), ve Moshi (arXiv:2410.00037) tamamlayıcı akış konuşma-LLM tasarımlarıdır.
+Mini-Omni(arXiv:2408.16725)、GLM-4-Voice(arXiv:2412.02612) y Moshi(arXiv:2410.00037) birbirine tam olarak tamamlanmış bir dil dil modeli (LLM) tasarımıdır. Özellikle Moshi, tek bir GPU'da 160 ms 往返延迟──
 
-### Dört aşamalı ders programı
+### 四阶段课程 (Dört aşamalı ders programı)
 
 MIO'nun eğitim programı:
 
-1. 1. aşama  uyum. Büyük ölçekli modalite-par korporası: metin-resim, metin-dedik, metin-müzik. Her çift kendi simge sözlük bölümü kullanır. Paylaşılan sözlüklük eğitimi.
-2. Etap 2  birbirine karışmış. Çok modalitelerle birbirine karışmış belgeler (resimler + video, transkriptleri olan podcastler vb.)
-3. 3. aşama  Konuşma geliştirilmiştir. Metin yeteneğini kaybetmeden konuşma kalitesini yükseltmek için ek ses verileri.
-4. 4. aşama  SFT. Modaliteler arasında talimat ayarlama: VQA, başlık, anlatım, konuşma-söz diyalogu.
+1. 阶段 1:对齐――大规模模态配对语料:文本图像、文本语音、文本音乐―― her çeşit配对 kendi kelimelerini kullanır
+2. 阶段 2:交错──使用多模态交错文档(带图像与视频的博客、带转录文本的播客等)  训练跨模态上下文能力──
+3. 阶段 3:语音增强──增加音频数据,提高语音质量,同时不损失文本能力──
+4. 阶段 4:监督微调(SFT) ・・・跨模态指示微调:视觉问答、图像描述、旁白、语音到语音对话。
 
-Bir aşama eksik olması belirli yetenekleri düşürür: 2. aşamayı atlamak ve model çapraz modalite bağlamını kaybeder; 3. aşamayı atlamak ve konuşma zayıf.
+缺少某阶段会削弱特定能力:跳过阶段 2,模型会失去跨模态上下文能力;跳过阶段 3,语音质量就差──
 
-### Görsel düşünce zinciri
+### 视觉思维链(görünen düşünce zinciri)
 
-MIO, görsel düşünce zincirini tanıtır: model, bir mantık adımı olarak ara görüntü belirtilerini yayar. "Kedi bir ağaca tırmanıyor mu?" için model:
+MIO, bir düşünce biçiminde bir resim oluşturdu.
 
-1. Çıkar .`<image>`Sahneyi gösterme simgelerinden (geleneksel görüntüden veya bir çizimden).
-2. Resimi analiz ederek mesaj gönderir.
-3. Son cevabı verir.
+1. 输出 `<image>`词元, 染场景(来自输入图像或草图)
+2. 输出分析草图的文本──
+3. 输出最终答案──
 
-Yaratılan ara görüntü bir çizim tabanı olarak hizmet eder. Yerel mantıklama görevlerinde ölçüm noktası gelişir. Fikir metin mantığı için düşünce zincirini yansıtır.
+染出的中间图像充当草稿纸──空间推理任务上的基准表现得到提升──这个思路对应于文本推理中的思维链(思维链)──
 
-### Herhangi bir yarışta rekabetçiler
+### 任意模态互转的竞争方案 (Herhangi bir şekilde rekabet edenler)
 
-- AnyGPT (arXiv:2402.12226): 4 modalitesi (metin, görüntü, konuşma, müzik), benzer tasarım.
-- Birleştirilmiş-IO 2 (arXiv:2312.17172): görme eylem çıkışları, derinliği, normallerini ekler. Daha fazla görev çeşitliliği, daha küçük ölçek.
-- NExT-GPT (arXiv:2309.05519): LLM + modalite-specifik difüzyon dekodörleri. Tek bir model yaklaşımı değil.
-- CoDi (arXiv:2305.11846): bileşenlebilir yayılma; herhangi bir ortak gizli yoluyla herhangi bir kişiye.
+- Herhangi bir GPT(arXiv:2402.12226): 4 种模态(文本、图像、语音、音乐),设计相似──
+- Birleştirilmiş-IO 2(arXiv:2312.17172): artırmak görsel hareketler 输出、深度、法线──任务更丰富,规模更小──
+- NExT-GPT(arXiv:2309.05519):LLM + 模态专属扩散解码器──不是单模型方案──
+- CoDi(arXiv:2305.11846):可组合扩散, ortaklık potansiyel göstergesiyle herhangi bir biçim değişim gerçekleştirmek
 
-MIO, saf bir simge olan herhangi bir kişiye en yakın bir şeydir. AnyGPT, kavramsal atalarıdır.
+MIO en yakın saf kelime değerinin herhangi bir biçiminde değişimidir.
 
-### Gecikme bütçesi
+### 延迟预算 (Gecikme bütçesi)
 
-Bir konuşma ürünü için, her bileşenin gecikmesi önemlidir:
+Dialog products için, her bileşenin gecikmesi önemlidir:
 
-- Mikrofonla ses jetonları: ~ 50 ms.
-- Ön doldurma (audio tokens + tarih): ~ 100 ms 8B modelinde.
-- İlk çıkış simgesi: ~ 50 ms.
-- Paralel kalan-VQ + konuşma dekodörü: ~ 100-150 ms.
+- 麦克风到音频词元: Yaklaşık 50 ms。
+- 预填充(音频词元 + 历史):8B 模型上约100ms。
+- İlk çıkış: yaklaşık 50 ms.
+- Ve VQ + 语音解码器: yaklaşık 100-150ms。
 
-Toplam zaman-to-first-audio-byte: ~300ms minimum. GPT-4o ~250ms iddia eder. Moshi 160ms iddia eder. MIO / AnyGPT kamu referansları başına 400-600ms aralığında.
+总首音频字节时间:最低约300ms──GPT-4o 宣称约250ms──Moshi 宣称160ms──MIO 与 AnyGPT 均未公布实测数值,因此请将该预算视为估算,而不是基准测试结果──
 
-### Neden herkesin zorlukları var ?
+### Neden herhangi bir mod modelleşme hala zor
 
-2026'da bile, herhangi bir model açılsın iki eksede kapanmış olan modeller izlenecektir:
+2026 yılına kadar bile, açık istisnasız modelleme iki boyutta kapalı kaynaklı modelle geri kalıyor:
 
-- Konuşma kalitesi. Geri kalan VQ tokenizer kayblıdır; sohbet konuşması ElevenLabs sınıfı seslerine kıyasla robotik bir ses.
-- Modelle "gördüğünüz hakkında şarkı söyleyin" sormak, görme görevinin yerine daha sık başarısız olur.
+- 语音质量──残差 VQ 分词器有损; ElevenLabs 级别的声音相比,对话语音听起来像机器──
+- 跨模态推理──让模型把你看到的东西唱出来,它的失败率仍然高于纯视觉任务──
 
-Bu açık araştırma sorunları. Qwen3-Omni (Desin 12.20) 2025'te en gelişmiş açık girişimdir.
+Bunlar hala açık araştırma sorunu.
 
 ```figure
 any-to-any-stream
 ```
 
-## Kullan
+## 动手使用(Yap)
 
 `code/main.py`- ...
 
-- Dört modalite kelime dağılımını tanımlar ve yazdırırır.
-- Tokenizer yönlendirici aracılığıyla multimodal girişlerin (metin, görüntü, sesli klip, müzik) bir listesini yönlendirir.
-- Gecikme sayımı ile metin-söz cevabı için akış dekodunu simüle eder.
-- Enkodlayıcı, önceden doldurma ve dekodör gecikmelerinin beklenen ilk ses baytına kadar beklenen zamanı hesaplar.
+- 定义四模态词表分配并打印──
+- 通过分词器路由器处理一组多模态输入(文本、图像、音频片段、音乐)
+- 模拟文本转语响应的流式解码,并统计延迟──
+- 根据编码器、预填充和码器延迟计算预期首音频字节时间。
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-any-to-any-pipeline-auditor.md`. Konuşma ürün özelliklerini (gelirme, çıkma, gecikme hedefi) göz önüne alarak, MIO ailesinin tasarım seçimlerini denetlemektedir ve gecikme bütçesini hesaplar.
+本课产 出 `outputs/skill-any-to-any-pipeline-auditor.md`◊ belirlenmiş dialog ürün kuralları, ◊ input mode, output mode,延迟目标, ◊ it will audit MIO 系列设计选择,并计算延迟预算.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Ürününüz konuşma girişini kabul eder ve konuşma çıkışını gönderir. Sonundan sonuna kadar gecikme bütçesinin hedefi nedir? Zaman harcayan bileşenleri listelen.
+1. Ürünleriniz sesli giriş ve çıkışları kabul eder ve geri döner.
 
-2. SpeechTokenizer residual-VQ 8 kod defteri kullanır. Geri kalan seviyelerin paralel dekodlanmasının neden gerekli olduğunu (sıralı karşı karşıya) ve ne kadar gecikme tasarrufu getirdiğini önerin.
+2. Konuşma Tokenizer残差 VQ kullanmak 8 个码本。 açıklama neden 串行 değil并行解码残差层(),以及能节省多少延迟。
 
-3. Sözcüklerinizde 32k metin + 4k görüntü + 4k konuşma var. 8k müzik ve ~10 ayırıcı ekleyin. Gizli dim 4096'da yerleştirme-matriks parametresi maliyeti nedir?
+3. 词表包含 32k 文本 + 8k 图像 + 4k 语音──再加入 8k 音乐和约10个分隔符──当隐藏维度为4096 时,嵌入矩阵的参数开销是多少?
 
-4. Görsel düşünce zinciri bir ara görüntü verir. Hangi sorular yararlı?
+4. 视觉思维链会输出中间图像── hangi sorunlar yararlanabilir? hangi sorunlar ek sözcüklerden zarar görebilir?
 
-5. Moshi'yi okuyun (arXiv:2410.00037). "İçer monolog" tekniğini tarif edin ve MIO'nun görsel düşünce zinciri ile karşılaştırın.
+5. 阅读 Moshi(arXiv:2410.00037)。描述其内心独白技术,并与MIO's视觉思维链比较──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Any-to-any | "Multimodal in/out" | A single model that accepts and emits text, image, speech, and music in any direction |
-| Residual-VQ | "Speech tokenizer stack" | Multi-codebook tokenization where each layer adds information; base layer is content, later layers are prosody |
-| SEED-Tokenizer | "Image codes" | Discrete image tokenizer with 4096-entry codebook used by MIO |
-| Chain-of-visual-thought | "Visual scratchpad" | The model generates an intermediate image as a reasoning step before its final answer |
-| Time-to-first-audio-byte | "TTFAB" | Latency from user voice to first audio output; <500ms for conversational feel |
-| Four-stage curriculum | "Training recipe" | Alignment -> interleaved -> speech-enhanced -> SFT, in that order |
+| 任意模态互转（Any-to-any） | “多模态输入输出” | 单个模型能够沿任意方向接收并输出文本、图像、语音和音乐 |
+| 残差向量量化（Residual-VQ） | “语音分词器栈” | 多码本词元化，每层添加信息；基础层表示内容，后续层表示韵律 |
+| SEED-Tokenizer | “图像编码” | MIO 使用的离散图像分词器，具有 8192 个码本条目，每张图像 32 个词元 |
+| 视觉思维链（Chain-of-visual-thought） | “视觉草稿纸” | 模型在最终回答前生成中间图像，作为推理步骤 |
+| 首音频字节时间（Time-to-first-audio-byte） | “TTFAB” | 从用户语音到首个音频输出的延迟；对话体验要求 <500ms |
+| 四阶段课程（Four-stage curriculum） | “训练配方” | 按顺序依次为对齐 -> 交错 -> 语音增强 -> SFT |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Wang et al. — MIO (arXiv:2409.17692)](https://arxiv.org/abs/2409.17692)
-- [Zhan et al. — AnyGPT (arXiv:2402.12226)](https://arxiv.org/abs/2402.12226)
-- [Lu et al. — Unified-IO 2 (arXiv:2312.17172)](https://arxiv.org/abs/2312.17172)
-- [Wu et al. — NExT-GPT (arXiv:2309.05519)](https://arxiv.org/abs/2309.05519)
-- [Tang et al. — CoDi (arXiv:2305.11846)](https://arxiv.org/abs/2305.11846)
+- [Wang 等人：MIO（arXiv:2409.17692）](https://arxiv.org/abs/2409.17692)
+- [Zhan 等人：AnyGPT（arXiv:2402.12226）](https://arxiv.org/abs/2402.12226)
+- [Lu 等人：Unified-IO 2（arXiv:2312.17172）](https://arxiv.org/abs/2312.17172)
+- [Wu 等人：NExT-GPT（arXiv:2309.05519）](https://arxiv.org/abs/2309.05519)
+- [Tang 等人：CoDi（arXiv:2305.11846）](https://arxiv.org/abs/2305.11846)

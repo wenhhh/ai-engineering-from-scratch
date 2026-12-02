@@ -1,157 +1,157 @@
-# ColPali ve Vision-Native Doküman RAG
+# ColPali ile görsel-doğru belge araması
 
-> Geleneksel RAG PDF'leri metneye ayırır, parçalara ayırır, parçaları yerleştirir, vektörleri saklar. Her adım sinyal kaybeder: OCR tablo verilerini düşürür, parçalanma tablo satırlarını kırar, metin yerleştirmeleri rakamları görmezden gelir. ColPali (Faysse et al., Temmuz 2024) daha basit bir soru sordu: Neden metni çıkarmak? Sayfa resmini doğrudan PaliGemma üzerinden yerleştirin, arama için ColBERT tarzı geç etkileşimi kullanın ve belgenin taşıdığı tüm düzen, rakamlar, şifre ve biçimlendirme sinyalini koruyun. Yayınlanan referans değerleri: Görsel açıdan zengin belgelerdeki metin-RAG'den yüzde 20-40 daha iyi bir son-son doğruluk. ColQwen2, ColSmol ve VisRAG bu kalıpı genişletti. Bu ders, görme doğası RAG tezini okuyor ve küçük bir ColPali benzeri bir indeks oluşturur.
+> 传统检索增强生成(RAG) PDF'leri 解析为文本、切断块、嵌入这些块并存储向量──每一步都会丢失信号:OCR 丢失图表数据,分块打断表格行,文本嵌入忽略图片──ColPali(Faysse 等,2024年7月) daha basit bir soru ortaya koydu: neden de文本提取?
 
 **Type:** Build
-**Languages:** Python (stdlib, multi-vector indexer + MaxSim scorer)
-**Prerequisites:** Phase 11 (LLM Engineering — RAG basics), Phase 12 · 05 (LLaVA)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，多向量索引器 + MaxSim 评分器）, TypeScript
+**Prerequisites:** 阶段 11（LLM 工程：RAG 基础），阶段 12 · 05（LLaVA）
+**Time:** ~180 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- İki kodlayıcı çekim (her belgeye bir vektör) ve geç etkileşim çekim (her belgeye birçok vektör) arasındaki farkı açıklayın.
-- ColBERT'in MaxSim işlevi ve ColPali'nin onu metin jetonlarından görüntü yamalarına nasıl genelleştirdiğini açıklayın.
-- Küçük bir ColPali benzeri indeksi oluşturun: sayfa → patch yerleştirmeler → MaxSim sorgu terimi yerleştirmeler → top-k sayfalar.
-- Faturayı / finansal raporları kullanma durumunda ColPali + Qwen2.5 VL jeneratörü vs. metin-RAG + GPT-4 ile karşılaştırın.
+- 解释双编码器检索(每个文档一个向量) 和后期交互检索(每个文档多个向量) 的区别──
+- ColBERT'in en büyük benzerliği, MaxSim'in işlemini ve ColPali'nin onu metin kelimelerinden resim bloklarına nasıl yaydığını açıklayın.
+- 构建微型类 ColPali 索引器:页面 → 图像块嵌入 → 对查询词嵌入执行 MaxSim → 前 k 个页面──
+- Bu nedenle, bir diğer finansal rapor kullanımı için ColPali + Qwen2.5VL 生成器と文本 RAG + GPT-4を比較してください.
 
-## Sorun
+## 问题(Problem)
 
-PDF'lerde metin-RAG, belgenin büyük kısmını atıyor. Mali raporun üçüncü çeyreklik gelir artışı genellikle bir tabloda bulunur; bir tıbbi raporun bulguları notlı görüntülerde bulunur; yasal sözleşmenin imza bloğu bir metin faktörü değil, bir düzen faktörüdür.
+PDF'de kullanılan metin RAG'nin arşivlerin büyük kısmını terk edeceği bildirilir. Mali raporlarda Q3'te gelir artışı genellikle tabloda görülür.
 
-Metin-RAG boru hattı:
+文本 RAG 流水线:
 
-1. PDF → OCR / pdftotext yoluyla metin.
-2. Metin → 300-500 token parçası.
-3. Chunk → bi-encoder yerleştirme (bir vektör).
-4. Kullanıcı sorusu → yerleştirme → cosine benzerliği → üst-k parçalar.
-5. Çünks + sorgu → LLM.
+1. PDF → OCR / pdf yoluyla  get文本。
+2. 文本 → 300-500 词元分块。
+3. 分块 → 双编码器嵌入(一个向量) 』
+4. User query → 嵌入 → 余弦相似度 → 前 k 个分块──
+5. 分块 + 查询 → 大语言模型(LLM)。
 
-Beş kayıp adım, grafiği yakalamamış, tablolar parçalara ayrılmış, sütun düzeni düzeni, resim notları kaybolmuş.
+5 Kayıp Adım: Çizgi ele alınmamış, tablo parça parça ayrılmış, tablo düzeltilmiş, resim işaretleri kaybolmuş.
 
-ColPali'nin düzeni: OCR'yi atlayın, sayfa resmini doğrudan yerleştirin. Arama sırasında model ince tanelerli yamalara bakabilmesi için ColBERT tarzı geç etkileşimi kullanın.
+ColPali'nin çözümü: OCR'den geçerek, doğrudan sayfa görüntüsüne yerleştirilmiştir. ColBERT'in biçimindeki son dönemli iletişim aramalarını kullanın, böylece model soru sorurken küçük boyutlu görüntü bloklarına odaklanabilsin.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Colbert (2020)
+### ColBERT(2020)
 
-ColBERT (Khattab & Zaharia, arXiv:2004.12832) bir metin kurtarma yöntemi.
+ColBERT(Khattab 和 Zaharia,arXiv:2004.12832) bir metin inceleme yöntemi.
 
-- Sorgu simgelerinin kendi gömülmeleri (N_q vektörleri) vardır.
-- Belge simgelerinin gömülmeleri (N_d vektörleri, tipik olarak önbelleğe alınır).
-- Not = cosine benzerliği olan dosya tokenlerine karşı maksimum sorgu tokenlerinin toplamı: Σ_i max_j cos(q_i, d_j).
+- 查询词元获得各自嵌入($N_q$个向量) ⋅
+- 文档词元获得嵌入($N_d$个向量,通常缓存)
+- 分数 = her sorgu kelimesi için, dosya kelimesi ile en büyük öyru benzerliği, tekrar sorgu ve:$\sum_i \max_j \cos(q_i, d_j)$- Evet.
 
-Bu MaxSim işlevi. Her sorgu simgesi en uygun belge simgesini "seçiyor". Son puan toplamdır.
+İşte MaxSim 运算── her soru kelime  seçim  kendi en uygun dosya kelime  son 分数  bunlar 
 
-Avantajlar: güçlü hatırlama, terim seviyesindeki semantikleri ele alır. Eksileri: Doküman başına N_d vektörleri, depolama pahalı.
+优点:召回率高,处理词项级语义──缺点:每个文档有 $N_d$- Değerli depolama.
 
-### KolPali
+### ColPali(ColPali)
 
-ColPali (Faysse et al., arXiv:2407.01449) ColBERT örneğini görüntülere uyguluyor.
+ColPali(Faysse  et al., arXiv:2407.01449) ColBERT 模式应用于图像──
 
-- Her sayfa PaliGemma (ViT + dili) tarafından patch yerleştirmelerine kodlanır: Sayfa başına N_p vektörleri.
-- Her kullanıcı sorgu (metin) sorgu-tökeni yerleştirmelerinde kodlanır: N_q vektörleri.
-- Skor = Σ_i max_j cos(q_i, p_j), yani, MaxSim sorgu metin-token ve sayfa-resim-patçlar üzerinde.
-- Top-k sayfaları toplam puanla alın.
+- Her sayfa PaliGemma tarafından düzenlenir.$N_p$个向量──
+- Her kullanıcı sorusu (文本) 编码为查询词元嵌入:$N_q$个向量──
+- 分数 = $\sum_i \max_j \cos(q_i, p_j)$, yani sorgu metni kelimeleri ve sayfa resimleri blokları için MaxSim kullanmak.
+- 根据总分检索前 k 个页面──
 
-Belgeyi yedikten sonra: her sayfayı PaliGemma ile yerleştirin, tüm patch yerleştirmelerini saklayın. Sorgu zamanı: sorgu simgelerini yerleştirin, MaxSim'i tüm kaydedilen sayfa yerleştirmelerine karşı hesaplayın, üst-k sayfaları geri gönderin.
+文档摄取时: PaliGemma kullanılarak 嵌入每页,存储所有图像块嵌入──查询时:嵌入查询词元,对全部已存储页面嵌入计算MaxSim,返回前 k 个页面──
 
-Avantajlar: görsel açıdan zengin belgelerde son-sonun RAK metnini %20-40'a geçiyor. Her patch-vector yerel düzen ve içeriği yakalar.
+优点:在视觉丰富的文档上,端到端表现比文本RAG高 20-40%──每个图像块量捕获局部布局和内容──
 
-Eksiler: N_p yamalar × 4 bayt yüzen × D-dim vektörleri sayfaya = depolama hızla büyüyor.
+缺点: 每页 $N_p$个图像块 × 4 字节浮点数 × $D$维向量,储量增长很快──可用乘积量化
 
-### ColQwen2 ve ColSmol
+### ColQwen2 ve ColSmol ((ColQwen2 ve ColSmol)
 
-ColQwen2 (illuin-tech, 2024-2025) PaliGemma'yı Qwen2-VL'ye değiştirir. Daha iyi temel kodlayıcı, daha iyi geri alınma.
+ColQwen2(illuin-tech,2024-2025) PaliGemma 换成Qwen2-VL──基础编码器更好,检索也更好──
 
-ColSmol, yerel / kenar kullanım için daha küçük ölçekli bir varyandır. ~ 1B parametreleri olan bir ColSmol retriever tüketici GPU'da çalışır.
+ColSmol, yerel / 边缘 sahnesinin küçük boyutlu değişkenleri için kullanılır.
 
-### VisRAG
+### VisRAG(VisRAG)
 
-VisRAG (Yu et al., arXiv:2410.10594) farklı bir variandır: MaxSim yerine, her sayfayı VLM ile tek bir vektöre birleştirin ve sonra iki kodlayıcıyı geri alın.
+VisRAG(Yu 等人,arXiv:2410.10594) başka bir değişikliktir: görüntülörün MaxSim'i yerine getirmek yerine önce VLM'le her sayfayı tek bir vektor olarak oluşturur, sonra iki kodlayıcı kontrolü gerçekleştirir.
 
-Kalite karşı maliyet karşılığı: Kalite için ColPali, ölçek için VisRAG.
+质量与成本的权衡:质量优先选择 ColPali,规模优先选择 VisRAG──
 
-### M3DocRAG
+### M3DocRAG(M3DocRAG)
 
-M3DocRAG (Cho et al., arXiv:2411.04952) çok sayfalık çok belge akıl yürütmesine çok modal geri almayı genişletiyor.
+M3DocRAG(Cho 等人,arXiv:2411.04952) will多模态检索扩展到多页、多文档推理──跨文档检索页面,为VLM 组织多页上下文──
 
-### ViDoRe  referans değer
+### ViDoRe:基准(ViDoRe  referans değer)
 
-ColPali'nin eş göstergesi. Görsel Belge İzleme Değerlendirme. Görevler finansal raporlar, bilimsel makaleler, idari belgeler, tıbbi kayıtlar, el kitabları içerir.
+Bu ColPali'nin配套基准,即视觉文档检索评估 (Visual Document Retrieval Evaluation) ⋅ görevleri finansal rapor, bilim makalesi, idari belge, tıbbi kayıt ve el kitabı içerir.
 
-ColPali-v1 ViDoRe'de %80 nDCG@5 puanı verir; aynı belgelerdeki metin-RAG %50-60 puanı verir.
+ColPali-v1 , ViDoRe'de %80'lik %5'lik %50'lik %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %50'lik %60'lık %60'lık %50'lik %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %60'lık %80'lık %60'lık %80'lık %80'lık %60'lık %80'lık %60'lık %80'lık %80'lık %80'lık %80'lık %80'lık %60'lık %80'lık %80'lık %80'lık %80'lık %80'lık %80'lık %80'lık %80'lık %80'lık %80'lık %80'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2'lık %2
 
-### Sonundan sonuna kadar olan RAG boru hattı
+### 端到端 RAG 流水线 ((Büyük-büyük RAG boru hattı)
 
-Görme doğası olan bir RAG için:
+视觉原生 RAG'ın akışı:
 
-1. İçecek: PDF → sayfa görüntüleri → PaliGemma kodlama → tüm yama gömülmeleri saklamak.
-2. Sorgu: Kullanıcı metni → sorgu-token yerleştirmeleri → Tüm indekslenmiş sayfalara karşı MaxSim → üst-k sayfalar.
-3. Yarat: üst-k sayfa görüntüleri + sorgu → VLM (Qwen2.5-VL veya Claude) → cevap.
+1. 摄取:PDF → 页面图像 → PaliGemma 编码 → 存储全部图像块嵌入──
+2. 查询:用户文本 → 查询词元嵌入 → 对所有已索引页面执行 MaxSim → 前 k 个页面──
+3. 生成:前 k 个页面图像 + 查询 → VLM(Qwen2.5-VL 或 Claude)→ 答案。
 
-Şekiller, tablolar, şifre, düzen tümü cevapta akıyor.
+OCR yok. Resim, tablo, yazı ve çizim cevap üretime katılmıştır.
 
-### Kaydetme matematikleri
+### 存储计算(Doruyucu matematik)
 
-Sayfa başına 729 patch ve 128 boyutlu yerleştirmeler ile 50 sayfalık bir finansal rapor:
+50 sayfalık mali rapor, her sayfa 729 个图像块, 128 维 için yerleştirilmiştir:
 
-- ColPali: 50 * 729 * 128 * 4 byte = ~18 MB çiğ, ~4 MB PQ'den sonra.
-- Metin-RAG: 50 parça * 768-dim * 4 byte = ~ 150 kB.
+- ColPali:50 * 729 * 128 * 4 byte = yaklaşık 18 MB 原始存储,8x PQ 后约 2.3 MB。
+- 文本 RAG:50 parça * 768-dim * 4 byte = yaklaşık 150 kB。
 
-ColPali, bir belge için ~ 30 kat daha fazla depolama alanı içerir. Ölçüsünde, OPQ / PQ genellikle tolere edilebilir olan ~ 5-10 katı azaltır.
+ColPali'nin her dosyanın orijinal depolama alanı yaklaşık 120x'dir. Büyük boyutlu bir sahne altında, 8x OPQ / PQ'sı yaklaşık 15x'e düşecek, genellikle kabul edilebilir.
 
-### SMS-RAG hala kazanırken
+### 文本 RAG 何時仍然胜出(Teks-RAG hala kazanırken)
 
-- Çatlama sinyali olmayan saf metin belgeler (wiki makaleler, sohbet güncellemeleri).
-- Milyonlarca sayfalık arşivler, depolama maliyetleri üzerinde baskın.
-- Çıkarılabilir OCR metnini geri almakla birlikte talep eden sıkı düzenlemel gereksinimler.
+- 没有布局信号的纯文本文档(维基文章、聊天日志) ⋅文本 RAG 更简单,存储更便宜──
+- Depolama maliyeti, en büyük milyonlarca sayfa arşivini oluşturuyor.
+- 严格监管要求检索时同时提供可提取的OCR 文本──
 
-2026'da her şey için  finansal raporlar, bilimsel makaleler, yasal sözleşmeler, tıbbi kayıtlar, UX belgeleri  vizyon doğası RAG kazanır.
+2026 yılındaki diğer tüm olaylar için, finansal raporlar, bilim makaleleri, hukuk sözleşmeleri, tıbbi kayıtlar, kullanıcı deneyimi belgeleri, görsel yaşam RAG 胜出──
 
 ```figure
 mm-maxsim
 ```
 
-## Kullan
+## 动手使用(Yap)
 
 `code/main.py`- ...
 
-- Oyuncak yama kodlayıcı: bir "sayfa" (karakter vektörlerinin küçük bir şebekesi) bir dizi yama gömülmesine haritası yapar.
-- MaxSim puanlayıcı: sorgu simgesi yerleştirme seti ile bir sayfa yama seti arasında ColBERT tarzı puanı hesaplar.
-- 5 oyuncak sayfasını indeksiyor, 3 sorgu yapıyor, puanlarla en üst düzeyde.
+- 简化图像块编码器:将页面(特征向量组成的小网格) 映射为图像块嵌入数组──
+- MaxSim 评分器:计算查询词元嵌入集合与页面图像块集合之间 ColBERT 风格分数──
+- 索引 5 个简化页面,运行 3 个查询,返回带分数的前 k 个结果──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-vision-rag-designer.md`. Bir belge-RAG projesini göz önüne alarak ColPali / ColQwen2 / VisRAG / text-RAG'i seçer ve depolama alanını boyutlandırır.
+本课产 出 `outputs/skill-vision-rag-designer.md`△给定文档 RAG 项目,选择 ColPali / ColQwen2 / VisRAG / 文本 RAG,并估算储存──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. 200 sayfalık yıllık rapor, sayfaya 729 patch, 128 boyutlu emb, 4 baytlı yüzen.
+1. 200 sayfa yıllık gazetesi, her sayfa 729 个图像块,128 维嵌入,4 字节浮点数──计算原始存储和PQ 压缩(8x)后的存储──
 
-2. MaxSim Σ_i max_j cos(q_i, p_j) Bu toplam basit bir benzerlik anlamı olmayan neyi yakalar?
+2. MaxSim $\sum_i \max_j \cos(q_i, p_j)$Bu aramak ve yakalamak basit ortalama benzerlik nedir yakalamak değil?
 
-3. ColPali sayfaları birleştirme seti olarak indeksiyor.
+3. ColPali, sayfa indeksini bir resim blokları topluluğu olarak kullanır. Eğer bir kelime sınıfı indeksini değiştirirsek, ne değişir?
 
-4. 1M sayfalık bir corpus için son-son boru hattını, her sorgu için 500 ms gecikme bütçesi ile tasarlayın. ColQwen2 / VisRAG'i seçin ve haklı çıkarın.
+4. 1M ページ语料设计端到端流水线, her sorunun gecikmesi bütçesi 500ms.
 
-5. M3DocRAG'ı okuyun (arXiv:2411.04952). Çok sayfalık dikkat kalıbını ve tek sayfalık ColPali geri alımından nasıl farklı olduğunu açıklayın.
+5. 阅读 M3DocRAG(arXiv:2411.04952)  description of multi-page attention mode, as well as it with single page ColPali 检索 检索有何不同──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Late interaction | "ColBERT-style" | Retrieval using per-token or per-patch embeddings + MaxSim, not a single doc vector |
-| MaxSim | "Max-over-patches" | For each query token, pick the highest-similarity document token; sum across query |
-| Bi-encoder | "Single-vector" | One vector per document; faster but loses granularity |
-| Multi-vector | "Many-vectors-per-doc" | Store N_p vectors per document / page; storage cost grows but recall improves |
-| Patch embedding | "Page feature" | One vector per image patch from a VLM encoder, cached per page |
-| ViDoRe | "Vision doc bench" | ColPali's benchmark suite for visual document retrieval |
-| PQ quantization | "Product quantization" | Compression that maintains vector similarity while shrinking storage ~8x |
+| 后期交互（Late interaction） | “ColBERT 风格” | 使用逐词元或逐图像块嵌入 + MaxSim 检索，而非单个文档向量 |
+| 最大相似度（MaxSim） | “对图像块取最大值” | 为每个查询词元选择相似度最高的文档词元，再沿查询求和 |
+| 双编码器（Bi-encoder） | “单向量” | 每个文档一个向量；更快，但丢失细粒度信息 |
+| 多向量（Multi-vector） | “每文档多个向量” | 每个文档 / 页面存储 $N_p$ 个向量；存储成本增加，但召回率提高 |
+| 图像块嵌入（Patch embedding） | “页面特征” | VLM 编码器为每个图像块产生一个向量，按页面缓存 |
+| ViDoRe | “视觉文档基准” | ColPali 的视觉文档检索基准套件 |
+| PQ 量化（PQ quantization） | “乘积量化” | 保持向量相似度、同时将存储缩小约 8x 的压缩 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Faysse et al. — ColPali (arXiv:2407.01449)](https://arxiv.org/abs/2407.01449)
-- [Khattab & Zaharia — ColBERT (arXiv:2004.12832)](https://arxiv.org/abs/2004.12832)
-- [Yu et al. — VisRAG (arXiv:2410.10594)](https://arxiv.org/abs/2410.10594)
-- [Cho et al. — M3DocRAG (arXiv:2411.04952)](https://arxiv.org/abs/2411.04952)
-- [illuin-tech/colpali GitHub](https://github.com/illuin-tech/colpali)
+- [Faysse 等人：ColPali（arXiv:2407.01449）](https://arxiv.org/abs/2407.01449)
+- [Khattab 与 Zaharia：ColBERT（arXiv:2004.12832）](https://arxiv.org/abs/2004.12832)
+- [Yu 等人：VisRAG（arXiv:2410.10594）](https://arxiv.org/abs/2410.10594)
+- [Cho 等人：M3DocRAG（arXiv:2411.04952）](https://arxiv.org/abs/2411.04952)
+- [illuin-tech/colpali 的 GitHub 仓库](https://github.com/illuin-tech/colpali)

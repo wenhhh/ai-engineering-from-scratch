@@ -1,141 +1,141 @@
-# Gösterme ve Disket-Difüzyon Birleştirilmiş Modeller
+# Göster-o ile ayrılık genişleyiş üniform modelleri
 
-> Transfüzyon sürekli ve ayrı temsilleri karıştırır. Show-o (Xie et al., Ağustos 2024) diğer tarafa gider: metin tokenleri sebepçi bir sonraki token tahminini kullanır, görüntü tokenleri MaskGIT ruhunda maskeli ayrı yayımı kullanır. İkisi de hibrit bir dikkat maskesine sahip bir transformatörün içinde oturuyor. Sonuç, bir omurgan, modalite başına bir tokenizer, bir kayıp formülasyonu (maskeli tahminlere uzanan bir sonraki token) üzerinde VQA, metin-resim, boyalama ve karışık modalite jenerasyonunu birleştirir. Bu ders, Show-o tasarımını  neden maskeli ayrı yayılma paralel, birkaç adımlı bir görüntü jeneratörü  ve Transfusion ve Emu3 ile karşıtlık gösterir.
+> Transfüzyon 混合连续与离散表示──Show-o(Xie 等人,2024年 8月)走另一条路:文本词元采用因果下一词元预测,图像词元采用 MaskGIT 式掩码离散散散散散散;;Masked discrete diffusion)── ikisi de aynı değişim makinesi içinde,混合注意力掩码 kullanılarak bulunur.
 
 **Type:** Learn
-**Languages:** Python (stdlib, masked-discrete-diffusion sampler)
-**Prerequisites:** Phase 12 · 13 (Transfusion)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，掩码离散扩散采样器）
+**Prerequisites:** 阶段 12 · 13（Transfusion）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Maskeli ayrı yayımı açıklayın: simgelerinin bir şekilde maskelediği program, daha sonra transformatörden onları kurtarmasını ister.
-- Hız ve kalite açısından paralel görüntü çözümü (Show-o, MaskGIT) ile autoregressive görüntü çözümü (Chameleon, Emu3) karşılaştırın.
-- Show-o'nun tek kontrol noktasında yerine getirdiği üç görevi: T2I, VQA, görüntü boyaması.
-- Bir maskeleme programı seçin (kozin, doğrusal, kısaltılmış) ve örnek kalitesine etkisini düşünün.
+- 解释掩码离散扩散:均遮蔽词元,再要求变换器恢复它们的调度──
+- Hız ve kalite karşılaştırması ile birlikte görüntü çözümü (Show-o、MaskGIT) ve kendi kendine dönüşümlü görüntü çözümü (Chameleon、Emu3)
+- Gösterme-o aynı kontrol noktası işleme dört görev kullanmak: metin üretmek, VQA, metin resimleri, T2I, resim düzeltmek.
+- 选择掩码调度 (余弦、线性、截断), örnek kalitesine etkisini düşünerek
 
-## Sorun
+## 问题(Problem)
 
-Transfusion'un iki kaybı eğitim çalışması ancak daha karmaşık dinamiklere sahiptir.  Sürekli difüzyon kaybı ayrı NTP kaybından farklı bir sayısal ölçekte yaşar.
+Transfüzyon 双损失训练有效,但动态更难处理:连续扩散损失与离散 NTP 损失的数值尺度不同──均衡损失权重需要超参数搜索──架构有效,却复杂──
 
-Show-o'nun cevabı: her iki modaliteti de ayrı tutun (Chameleon gibi), ancak sıradan değil maskeli ayrı yayılım yoluyla paralel olarak görüntüler oluşturun. Eğitim amacı, doğal olarak bir sonraki token-böyleceyi genelleştiren tek maskeli-token-böyleceye dönüşür.
+Gösterme-o'nun cevabı, kameleon gibi iki biçimi ayırt etmek, ancak sırayla oluşturmak yerine görüntü üretmek için bir örtü örtü genişletmek ve aynı şekilde oluşturmak olacaktır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Maskeli diskre difüzyona (MaskGIT)
+### 掩码离散扩散 (Masked discrete diffusion, MaskGIT)
 
-Orijinal Chang et al. (2022) MaskGIT hilesi zarif. Tamamen maskeli bir görüntüden başlayın (her token özel bir simge)`<MASK>`id). Her adımda, tüm maskeli jetonları paralel olarak tahmin edin, sonra en güvenli tahminleri top-K'ye tutun ve geri kalanı yeniden maskelize edin. ~ 8-16 iterasyondan sonra, tüm jetonlar doldurulur.
+Chang 等人(2022) Original MaskGIT 技巧很简洁──从完全遮蔽的图像开始,每个词元都是特殊的`<MASK>`ID── her adım tüm örtük kelimelerini tahmin eder, en yüksek üst-K 预测, kalan yeniden örtükler── yaklaşık 8-16 kez 代后, tüm kelimeler doldurulur── her adım kaldırılmalıdır 
 
-Eğitim basit: maskeli oranı [0, 1'den] eşit bir şekilde örnekleyin, resmin VQ simgelerine uygulayın, transformatörü maskeli simgelerden kurtarmak için eğitin. BERT'in metin için yaptığı şey, görüntü üretimi için ölçeklendirilmiştir.
+訓練简单: 訓練变换器恢复被遮蔽部分──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-### Gösterme: bir transformatör, hibrit maske
+### Göster-o: bir değişim makinesi,混合掩码
 
-Gösterme MaskGIT'i bir nedenci dil model transformatörüne koyar.
+Show-o will MaskGIT 放入因果语言模型变换器──注意力掩码为:
 
-- Metin işaretleri: sebepli (standart LLM).
-- Resim jetonları: görüntü blokunun içinde tam iki yönlü (onlar maskeli jetonlar tahmin sırasında diğer tüm resim jetonlarını görebilir).
-- Metin-resim: metin önceki görüntülere, görüntü önceki metine hizmet eder.
+- 文本词元:因果,标准 LLM 方式──
+- 图像词元: 同图像区域内完全双向,让遮蔽词元在预测时看到所有其他图像词元──
+- 文本与图像之间:文本关注前置图像,图像关注前置文本──
 
-Eğitim değişimi:
-1. Metin dizilerinde standart NTP.
-2. T2I örnekleri: maskeli görüntü belirtileri olan metin → görüntü, maskeli belirtiler-böylece kaybı.
-3. VQA örnekleri: maskeli metin işaretleri ile görüntü → metin (gerçekten sadece NTP).
+訓練交替:
+1. 文本序列上標準 NTP──
+2. T2I 样本:文本 → 图像,遮蔽图像词元,采用掩码词元预测损失──
+3. VQA 样本:图像 → 文本,遮蔽文本词元,实际上就是 NTP──
 
-Tek bir kayıp , çapraz entropi .`<MASK>`Tokens, hem metin NTP (sadece son token "maskelidir") hem de görüntü maskeli yayımı (hassasi alt kümesi maskelidir) kapsar.
+统一损失是                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `<MASK>`词元上交叉,同时覆盖文本 NTP((只遮蔽最后一个词元) 和图像掩码扩散(随机子集被遮蔽)
 
-### Dönüşteki örnekleme
+### 并行采样(Parallel örnekleme)
 
-Show-o, ~ 1000 (tekon başına otomatik gerileme) veya ~ 20 (haşlama) yerine ~ 16 adımla bir görüntü oluşturur. Her adımda, tüm maskeli jetonları paralel olarak tahmin edin; üst-K güvenini yükleyin; tekrarlayın.
+Gösterin-o yaklaşık 16 步骤生成一张图像, değil 1000 步骤 (逐词元自归) veya yaklaşık 20 步骤 (扩散) ⋅ her adım 并行预测全部遮蔽词元,确定置信度最高的顶-K,然后重复──
 
-Benzer şekilde:
-- Chameleon / Emu3 (token üzerinde otomatik olarak geri dönük): N_tokens ileri geçişleri, tipik olarak 1024-4096 bir görüntü başına.
-- Transfüzyon (daima yayılma): ~ 20 adım, her biri tam bir transformatör geçişi.
-- Show-o (maskeli ayrı yayılma): ~16 adım, her biri tam bir transformatör geçişi.
+Benzet:
+- Chameleon / Emu3:对词元自归,需要 N_tokens 次前向传播,每图通常 1024-4096 次。
+- Transfüzyon:连续扩散, yaklaşık 20 步, her adım bir kez tam değişim makinesi前向传播──
+- Gösterme: mask码离散扩散, yaklaşık 16 步,每步一次完整变换器前向传播──
 
-Show-o benzer ölçekli modellerde Chameleon'dan daha hızlıdır ve Transfusion adım sayısına daha düşük adım maliyetleriyle (düşünçlü kelime logitleri vs sürekli MSE kaybı) yakışır.
+Aynı büyüklükte, Show-o 快于Cameleon, step number大致接近输血, ancak her adım maliyeti daha düşüktür.
 
-### Tek kontrol noktasındaki görevler
+### Aynı kontrol noktasındaki görevler (Bir kontrol noktasında görevler)
 
-Show-o, hızlı biçimle seçilen dört görevden söz eder:
+Göstermek için dört görev:
 
-- Metin oluşturma: standart autoregressive metin çıkışı.
-- VQA: görüntü içeri, mesaj çıkart.
-- T2I: metin içeri, görüntü maskeli ayrı yayılım yoluyla dışarı.
-- Boyanma: maskeli bir görüntü, doldur.
+- 文本生成:标准自归文本输出──
+- VQA:输入图像,输出文本──
+- T2I:输入文本,通过掩码离散扩散输出图像──
+- 图像修补(Inpainting):输入部分词元被遮蔽的图像,填补缺失部分──
 
-VQ-token şebekesi bölgesini maske, geri kalanını besle ve bir metin istek, maske tokenlerini tahmin et.
+图像修复能力自然来自掩码预测训练──遮蔽 VQ 词元网格的一个区块,输入其余部分及文本提示词,预测被遮蔽词元──
 
-### Maskeleme programı
+### 掩码调度(Maskeleme programı)
 
-Adım başına kaç tane simge açılması programı kaliteyi şekillendirir.
+Her adım kaldırılsın.
 
+```math
+\text{mask\_ratio}(t) = \cos\left(\frac{\pi t}{2T}\right) \qquad t = 0, \ldots, T
 ```
-mask_ratio(t) = cos(pi * t / (2 * T))   # t = 0..T
-```
 
-T'de hiçbir şey maskeli değildir. Cosine, kütleyi tahminlerin en bilgilendirici olduğu orta aralık oranlarında yoğunlaştırır. Düzsel programlar da çalışır ancak plato daha hızlıdır.
+第 0 步全遮蔽, oran 1.0;第 $T$步无遮蔽──余弦将分布质量集中在预测最有信息量中比例──线性调度也有效,但更快进入平台期──
 
 ### Gösterme
 
-Show-o2 (2025 takip, arXiv 2506.15564) ölçekleri Show-o: daha büyük LLM tabanı, daha iyi tokenizer, geliştirilmiş maske programı. Aynı mimari örneği.
+Show-o2(2025 yılın sonraki versiyonu,arXiv 2506.15564) Extended Show-o:更大 LLM 基座、更好分词器、改进掩码调度──架构模式相同──
 
-### Show-o oturduğu yerde
+### Show-o'nun yeri:
 
-2026 taksonomisi:
+2026 yılının sınıfları aşağıdakiler:
 
-- Diskret tokenler + NTP: Kameleon, Emu3. Basit ama yavaş sonuç.
-- Diskret tokenler + maskeli yayılma: Show-o, MaskGIT, LlamaGen, Muse.
-- Sürekli + difüzyon: Transfüzyon, MMDiT, DiT. En yüksek kalitede, daha karmaşık eğitim.
-- Bir VLM'de sürekli + akış eşleşimi: JanusFlow, InternVL-U. En yeni.
+- 离散词元 + NTP:Chameleon、Emu3──简单,但推理慢──
+- 离散词元 + 掩码扩散:Show-o、MaskGIT、LlamaGen、Muse。并行采样,仍受分词器有损性限制──
+- 连续 + 扩散:Transfusion、MMDiT、DiT──质量最高,训练更复杂──
+- VLM 中的连续表示 + 流匹配:JanusFlow、InternVL-U──最新路线──
 
-Görevler doğrultusunda seçin: T2I + boyamak + VQA'yı uygun bir hızla bir açık modelde istediğinizde gösterin; Kalite en önemli olduğunda ve iki kayıplı tesisat için para alabildiğinizde nakli.
+按任务选择: needs an open model at reasonable speed to complete T2I + 修复 + VQA, select Show-o;质量至上且能承担双损失连接复杂度,选输血──
 
 ```figure
 masked-diffusion-unmask
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`gösterme örneklemesini simüle eder:
+`code/main.py`Şov-o 采样:
 
-- 16 VQ tokeni olan bir oyuncak şebekesi.
-- Bir çağrı ve şu anda maskeli olmayan tokenlere dayanarak logitleri tahmin eden sahte bir "transformer".
-- Paralel maskeli örnekleme 8 adım boyunca cosine programı ile.
-- Orta durumları (mask örneği evrimi) ve son belirtileri yazdırır.
+- 16 VQ 词元 içeren bir oyuncak ağı.
+- Bir benzerlik göstermek için bir değişim makinesi var.
+- 按余弦调度执行 8 步并行掩码采样──
+- 打印中状态 (hölümleme modeli)
 
-İndir, maskenin adım adım çözülmesini izle.
+- Nasıl kaybolduğunu izle.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-unified-gen-model-picker.md`. Açık ağırlık kısıtlaması ile hem anlayış (VQA, başlık) hem de nesil (T2I, boyanma) gerektiren bir ürün göz önüne alındığında, Show-o ailesi, Transfusion/MMDiT ailesi ve Emu3/Chameleon ailesi arasında kesin bir pazarlık yaparak seçim yapılır.
+本课交付 `outputs/skill-unified-gen-model-picker.md`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                            
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. 16 adımla maskeli ayrı difüzyon örnekleri. Neden 1 değil?
+1. Neden 1 adım değil? 0 adım tüm örtü kaldırmak ne sorun çıkarır?
 
-2. Show-o'nun boyası uzman bir modeli yendiği bir ürün kullanım durumunu (gerçek veya hipotetik) önerin.
+2. 掩码扩散天然支持修补―― gerçek veya varsayılan bir ürün kullanımını önermek, Show-o 修补'nin özel modelden daha fazla avantajı vardır―
 
-3. Kosine planı vs. doğrusal plan: T=8 için adım başına maskeli olmayan token sayısını izleyin. Hangisi daha dengeli?
+3. 余弦与线性调度: 追踪 T=8 时每步未遮蔽词元数──哪个更均衡?
 
-4. 512x512 Gösterme görüntü 1024 simgeliktir. K=16384 sözcükte, model 1024 * log2(16384) = 14.336 bit (~1.75 KiB) veri yayar.
+4. Bir张 512x512 Göster-o 图像包含 1024 词元──词表 $K=16384$时,模型输出 $1024 \cdot \log_2(16384) = 14{,}336$位数据(約1.75 KiB) ――Stabil Diffusion 输出 512*512*24 = 6,291,456 位原始像素(約768 KiB) ―― basınç oranı nedir, değişmek için hangi kalite?
 
-5. LlamaGen'in sınıf koşullu autoregressive görüntü modeli Show-o'nun maskeli yaklaşımından nasıl farklıdır?
+5. LlamaGen'in sınıf koşulları kendi kendine dönüştürülmüş görüntü modelleri ile Show-o 掩码 yöntemi arasında ne farkı var?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Masked discrete diffusion | "MaskGIT-style" | Training to predict masked tokens; at inference, iteratively unmask the most-confident predictions |
-| Cosine schedule | "Unmask schedule" | Decay of mask ratio over inference steps; concentrates confidence growth at mid-range |
-| Parallel decoding | "All tokens at once" | Every step predicts the full sequence of masked tokens in one forward pass, then commits top-K |
-| Hybrid attention | "Causal + bidirectional" | Mask that is causal over text tokens and bidirectional within image blocks |
-| Inpainting | "Fill-in generation" | Condition on an image with some tokens masked, predict the missing ones; free from the training objective |
-| Commitment rate | "Top-K per step" | How many tokens are declared "done" per iteration; controls inference vs quality trade-off |
+| 掩码离散扩散（Masked discrete diffusion） | “MaskGIT 风格” | 训练时预测被遮蔽词元，推理时迭代解除最有置信度预测的遮蔽 |
+| 余弦调度（Cosine schedule） | “解除遮蔽调度” | 遮蔽比例随推理步骤衰减，将置信度增长集中在中间范围 |
+| 并行解码（Parallel decoding） | “一次所有词元” | 每步用一次前向传播预测整个被遮蔽词元序列，再确定 top-K |
+| 混合注意力（Hybrid attention） | “因果 + 双向” | 文本词元之间因果、图像区域内部双向的掩码 |
+| 图像修补（Inpainting） | “填补生成” | 以部分词元被遮蔽的图像为条件，预测缺失词元，天然来自训练目标 |
+| 确定速率（Commitment rate） | “每步 top-K” | 每次迭代声明为“完成”的词元数量，控制推理成本与质量权衡 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Xie et al. — Show-o (arXiv:2408.12528)](https://arxiv.org/abs/2408.12528)
-- [Show-o2 (arXiv:2506.15564)](https://arxiv.org/abs/2506.15564)
-- [Chang et al. — MaskGIT (arXiv:2202.04200)](https://arxiv.org/abs/2202.04200)
-- [Sun et al. — LlamaGen (arXiv:2406.06525)](https://arxiv.org/abs/2406.06525)
-- [Chang et al. — Muse (arXiv:2301.00704)](https://arxiv.org/abs/2301.00704)
+- [Xie 等人：Show-o（arXiv:2408.12528）](https://arxiv.org/abs/2408.12528)
+- [Show-o2（arXiv:2506.15564）](https://arxiv.org/abs/2506.15564)
+- [Chang 等人：MaskGIT（arXiv:2202.04200）](https://arxiv.org/abs/2202.04200)
+- [Sun 等人：LlamaGen（arXiv:2406.06525）](https://arxiv.org/abs/2406.06525)
+- [Chang 等人：Muse（arXiv:2301.00704）](https://arxiv.org/abs/2301.00704)

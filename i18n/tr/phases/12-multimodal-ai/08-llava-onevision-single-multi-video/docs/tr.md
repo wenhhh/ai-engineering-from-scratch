@@ -1,134 +1,134 @@
-# LLaVA-OneVision: Tek Resim, Çok Resim, Tek Modeldeki Video
+# LLaVA-OneVision:一个模型处理单图、多图与视频(LLaVA-OneVision: Tek Resim, Çok Resim, Bir Modeldeki Video)
 
-> LLaVA-OneVision'dan önce (Li et al., Ağustos 2024) açık VLM dünyası ayrı soylara sahipti: Tek görüntüler için LLaVA-1.5, Mantis ve VILA gibi çok görüntü modeli, Video-LLaVA ve Video-LLaMA gibi video modeller. Her biri kendi referansını kazandı ve diğerlerinde başarısız oldu. LLaVA-OneVision, tek bir ders programının üç senaryoda da egemenlik gösterebilecek bir model yetiştirebileceğini ve ortaya çıkan görev transfer etkilerinin (tek görüntü becerileri videoya ihraç edilir, çok görüntü mantıklamaları tek görüntüye ihraç edilir) uzmanların toplamını yendiğini savundu. Reçet yanıltıcı bir şekilde basit: senaryolar boyunca sabit kalan görsel bir belirti bütçesi, ek olarak tek görüntüden OneVision (çok görüntü) videoya geçen açık bir ders programı. Bu ders bütçeyi, ders programını ve ortaya çıkan davranışları okur.
+> LLaVA-OneVision (L.A.V.A. , 2024 yılının Ağustos ayında) öncesi, VLM dünya çapında birbirinden bağımsız bir dizi var: tek tabloyu işleyen LLaVA-1.5, Mantis、VILA vb. çok tabloyu işleyen, ayrıca Video-LLaVA、Video-LLaMA vb. video modeli. Her model kendi tabanında başarır, ancak diğer sahneyi yenemez. LLaVA-OneVision 主张,统一课程训练 (Peklim) üste bir modelin üç farklı sahne arasında lider olmasına izin verir. Tek tabloyu videoya taşımak, tek tabloyu tek tabloya taşımak, hatta özel modellerin toplamından daha iyi bir beceride taşımak gibi etkinliklere sahip görevler aktarma etkinliği, tek tabloyu videoya taşımak, hatta özel modellerin genel birleştirilmesi.
 
 **Type:** Build
-**Languages:** Python (stdlib, token budget solver + curriculum planner)
-**Prerequisites:** Phase 12 · 05 (LLaVA), Phase 12 · 06 (any-resolution)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，词元预算求解器 + 课程规划器）
+**Prerequisites:** 阶段 12 · 05（LLaVA）、阶段 12 · 06（任意分辨率）
+**Time:** ~180 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Tek görüntü, çok görüntü ve video girişleri boyunca sabit olan görsel bir jeton bütçesini tasarlayın.
-- Tek görüntüden videoya yetenekleri felaketli bir unutma olmadan aktaran bir eğitim programı sipariş edin.
-- Ders programı doğru yapıldığında tek bir model neden aynı parametreler sayımında uzmanlardan üstün olduğunu açıklayın.
-- LLaVA-OneVision tarafından bildirilen üç yeni yetenek adı: çoklu kamera akıl yürütme, işaretleme uyarısı, iPhone ekran görüntüsü ajanı.
+- 设计在单图、多图和视频输入之间保持平衡的视觉词元预算──
+- An排单图向视频迁移技能的训练课程,避免灾难性遗忘 (Katastrofic forgetting)
+-  Ders düzenlemesinde doğru olduğu zaman, neden aynı parametre birleştirilmiş modeli özel modelden daha iyidir.
+- LLaVA-OneVision  raporının üç yönü:多摄像头推理、标记集提示(Sett-of-mark prompting) 、iPhone 截图智能体──
 
-## Sorun
+## 问题(Problem)
 
-Resim, çoklu görüntü ve video her biri farklı bir model üzerinde durur.
+单图、多图和视频分别 model için farklı talepler ortaya koymuştur.
 
-Tek görüntü, OCR ve ince ayrıntıları yakalamak için yüksek çözünürlüklü jetonlar (AnyRes, ~ 2880 görsel jetonlar) ister.
+单图需要高分辨率词元 (BİR, yaklaşık 2880 个视觉词元), OCR 和细节──ı tanımlamak için.
 
-Multi-image, orta çözünürlükte birkaç görüntü istiyor (her biri yaklaşık 576 token) bu nedenle görüntüler arasındaki mantık bağlamına uymaktadır.
+Çoğu resim, birkaç orta çözünürlüklü görüntü gerektirir.
 
-Video, zamansal dinamikleri yakalamak için düşük çözünürlükte (bir çerçeveye bir araya getirildikten sonra yaklaşık 196 token) birçok çerçeve ister.
+视频需要许多低分辨率(池化后每约196 词元),捕捉时间动态──每样本预算:8-32 ,每 196 词元,总计1600-6200 词元──
 
-Ayrı modeller eğitirseniz, tek bir bütçe seçersiniz.
+                                                                                                                                                                                                                                                              
 
-Pre-OneVision, varsayılan cevap "bir senaryoyu eğit, diğerlerini görmezden gelin". Video-LLaVA, videoyu ek eğitim aşamalarıyla birlikte bir görüntü modeline yeniden ayarladı. LLaVA-NeXT, kapaklama ile çoklu görüntü desteği ekledi.
+OneVision 之前,默认答案是训练一个场景,忽略其他场景──视频-LLaVA 通过额外训练阶段为图像模型补充视频能力──LLaVA- NEXT 通过分块加入多图支持──没有哪个能妥善处理全部三种场景──
 
-## Anlaşım
+## 概念(Konsep)
 
-### OneVision token bütçesi
+### OneVision 词元预算(OneVision token bütçesi)
 
-LLaVA-OneVision, örnek başına yaklaşık 3000-4000 tane görsel jeton bütçesini seçer ve senaryo başına farklı olarak tahsis edilir:
+LLaVA-OneVision belirli bir kelime sayısını sabitlemedi, her örnekin en büyük görsel kelime sayısını dengeledi ve üç olayı aynı bölgede yaklaşık 6.000 ila 9.000 kelime arasında yerleştirdi.
 
-- Tek görüntü: AnyRes-9 (3x3 bez + küçük resim), her bez 384'te 729 yama ile, saldırgan çift çizgi birleştirme 2x2 → 182 per bez. Toplam: 9 * 182 + 182 = 1820 jeton.
-- Çoklu görüntü: her görüntü orta çözünürlükte (384, kapaklama yok), birleştirme olmadan 729 jeton.
-- Video: 32 çubuk 384 çözünürlükte agresif 3x3 bilineer havuz → 81 token per frame.
+- 单图:AnyRes-Max-9( en fazla 9 个图块加 1 个基础视图), her 384x384 视图经 SigLIP SO400M 产生 729 个词元──上限:729 * (1 + 9) = 7290 个词元──
+- 多图:每张图像分辨率为 384(不分块),不池化,729 词元──最多 12 张图像 → 8748 词元──
+- 视频:最多 32 ,分辨率 384,采用2x2 双线性池化 → 每 196 词元──总计:32 * 196 = 6272 词元──
 
-Bu, bir programın entegre edilmesi için kullanılan bir programdır.
+Bu dağılım, en büyük toplam miktarı aynı miktar seviyesinde tutarak, bir olayın yönlendirmesinden veya derecesinden kaçınarak farklı durumlar için farklı geometrik yapı üreten kodlayıcılara yöneliktir.`code/main.py`规划器 kullanmak daha küçük 4096 öğretim bütçesi aynı denge mantığını göstermek için.
 
-### Üç aşamalı ders programı
+### 三阶段课程 (Üç aşamalı ders programı)
 
-LLaVA-OneVision trenleri üç aşamada:
+LLaVA-OneVision 分三阶段训练:
 
-1. Tek görüntü SFT (Stage SI). Tüm veriler tek görüntü artı metindir. Yüksek çözünürlüklü AnyRes giriş üzerinde eğitim. Bu algıyı, OCR'yi ve ince ince ince anlayışı öğretir. LLaVA-NeXT verilerini artı OneVision spesifik tek görüntü verilerini kullanır.
-2. OneVision SFT (staj OV). Tek görüntü + çok görüntü + video (birbir şekilde örneklenmiş çerçeveler) karıştır. Tek bir token bütçesine göre çalıştırın. Bu, modelin heterogen parti şekilleri ile başa çıkmasını öğretir.
-3. Görev transfer ( TT aşaması). Genellikle ürünlere bağlı olarak çoklu görüntü veya video üzerinde daha ağır olan hedef görev karışımı ile devam edin.
+1. 单图监督微调(SFT,SI 阶段)  Tüm veriler tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek tek
+2. OneVision SFT(OV 阶段) ――混合单图 + 多图 + 视频(均采样),统一词元预算训练,教会模型处理异构批次形――不重置权重,从SI 阶段继续──
+3. 任务迁移 (Task transfer,TT 阶段) ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-Kritik: kurikulum düzeninin önemi. Video-birincisi veya çoklu görüntü-birincisi eğitim aynı verilerle bile tek görüntü-birincisi daha kötü görüntü performans üretir. Kağıt bunu açıkça ortadan kaldırır.
+Önemli olan ders sırasıdır. Bilgi aynıdır, önce eğitim video veya daha fazla resim, resim gösterimi de daha önce tek resim gibi değildir.
 
-### Neden kurikulum işe yarıyor
+### Neden ders programı çalıştırmak işe yarıyor?
 
-Tek görüntü eğitimi algılama tabanını oluşturur. Patch tokenleri ince ince ince görsel özelliklere sahiptir; LLM onları metinle entegre etmeyi öğrenir. Çoklu görüntü ve video güçlü algılama tabanı olmadan öğrenmek zor olan yapısal zorluklar (ne görüntü, hangisi ilk oldu) sunar.
+单图训练建立感觉基础――图片块词元携带细粒度视觉特征,LLM öğrenmek, onu metin bütünleşmesi­le 更多图和视频 引入结构挑战,例如哪张图是哪张、什么先发生;没有扎实感觉基础,这些很难学会──
 
-Eğer tüm senaryoları sıfırdan birlikte eğitirseniz, model algılama (her parti için sınırlı tek görüntü verileri) ve aşırı yapı (çok fazla görüntü / video verileri) ile uyumludur. Sonuç: çapraz görüntü mantık kalıplarını izleyen ancak görsel olarak yüzeysel bir model.
+Eğer tüm olaylar birlikte sıfırdan eğitim alırsa, model algılama üzerinde uygunsuz olur, yapı üzerinde çok fazla resim/video verisi bulunur. Sonuç olarak model, genel resim düşüncesi modelini izler, ancak görsel anlayış zayıfdır.
 
-Eğitim düzenlemesi, SI aşamasından algı gücünü, OV aşamasından dahi/zamansal akıl yürütmeyi verir, hiçbirini kaybetmeden.
+ Kursu sırası, modelin önce SI aşamasından algılama yeteneğini, sonra OV aşamasından da zaman düşünme yeteneğini elde etmesini sağlarken, ikisi de korunur.
 
-### Yeni gelişen senaryolar arası beceriler
+### 跨场景涌现技能(Önemli senaryolar arası beceriler)
 
-LLaVA-OneVision makalesinde üç yeni yetenek rapor edildi:
+LLaVA-OneVision 论文报告三项涌现能力:
 
-1. Çoklu kamera akıl yürütme. Çoklu görüntü + video üzerinde ayrı olarak eğitilmiştir; sonuç olarak, çoklu kamera sürüş sahnesi hakkında akıl yürütmek istenmiştir.
-2. Kullanıcı numaralı işaretlerle bir görüntüdeki nesneleri not eder; model nedenleri "Mark 3'ün 7. işaretle ilgili olarak ne yaptığını" anlatır.
-3. iPhone ekran görüntüsü ajanı. Kullanıcı bir iPhone ekranının ekran görüntüsünü sağlar ve bir sonraki tıklamayı planlamayı ister. UI ekran görüntüleri, kullanıcı iş akışlarının videoları ve çiftlerden önce / sonra çoklu görüntü üzerinde eğitim almıştır.
+1. Çoğu fotoğraf kullanımı ve video kullanımı; çok fotoğraf kullanımı ve video kullanımı; çok fotoğraf kullanımı ve video kullanımı; çok fotoğraf kullanımı ve video kullanımı; çok fotoğraf kullanımı ve video kullanımı; çok fotoğraf kullanımı ve video kullanımı; çok fotoğraf kullanımı ve video kullanımı; çok fotoğraf kullanımı ve video kullanımı; çok fotoğraf kullanımı ve video kullanımı; çok fotoğraf kullanımı ve video kullanımı.
+2. 标记集提示──用户用编号标记图中对象,模型推理标记3 相对标记7 正在做什么──训练中既没有标记也没有标记,而是通过空间依据关联与多图引用的组合学会──
+3. iPhone 截图智能体──用户提供 iPhone 屏幕截图,要求规划下一次点击──模型训练过 UI 截图、用户工作流视频和多图前后对照,因此泛化到智能体用途──
 
-Bunlar eğitimli görevler değil; onlar kurikulumun yapısı yapısından kaynaklanmaktadır.
+Bunlar doğrudan eğitilmiş görevler değil, derslerin yapılandırma yapısından ortaya çıkmıştır.
 
-### Görsel belirtiler birleştirme
+### 视觉词元池化(Visual-token pooling)
 
-Token bütçesi birleştirmeyi gerektirir. OneVision 2D yama şebekesinde çift çizgili interpolasyon kullanır: 24x24 = 576 yama 12x12 = 144 (2x faktörü) veya 8x8 = 64 (3x faktörü) olur. Birleştirme yerleşimi korumak için token boşluğu değil, yama şebekesi alanında yapılır.
+词元预算要求池化.OneVision 在二维图像块网格上使用双线性插值.Bilinar 插值.24x24 = 576 个图像块变成12x12 = 144 倍因子.
 
-Szenaryo başına birleştirme faktörünün seçimi kendiliğinden bir hiperparametre. Daha az birleştirme = daha fazla token = daha zengin bir temsil. Daha fazla birleştirme = daha az token = daha fazla çerçeve / görüntü uyumlu.
+Her türlü olayın birikleme faktörü kendiliğinden bir süperparametre (hiperparametre) 〜 daha az birikleme = 更多词元 = 更丰富表示;更多的池化 = 更少的词元 = 能放入更多/图像──
 
 ### LLaVA-OneVision-1.5
 
-2025 takip (LLaVA-OneVision-1.5, arXiv 2509.23661) eğitim verileri, model ağırlıkları ve kodlarında "tamamen açık"dır. Bazı referans değerlerinde sahiplik boşluğu karşılaştırır ve tarifi demokratikleştirir. Aynı ders planı, daha fazla veri, daha iyi bir LLM tabanı. mimarlık değişimi yoktur.
+2025 yılının sonraki sürümü LLaVA-OneVision-1.5 ((arXiv 2509.23661) eğitim verileri, model ağırlığı ve kod üzerinde  tamamen açık .
 
-### Qwen2.5-VL ile karşılaştırma
+### Qwen2.5-VL ile karşılaştırıldığında
 
-Qwen2.5-VL (Desin 12.09) farklı seçimler yapar. sabit birleştirme yerine M-RoPE ve dinamik FPS kullanır. Giriş ile bütçe ölçekleri  1 dakikalık bir video 5 saniyelik bir video ile karşılaştırıldığında daha fazla jeton kullanır. LLaVA-OneVision bütçeyi düzeltir ve birleştirmeyi ölçeklendirir. Her ikisi de çalışır; tahmin edilebilirlik için yapılandırmayı değiştirirler.
+Qwen2.5-VL(第 12.09 课)选择不同──它使用M-RoPE 和动态 FPS,取代固定池化──预算随输入扩展:1 分钟视频比 5 秒视频使用更多词元──LLaVA-OneVision 固定预算,调整池化──两者都有效,可配置性与可预测性之间作出差权衡──
 
 ```figure
 l5-onevision-budget
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Bir OneVision tarzı VLM için bir ders planı ve bütçe planlayıcısıdır. Örnek başına bir token bütçesi ve hedef senaryo karışımı (örneğin 40% tek görüntü, 30% çok görüntü, 30% video) verildiğinde:
+`code/main.py`Bir vizyon olarak VLM programı ve bütçeyi belirlemek için, bir örnek sözcük için bütçe ve hedef sahne topluluğu (örneğin %40 单图、30% 多图、30% 视频), şunları yapar:
 
-- Szenaryo başına çözünürlük, birleştirme faktörü ve çerçeveleri ayırır.
-- Her senaryoyu paylaşılan bütçeye uygunluğunu kontrol eder.
-- Beklenen token sayısını, LLM FLOP'larını ve hangi senaryoların düşük tokenli olduğunu raporlar.
-- Adım adım eğitim programını basıyor.
+- Her durum için çözünürlük,                                                                                                                                                                                                                                                           
+-  Her olayı kontrol etmek için ortak bütçeye yerleştirebilirsiniz
+- 報告预期词元数、LLM 浮点运算量(FLOPs), yanı sıra hangi durumlarda sözcüğün eksikliği vardır。
+- 打印逐阶段训练调度──
 
-OneVision'ın ince ayarlarını planlamak veya bir VLM dağıtımının talep başına maliyetini sağduyu kontrol etmek için kullanın.
+OneVision'ı planlamak için kullanın veya VLM'nin istekleri için uygun bir maliyet olup olmadığını kontrol edin.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-onevision-budget-planner.md`. Hedef görev dağılımı ve örnek başına bütçe göz önüne alındığında, AnyRes faktörü, çerçeve birleştirme, video çerçeve sayısı ve kurikulum aşama ağırlıklarını yayar.
+本课交付 `outputs/skill-onevision-budget-planner.md`❖ Görevi görev dağılım ve her örnek bütçe, herhangi bir faktör, her bir gruplama, video sayısı ve ders aşamaları için bir güç üretir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Ürününüz %80 tek görüntü, %10 çok görüntü (2-4 görüntü), %10 video (8-16 çerçeve) destekler.
+1. 产品支持 80% 单图、10% 多图(2-4 张图像) 、10% 视频(8-16 ) ・・・ tasarım sözcükleri bütçe。
 
-2. LLaVA-OneVision Bölümü 4.3 (Yarınma yetenekleri) okuyun.
+2. LLaVA-OneVision bölüm 4.3 节 (涌现能力) )  bir ders önerir                                                                                                                                                                                                                                                  
 
-3. Eğitim programını değiştirin  önce çok resim, sonra tek resim, sonra video tren. Hangi referansların düşeceğini ve nedenini tahmin edin.
+3. 交换课程顺序:先多图,再单图,最后视频──预测哪些基准会下降,以及原因──
 
-4. Gazete, örnek başına sadece 8 çerçeve üzerinde eğitilen video referanslarını rapor ediyor. Bu, sonuçta 30 saniyelik videolara genel mi?
+4. 论文报告的视频基准训练每样本只用8──这能泛化到推理时的30秒视频吗?
 
-5. 24x24 patchlerin 12x12'e binaylı birleştirilmesi, dim başına 4x azaltma anlamına gelir. stdlib Python'da birleştirmeyi uygulayın ve her 2x2 blok üzerindeki ortalamanın binaylı çıkışla eşleşmediğini kontrol edin.
+5. 24x24 ı görüntü bloklarının ikilitilisinde 12x12 olarak birleştirilmesi, her boyutun 2 katı azaltılmasıdır, bu nedenle kelime sayısı dörtte bir olarak azaltılır. Python standart kütüphanesi ile ikilitilisinde birleştirilmeyi gerçekleştirmek, her ikilitilisinde birleştirilen blokların ortalama değerinin ikilitilisinde birleştirilmesini doğrulamaktır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| OneVision scenario | "Single-image, multi-image, or video" | One of three input shapes the unified VLM handles; the budget stays constant across |
-| Token budget | "How many tokens per sample" | Total visual tokens the LLM sees per training / inference sample, typically 3000-4000 |
-| Curriculum | "Training order" | Stage ordering (single-image → multi-image → video) chosen for emergent transfer |
-| Bilinear pooling | "Token shrink" | Applying bilinear interpolation to the patch grid (2D) to reduce token count while preserving locality |
-| Emergent skill | "Not trained, still works" | Capability that appears at inference without matching training data, due to curriculum composition |
-| AnyRes-k | "k-tile setup" | k sub-tiles of fixed resolution plus one thumbnail, typical k ∈ {4, 9} |
-| Task transfer | "Cross-scenario generalization" | Skills learned on single-image that apply to video (and vice versa) via shared backbone |
+| OneVision 场景（OneVision scenario） | “单图、多图或视频” | 统一 VLM 处理的三种输入形状之一；跨场景保持预算平衡 |
+| 词元预算（Token budget） | “每样本多少词元” | LLM 在每个训练/推理样本中看到的视觉词元总数，LLaVA-OneVision 中上限约为 6k 到 9k |
+| 课程（Curriculum） | “训练顺序” | 为涌现迁移而选择的阶段顺序：单图 → 多图 → 视频 |
+| 双线性池化（Bilinear pooling） | “缩减词元” | 对二维图像块网格应用双线性插值，在保留局部性的同时减少词元数 |
+| 涌现技能（Emergent skill） | “没训练过，仍能做到” | 由于课程组合而在推理时出现、没有匹配训练数据的能力 |
+| AnyRes-k | “k 图块设置” | k 个固定分辨率子图块加一张缩略图，典型 $k \in \lbrace 4, 9 \rbrace$ |
+| 任务迁移（Task transfer） | “跨场景泛化” | 通过共享骨干网络，将单图学到的技能应用于视频，反之亦然 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Li et al. — LLaVA-OneVision (arXiv:2408.03326)](https://arxiv.org/abs/2408.03326)
-- [LLaVA-OneVision-1.5: Fully Open Framework (arXiv:2509.23661)](https://arxiv.org/abs/2509.23661)
-- [Lin et al. — Video-LLaVA (arXiv:2311.10122)](https://arxiv.org/abs/2311.10122)
-- [Lin et al. — VILA (arXiv:2312.07533)](https://arxiv.org/abs/2312.07533)
-- [Wang et al. — Qwen2-VL (arXiv:2409.12191)](https://arxiv.org/abs/2409.12191)
+- [Li 等人：LLaVA-OneVision（arXiv:2408.03326）](https://arxiv.org/abs/2408.03326)
+- [LLaVA-OneVision-1.5：完全开放框架（Fully Open Framework）（arXiv:2509.23661）](https://arxiv.org/abs/2509.23661)
+- [Lin 等人：Video-LLaVA（arXiv:2311.10122）](https://arxiv.org/abs/2311.10122)
+- [Lin 等人：VILA（arXiv:2312.07533）](https://arxiv.org/abs/2312.07533)
+- [Wang 等人：Qwen2-VL（arXiv:2409.12191）](https://arxiv.org/abs/2409.12191)
